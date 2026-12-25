@@ -28,9 +28,15 @@ import (
 // name it reads as named gives it, without the spaces outside its strings.
 func notionMergeFormulaDefinition(expression string, named func(string) (string, bool)) string {
 	rewritten, _ := rewriteDatabaseFormulaReferences(expression, named)
+	characters := []rune(rewritten)
 	var text strings.Builder
 	quote, escaped := rune(0), false
-	for _, character := range rewritten {
+	// Where the comment being read ends: a quote in it opens no text.
+	comment := 0
+	for index, character := range characters {
+		if quote == 0 && index >= comment {
+			comment = databaseFormulaCommentEnd(characters, index)
+		}
 		switch {
 		case quote != 0:
 			text.WriteRune(character)
@@ -41,7 +47,7 @@ func notionMergeFormulaDefinition(expression string, named func(string) (string,
 			} else if character == quote {
 				quote = 0
 			}
-		case character == '"' || character == '\'':
+		case index >= comment && (character == '"' || character == '\''):
 			quote = character
 			text.WriteRune(character)
 		case !unicode.IsSpace(character):

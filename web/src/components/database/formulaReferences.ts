@@ -1,4 +1,4 @@
-import { FORMULA_NAME, FORMULA_NAME_PART, FORMULA_NAME_START, tokenizeFormula, type FormulaToken } from "./formulaSyntax";
+import { FORMULA_NAME, FORMULA_NAME_PART, FORMULA_NAME_START, formulaCommentEnd, tokenizeFormula, type FormulaToken } from "./formulaSyntax";
 
 function callArguments(tokens: FormulaToken[], openIndex: number): FormulaToken[][] {
   const args: FormulaToken[][] = [];
@@ -191,7 +191,8 @@ function escapedFormulaStringLiteral(value: string, quote: string) {
 
 /**
  * Rewrite only complete prop("name") string arguments while preserving every
- * other byte of the user expression, including quote style and whitespace.
+ * other byte of the user expression, including quote style, whitespace and
+ * comments, a quote in a comment ("/* don't *\/") opening no text.
  * `replace` returns the new reference, or undefined to keep one.
  */
 export function rewriteFormulaPropertyReferences(
@@ -203,6 +204,11 @@ export function rewriteFormulaPropertyReferences(
   let index = 0;
   let replacements = 0;
   while (index < expression.length) {
+    const comment = formulaCommentEnd(expression, index);
+    if (comment >= 0) {
+      index = comment;
+      continue;
+    }
     const char = expression[index];
     if (char === "\"" || char === "'") {
       const literal = formulaStringLiteral(expression, index);

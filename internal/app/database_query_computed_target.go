@@ -37,12 +37,21 @@ func newDatabaseQueryComputedTargetState(rowID, propertyID string) *databaseQuer
 	}
 }
 
+// databaseFormulaPropertyReferences are the names an expression's prop()
+// calls read, those of related pages (current.prop("Name")) too. Nothing in a
+// comment is read, a quote in one ("/* don't */") opening no text.
 func databaseFormulaPropertyReferences(expression string) []string {
 	runes := []rune(expression)
 	references := []string{}
 	for index := 0; index < len(runes); {
+		if end := databaseFormulaCommentEnd(runes, index); end >= 0 {
+			index = end
+			continue
+		}
 		if runes[index] == '\'' || runes[index] == '"' {
-			_, index = databaseFormulaQuotedValue(runes, index)
+			// One never closed is passed alone, so the reading always goes on.
+			_, end := databaseFormulaQuotedValue(runes, index)
+			index = max(end, index+1)
 			continue
 		}
 		if !databaseFormulaWordAt(runes, index, "prop") {
@@ -76,6 +85,8 @@ func databaseFormulaPropertyReferences(expression string) []string {
 	return references
 }
 
+// databaseFormulaQuotedValue is the text quoted at start and the index after
+// it, or start itself where no quote stands or it is never closed.
 func databaseFormulaQuotedValue(runes []rune, start int) (string, int) {
 	if start >= len(runes) || (runes[start] != '\'' && runes[start] != '"') {
 		return "", start

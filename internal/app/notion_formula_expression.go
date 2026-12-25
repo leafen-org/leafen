@@ -81,8 +81,14 @@ func notionFormulaStoredExpression(expression string, scope notionFormulaScope) 
 	prefix := []rune(notionFormulaBlockPropertyPrefix)
 	var output strings.Builder
 	cursor := 0
+	// Where the comment being read ends: a quote in it opens no text, while a
+	// reference in it is written as any other.
+	comment := 0
 	for index := 0; index < len(characters); {
-		if current := characters[index]; current == '"' || current == '\'' {
+		if index >= comment {
+			comment = databaseFormulaCommentEnd(characters, index)
+		}
+		if current := characters[index]; index >= comment && (current == '"' || current == '\'') {
 			_, end, ok := databaseFormulaStringLiteral(characters, index)
 			if !ok {
 				break
