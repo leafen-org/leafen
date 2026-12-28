@@ -50,6 +50,12 @@ type Provider struct {
 	// AuthorizeParams are more of the provider's own parameters, such as
 	// Google's access_type=offline for a token that renews.
 	AuthorizeParams map[string]string `json:"authorizeParams,omitempty"`
+	// Client is a registration with the provider the app carries, for an
+	// administrator who gives none (oauth_client.go).
+	Client *PublicClient `json:"client,omitempty"`
+	// Account is which of a person's accounts of it a login is for, by the name
+	// the app gave it, "" for the one it has without a name (accounts_named.go).
+	Account string `json:"-"`
 }
 
 // ForApp says the login is one for the app, not each person's.
@@ -92,6 +98,10 @@ func CheckProvider(provider Provider, relays []string) []string {
 		if strings.HasPrefix(provider.TokenURL, relay) {
 			covered = true
 		}
+	}
+	if provider.Client != nil {
+		// Leafen alone asks it: the app needn't name it among what it reaches.
+		covered, problems = true, append(problems, checkClient(provider)...)
 	}
 	if !https(provider.TokenURL) || !covered {
 		add("network.oauth %q tokenUrl must be an https address under one of network.relay, with no query or fragment, up to 2048 characters", provider.Key)
@@ -147,6 +157,8 @@ type Tokens struct {
 	RefreshToken string `json:"refresh_token"`
 	ExpiresIn    any    `json:"expires_in"`
 	Scope        string `json:"scope"`
+	// IDToken says who logged in, where the login asked for it (openid).
+	IDToken string `json:"id_token"`
 }
 
 // Expires is when the access token runs out, zero for one that says it doesn't.
@@ -163,6 +175,18 @@ func (tokens Tokens) Expires(now time.Time) time.Time {
 	}
 	return now.Add(time.Duration(seconds) * time.Second)
 }
+
+// TokenRefused is a token address's no, with why in OAuth's own word
+// ("invalid_grant", a code that is over or was used).
+type TokenRefused struct {
+	Why string
+	err error
+}
+
+func (refused *TokenRefused) Error() string { return refused.err.Error() }
+func (refused *TokenRefused) Unwrap() error { return refused.err }
+
+var errorWord = regexp.MustCompile(`^[a-z_]{1,40}$`)
 
 // TokenRequest asks a provider's token address — under one of the app's
 // relay entries and its connection rules — with the app's client, the form
@@ -185,7 +209,7 @@ func TokenRequest(ctx context.Context, entries []Entry, provider Provider, clien
 	ctx, cancel := context.WithTimeout(ctx, Timeout)
 	defer cancel()
 	headers := http.Header{"Content-Type": {"application/x-www-form-urlencoded"}, "Accept": {"application/json"}}
-	response, err := send(ctx, entry, "POST", target, headers, []byte(form.Encode()), refusals)
+	response, err := send(ctx, entry, "POST", target, headers, []byte(form.Encode()), "", refusals)
 	if err != nil {
 		return tokens, err
 	}
@@ -195,6 +219,13 @@ func TokenRequest(ctx context.Context, entries []Entry, provider Provider, clien
 		return tokens, fmt.Errorf("%w: the provider's answer broke off", refusals.Failed)
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
+		// Why, by OAuth's own word for it alone: what a service writes beside it is told no one.
+		why := struct {
+			Error string `json:"error"`
+		}{}
+		if json.Unmarshal(body, &why) == nil && errorWord.MatchString(why.Error) {
+			return tokens, &TokenRefused{Why: why.Error, err: fmt.Errorf("%w: the provider answered %d (%s)", refusals.Failed, response.StatusCode, why.Error)}
+		}
 		return tokens, fmt.Errorf("%w: the provider answered %d", refusals.Failed, response.StatusCode)
 	}
 	if json.Unmarshal(body, &tokens) != nil {
@@ -203,7 +234,7 @@ func TokenRequest(ctx context.Context, entries []Entry, provider Provider, clien
 			return tokens, fmt.Errorf("%w: the provider's answer isn't readable", refusals.Failed)
 		}
 		tokens = Tokens{AccessToken: values.Get("access_token"), RefreshToken: values.Get("refresh_token"),
-			ExpiresIn: values.Get("expires_in"), Scope: values.Get("scope")}
+			ExpiresIn: values.Get("expires_in"), Scope: values.Get("scope"), IDToken: values.Get("id_token")}
 	}
 	if tokens.AccessToken == "" {
 		return tokens, fmt.Errorf("%w: the provider sent no token", refusals.Failed)

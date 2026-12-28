@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · 僅供檢視",
       "shared": "共用資料",
-      "kept": "應用程式保留的資料",
+      "kept": "外掛程式保留的資料",
       "mine": "{{name}} · 我的資料"
     },
     "wikiNames": {
@@ -163,6 +163,8 @@
     "retry": "重新嘗試",
     "openLink": "此外掛程式想要開啟 Leafen 以外的網站 {{host}}。要開啟嗎？",
     "openLinkAction": "開啟",
+    "openSignIn": "外掛程式想要開啟登入視窗來連接帳號。要開啟嗎？",
+    "openTab": "外掛程式想要在新分頁開啟頁面。要開啟嗎？",
     "by": "由 {{developer}} 開發",
     "openWorkspace": "開啟外掛程式的工作空間",
     "more": "顯示更多",

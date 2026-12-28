@@ -131,9 +131,10 @@ func (outbox *PushOutbox) Queue(ctx context.Context, in Store, now int64, items 
 	if store == nil {
 		store = outbox.queue.Store
 	}
-	rows := make([]queuedRow, 0, len(items))
+	rows, people := make([]queuedRow, 0, len(items)), make([]string, 0, len(items))
 	for _, item := range items {
 		rows = append(rows, queuedRow{ID: item.ID, Place: item.Place, UserID: item.UserID, Due: item.Due})
+		people = append(people, item.UserID)
 	}
 	if err := insertQueued(ctx, store, outbox.table(), now, rows, false, outbox.queue.Placeless); err != nil {
 		return err
@@ -141,6 +142,7 @@ func (outbox *PushOutbox) Queue(ctx context.Context, in Store, now int64, items 
 	if in == nil && len(items) > 0 {
 		outbox.Wake()
 	}
+	outbox.server.DesktopChanged(people...)
 	return nil
 }
 

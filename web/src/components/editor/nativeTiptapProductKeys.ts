@@ -5,6 +5,7 @@ import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/key
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { shortcutBlockType } from "./editorInputModel";
 import { requestEditorBlockCommand, requestEditorSelectionCommand } from "./editorCommands";
+import { storedEditorColor } from "./colorMemory";
 import { requestNativeTiptapEquation } from "./nativeTiptapInlineUiEvents";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { getEditable, placeCaret } from "./focus";
@@ -12,6 +13,7 @@ import { caretUpToTitle, caretUpToTitleComment } from "./titleBodyCaret";
 import { givesItsPlace } from "./leafBlockLines";
 import { insertEditorFiles, type FollowLater } from "./mediaBlockUpload";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
+import { blocksOfChosenWords, fieldsOfChosenWords } from "./chosenWordBlocks";
 import { projectedBlocks } from "./nativeTiptapBinding";
 import { nativeTiptapTextFields } from "./nativeTiptapTextFields";
 import type { EditorView } from "@tiptap/pm/view";
@@ -55,8 +57,8 @@ export function nativeTiptapProductKeys(options: {
   follow?: FollowLater;
 }) {
   /**
-   * Escape on words chosen across lines chooses those lines' blocks, the
-   * caret and the words gone (dragged down or up, or Shift+↓, over two or
+   * Escape on words chosen across lines chooses the blocks they run over
+   * (blocksWordsRunOver), the caret and the words gone (dragged down or up, or Shift+↓, over two or
    * three lines: a letter typed then goes nowhere); a popup
    * over them closes first.
    */
@@ -65,12 +67,11 @@ export function nativeTiptapProductKeys(options: {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !options.chooseBlocks
       || !(selection instanceof TextSelection) || selection.empty) return false;
     if (escapeLayerOver(view.dom, event)) return true;
-    const places = new Map(nativeTiptapTextFields(projectedBlocks(view.state.doc))
-      .filter(field => field.contentFrom < selection.to && field.contentFrom + field.node.content.size > selection.from)
-      .map(field => [field.block.nativeId, field.block.id] as const));
-    if (places.size < 2) return false;
+    if (fieldsOfChosenWords(view.state).length < 2) return false;
+    const chosen = blocksOfChosenWords(view.state, options.adapter(), options.rootId);
+    if (!chosen.selection.size) return false;
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, selection.head)));
-    view.dom.blur(); options.chooseBlocks([...places.keys()], places);
+    view.dom.blur(); options.chooseBlocks([...chosen.selection], chosen.places);
     return true;
   }
   /**
@@ -97,12 +98,10 @@ export function nativeTiptapProductKeys(options: {
       view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, selection.anchor, edge)).scrollIntoView());
       return true;
     }
-    const places = new Map(nativeTiptapTextFields(projectedBlocks(doc))
-      .filter(field => field.contentFrom <= selection.to && field.contentFrom + field.node.content.size >= selection.from)
-      .map(field => [field.block.nativeId, field.block.id] as const));
-    if (!places.size) return false;
+    const chosen = blocksOfChosenWords(view.state, options.adapter(), options.rootId, true);
+    if (!chosen.selection.size) return false;
     view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, selection.head)));
-    view.dom.blur(); options.chooseBlocks([...places.keys()], places);
+    view.dom.blur(); options.chooseBlocks([...chosen.selection], chosen.places);
     return true;
   }
   /**
@@ -229,9 +228,13 @@ export function nativeTiptapProductKeys(options: {
             : matchesKeyboardShortcut("addLink", event) ? "link"
               : matchesKeyboardShortcut("inlineEquation", event) ? "equation"
                 : matchesKeyboardShortcut("clearFormatting", event) ? "clear" : null;
-        // With a caret, ⌘⇧H colors its block with the color last used, and
-        // ⌘⇧E makes an equation there; code holds none.
-        if (command === "color" && view.state.selection.empty) { requestEditorBlockCommand(blockId, "color"); return true; }
+        // With a caret, ⌘⇧H leaves its line as it is (before any color was
+        // used, it opens the block's colors), and ⌘⇧E makes an equation
+        // there; code holds none.
+        if (command === "color" && view.state.selection.empty) {
+          if (!storedEditorColor()) requestEditorBlockCommand(blockId, "color");
+          return true;
+        }
         // ⌘⇧M with a caret comments on its block, its text all marked, as the
         // block's own "댓글" does; in a simple table's cell, on its table (the
         // field by the table's top, the thread the table's).
@@ -336,7 +339,7 @@ export function nativeTiptapProductKeys(options: {
         if (block && fieldEnter(event) && primaryModifier(event) && !event.shiftKey && !event.altKey) {
           if (block.type === "to_do") { options.run(() => adapter.updateBlock(block, { checked: block.content.checked !== true })); return true; }
           if (TOGGLE_BLOCK_TYPES.has(block.type as never)) {
-            options.run(() => adapter.setToggleCollapsed(block, block.content.collapsed !== true)); return true;
+            adapter.setToggleCollapsed([block], block.content.collapsed !== true); return true;
           }
         }
         return false;

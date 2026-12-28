@@ -37,11 +37,11 @@
 }
 /* The phone bar: a 36×44 ☰ in the text color, its
    22px icon 7px in, the unread count over its lines: a gray pill 16px high,
-   3px past the lines' start and 9px down, gray 10px words — not the desktop's red one. */
+   3px past the lines' start and 9px down, gray 10px words. */
 .topbar[data-phone="true"] .hamburger { display: flex; width: 36px; height: 44px; margin-inline-end: 4px; color: var(--text-default); }
 .topbar[data-phone="true"] .hamburger svg { width: 22px; height: 22px; }
 .topbar[data-phone="true"] .hamburgerBadge { top: 9px; inset-inline-start: 13px; min-width: 16px; height: 16px; border-radius: 4px;
-  background: var(--phone-menu-badge-bg); color: var(--phone-menu-badge-fg); font-size: 10px; font-weight: 500; line-height: 16px; }
+  background: var(--menu-badge-bg); color: var(--menu-badge-fg); font-size: 10px; font-weight: 500; line-height: 16px; }
 .topbar[data-phone="true"] .right { gap: 0; }
 /* The page's name 16px, its piece 8px after the ☰ and the name or its icon
    6px into it; an icon 24px, 5px to the name. */
@@ -85,8 +85,9 @@
   border-radius: 6px;
   color: var(--icon-primary);
 }
-/* The inbox's unread count over the ☰'s top right: a 12px red pill on a
-   desktop, a 16px badge on a phone (above). */
+/* The inbox's unread count over the ☰'s top right: a 12px pill on a desktop,
+   a 16px badge on a phone (above), both the menu mark's grey. Red is the
+   count beside the inbox itself, in the sidebar unfolded. */
 .hamburger { position: relative; }
 .hamburgerBadge {
   position: absolute;
@@ -100,8 +101,8 @@
   height: 12px;
   padding: 0 3px;
   border-radius: 9999px;
-  background: var(--unread-mark);
-  color: var(--unread-mark-text);
+  background: var(--menu-badge-bg);
+  color: var(--menu-badge-fg);
   font-size: 9px;
   font-weight: 600;
   line-height: 12px;

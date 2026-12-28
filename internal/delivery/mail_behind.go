@@ -63,6 +63,8 @@ type mailLine struct {
 	// server failed it.
 	next     time.Time
 	troubles int
+	// also is when the queue's other work of a turn is next due (MailQueue.Also), -1 for none.
+	also int64
 }
 
 // deliverQueued sends a queued mail that isn't from behind: an invitation
@@ -95,8 +97,10 @@ func (outbox *MailOutbox) turnBehind(ctx context.Context, now time.Time) (Turn, 
 	if err := outbox.prune(ctx, now.Add(-outbox.queue.Behind.Keep)); err != nil {
 		return turn, err
 	}
+	outbox.line.also = -1
 	if outbox.queue.Also != nil {
-		if _, err := outbox.queue.Also(ctx, now); err != nil {
+		var err error
+		if outbox.line.also, err = outbox.queue.Also(ctx, now); err != nil {
 			return turn, err
 		}
 	}

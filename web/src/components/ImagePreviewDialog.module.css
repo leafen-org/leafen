@@ -60,6 +60,14 @@
   border-radius: 0;
 }
 
+/* What is said where there is no picture to show, in the view's middle on
+   the page's own ground: a press beside it closes the view. */
+.failure {
+  flex: none;
+  width: min(100%, 360px);
+  background: var(--bg-app);
+}
+
 /* The picture view controls: a 28px dark bar 30px over
    the bottom, "− 100% +" | download | the way out, lines between, shown
    while the pointer moves. The bars are centred together, the zoom's 10

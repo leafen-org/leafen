@@ -125,6 +125,10 @@ func platformAppProblems(tables []account.AppTable, rules []account.AppEventRule
 			add("event %q appears twice", rule.Key)
 		}
 		named[rule.Key] = true
+		// One for the databases its people name is of no table of the app's (platform_app_follows.go).
+		if rule.PerPerson {
+			continue
+		}
 		if rule.Table != "" && !declared[rule.Table] {
 			add("event %q table %q names none of the app's tables", rule.Key, rule.Table)
 		}
@@ -379,6 +383,12 @@ func platformAppTables(app core.App) account.AppTables {
 			return callAsPlatformApp(ctx, app, appID, organizationID, request)
 		},
 		Watch: watchPlatformApp,
+		Follow: func(ctx context.Context, appID string, follows []account.AppFollow) error {
+			return followPlatformApp(ctx, app, appID, follows)
+		},
+		Reads: func(ctx context.Context, appID, userID, source string) (bool, error) {
+			return platformAppReads(ctx, app, appID, userID, source)
+		},
 		Organizations: func(ctx context.Context, appID, userID string) ([]account.AppOrganization, error) {
 			return platformAppOrganizations(ctx, app, appID, userID)
 		},

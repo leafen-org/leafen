@@ -367,6 +367,12 @@ export function playHeldTypingAtControl() {
   for (const play of [...atControl]) play();
 }
 
+/** What was held goes in whole now, waiting for its place's caret or being played: a press or the page going comes after it. */
+export function playHeldTypingNow() {
+  playHeldTypingAtControl();
+  playingRest?.();
+}
+
 // A step; a letter's, its text (heldLettersStillToPlay).
 type HeldStep = (() => void) & { settles?: boolean; text?: string };
 

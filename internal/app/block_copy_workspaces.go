@@ -238,10 +238,11 @@ func blockCopyCustomEmojiMappings(app core.App, jobID string, ids map[string]str
 // copy from another workspace leaves out: relations to data sources it
 // doesn't copy, which stay in their workspace, and the rollups through them.
 func blockCopyLeftOutProperties(app core.App, job storedBlockMoveJob) (map[string]struct{}, error) {
+	// What is closed to its maker stays too (copy_closed_settings.go).
 	if !job.crossWorkspace() {
-		return map[string]struct{}{}, nil
+		return copyClosedProperties(app, blockCopyDuplicationJob(job), job.SourcePageID)
 	}
-	return crossWorkspaceLeftOutProperties(app, job.sourceOwner(), job.sourceWorkspace(), job.SourcePageID,
+	left, err := crossWorkspaceLeftOutProperties(app, job.sourceOwner(), job.sourceWorkspace(), job.SourcePageID,
 		func(dataSourceID string) (bool, error) {
 			var copied int
 			err := app.DB().NewQuery(`
@@ -251,4 +252,8 @@ func blockCopyLeftOutProperties(app core.App, job storedBlockMoveJob) (map[strin
 			`).Bind(dbx.Params{"jobId": job.ID, "dataSourceId": dataSourceID}).Row(&copied)
 			return copied == 1, err
 		})
+	if err != nil {
+		return nil, err
+	}
+	return withCopyClosed(app, blockCopyDuplicationJob(job), job.SourcePageID, left)
 }

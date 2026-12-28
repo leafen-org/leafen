@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Bu müzakirə bu arada başqa yerdə silindi, ona görə yazdığınız cavab səhifənin ‘Şərh əlavə et’ sahəsinə köçürüldü.",
     "resolvedMeanwhile": "Bu müzakirə bu arada başqa yerdə artıq həll olunub.",
     "reopenedMeanwhile": "Bu müzakirə bu arada başqa yerdə artıq yenidən açılıb.",
+    "changedMeanwhile": "Bu şərh bu arada başqa yerdə dəyişdirilib, ona görə olduğu kimi qalır.",
+    "deletedStays": "Silinmiş şərhi bərpa etmək mümkün deyil.",
+    "settlingStays": "Səhifə və ya bu müzakirə bu arada dəyişib, ona görə bunu geri qaytarmaq mümkün olmadı. Səhifə dəyişməyib.",
     "failed": "Müzakirəni dəyişmək mümkün olmadı. Yenidən cəhd edin.",
     "suggestFailed": "Təklif yazmaq mümkün olmadı. Yenidən cəhd edin.",
     "loadFailed": "Şərhləri yükləmək mümkün olmadı. Yenidən cəhd edin."

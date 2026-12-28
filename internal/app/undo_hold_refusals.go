@@ -138,6 +138,13 @@ func heldBackFrom(app core.App, principalID, id, pageID, busy string, role pageA
 	return heldBackToldTo(app, principalID, pageID, busy)
 }
 
+// heldBackFromOthers says a way back holding a database of the page alone
+// isn't what keeps a person from a change of the page: they may not edit it
+// once it is back either, so they hear that, not to wait.
+func heldBackFromOthers(app core.App, principalID, pageID, busy string) bool {
+	return busy == pageBusyDatabaseMovingBack && roleApartFromHold(app, principalID, pageID) < pageAccessRoleEdit
+}
+
 // roleApartFromHold is the role a person has on a page, a database item or a
 // database's template once no operation holds it, for the words of a refusal.
 func roleApartFromHold(app core.App, principalID, id string) pageAccessRole {
@@ -149,8 +156,11 @@ func roleApartFromHold(app core.App, principalID, id string) pageAccessRole {
 	var authorization pageAuthorization
 	switch {
 	case page.GetBool("database_template"):
-		// Its body opens to those who may edit it alone.
-		authorization, err = pageAccessDespiteHold(authorizeDatabaseTemplateBody(app, principalID, id, pageAccessRoleEdit))
+		// Its body opens to those who may edit it alone, as one in the trash is theirs to bring back.
+		authorization, err = pageAccessDespiteHold(authorizeDatabaseTemplateBody(app, principalID, id, pageAccessRoleView))
+		if authorization.AccessRole < pageAccessRoleEdit {
+			return pageAccessRoleNone
+		}
 	case isDatabaseRowPageRecord(page):
 		authorization, err = pageAccessDespiteHold(authorizeRowPageRecord(app, principalID, page, pageAccessRoleView))
 	default:

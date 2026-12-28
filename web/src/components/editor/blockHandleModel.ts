@@ -33,6 +33,12 @@ export function blockColorStyle(color: unknown): CSSProperties | undefined {
   return undefined;
 }
 
+/** The text color a block gives its words, none for a background or a block of no color. */
+export function blockTextColor(block: GraphBlock | null | undefined): string | null {
+  const color = block?.content.color;
+  return typeof color === "string" && BLOCK_TEXT_COLORS.has(color) ? color : null;
+}
+
 /** A table cell's color as theme colors: its text, or its whole background. */
 export function tableCellColorStyle(color: string): CSSProperties | undefined {
   if (BLOCK_TEXT_COLORS.has(color)) return { color: `var(--c-${color})` };
@@ -197,7 +203,8 @@ export function blockColorTargets(graph: ContentGraph, ids: readonly string[]): 
  * a red text and a grandchild's red background among them — and "빨간색 배경"
  * keeps a blue background and a green text under it; "/초록색" from a
  * toggle's line the same). A block
- * chosen itself keeps the color it is given.
+ * chosen itself keeps the color it is given. "default_background" takes the
+ * color off the targets alone, as a background color goes on them alone.
  */
 export function blockColorChanges(graph: ContentGraph, ids: readonly string[], color: string) {
   const targets = blockColorTargets(graph, ids), chosen = new Set(targets);
@@ -213,10 +220,15 @@ export function blockColorChanges(graph: ContentGraph, ids: readonly string[], c
     }
   };
   for (const id of targets) {
-    set(byId.get(id), color);
+    set(byId.get(id), color === "default_background" ? "default" : color);
     if (!color.endsWith("_background")) clear(id);
   }
   return [...changes].map(([id, next]) => ({ id, color: next }));
+}
+
+/** Whether every block a color chosen for these goes to has this one already: ⌘⇧H then takes it off. */
+export function blocksHaveColor(graph: ContentGraph, ids: readonly string[], color: string) {
+  return blockColorTargets(graph, ids).every((id) => editorBlockById(graph, id)?.content.color === color);
 }
 
 /**

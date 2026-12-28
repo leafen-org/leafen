@@ -64,6 +64,7 @@ export function backupRefusalDetails(error: unknown, t: Translate) {
 export function replicationFailureText(code: string, target: string, t: Translate) {
   if (code === administratorErrorCodes.replicaOwnedElsewhere) return t("replication.ownedElsewhere");
   if (code === administratorErrorCodes.replicaUnavailable) return t("replication.missing");
+  if (code === administratorErrorCodes.replicaServerDiskFull) return t("replication.serverDiskFull");
   if (!code) return t("replication.behind");
   return scheduledBackupFailureText(code, target, t);
 }

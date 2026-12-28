@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Beholdt som filer",
       "lossExcalidraw": "Excalidraw-tegninger",
       "lossExcalidrawWhy": "Beholdt som filer",
+      "lossCellFiles": "Bilder og filer inne i tabellceller",
+      "lossCellFilesWhy": "Plassert rett etter tabellen",
+      "lossTitleFiles": "Bilder og filer i tittelen på en uthevet blokk",
+      "lossTitleFilesWhy": "Plassert øverst inne i den uthevede blokken",
       "lossKept": "Filer Leafen ikke beholder (SVG, HTML, tomme filer)",
       "lossKeptWhy": "Ikke flyttet"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Åpner dokumentet …",
+    "opening": "Åpner redigeringsprogrammet … Det du skriver, legges inn når det er åpnet.",
     "failed": "Kunne ikke åpne dette dokumentet.",
     "none": "Trykk på en HWP- eller HWPX-fil på en side for å åpne den her.",
     "page": "Side {{at}} av {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Kunne ikke lagre filen. Prøv på nytt.",
     "printFailed": "Kunne ikke skrive ut. Prøv på nytt.",
     "downloadFailed": "Kunne ikke laste ned filen. Prøv på nytt.",
+    "linkNowhere": "Denne lenken går ikke til en nettside eller en e-postadresse, så den kan ikke åpnes her.",
     "savedAsHwpx": "Denne HWP-filen kunne ikke skrives tilbake i sin helhet, så den ble lagret som HWPX.",
     "noEditor": "Redigeringsprogrammet kunne ikke starte her, så dokumentet vises bare for lesing.",
     "touch": "Vises skrivebeskyttet først på en berøringsskjerm.",
@@ -403,7 +409,11 @@
       "open": "Åpne",
       "unknown": "Hangul-filer som er beskyttet på denne måten, kan ikke åpnes her ennå. Fjern passordet i Hancom Office, lagre filen og legg den ved på nytt.",
       "distribution": "Denne .hwpx-filen er lagret for distribusjon, så den kan ikke åpnes her. Last den ned og åpne den i Hancom Office.",
-      "short": "Denne filen ble bare åpnet for lesing: den kan ikke lagres med passordet sitt igjen, fordi passordet er kortere enn fem tegn."
+      "short": "Denne filen ble bare åpnet for lesing: den kan ikke lagres med passordet sitt igjen, fordi passordet er kortere enn fem tegn.",
+      "leftOff": "Filen blir lagret uten passordet sitt",
+      "leftOffWhat": "Dette formatet kan ikke låses med et passord, så alle som har den lagrede filen, kan åpne den.",
+      "cancel": "Avbryt",
+      "download": "Last ned"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown-verktøy – et Obsidian-hvelv, eller Markdown-eksport fra Bear, Joplin, Craft, Roam og andre"
     },
     "markdownPick": "Last opp en Markdown-eksport (.zip)",
-    "markdownLead": "Har du et Obsidian-hvelv, pakker du hvelvmappen til en ZIP-fil og velger den. Fra andre verktøy eksporterer du notatene som Markdown (Bear: Export Notes › Markdown eller TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), pakker mappen til en ZIP-fil og velger den.",
+    "markdownLead": "Har du et Obsidian-hvelv, pakker du hvelvmappen til en ZIP-fil og velger den. Fra andre verktøy eksporterer du notatene som Markdown (Bear: Export Notes → Markdown eller TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), pakker mappen til en ZIP-fil og velger den.",
     "markdownReading": "Leser notatene … {{done}} av {{total}}",
     "markdownAgain": "Denne eksporten er flyttet hit tidligere: bare det som er endret siden, blir med.",
     "obsidianAgain": "Dette hvelvet er flyttet hit tidligere: bare det som er endret siden, blir med.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Beholdes som tekst, ikke som flervalg"
     },
     "siyuanPick": "Last opp SiYuan-notatbøker (.zip)",
-    "siyuanLead": "Pakk arbeidsområdets datamappe som en ZIP-fil (SiYuan › Innstillinger › Om viser hvor den ligger), eller velg en notatboks Eksporter › SiYuan .sy.zip. Hver notatbok blir en side med dokumentene sine under seg.",
+    "siyuanLead": "Pakk arbeidsområdets datamappe som en ZIP-fil (SiYuan → Innstillinger → Om viser hvor den ligger), eller velg en notatboks Eksporter → SiYuan .sy.zip. Hver notatbok blir en side med dokumentene sine under seg.",
     "siyuanReading": "Leser dokumentene … {{done}} av {{total}}",
     "siyuanAgain": "Disse notatbøkene er flyttet hit før: bare det som er endret siden, blir med.",
     "noSiyuan": "Ingen SiYuan-dokumenter (.sy) i denne ZIP-filen.",
@@ -476,7 +486,7 @@
     "evernotePick": "Last opp Evernote-eksporter (.enex)",
     "evernoteChosen_one": "{{count}} fil",
     "evernoteChosen_other": "{{count}} filer",
-    "evernoteLead": "I Evernote: notatbokens ⋯ › Eksporter notatbok … › ENEX. Velg filene til flere notatbøker samtidig, eller en ZIP med dem. Hver notatbok blir en database.",
+    "evernoteLead": "I Evernote: notatbokens ⋯ → Eksporter notatbok … → ENEX. Velg filene til flere notatbøker samtidig, eller en ZIP med dem. Hver notatbok blir en database.",
     "evernoteReading": "Leser notatene … {{done}}",
     "evernoteAgain": "Flyttet fra Evernote til hit tidligere: disse notatbøkene viderefører flyttingen.",
     "noEnex": "Ingen ENEX-filer blant disse.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Leser områdene på nettstedet …",
     "noSpaces": "Denne kontoen kan ikke lese noen områder på nettstedet.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Opprett et API-token på id.atlassian.com › Sikkerhet › API-tokens – et token med begrenset tilgang som kan lese Confluence, fungerer også. Sider, trestrukturen, vedlegg og kommentarer overføres.",
+    "apiLead": "Opprett et API-token på id.atlassian.com → Sikkerhet → API-tokens – et token med begrenset tilgang som kan lese Confluence, fungerer også. Sider, trestrukturen, vedlegg og kommentarer overføres.",
     "siteMissing": "Skriv inn nettstedets adresse først.",
     "authFailed": "Confluence godtok ikke e-postadressen og API-tokenet.",
     "siteFailed": "Kunne ikke nå det Confluence-nettstedet.",
@@ -512,7 +522,7 @@
     "pick": "Last opp Confluence-eksport (.zip)",
     "choose": "Velg fil",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "I Confluence: Områdeinnstillinger › Eksporter område › HTML. Blogginnlegg og kommentarer er ikke med i den eksporten.",
+    "confluenceLead": "I Confluence: Områdeinnstillinger → Eksporter område → HTML. Blogginnlegg og kommentarer er ikke med i den eksporten.",
     "go": "Importer",
     "reading_one": "Leser eksporten … {{done}} av {{count}} side",
     "reading_other": "Leser eksporten … {{done}} av {{count}} sider",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "De var ikke med i eksporten",
     "lossOutsideImage": "Bilder fra andre nettsteder",
     "lossOutsideImageWhy": "Beholdt som bokmerker til adressen sin",
-    "lossCellBlocks": "Bilder, lister og kode i tabellceller",
-    "lossCellBlocksWhy": "Cellene beholder bare teksten",
+    "lossCellBlocks": "Lister, kode og tabeller inne i tabellceller",
+    "lossCellBlocksWhy": "Lister og kode beholdes som teksten i cellen, tabeller plasseres rett etter",
+    "lossCellFiles": "Bilder og filer inne i tabellceller",
+    "lossCellFilesWhy": "Plassert rett etter tabellen",
+    "lossTitleFiles": "Bilder og filer i tittelen på en uthevet blokk",
+    "lossTitleFilesWhy": "Plassert øverst inne i den uthevede blokken",
     "lossOtherPage": "Lenker til sider utenfor området",
     "lossOtherPageWhy": "Beholdt som tekst",
     "lossResolvedComments": "Løste kommentarer",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Åpner dokumentet …",
-    "opening": "Åpner redigeringsprogrammet … Du kan bare lese til da.",
+    "opening": "Åpner redigeringsprogrammet … Det du skriver, legges inn når det er åpnet.",
     "failed": "Kunne ikke åpne dette dokumentet.",
     "none": "Trykk på en docx-, xlsx- eller pptx-fil på en side for å åpne den her.",
     "reading": "Skrivebeskyttet",
@@ -663,6 +677,7 @@
     "downloadFailed": "Kunne ikke laste ned",
     "undo": "Angre",
     "redo": "Gjør om",
+    "font": "Skrifttype",
     "openElsewhere": "Andre filer åpnes fra sidene sine: dette vinduet redigerer filen du åpnet her.",
     "pressWhere": "Kunne ikke finne stedet du trykket på. Trykk der du vil skrive.",
     "newElsewhere": "Nye dokumenter lages i Leafens Bibliotek → Dokumenter med «Nytt dokument»: dette vinduet redigerer filen du åpnet her.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Passordet er feil. Prøv på nytt.",
     "sealedPassword": "Passord",
     "sealedOpen": "Åpne",
-    "sealedUnknown": "Filer som er beskyttet på denne måten, kan ikke åpnes her ennå. Fjern passordet i Word, Excel eller PowerPoint, lagre filen og legg den ved på nytt."
+    "sealedUnknown": "Filer som er beskyttet på denne måten, kan ikke åpnes her ennå. Fjern passordet i Word, Excel eller PowerPoint, lagre filen og legg den ved på nytt.",
+    "sealedLeftOff": "Filen blir lagret uten passordet sitt",
+    "sealedLeftOffWhat": "Dette formatet kan ikke låses med et passord, så alle som har den lagrede filen, kan åpne den.",
+    "sealedCancel": "Avbryt",
+    "sealedDownload": "Last ned",
+    "refuses": {
+      "other": "Dette kan ikke gjøres her.",
+      "protected": "Dette arket er beskyttet, så det kan ikke endres.",
+      "workbook": "Arkene i denne filen er beskyttet, så de kan ikke legges til, flyttes eller få nytt navn.",
+      "array": "Du kan ikke endre en del av resultatet av en matriseformel. Velg hele matrisen for å endre den.",
+      "arrayInTable": "En tabell kan ikke inneholde en matriseformel som fyller flere celler.",
+      "name": "Det er ikke et gyldig navn eller en gyldig celleadresse.",
+      "nameTaken": "Det navnet er allerede i bruk. Skriv inn et annet.",
+      "cutSize": "De utklipte cellene og området du limer inn i, har ulik størrelse. Velg én celle eller et område av samme størrelse.",
+      "cutHidden": "Utklipte celler kan ikke limes inn i rader som er skjult av et filter.",
+      "cutInside": "Utklipte rader eller kolonner kan ikke settes inn inne i seg selv.",
+      "merged": "Dette fungerer bare når alle de sammenslåtte cellene er like store.",
+      "pushedOff": "Dette vil skyve celler med innhold ut av arket.",
+      "tableShift": "Dette vil flytte celler i en tabell på dette arket.",
+      "several": "Dette fungerer ikke når flere områder er valgt.",
+      "tooLarge": "Området er for stort til å fylles.",
+      "longFormula": "Formelen er for lang.",
+      "unchecked": "Bare engelsk blir stavekontrollert her. Tekst på andre språk er ikke kontrollert."
+    },
+    "unlike": {
+      "gone": "Lagring utelater det som dette redigeringsprogrammet ikke støtter: {{things}}.",
+      "some": "Denne filen bruker funksjoner som dette redigeringsprogrammet ikke støtter, så lagring kan utelate noe av den.",
+      "kept": "Disse virker ikke i dette redigeringsprogrammet, men blir værende i filen: {{things}}.",
+      "things": {
+        "slicers": "utsnitt",
+        "timelines": "tidslinjer",
+        "model": "datamodellen og datatilkoblinger",
+        "formatting": "noe betinget formatering",
+        "pivots": "noen pivottabeller (verdiene beholdes)",
+        "macros": "makroer",
+        "controls": "skjemakontroller og innebygde objekter",
+        "headerPictures": "bilder i topp- og bunntekster",
+        "links": "koblinger til andre filer",
+        "sheets": "noen ark",
+        "charts": "noen diagrammer",
+        "objects": "objekter som grupperte figurer og SmartArt",
+        "formulas": "noen formler (verdiene beholdes)",
+        "values": "celleverdier som ikke kunne leses",
+        "other": "andre funksjoner"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Slå på Tailscale (gratis offentlig adresse) under Serveradministrasjon → Tilgang utenfra: Leafen får en https-adresse, og denne endres til den.",
     "member": "Når en serveradministrator slår på Serveradministrasjon → Tilgang utenfra, får Leafen en https-adresse, og denne endres til den. Be dem gjøre det.",
     "turnOn": "Slå på tilgang utenfra"
+  },
+  "typedAhead": {
+    "notYet": "Åpner redigeringsprogrammet … Du kan lime inn når det er åpnet.",
+    "where": "Det er ikke tydelig hvor «{{words}}» skal inn. Trykk der du vil ha det, så legges det inn der.",
+    "field": "Dette settes inn når redigeringsprogrammet er åpent"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Filen er skadet eller er ikke en PowerPoint-presentasjon.",
       "hangul": "Filen er skadet eller er ikke et Hangul-dokument."
     },
-    "next": "Last den ned for å åpne den i en annen app."
+    "next": "Last den ned for å åpne den i en annen app.",
+    "partly": "En del av filen er skadet, så den vises bare for lesing. Den skadede delen vises kanskje ikke."
   },
   "appFailure": {
     "codes": {

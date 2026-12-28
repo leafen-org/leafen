@@ -42,6 +42,7 @@ import { useMoveSearches } from "./useMoveSearches";
 import { useMovePlaces } from "./useMovePlaces";
 import styles from "./MoveToDialog.module.css";
 import { useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { nameHoldsSearch } from "@/lib/pageSearchRank";
 import { confirmMoveUnder, confirmPlaceMove, useMoveQuestion } from "./movePrivateConfirm";
 import { untitledPageDisplayTitle } from "../lib/pageTitle";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -141,7 +142,7 @@ export function MoveToDialog({
   // A page can also move into a database, as the database's page; a
   // database into none, which its search shows dimmed among the pages
   // (pageMoveDialogModel's databaseRefused).
-  const { remotePagesById, titleSearchComplete, databases, shown, loadMore } = useMoveSearches({
+  const { remotePagesById, titleSearchComplete, searching, databases, shown, loadMore } = useMoveSearches({
     session, query, enabled: Boolean(movingPage), workspaceId: listWorkspaceId,
     databaseWorkspaceId: copying || movingPage?.kind === "database" ? "" : workspaceId,
   });
@@ -440,7 +441,7 @@ export function MoveToDialog({
     // Opened, no suggestion is chosen until an arrow key comes to one; a
     // search's first result is, dimmed or not (MOVE_LIST_KEYS), and the first
     // suggestion once the search is cleared.
-    highlightFirst: "searched",
+    highlightFirst: "searched", finding: { going: searching, answers: choice => nameHoldsSearch(choice.label, query) },
     keyOf: choice => choice.key, textOf: choice => choice.label, onPick: choice => {
       if (choice.destination) void choose(choice.destination);
       else if (choice.database) void chooseDatabase(choice.database);

@@ -50,8 +50,7 @@ func listDatabaseAutomationDefinitions(
 		}
 		response.Items = append(response.Items, definition)
 	}
-	automationsAsRead(app, actorID, response.Items)
-	return response, nil
+	return response, automationsAsRead(app, actorID, response.Items)
 }
 
 // markAutomatedDatabases tells a read how many automations each of its data

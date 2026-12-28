@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -118,6 +119,16 @@ func mapWorkspaceFileNamesIn(
 	return value, false
 }
 
+// workspaceFileIDsNamed adds the files a record names to ids.
+func workspaceFileIDsNamed(record map[string]any, ids map[string]struct{}) {
+	mapWorkspaceFileNames(record, func(name workspaceFileName) (string, bool) {
+		if fileID, managed := name.fileID(); managed {
+			ids[fileID] = struct{}{}
+		}
+		return name.Text, true
+	})
+}
+
 // dropWorkspaceFileNames empties what names one of the files left out, and
 // says whether anything did.
 func dropWorkspaceFileNames(record map[string]any, out map[string]struct{}) bool {
@@ -151,14 +162,11 @@ func rewriteWorkspaceExportReferencesV2(value any, _ string) any {
 // nameWorkspaceExportArchiveFiles names a record's files as the archive does,
 // in what is written to it: a file it doesn't hold is named nowhere, whatever
 // left it out, as an archive naming one couldn't be brought back.
-func nameWorkspaceExportArchiveFiles(app core.App, jobID string, record map[string]any) error {
+// It notes them all in seen too.
+func nameWorkspaceExportArchiveFiles(app core.App, jobID string, record map[string]any, seen map[string]struct{}) error {
 	named := map[string]struct{}{}
-	mapWorkspaceFileNames(record, func(name workspaceFileName) (string, bool) {
-		if fileID, managed := name.fileID(); managed {
-			named[fileID] = struct{}{}
-		}
-		return name.Text, true
-	})
+	workspaceFileIDsNamed(record, named)
+	maps.Copy(seen, named)
 	if len(named) == 0 {
 		return nil
 	}

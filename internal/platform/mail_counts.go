@@ -116,11 +116,11 @@ func (service *Service) mailRoom(ctx context.Context, appID, address string, gue
 	}
 	limits := []limit{
 		{perDay, ``, nil, "the server sent as many mails for its apps today as its administrator lets it"},
-		{(perDay + 1) / 2, ` AND app_id = ?`, []any{appID}, "the app sent as many mails today as one app may, half of what the server sends for all"},
+		{appMailsPerDay(perDay), ` AND app_id = ?`, []any{appID}, "the app sent as many mails today as one app may, half of what the server sends for all"},
 	}
 	if guest {
 		limits = append(limits,
-			limit{(perDay + 3) / 4, ` AND app_id = ? AND guest = 1`, []any{appID}, "people with no account had the app send as many mails today as they may"},
+			limit{guestMailsPerDay(perDay), ` AND app_id = ? AND guest = 1`, []any{appID}, "people with no account had the app send as many mails today as they may"},
 			limit{guestMailsADay, ` AND address_key = ? AND guest = 1`, []any{address}, "this address was sent as many mails today as people with no account may have one sent"})
 	}
 	db, from := service.records(), stamp(now.Add(-mailDay))
@@ -153,24 +153,16 @@ func (service *Service) mailRoom(ctx context.Context, appID, address string, gue
 // tidyMails lets go of the mails whose day is over, a piece at a time: what
 // is left of one is its time and whom it was to, as digests. Of one a run may
 // ask for again its name stays, and nothing that says whom it was to.
-func (service *Service) tidyMails(ctx context.Context, now time.Time) (int64, error) {
+func (service *Service) tidyMails(ctx context.Context, now time.Time) error {
 	db, day := service.records(), stamp(now.Add(-mailDay))
 	waits := `id NOT IN (SELECT notification_id FROM ` + mailOutbox + ` WHERE status IN ('pending', 'claimed'))`
-	if err := deleteOnePiece(ctx, db, "app_mails", `at < ? AND once = '' AND `+waits, day); err != nil {
-		return -1, err
+	if err := deleteOnePiece(ctx, db, "app_mails", `at < ? AND (once = '' OR substr(once, 1, 5) = '`+mailLeft+`') AND `+waits, day); err != nil {
+		return err
 	}
 	if err := deleteOnePiece(ctx, db, "app_mails", `at < ? AND `+waits, stamp(now.Add(-mailNamesKept))); err != nil {
-		return -1, err
+		return err
 	}
 	_, err := db.ExecContext(ctx, `UPDATE app_mails SET address_key = '', user_id = '' WHERE rowid IN (SELECT rowid FROM app_mails
 		WHERE at < ? AND (address_key <> '' OR user_id <> '') AND `+waits+` LIMIT ?)`, day, deletePiece)
-	return -1, err
-}
-
-// mailsToday is how many mails the server sent for its apps in the last day.
-func (service *Service) mailsToday(ctx context.Context, now time.Time) (int, error) {
-	count := 0
-	err := service.records().QueryRowContext(ctx, `SELECT COUNT(*) FROM app_mails WHERE at > ? AND substr(mail, 1, 1) <> '`+mailUnsent+`'`,
-		stamp(now.Add(-mailDay))).Scan(&count)
-	return count, err
+	return err
 }

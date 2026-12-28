@@ -9,6 +9,7 @@ import { saveAppFile, type AppFileSaveTarget } from "./appFileSave";
 import { appBridgeRefusal, type AppFrameAnswer } from "./appFrameBridge";
 import { pageUsed } from "./appFramePress";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
+import { openTabNow } from "../../../../shared-web/src/tabAhead";
 
 // What a service's screen opened on a page's file — the office's Word, Excel,
 // PowerPoint and Hangul editors — may ask of Leafen: as much as an app that
@@ -72,12 +73,13 @@ export function serviceFileCalls({ service, token, fileId, fileSave, t, notice, 
       return null;
     }
     if (method === "openLink") {
-      // A link in the document, opened in a tab of its own once the person says so.
+      // A link in the document, opened in a tab of its own once the person says so; a letter starts in their own mail.
       const url = new URL(String(params.url ?? ""));
+      // Safari opens nothing by a press in the frame: by one here, then.
+      if (url.protocol === "mailto:") return openTabNow(url.href) || (await confirmAction({ message: url.pathname, confirmLabel: t("appHost.openLinkAction") }) && openTabNow(url.href));
       if (url.protocol !== "https:" && url.protocol !== "http:") throw appBridgeRefusal("invalidCall");
       const go = await confirmAction({ message: t("appHost.openLink", { host: url.host }), confirmLabel: t("appHost.openLinkAction") });
-      if (go) window.open(url.href, "_blank", "noopener,noreferrer");
-      return go;
+      return go && openTabNow(url.href);
     }
     if (extra && (method === "setUnsaved" || method === "closeEditor")) return extra(method, params);
     throw appBridgeRefusal("unknownCall");

@@ -254,7 +254,7 @@ func CompleteMCPServiceSignIn(ctx context.Context, app core.App, state, code, is
 	if err := keepMCPServiceSignIn(app, stored); err != nil {
 		return stored, err
 	}
-	if err := saveMCPServiceTokens(app, stored.ID, token); err != nil {
+	if _, err := saveMCPServiceTokens(app, stored.ID, token, ""); err != nil {
 		return stored, err
 	}
 	reading, _, readErr := readMCPService(ctx, stored.URL, mcpServiceBearerHeaders(token.AccessToken))
@@ -264,28 +264,36 @@ func CompleteMCPServiceSignIn(ctx context.Context, app core.App, state, code, is
 	return loadMCPServiceByID(app, stored.ID)
 }
 
-func saveMCPServiceTokens(app core.App, serviceID string, token *oauth2.Token) error {
+// saveMCPServiceTokens keeps the tokens of a sign-in that just completed, or —
+// renewed names the refresh token as it was kept — what a renewal brought,
+// only in place of that one: the person may have signed in anew, as another
+// account, while the service answered. It says whether they were kept.
+func saveMCPServiceTokens(app core.App, serviceID string, token *oauth2.Token, renewed string) (bool, error) {
 	access, err := encryptAdministratorSetting(app, cipherMCPService, token.AccessToken)
 	if err != nil {
-		return err
+		return false, err
 	}
 	refresh := ""
 	if token.RefreshToken != "" {
 		if refresh, err = encryptAdministratorSetting(app, cipherMCPService, token.RefreshToken); err != nil {
-			return err
+			return false, err
 		}
 	}
 	expiresAt := int64(0)
 	if !token.Expiry.IsZero() {
 		expiresAt = token.Expiry.UnixMilli()
 	}
-	// A renewal without a new refresh token keeps the old one.
-	_, err = app.DB().NewQuery(`UPDATE {{leafen_mcp_services}} SET [[access]] = {:access},
+	// One that came without a new refresh token keeps the old one.
+	kept, err := app.DB().NewQuery(`UPDATE {{leafen_mcp_services}} SET [[access]] = {:access},
 		[[refresh]] = CASE WHEN {:refresh} <> '' THEN {:refresh} ELSE [[refresh]] END, [[expires_at]] = {:expires},
-		[[updated_at]] = {:now} WHERE [[id]] = {:id}`).Bind(dbx.Params{
-		"id": serviceID, "access": access, "refresh": refresh, "expires": expiresAt, "now": time.Now().UnixMilli(),
+		[[updated_at]] = {:now} WHERE [[id]] = {:id} AND ({:renewed} = '' OR [[refresh]] = {:renewed})`).Bind(dbx.Params{
+		"id": serviceID, "access": access, "refresh": refresh, "expires": expiresAt, "now": time.Now().UnixMilli(), "renewed": renewed,
 	}).Execute()
-	return err
+	if err != nil {
+		return false, err
+	}
+	rows, err := kept.RowsAffected()
+	return rows > 0, err
 }
 
 // mcpServiceBearer is the sign-in to send the service, renewed first when
@@ -358,10 +366,18 @@ func mcpServiceBearer(ctx context.Context, app core.App, stored storedMCPService
 	if err != nil {
 		return "", mcpServiceSignInFailure(seen.down(), err)
 	}
-	if err := saveMCPServiceTokens(app, current.ID, token); err != nil {
+	kept, err := saveMCPServiceTokens(app, current.ID, token, current.Refresh)
+	if err != nil || kept {
+		return token.AccessToken, err
+	}
+	// Signed in anew meanwhile, or disconnected: as it is now.
+	if current, err = loadMCPServiceByID(app, stored.ID); err != nil {
 		return "", err
 	}
-	return token.AccessToken, nil
+	if access, err = decryptAdministratorSetting(app, current.Access); current.Access == "" || err != nil {
+		return "", errMCPServiceSignIn
+	}
+	return access, nil
 }
 
 // withMCPServiceSession runs work in a session with the service as its

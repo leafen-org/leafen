@@ -200,36 +200,8 @@ func expireWikiVerificationClaim(
 		if err != nil {
 			return err
 		}
-		expire := `
-			UPDATE {{leafen_pages}}
-			SET [[verified_at]]='',[[verified_by]]='',[[verification_expires_at]]='',
-				[[wiki_revision]]=[[wiki_revision]]+1
-			WHERE [[id]]={:pageId} AND [[workspace]]={:workspaceId}
-				AND [[wiki_verification_generation]]={:generation}
-				AND [[verification_expires_at]]={:expiresAt} AND [[verified_at]] != ''`
-		if claim.DataSourceID != "" {
-			expire = `
-			UPDATE {{leafen_data_sources}}
-			SET [[verified_at]]='',[[verified_by]]='',[[verification_expires_at]]='',
-				[[verification_revision]]=[[verification_revision]]+1
-			WHERE [[id]]={:dataSourceId} AND [[workspace_id]]={:workspaceId}
-				AND [[verification_generation]]={:generation}
-				AND [[verification_expires_at]]={:expiresAt} AND [[verified_at]] != ''`
-		}
-		update, err := txApp.DB().NewQuery(expire).WithContext(ctx).Bind(dbx.Params{
-			"pageId": claim.PageID, "dataSourceId": claim.DataSourceID, "workspaceId": claim.WorkspaceID,
-			"generation": claim.Generation, "expiresAt": page.ExpiresAt,
-		}).Execute()
-		if err != nil {
-			return err
-		}
-		changed, err := update.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if changed != 1 {
-			return cancelClaimedWikiVerification(ctx, txApp, claim, now)
-		}
+		// The page keeps who verified it and until when, to say that it ran
+		// out; it reads as verified no longer by the clock (verificationCurrent).
 		notifications, err = admitWikiVerificationRecipientEffects(
 			ctx, txApp, claim, page.Title, page.BlockID, recipients, now,
 		)

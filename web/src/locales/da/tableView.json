@@ -10,6 +10,7 @@
   "editProperty": "Rediger egenskab",
   "verified": "Verificeret",
   "verifiedUntil": "Indtil {{date}}",
+  "verificationExpiredAgo": "Udløbet {{ago}}",
   "verifiedForTip": "Verificeret af <name>{{name}}</name> fra {{start}} til {{end}} ({{time}})",
   "verifiedOnTip": "Verificeret af <name>{{name}}</name> den {{date}}",
   "verificationFilterVerified": "Verificeret",

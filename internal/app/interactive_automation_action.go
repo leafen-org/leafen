@@ -107,6 +107,9 @@ func normalizeInteractiveAutomationAction(
 	variables map[string]struct{},
 	added map[string]string,
 ) error {
+	if action.Closed {
+		return automationRefused("closed is a step's that uses a property this account can't see: it is kept as it is, in the button or automation it is in")
+	}
 	if action.SourceBlockID != "" && action.Type != interactiveAutomationActionInsertBlocks {
 		return automationRefused("sourceBlockId goes only with type insert_blocks")
 	}

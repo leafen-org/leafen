@@ -1,3 +1,5 @@
+import { touchScreen } from "./screenKind";
+
 // On real phones the visual viewport ends above the soft keyboard. It shows
 // by what shows of the window being 120px or more shorter than it has been at
 // its width: iPhone Safari keeps the window's height and shortens only the
@@ -7,6 +9,17 @@
 // while the keyboard is up would otherwise take the keyboard's height as the
 // window's (2026-11-01: a new page's tools stayed under its line).
 const tallest = new Map<number, number>();
+
+/**
+ * The window's height, whatever a keyboard laid over it. An iPad's Safari,
+ * having moved the page up for the line typed on to stay in sight over the
+ * keyboard, takes as much off its innerHeight (333 of 702, moved 369), where
+ * the page's own frame stays as it was; Android Chrome's, which its keyboard
+ * shortens, shortens both.
+ */
+export function windowHeight() {
+  return Math.max(window.innerHeight, document.documentElement.clientHeight);
+}
 
 function viewportHeight() {
   return window.visualViewport?.height ?? window.innerHeight;
@@ -133,6 +146,15 @@ export function largeViewportHeight() {
 }
 
 /**
+ * The window's height a menu at the caret takes its share of: the whole of
+ * it on a touch screen too, whose keyboard leaves a tablet on its side too
+ * little for a share of that to show a row.
+ */
+export function menuWindowHeight() {
+  return windowHeight() + (touchScreen() ? keyboardShortening() : 0);
+}
+
+/**
  * How much a soft keyboard shortens the window now, its suggestion strip
  * with it: Android Chrome's (resizes-content) by the window's tallest height
  * at its width less its height now (on a Galaxy A90 at 411:
@@ -141,7 +163,7 @@ export function largeViewportHeight() {
  */
 export function keyboardShortening() {
   if (!softKeyboardShown()) return 0;
-  const shortened = (tallest.get(window.innerWidth) ?? 0) - window.innerHeight;
+  const shortened = (tallest.get(window.innerWidth) ?? 0) - windowHeight();
   return shortened >= 120 ? shortened : 0;
 }
 

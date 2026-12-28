@@ -20,6 +20,7 @@ import { AutomationAddedPageWords } from "./AutomationAddedPageChoices";
 import { chosenAddedPage, openAddedPage, type AutomationAddedPage } from "./automationStepResults";
 import styles from "./automationActionEditor.module.css";
 import chipStyles from "./automationHeadChip.module.css";
+import { offeredFor } from "../../../../shared-web/src/foundFor";
 
 type OpenAction = Extract<AutomationAction, { type: "open_page" | "open_form" | "open_url" }>;
 
@@ -105,7 +106,9 @@ export function AutomationOpenTargetPicker({ action, number, views, database, wa
       return { viewId: view.id, name: formName(view), databaseId: view.databaseId, where: read ? placeOfForm(read) : [pageNames.title(database)] };
     });
   // Those read for words while none are typed, or the opened ones while some are, wait for their own read.
-  const listedForms = Boolean(found.query) === Boolean(needle) ? found.items : [];
+  // Of those read for the words before, only the ones the words typed now still name: Enter picks the first.
+  const listedForms = Boolean(found.query) === Boolean(needle)
+    ? offeredFor({ words: found.query, all: found.items }, query, (form) => [viewDisplayName({ name: form.name, type: "form" })]) ?? [] : [];
   const forms = [...ownForms, ...listedForms.filter((form) => !ownForms.some((own) => own.viewId === form.viewId)).map((form) => ({
     viewId: form.viewId, name: viewDisplayName({ name: form.name, type: "form" }), databaseId: form.dataSourceId, where: placeOfForm(form),
   }))];

@@ -154,7 +154,9 @@ func authorizeCommentPage(
 	if requirement != permissionWorkspaceRead {
 		minimumRole = pageAccessRoleComment
 	}
-	page, err := authorizePageAccessRole(app, actorID, pageID, minimumRole)
+	page, err := decidedBesideHeldDatabase(app, pageID, func(app core.App) (pageAuthorization, error) {
+		return authorizePageAccessRole(app, actorID, pageID, minimumRole)
+	})
 	if err != nil {
 		return commentAuthorization{}, err
 	}
@@ -247,6 +249,11 @@ func validateCommentAnchor(
 	if parent.WorkspaceID != authorization.Page.Workspace.WorkspaceID ||
 		parent.TargetKind != authorization.Target.Kind || parent.TargetID != authorization.Target.ID {
 		return errCommentParentScope
+	}
+	if err := refuseClosedComment(app, authorization.Page.Workspace.PrincipalID, *parentID); errors.Is(err, errCommentNotFound) {
+		return errCommentParentScope
+	} else if err != nil {
+		return err
 	}
 	*blockID = parent.BlockID
 	return nil

@@ -96,6 +96,9 @@ var mcpActionDoes = map[string]mcpWords{
 	"POST /admin/accounts/{accountId}/sessions/revoke": {"모든 기기에서 바로 로그아웃됩니다.", "They’re logged out on every device at once."},
 	"POST /admin/accounts/{accountId}/sessions/{sessionId}/revoke": {"그 기기는 바로 로그인 화면으로 돌아갑니다.",
 		"That device returns to the login screen at once."},
+	"POST /admin/accounts/belongings": {
+		"조직 사람이 되면 드라이브·메신저·앱에서 조직에 공개된 것을 모두 쓰고, 조직 사람들과 서로 이름으로 찾을 수 있습니다. 조직 밖 사람은 자기에게 공유된 것만 엽니다.",
+		"People in the organization can use everything open to it in the drive, the messenger and the apps, and they and the others find each other by name. People outside open only what is shared with them."},
 	"PUT /admin/accounts/{accountId}/password": {
 		"모든 브라우저·앱에서 로그아웃되고 AI 연결도 끊기며 지금 비밀번호는 더 쓸 수 없습니다. 새 비밀번호를 정할 링크를 받아 전하면 됩니다.",
 		"They’re logged out of every browser and app, their AI connections end, and their password stops working. You get a link for them to choose a new one."},

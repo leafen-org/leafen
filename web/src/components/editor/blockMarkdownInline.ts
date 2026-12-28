@@ -1,5 +1,6 @@
 import { blockAnchor } from "@/lib/blockAddress";
 import type { TextSpan } from "@/lib/types";
+import { copiedLinkWords } from "./addressWords";
 import { dateMentionCopyText, dateMentionDisplayText, safeDateMentionFormat, safeDateMentionTimeFormat } from "./dateMentions";
 import { safeInlineEquationValue } from "./richtextEquationPolicy";
 import {
@@ -248,7 +249,7 @@ export function spansToMarkdown(spans: TextSpan[] | undefined, bounds: BlockMark
     const raw = date
       ? bounds.copied ? dateMentionCopyText(date, dateEnd, span.dateFormat, span.dateTimeFormat, dateTimeZone)
         : dateMentionDisplayText(date, span.text ?? "", undefined, dateEnd, span.dateFormat, span.dateTimeFormat, dateTimeZone)
-      : (span.text ?? "");
+      : bounds.copied ? copiedLinkWords(span.text ?? "", span.link) : (span.text ?? "");
     if (!raw) continue;
     // An inline equation reads as its TeX between "$"s, unescaped, in a copy
     // of its block or of words over lines ("둘째 줄 $x_1^2$ 끝", and "$x_1^2$

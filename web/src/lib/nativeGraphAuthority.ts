@@ -5,6 +5,7 @@ import { showDependencyShifts } from "@/lib/dependencyShiftShown";
 import { replaceItems } from "@/lib/rowsReplaced";
 import { rowPlace, rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import { withPropertyBases } from "@/lib/propertyBase";
+import { valuesAsShown } from "@/lib/valueSteps";
 
 function operationDataSourceId(graph: ContentGraph, operation: GraphOperation) {
   if (operation.kind === "upsertDataSource") return operation.dataSource.id;
@@ -197,7 +198,7 @@ export function saveRowsShownAtOnce(
         const item = current.rows[index];
         const change = byId.get(item.id);
         const mirror = mirrored.get(item.id);
-        const merged = change ? { ...item, ...change, values: { ...item.values, ...change.values } } : item;
+        const merged = change ? { ...item, ...change, values: { ...item.values, ...valuesAsShown(change.values) } } : item;
         // A card moved within its group keeps its values, and its last edit.
         const changed = change && Object.entries(change.values).some(([id, cell]) => JSON.stringify(cell) !== JSON.stringify(item.values[id]));
         const drawn = changed ? edited(merged) : merged;
@@ -211,6 +212,31 @@ export function saveRowsShownAtOnce(
     });
     // The rows the change moves along their dependencies show with it, in the same frame.
     showDependencyShifts(graph, operations, setGraph);
+  });
+}
+
+/**
+ * Rows' values kept to their columns' limits, as the server keeps them
+ * (database_relation_limit.go): a relation limited to one page and a person
+ * property limited to one person hold the one given last in place of what the
+ * row held, while a value that adds none, over a limit set after it, or one
+ * an undo gives back (givenBack) stays whole. Kept so before the change is drawn and noted: a paste or a fill of
+ * several draws the one it leaves at once, and its ⌘Z finds the cell as it
+ * left it.
+ */
+export function rowsWithinLimits(graph: ContentGraph, rows: GraphRow[]): GraphRow[] {
+  const limited = graph.properties.filter((property) => (property.type === "relation" || property.type === "person") && property.config.limit === 1);
+  if (!limited.length) return rows;
+  return rows.map((row) => {
+    let values = row.values;
+    for (const { id } of limited) {
+      const cell = values[id], next = relationIds(cell?.value);
+      if (!cell || next.length <= 1 || cell.restored) continue;
+      const held = new Set(relationIds(graph.rows[rowPlace(graph.rows, row.id)]?.values[id]?.value));
+      const last = next.filter((each) => !held.has(each)).at(-1);
+      if (last !== undefined) values = { ...values, [id]: { ...cell, value: [last] } };
+    }
+    return values === row.values ? row : { ...row, values };
   });
 }
 

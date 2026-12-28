@@ -28,6 +28,7 @@ import {
 import { workspaceImportErrorCodes } from "@/workspaceImportWire.generated";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import move from "./WorkspaceMoveSetting.module.css";
+import { memberCandidatesAt } from "./useAddMembersNames";
 import { ChangedPages, moveWhere, WorkspaceMoveWhere } from "./WorkspaceMoveWhere";
 import { labelled, together } from "@/lib/sentenceGap";
 import { AppSelect } from "@/components/AppSelect";
@@ -395,7 +396,9 @@ function WorkspaceMovedFollowUp({ session, workspaceId, moved }: { session: Sess
     setFailure("");
     setInvited((current) => ({ ...current, [email]: "busy" }));
     try {
-      await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: "member" });
+      const person = (await memberCandidatesAt(session, workspaceId, [email.toLowerCase()])).get(email.toLowerCase());
+      if (person) await api.grantWorkspaceMember(session, workspaceId, person.userId);
+      else await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: "member" });
       setInvited((current) => ({ ...current, [email]: "done" }));
     } catch (error) {
       setInvited((current) => ({ ...current, [email]: "failed" }));

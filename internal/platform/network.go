@@ -32,8 +32,6 @@ const (
 	relayPerMinute  = 120
 	relayConcurrent = 8
 	maxRelayEntries = 50
-	// relayRecordDays is how long the record of each call is kept.
-	relayRecordDays = 30
 )
 
 var (
@@ -56,9 +54,19 @@ type networkPart struct {
 	// Web lets it read any public address, and Outside is where its screen opens new tabs (outside_doors.go).
 	Web     bool         `json:"web,omitzero"`
 	Outside outsidePages `json:"outside,omitzero"`
+	// WebHTTP lets it read addresses of http too, as it reads the web. It stands
+	// beside web, and not in it, so that a version that asks for it besides
+	// goes on reading https until the administrator opens this.
+	WebHTTP bool `json:"webHttp,omitzero"`
 	// Mail lets it send mail (mail.go).
 	Mail *mailPart `json:"mail,omitempty"`
+	// Hooks are the lists of addresses its people give Leafen for it to send
+	// to, webhooks of other services (hook_addresses.go).
+	Hooks []hookList `json:"hooks,omitempty"`
 }
+
+// readsHTTP says an app reads addresses of http too: it does no more than it reads the web.
+func (network networkPart) readsHTTP() bool { return network.Web && network.WebHTTP }
 
 // relayEntry is an address the worker reaches through Leafen: scheme, host
 // ("*." and a domain for a service that gives each customer a site of its
@@ -107,6 +115,12 @@ func (manifest Manifest) checkNetwork() error {
 			}
 		}
 	}
+	if manifest.Network.WebHTTP && !manifest.Network.Web {
+		return errors.New(`network.webHttp goes with "web": true: addresses of http are read as the web is`)
+	}
+	if err := manifest.checkHookLists(); err != nil {
+		return err
+	}
 	return manifest.checkDirect()
 }
 
@@ -149,18 +163,6 @@ func (manifest Manifest) secretNames() []string {
 	return names
 }
 
-// recordRelay keeps what a call through the relay did, for the
-// administrator, and lets the records past their days go.
-func (service *Service) recordRelay(ctx context.Context, appID string, person account.Identity, record outbound.Record) {
-	now := time.Now().UTC()
-	_, _ = service.db.ExecContext(ctx, `INSERT INTO relay_calls (app_id, user_id, user_name, method, host, path, status, outcome,
-		request_bytes, response_bytes, took_ms, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, appID, person.UserID, person.Name, record.Method,
-		record.Host, record.Path, record.Status, record.Outcome, record.RequestBytes, record.ResponseBytes, record.Took.Milliseconds(),
-		now.Format(time.RFC3339Nano))
-	_, _ = service.db.ExecContext(ctx, `DELETE FROM relay_calls WHERE rowid IN (SELECT rowid FROM relay_calls WHERE at < ? LIMIT 100)`,
-		now.AddDate(0, 0, -relayRecordDays).Format(time.RFC3339Nano))
-}
-
 // secretValues are an app's secrets, opened; one sealed under another key
 // (a restore on another server) is left out, as not set.
 func (service *Service) secretValues(ctx context.Context, appID string) (map[string]string, error) {
@@ -193,6 +195,8 @@ type secretView struct {
 	Last4 string `json:"last4,omitempty"`
 	// Unread is one set, then sealed under another key: give it again.
 	Unread bool `json:"unread,omitempty"`
+	// Spare is one the app goes without: a client for a login that carries one.
+	Spare bool `json:"spare,omitempty"`
 }
 
 // relayView is an approved address as the administrator sees it.
@@ -229,20 +233,28 @@ func (service *Service) networkOf(ctx context.Context, app *installed, language 
 		rows.Close()
 	}
 	// A login's client goes with the entry its token address is under.
-	clients := map[int][]string{}
+	relays := slices.DeleteFunc(slices.Clone(app.manifest.Network.Relay), app.manifest.isList) // shown with what is in it (connectionsOf)
+	clients, spare := map[int][]string{}, map[string]bool{}
 	for _, provider := range app.manifest.Network.OAuth {
-		if target, err := url.Parse(provider.TokenURL); err == nil {
-			for index, entry := range app.manifest.Network.Relay {
-				if _, under := outbound.EntryFor([]outbound.Entry{{URL: entry.URL}}, target); under {
-					id, secret := outbound.ClientNames(provider.Key)
-					clients[index] = append(clients[index], id, secret)
-					break
-				}
-			}
+		target, err := url.Parse(provider.TokenURL)
+		if err != nil {
+			continue
 		}
+		under := func(entry relayEntry) bool {
+			_, reached := outbound.EntryFor([]outbound.Entry{{URL: entry.URL}}, target)
+			return reached
+		}
+		index := slices.IndexFunc(relays, under)
+		if index < 0 {
+			// One Leafen alone asks, which the app doesn't list among its own.
+			index, relays = len(relays), append(relays, relayEntry{URL: provider.TokenURL})
+		}
+		id, secret := outbound.ClientNames(provider.Key)
+		clients[index] = append(clients[index], id, secret)
+		spare[id], spare[secret] = provider.Client != nil, provider.Client != nil
 	}
 	views := []relayView{}
-	for index, entry := range app.manifest.Network.Relay {
+	for index, entry := range relays {
 		view := relayView{URL: entry.URL, PrivateNetwork: entry.PrivateNetwork}
 		if key, named := outbound.SettingName(entry.URL); named {
 			view.Setting = nameIn(app.manifest.setting(key).Name, language)
@@ -255,6 +267,7 @@ func (service *Service) networkOf(ctx context.Context, app *installed, language 
 			if !set {
 				secret = secretView{Name: name}
 			}
+			secret.Spare = spare[name]
 			view.Secrets = append(view.Secrets, secret)
 		}
 		views = append(views, view)
@@ -330,7 +343,9 @@ func (service *Service) adminSecret(response http.ResponseWriter, request *http.
 		return
 	}
 	service.notedGiven(request.Context(), identity.UserID, account.AppSecret, app, calledIn(nil, asked.Name), was, asked.Value != "")
-	answer(response, map[string]any{"ok": true, "network": service.networkOf(request.Context(), app, service.language(request.Context(), identity.UserID))})
+	service.doorsAnswered(context.WithoutCancel(request.Context()), app, identity.UserID)
+	answer(response, map[string]any{"ok": true, "network": service.networkOf(request.Context(), app, service.language(request.Context(), identity.UserID)),
+		"logins": service.loginsOf(request, app)})
 }
 
 // dropSecrets forgets an app's secrets as it is removed: a later install
@@ -338,67 +353,4 @@ func (service *Service) adminSecret(response http.ResponseWriter, request *http.
 func dropSecrets(ctx context.Context, tx *sql.Tx, appID string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM app_secrets WHERE app_id = ?`, appID)
 	return err
-}
-
-// relayCall is one call through the relay as the administrator sees it.
-type relayCall struct {
-	ID       int64  `json:"id"`
-	At       string `json:"at"`
-	Person   string `json:"userName,omitempty"`
-	Method   string `json:"method"`
-	Host     string `json:"host"`
-	Path     string `json:"path"`
-	Status   int    `json:"status,omitempty"`
-	Outcome  string `json:"outcome"`
-	Sent     int    `json:"sent"`
-	Received int    `json:"received"`
-	TookMS   int64  `json:"tookMs"`
-}
-
-// adminRelay reads an app's calls through the relay, newest first, 100 at a
-// time: ?app=app:<slug>, and ?before=<id> for the ones before.
-func (service *Service) adminRelay(response http.ResponseWriter, request *http.Request) {
-	if _, ok := service.administrator(response, request); !ok {
-		return
-	}
-	query := request.URL.Query()
-	slug, _ := appSlug(query.Get("app"))
-	appID := ""
-	if held, found := service.app(slug); found {
-		appID = held.manifest.ID
-	} else if gone, found, err := service.removedApp(request.Context(), slug); err == nil && found {
-		appID = gone.AppID
-	} else {
-		refuse(response, http.StatusNotFound, "app_not_found", "No such installed app.")
-		return
-	}
-	before := int64(1) << 62
-	if from := query.Get("before"); from != "" {
-		if _, err := fmt.Sscan(from, &before); err != nil || before <= 0 {
-			refuse(response, http.StatusBadRequest, "before_invalid", "before is the next of the window before.")
-			return
-		}
-	}
-	rows, err := service.db.QueryContext(request.Context(), `SELECT rowid, at, user_name, method, host, path, status, outcome,
-		request_bytes, response_bytes, took_ms FROM relay_calls WHERE app_id = ? AND rowid < ? ORDER BY rowid DESC LIMIT 101`, appID, before)
-	if err != nil {
-		refuse(response, http.StatusInternalServerError, "relay_unread", "The record of calls out couldn't be read.")
-		return
-	}
-	defer rows.Close()
-	calls := []relayCall{}
-	for rows.Next() {
-		call := relayCall{}
-		if err := rows.Scan(&call.ID, &call.At, &call.Person, &call.Method, &call.Host, &call.Path, &call.Status, &call.Outcome,
-			&call.Sent, &call.Received, &call.TookMS); err != nil {
-			refuse(response, http.StatusInternalServerError, "relay_unread", "The record of calls out couldn't be read.")
-			return
-		}
-		calls = append(calls, call)
-	}
-	body := map[string]any{"calls": calls, "keepsDays": relayRecordDays}
-	if len(calls) > 100 {
-		body["calls"], body["next"] = calls[:100], calls[99].ID
-	}
-	answer(response, body)
 }

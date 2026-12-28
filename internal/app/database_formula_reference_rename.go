@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"sort"
 	"strings"
-	"unicode"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -111,7 +110,7 @@ func expandDatabaseFormulaReferenceRenames(
 	if err := recordDatabasePropertyFormerNames(current, operations); err != nil {
 		return nil, 0, err
 	}
-	if err := keepDatabaseButtonLabels(current, operations); err != nil {
+	if err := settleDatabaseButtonLabels(current, operations); err != nil {
 		return nil, 0, err
 	}
 	if err := resolveDatabaseFormulaFormerNames(app, current, operations); err != nil {
@@ -382,79 +381,6 @@ func rewriteDatabaseFormulaReferences(expression string, replace func(string) (s
 	}
 	output.WriteString(string(characters[cursor:]))
 	return output.String(), true
-}
-
-// databaseFormulaPropCall is a complete prop("name") call of an expression:
-// the name it reads, and where, in runes, the call and its quoted argument
-// start and end.
-type databaseFormulaPropCall struct {
-	Name                                   string
-	Start, ArgumentStart, ArgumentEnd, End int
-}
-
-// databaseFormulaPropCalls finds the complete prop("name") calls of an
-// expression the way the evaluator reads them.
-func databaseFormulaPropCalls(characters []rune) []databaseFormulaPropCall {
-	calls := []databaseFormulaPropCall{}
-	skipSpace := func(position int) int {
-		for position < len(characters) && unicode.IsSpace(characters[position]) {
-			position++
-		}
-		return position
-	}
-	for index := 0; index < len(characters); {
-		current := characters[index]
-		if current == '"' || current == '\'' {
-			_, end, ok := databaseFormulaStringLiteral(characters, index)
-			if !ok {
-				break
-			}
-			index = end
-			continue
-		}
-		// A prop() in a comment is not read, nor a quote in one.
-		if end := databaseFormulaCommentEnd(characters, index); end >= 0 {
-			index = end
-			continue
-		}
-		if !databaseFormulaIdentifierRune(current, false) {
-			index++
-			continue
-		}
-		start := index
-		index++
-		for index < len(characters) && databaseFormulaIdentifierRune(characters[index], true) {
-			index++
-		}
-		if string(characters[start:index]) != "prop" {
-			continue
-		}
-		previous := start - 1
-		for previous >= 0 && unicode.IsSpace(characters[previous]) {
-			previous--
-		}
-		if previous >= 0 && characters[previous] == '.' {
-			continue
-		}
-		open := skipSpace(index)
-		if open >= len(characters) || characters[open] != '(' {
-			continue
-		}
-		argument := skipSpace(open + 1)
-		value, end, ok := databaseFormulaStringLiteral(characters, argument)
-		if !ok {
-			continue
-		}
-		closing := skipSpace(end)
-		if closing >= len(characters) || characters[closing] != ')' {
-			continue
-		}
-		calls = append(calls, databaseFormulaPropCall{
-			Name: value, Start: start, ArgumentStart: argument, ArgumentEnd: end, End: closing + 1,
-		})
-		index = closing + 1
-	}
-	return calls
 }
 
 // databaseFormulaStringLiteral reads the quoted string at start the way the

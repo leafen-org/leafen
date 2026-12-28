@@ -3,9 +3,9 @@
 // they asked for by name first; the two apps' screens; and of the editors
 // what the files need. One tab does it at a time (turnToKeep), a file after
 // another while the page is at rest, and again as files change: the drive's
-// page all of it (drive-web/src/offline/offline.ts), a page of the office's
+// page all of it (leafen-drive/drive-web/src/offline/offline.ts), a page of the office's
 // the files asked for by name, as no page of the drive's may be open
-// (office-web/src/keepingAsked.ts). What weighs least and is needed first
+// (leafen-office/office-web/src/keepingAsked.ts). What weighs least and is needed first
 // comes first, so that a browser short of room has what it can
 // (offlineRoom.ts): the screens in the person's language, each file with what
 // draws it, megabytes in all, and then what those they may change are edited
@@ -21,10 +21,11 @@ import type { EngineFileList, EngineInfo } from "./engineWire.generated";
 import { leaveToWorker } from "./engineFiles";
 import { readShowingFileNames } from "./fileNames";
 import { OFFICE_READ_TYPES, officeReadingOf, type OfficeReading } from "./officeReading";
-import { changedHere, changeList, EDITORS, fileKey, FILES, readList, SCREENS, type KeptFacts, type KeptFile, type KeptList, type Making } from "./offlineKept";
+import { changedHere, changeList, EDITORS, fileKey, FILES, letGoOf, readList, SCREENS, type KeptFacts, type KeptFile, type KeptList, type Making } from "./offlineKept";
 import { keepToMake, kindsToMake } from "./offlineMaking";
 import type { Progress } from "./offlineMarks";
 import { roomHere, type Room } from "./offlineRoom";
+import { serviceIconUrl } from "./serviceIcons";
 import { fetchSignedIn } from "./signedInRequests";
 
 const FILES_MOST = 100;
@@ -104,7 +105,7 @@ async function wanted(list: List, recent: boolean): Promise<{ files: KeepFacts[]
   }
   const files: KeepFacts[] = [];
   let bytes = 0;
-  for (const file of [...asked, ...last]) {
+  for (const file of [...asked, ...last.filter(({ id }) => !list.turnedOff?.includes(id))]) {
     if (!mayKeep(file) || files.some((each) => each.id === file.id) || bytes + Number(file.size) > BYTES_MOST || files.length >= Math.max(FILES_MOST, asked.length)) continue;
     bytes += Number(file.size);
     files.push(file);
@@ -148,7 +149,7 @@ export async function keepSet(cache: Cache, files: SetFile[], live: () => boolea
     for (let file = left.shift(); file && live() && !full; file = left.shift()) {
       const whole = await wholeAt(file, last);
       if (!whole || full) continue;
-      // The worker keeps most of them as they pass (drive-web/public/sw.js): written again, one would take its room twice.
+      // The worker keeps most of them as they pass (leafen-drive/drive-web/public/sw.js): written again, one would take its room twice.
       if (!(await cache.match(file.key, { ignoreVary: true })) && !(await room.put(cache, file.key, whole, bytes))) return void (full = true);
       missing -= 1;
     }
@@ -163,6 +164,9 @@ async function dropOthers(cache: Cache, files: SetFile[], within: (key: string) 
   const keys = new Set(files.map((file) => file.key));
   await Promise.all([...(await keysOf(cache))].filter((key) => within(key) && !keys.has(key)).map((key) => cache.delete(key)));
 }
+
+/** The drive's mark, at the sizes both apps' screens draw it. */
+const marks = [16, 32, 48, 96].map((px) => serviceIconUrl("drive", px));
 
 /** The screens of both apps, as this build of the server has them: `own`, what they open with in the language of this one, and then the `others`, to change to. */
 async function screensHere(live: () => boolean, room: Room) {
@@ -184,10 +188,11 @@ async function screensHere(live: () => boolean, room: Room) {
         // The page names this build's files: it is kept once those it opens with are.
         if (!(await keepSet(cache, assets.filter(({ key }) => !later.has(key)), live, room))) continue;
         await dropOthers(cache, assets, (key) => key.startsWith(`${app}assets/`));
-        for (const name of ["", ...files.filter((name) => !name.startsWith("assets/"))]) {
-          const page = live() ? await fetch(app + name, { cache: "no-cache" }).catch(() => null) : null;
+        const pages = ["", ...files.filter((name) => !name.startsWith("assets/"))].map((name) => app + name);
+        for (const path of app === "/drive/" ? [...pages, ...marks] : pages) {
+          const page = live() ? await fetch(path, { cache: "no-cache" }).catch(() => null) : null;
           const bytes = page?.ok ? await page.blob() : null;
-          if (page && bytes) await room.put(cache, app + name, new Response(bytes, { headers: page.headers }), bytes.size);
+          if (page && bytes) await room.put(cache, path, new Response(bytes, { headers: page.headers }), bytes.size);
         }
         others.push(assets.filter(({ key }) => later.has(key)));
       }
@@ -286,17 +291,27 @@ export async function keepAll(owner: string, live: () => boolean, told: (progres
   if (list?.owner !== owner) return true;
   const now = await wanted(list, recent);
   if (!now || !live()) return true;
-  /** Writes what is here in the list, where the files asked for are whatever was asked meanwhile, in this tab or another; false once offline is off. */
-  const save = async () => {
-    const written = await changeList<KeepFacts>((held) => (live() && held.owner === owner ? { ...held, files: list.files, asked: held.asked.filter((id) => !now.lost.includes(id)) } : null));
-    return written !== null;
-  };
   const cache = await caches.open(FILES);
   const changed = new Set(await changedHere(owner));
-  const gone = list.files.filter((file) => (recent ? !now.files.some((each) => each.id === file.id) : now.lost.includes(file.id)) && !changed.has(file.id));
-  list.files = list.files.filter((file) => !gone.includes(file));
+  /**
+   * Writes what is here in the list, where the files asked for are whatever was asked meanwhile, in this tab or another,
+   * and one turned off meanwhile is no longer; false once offline is off.
+   */
+  const save = async () => {
+    const written = await changeList<KeepFacts>((held) => (live() && held.owner === owner ? {
+      ...held, files: list.files.filter(({ id }) => changed.has(id) || !held.turnedOff?.includes(id)), asked: held.asked.filter((id) => !now.lost.includes(id)),
+    } : null));
+    if (written) list.files = written.files;
+    return written !== null;
+  };
+  const belongs = (id: string) => changed.has(id) || now.files.some((file) => file.id === id) || !(recent || list.asked.includes(id));
+  const gone = list.files.filter(({ id }) => !belongs(id)).map(({ id }) => id);
+  list.files = list.files.filter(({ id }) => belongs(id));
   if (!(await save())) return true;
-  await Promise.all(gone.map((file) => cache.delete(fileKey(file.id))));
+  await letGoOf(gone);
+  // Bytes in no list, as a page that ended between the two left them.
+  const listed = new Set(list.files.map(({ id }) => fileKey(id)));
+  await Promise.all([...(await keysOf(cache))].filter((key) => key.startsWith(fileKey("")) && !listed.has(key)).map((key) => cache.delete(key, { ignoreVary: true })));
   const of = now.files.length;
   const heldOf = (id: string) => list.files.find((each) => each.id === id);
   /** Those that open as they are to. */
@@ -332,10 +347,9 @@ export async function keepAll(owner: string, live: () => boolean, told: (progres
     const reads = held ? held.reads : edited(file) || undefined;
     const kept: KeptFile<KeepFacts> = { id: file.id, revision, size: bytes.size, facts: file, ...(reads ? { reads } : {}) };
     list.files = [...list.files.filter((each) => each.id !== file.id), kept];
-    if (!(await save())) {
-      await cache.delete(fileKey(file.id));
-      return true;
-    }
+    const saved = await save();
+    if (!heldOf(file.id) || !saved) await letGoOf([file.id]);
+    if (!saved) return true;
     say();
   }
   // Then what those the person may change are edited with.

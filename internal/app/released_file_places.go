@@ -27,7 +27,10 @@ type releasedFilePlaces struct {
 
 type releasedFilePlace struct {
 	pageID string
-	at     time.Time
+	// propertyID is the property of the database page it was a value of, ""
+	// for any other place.
+	propertyID string
+	at         time.Time
 }
 
 func releasedFiles(app core.App) *releasedFilePlaces {
@@ -40,6 +43,12 @@ func releasedFiles(app core.App) *releasedFilePlaces {
 // shown on as a write takes them off it, and opens them to whoever reads its
 // versions that name them.
 func noteReleasedFiles(app core.App, pageID string, fileIDs ...string) error {
+	return noteReleasedValueFiles(app, pageID, "", fileIDs...)
+}
+
+// noteReleasedValueFiles is noteReleasedFiles of a database page's value in a
+// property.
+func noteReleasedValueFiles(app core.App, pageID, propertyID string, fileIDs ...string) error {
 	if pageID == "" || len(fileIDs) == 0 {
 		return nil
 	}
@@ -63,9 +72,9 @@ func noteReleasedFiles(app core.App, pageID string, fileIDs ...string) error {
 	}
 	for _, fileID := range fileIDs {
 		places := slices.DeleteFunc(released.files[fileID], func(place releasedFilePlace) bool {
-			return place.pageID == pageID
+			return place.pageID == pageID && place.propertyID == propertyID
 		})
-		released.files[fileID] = append(places, releasedFilePlace{pageID: pageID, at: now})
+		released.files[fileID] = append(places, releasedFilePlace{pageID: pageID, propertyID: propertyID, at: now})
 	}
 	return nil
 }
@@ -87,6 +96,13 @@ func releasedFileReadable(app core.App, principalID, workspaceID, fileID string)
 		}
 		if err != nil {
 			return false, err
+		}
+		if place.propertyID != "" {
+			if shown, err := databaseValueShown(app, principalID, place.pageID, place.propertyID); err != nil {
+				return false, err
+			} else if !shown {
+				continue
+			}
 		}
 		if authorization.Workspace.WorkspaceID == workspaceID {
 			return true, nil

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"unicode"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -321,18 +320,12 @@ func resolveNotionMarkdownCalloutIcons(app core.App, workspaceID string, operati
 		}
 		delete(content, "customEmojiName")
 		delete(content, "iconType")
-		emojis := []struct {
-			ID string `db:"id"`
-		}{}
-		if _, key, err := normalizeCustomEmojiName(name); err == nil {
-			if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_custom_emojis}}
-				WHERE [[workspace_id]]={:workspaceId} AND [[name_key]]={:key} AND [[workspace_import_job_id]]='' LIMIT 1`).
-				Bind(dbx.Params{"workspaceId": workspaceID, "key": key}).All(&emojis); err != nil {
-				return err
-			}
+		emojiID, _, err := customEmojiNamed(app, workspaceID, name)
+		if err != nil {
+			return err
 		}
-		if len(emojis) > 0 {
-			content["customEmojiId"], content["iconType"] = emojis[0].ID, "custom_emoji"
+		if emojiID != "" {
+			content["customEmojiId"], content["iconType"] = emojiID, "custom_emoji"
 		} else {
 			// A name the workspace hasn't is its first character's, ":".
 			content["icon"], content["iconType"] = ":", notionIconTypeExternal

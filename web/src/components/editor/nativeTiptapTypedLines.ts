@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { clipboardEvent } from "../../../../shared-web/src/clipboardEvent";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 /** What a text input puts in when it holds more than one line, its line ends as "\n"; null otherwise. */
@@ -17,7 +18,7 @@ function pasteTypedLines(view: EditorView, text: string) {
   try {
     const data = new DataTransfer();
     data.setData("text/plain", text);
-    paste = new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true });
+    paste = clipboardEvent("paste", data);
   } catch { paste = null; }
   // A browser that can't make the paste's data has the engine's own paste of the text.
   if (paste?.clipboardData?.getData("text/plain") === text) view.dom.dispatchEvent(paste);

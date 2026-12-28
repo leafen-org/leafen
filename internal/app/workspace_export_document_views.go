@@ -1,17 +1,13 @@
 package app
 
-import (
-	"encoding/json"
-	"slices"
-	"sort"
-)
+import "slices"
 
-// Readable exports show a database through one of its views: the view its
-// block shows (the current view) or its first
-// view (the default view). The view's filter, search and sorts choose and
-// order the table's rows through the database query rules, and its visible
-// properties choose and order the columns. Row pages are still written for
-// every row. A database whose view is outside the export keeps every row and
+// Readable exports show a database through one of its views: the one the
+// person exporting has on their screen, else the one its block keeps (the
+// current view), or its first view (the default view). The view's filter,
+// search and sorts choose and order the table's rows as the screen does
+// (workspace_export_document_view_rows.go), and its visible properties choose
+// and order the columns. Row pages are still written for every row. A database whose view is outside the export keeps every row and
 // property in database order; a linked source outside the export shows no
 // rows without its view.
 
@@ -51,16 +47,53 @@ func workspaceExportDashboardWidget(view *workspaceExportDocView) bool {
 	return id != ""
 }
 
+// currentViewID is the view a database block shows, whatever its source: the
+// one the person exporting has on their screen while it is still one of the
+// block's, else the one the block keeps; "" for none, and for an export of
+// the default views.
+func (document *workspaceExportDocument) currentViewID(container *workspaceExportDocContainer) string {
+	if document.Payload.Options.DefaultDatabaseViews {
+		return ""
+	}
+	if container == document.Linked {
+		return document.Payload.LinkedView.ViewID
+	}
+	if views := document.Payload.Views; views != nil {
+		if view := document.Views[views.Chosen[container.BlockID]]; view != nil && slices.Contains(container.ViewIDs, view.ID) &&
+			!workspaceExportDashboardWidget(view) {
+			return view.ID
+		}
+	}
+	if block := document.containerBlock(container); block != nil {
+		return mapString(block.Content, "viewId")
+	}
+	return ""
+}
+
+// containerBlock is a database's block, on a page or a database page.
+func (document *workspaceExportDocument) containerBlock(container *workspaceExportDocContainer) *workspaceExportDocBlock {
+	if block := document.BlockByID[container.BlockID]; block != nil {
+		return block
+	}
+	for _, block := range document.RowBlocks[container.PageID] {
+		if block.ID == container.BlockID {
+			return block
+		}
+	}
+	return nil
+}
+
 // containerView returns the view a database block shows for one of its
 // sources: the block's current view when it shows that source, otherwise
-// the source's first view in the block.
+// the source's first view in the block; where the block shows a dashboard,
+// what the dashboard shows of the source.
 func (document *workspaceExportDocument) containerView(
 	container *workspaceExportDocContainer, dataSourceID string,
 ) *workspaceExportDocView {
-	current := ""
-	if block := document.BlockByID[container.BlockID]; block != nil && !document.Payload.Options.DefaultDatabaseViews {
-		current = mapString(block.Content, "viewId")
+	if dashboard := document.containerDashboard(container); dashboard != nil {
+		return document.dashboardSourceView(dashboard, dataSourceID)
 	}
+	current := document.currentViewID(container)
 	var first *workspaceExportDocView
 	for _, id := range container.ViewIDs {
 		view := document.Views[id]
@@ -77,23 +110,35 @@ func (document *workspaceExportDocument) containerView(
 	return first
 }
 
-// sourceView returns the view a database's own table and CSV use: the one
-// its own database block shows, or its first own view. A source outside
-// the export shows as the linked database that placed it shows it.
-func (document *workspaceExportDocument) sourceView(dataSourceID string) *workspaceExportDocView {
+// sourceContainer is the database block a database's own table and CSV show
+// it as: its own block's, the linked database's that placed a source outside
+// the export, or the linked database the export was asked for by; nil for
+// none.
+func (document *workspaceExportDocument) sourceContainer(dataSourceID string) *workspaceExportDocContainer {
+	if document.Linked != nil && document.Payload.Scope.TargetID == dataSourceID {
+		return document.Linked
+	}
 	if source := document.DataSources[dataSourceID]; source != nil && source.External {
-		if source.Container == nil {
-			return nil
-		}
-		return document.containerView(source.Container, dataSourceID)
+		return source.Container
 	}
 	for _, id := range workspaceExportSortedKeys(document.Containers) {
 		container := document.Containers[id]
-		if container.Kind == "source" && slices.Contains(container.DataSourceIDs, dataSourceID) {
-			if view := document.containerView(container, dataSourceID); view != nil {
-				return view
-			}
+		if container.Kind == "source" && slices.Contains(container.DataSourceIDs, dataSourceID) &&
+			document.containerView(container, dataSourceID) != nil {
+			return container
 		}
+	}
+	return nil
+}
+
+// sourceView returns the view a database's own table and CSV use: the one
+// its block shows (sourceContainer), or its first own view.
+func (document *workspaceExportDocument) sourceView(dataSourceID string) *workspaceExportDocView {
+	if container := document.sourceContainer(dataSourceID); container != nil {
+		return document.containerView(container, dataSourceID)
+	}
+	if source := document.DataSources[dataSourceID]; source != nil && source.External {
+		return nil
 	}
 	var first *workspaceExportDocView
 	for _, view := range document.Views {
@@ -213,90 +258,4 @@ func workspaceExportOrdered(properties []*workspaceExportDocProperty, order []an
 		}
 	}
 	return ordered
-}
-
-// viewRows keeps the source's active rows that the view's filter and search
-// accept, in the view's sort order. Formulas and rollups are the values the
-// export computed; a view the query rules reject shows every active row.
-func (document *workspaceExportDocument) viewRows(dataSourceID string, view *workspaceExportDocView) []*workspaceExportDocRow {
-	active := []*workspaceExportDocRow{}
-	for _, row := range document.Rows[dataSourceID] {
-		if !row.Archived {
-			active = append(active, row)
-		}
-	}
-	context, ok := document.queryContext(dataSourceID)
-	if !ok {
-		return active
-	}
-	config, err := json.Marshal(view.Config)
-	if err != nil {
-		return active
-	}
-	context.ViewConfig = config
-	// A view's days ("오늘", "지난 주") are the exporter's, as its cells' are
-	// their viewer's in the app.
-	plan, err := compileDatabaseQueryPlan(databaseQueryRequest{DataSourceID: dataSourceID, TimeZone: document.exportLocation().String()}, context)
-	if err != nil {
-		return active
-	}
-	pageID := ""
-	if source := document.DataSources[dataSourceID]; source != nil {
-		pageID = source.PageID
-	}
-	dependencies := document.queryRows()
-	type ranked struct {
-		row *workspaceExportDocRow
-		key string
-	}
-	accepted := []ranked{}
-	for _, row := range active {
-		evaluated, ok, err := evaluateDatabaseQueryRow(
-			dependencies[row.ID], dependencies, document.computedValues(row), context, plan, document.Principal, pageID,
-		)
-		if err != nil {
-			return active
-		}
-		if ok {
-			accepted = append(accepted, ranked{row: row, key: evaluated.SortKey})
-		}
-	}
-	sort.SliceStable(accepted, func(left, right int) bool {
-		if accepted[left].key != accepted[right].key {
-			return accepted[left].key < accepted[right].key
-		}
-		return accepted[left].row.ID < accepted[right].row.ID
-	})
-	rows := make([]*workspaceExportDocRow, len(accepted))
-	for index, item := range accepted {
-		rows[index] = item.row
-	}
-	return rows
-}
-
-// queryRows gives every exported row in the shape the query rules read,
-// built once.
-func (document *workspaceExportDocument) queryRows() map[string]storedDatabaseQueryRow {
-	if document.QueryRows != nil {
-		return document.QueryRows
-	}
-	document.QueryRows = make(map[string]storedDatabaseQueryRow, len(document.RowByID))
-	for id, row := range document.RowByID {
-		values := make(map[string]graphRowValue, len(row.Values))
-		for propertyID, raw := range row.Values {
-			wrapper, _ := raw.(map[string]any)
-			encoded, err := json.Marshal(wrapper["value"])
-			if err != nil {
-				continue
-			}
-			valueType, _ := wrapper["type"].(string)
-			values[propertyID] = graphRowValue{Type: valueType, Value: encoded}
-		}
-		document.QueryRows[id] = storedDatabaseQueryRow{
-			ID: id, Position: row.Position, Values: values, Computed: map[string]databaseComputedValue{},
-			Created: row.Created, Updated: row.Updated,
-			CreatedBy: row.CreatedBy, LastEditedBy: row.LastEditedBy,
-		}
-	}
-	return document.QueryRows
 }

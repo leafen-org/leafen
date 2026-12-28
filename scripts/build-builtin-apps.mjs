@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 // Builds the package files of Leafen's own apps from their sources: the
 // built-in ones, each Go worker in builtin-apps/<app>/worker to
-// internal/app/builtinapps/<app>/workers/main.wasm (a folder there that holds
-// its package itself — the office's Hangul engine, builtin-apps/hwp-viewer —
-// is its own target, its ui/ keeping the SDK module as a catalog app's
-// does), and those of Leafen's
+// internal/app/builtinapps/<app>/workers/main.wasm; those of Leafen's
 // catalog (catalog-apps/<app>, the app's folder and its worker's source in
 // one), each worker in catalog-apps/<app>/worker-source to
-// catalog-apps/<app>/workers/main.wasm; and the shared
-// screen modules (builtin-apps/shared-ui) an app's shared-ui.json names into
-// its ui/. A built-in app's ui/ holds no copy of the app SDK's screen module
+// catalog-apps/<app>/workers/main.wasm; the office's engines, in the office's
+// repository, each its folder's own package as a catalog app is; and the
+// shared screen modules (builtin-apps/shared-ui) an app's shared-ui.json names
+// into its ui/. A built-in app's ui/ holds no copy of the app SDK's screen module
 // (ui/leafen-app-sdk.js): the executable keeps it once and puts it in each
 // built-in app's package (internal/app/app_platform_builtin_sdk.go), and
 // --check fails on a copy left there. A catalog app's package comes from its
@@ -20,8 +18,8 @@
 // but in worker-source/, so the package holds the wasm built here. A catalog
 // app with neither a worker nor a shared-ui.json has its own build (its
 // folder's README). With --check it builds them aside and fails when the
-// committed files differ, or, in a Git checkout, when Git ignores a package
-// file (a clone would build the app without it). The web build runs --check
+// committed files differ, or, in a Git checkout, when the repository a package
+// is in ignores one of its files (a clone would build the app without it). The web build runs --check
 // among its checks, so a change to a worker's source or to the Go helper it
 // builds on fails the build until its workers are built again.
 // Each worker is built as `leafen app build` builds one (internal/appbuild,
@@ -32,10 +30,13 @@
 //
 //	node scripts/build-builtin-apps.mjs [--check]
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines, appRepositories } from './app-repositories.mjs'
+import { slashPath } from './source-paths.mjs'
+import { isCheckout } from './tracked-files.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const builtinSources = join(product, 'builtin-apps')
@@ -80,18 +81,6 @@ function compare(built, committed) {
   }
 }
 
-// Whether the product is a Git checkout of its own. A source tree without
-// its history (the container image's web stage copies none, and has no git)
-// has no clone to leave a file out of, so only the built files are compared.
-function gitCheckout() {
-  try {
-    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: product, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-    return realpathSync(top) === realpathSync(product)
-  } catch {
-    return false
-  }
-}
-
 function folders(root) {
   return readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
 }
@@ -102,11 +91,10 @@ function folders(root) {
 const apps = [
   ...folders(builtinSources).filter((app) => app !== 'shared-ui')
     .map((app) => join(builtinSources, app))
-    .map((source) => existsSync(join(source, 'leafen-app.json'))
-      ? { source, worker: join(source, 'worker'), target: source, sdk: true }
-      : { source, worker: join(source, 'worker'), target: join(builtinPackages, relative(builtinSources, source)), sdk: false }),
-  ...folders(catalogApps).map((app) => join(catalogApps, app))
-    .filter((folder) => existsSync(join(folder, 'worker-source/go.mod')) || existsSync(join(folder, 'shared-ui.json')))
+    .map((source) => ({ source, worker: join(source, 'worker'), target: join(builtinPackages, relative(builtinSources, source)), sdk: false })),
+  ...[...folders(catalogApps).map((app) => join(catalogApps, app))
+    .filter((folder) => existsSync(join(folder, 'worker-source/go.mod')) || existsSync(join(folder, 'shared-ui.json'))),
+  ...appEngines.map((engine) => join(product, engine))]
     .map((folder) => ({ source: folder, worker: join(folder, 'worker-source'), target: folder, sdk: true })),
 ]
 
@@ -147,37 +135,47 @@ try {
       }
       const shared = join(source, 'shared-ui.json')
       for (const file of existsSync(shared) ? JSON.parse(readFileSync(shared, 'utf8')) : []) {
-        // One with a folder in its name is kept elsewhere in the source.
+        // One with a folder in its name is kept elsewhere in the source, by its path from Leafen's top.
         const copy = join(target, 'ui', basename(file))
         copyFileSync(file.includes('/') ? join(product, file) : join(sharedUI, file), place(copy))
         compare(place(copy), copy)
       }
     }
   }
-  if (check && gitCheckout()) {
+  if (check) {
     // Every package file is the product's, and the list of the built-in
     // ones the executable embeds beside them: none may be left out of Git.
+    // A source tree without its history (the container image's web stage
+    // copies none, and has no git) has no clone to leave a file out of, so
+    // only the built files are compared.
     const listed = readdirSync(builtinPackages, { withFileTypes: true }).filter((entry) => entry.isFile())
       .map((entry) => join(builtinPackages, entry.name))
     const files = [...listed, ...apps.flatMap(({ target }) => readdirSync(target, { withFileTypes: true }).filter((entry) => packageTops.has(entry.name))
       .flatMap((entry) => entry.isFile() ? [join(target, entry.name)]
         : readdirSync(join(target, entry.name), { recursive: true, withFileTypes: true }).filter((item) => item.isFile())
           .map((item) => join(item.parentPath, item.name))))]
-      .map((file) => relative(product, file))
-    let ignored = ''
-    // Named as arguments, a few hundred at a time: a list fed to a child's
-    // stdin now and then never ends there (scripts/gofmt.mjs).
-    for (let start = 0; start < files.length; start += 500) {
-      try {
-        ignored += execFileSync('git', ['check-ignore', '--', ...files.slice(start, start + 500)], { cwd: product, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-      } catch (error) {
-        // git check-ignore exits 1 when it ignores none of them.
-        if (error.status !== 1) throw error
+      .map((file) => slashPath(relative(product, file)))
+    // An app's repository says for its own files; Leafen's leaves its whole folder out.
+    const repositories = appRepositories.map(({ folder }) => folder)
+    const repositoryOf = (file) => repositories.find((folder) => file.startsWith(`${folder}/`)) ?? ''
+    for (const [repository, held] of Map.groupBy(files, repositoryOf)) {
+      if (!isCheckout(repository)) continue
+      const own = held.map((file) => (repository ? file.slice(repository.length + 1) : file))
+      let ignored = ''
+      // Named as arguments, a few hundred at a time: a list fed to a child's
+      // stdin now and then never ends there (scripts/gofmt.mjs).
+      for (let start = 0; start < own.length; start += 500) {
+        try {
+          ignored += execFileSync('git', ['check-ignore', '--', ...own.slice(start, start + 500)], { cwd: join(product, repository), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+        } catch (error) {
+          // git check-ignore exits 1 when it ignores none of them.
+          if (error.status !== 1) throw error
+        }
       }
-    }
-    for (const file of ignored.split('\n').filter(Boolean)) {
-      console.error(`${file} is ignored by Git; the app's package needs it committed`)
-      stale = true
+      for (const file of ignored.split('\n').filter(Boolean)) {
+        console.error(`${join(repository, file)} is ignored by Git; the app's package needs it committed`)
+        stale = true
+      }
     }
   }
 } finally {

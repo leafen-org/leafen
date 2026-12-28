@@ -8,7 +8,7 @@
   "taskSources": "Vyanzo vya kazi",
   "newPersonalTaskDatabase": "Hifadhidata mpya ya faragha ya kazi",
   "missingTasks": "Huzioni kazi zako?",
-  "missingTasksHelp": "Ni hifadhidata za kazi pekee zinazoweza kuwa vyanzo. Katika Mipangilio ya mwonekano ya hifadhidata, chagua Muundo na chanzo › Badilisha kuwa › “Badilisha kuwa hifadhidata ya kazi”, kisha ujifanye kuwa mhusika wa kazi.",
+  "missingTasksHelp": "Ni hifadhidata za kazi pekee zinazoweza kuwa vyanzo. Katika Mipangilio ya mwonekano ya hifadhidata, chagua Muundo na chanzo → Badilisha kuwa → “Badilisha kuwa hifadhidata ya kazi”, kisha ujifanye kuwa mhusika wa kazi.",
   "dueDate": "Tarehe ya mwisho",
   "status": "Hali",
   "group": {

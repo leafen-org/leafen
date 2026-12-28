@@ -24,8 +24,10 @@ import {
 } from "./automationOpenTargetChoices";
 import menuStyles from "./automationTargetMenu.module.css";
 import { ownWords } from "@/lib/textDirection";
+import { useEnterOnceFound } from "@/lib/enterOnceFound";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useLitLineScroll } from "@/lib/menuKeyScroll";
+import { nameHoldsSearch } from "@/lib/pageSearchRank";
 
 /**
  * Whether the step at this place may open a link: the first alone. A later one saved so before still runs as it was.
@@ -93,7 +95,8 @@ export function AutomationOpenTargetList({
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       api.searchRowPageMentions(session, workspaceId, query.trim(), { signal: controller.signal, limit: ROWS_SEARCHED })
-        .then((result) => { if (!controller.signal.aborted) setSearched({ query: needle, rows: result.items }); }, () => undefined);
+        .then((result) => { if (!controller.signal.aborted) setSearched({ query: needle, rows: result.items }); },
+          () => { if (!controller.signal.aborted) setSearched({ query: needle, rows: [] }); });
     }, 150);
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [needle, query, session, workspaceId]);
@@ -126,11 +129,11 @@ export function AutomationOpenTargetList({
   // One row is lit: the first as it opens and as the search changes, then the one the pointer or ↑↓ is on; Enter
   // picks it, the search keeping the focus. A link a later step can't open is passed over.
   const addedShown = addedPagesShown(added.pages, query, t("messageNames.addedPage")) ? added.pages : [];
-  const rows: { key: string; pick(): void }[] = [
+  const rows: { key: string; name?: string; pick(): void }[] = [
     ...(url && linkOpens ? [{ key: "url", pick: () => onChoose({ id, type: "open_url", url }) }] : []),
     ...(thisPage ? [{ key: "this-page", pick: () => onChoose({ id, type: "open_page", pageId: "", target: "trigger_page" }) }] : []),
     ...addedShown.map((page) => ({ key: `step:${page.actionId}`, pick: () => added.onPick(page) })),
-    ...shown.map((choice) => ({ key: `page:${choice.page.id}`,
+    ...shown.map((choice) => ({ key: `page:${choice.page.id}`, name: choice.title,
       pick: () => onChoose({ id, type: "open_page", pageId: choice.page.id }, choice.row ? choice.page : undefined) })),
     ...(moreCount > 0 ? [{ key: "more", pick: () => setMore({ query: needle, presses: presses + 1 }) }] : []),
     ...listedForms.map((form) => ({ key: `form:${form.viewId}`, pick: () => onChoose({ id, type: "open_form", databaseId: form.databaseId, viewId: form.viewId }) })),
@@ -139,11 +142,16 @@ export function AutomationOpenTargetList({
   const [litAt, setLitAt] = useState({ query: needle, at: 0 });
   const lit = litAt.query === needle ? Math.min(litAt.at, rows.length - 1) : 0;
   const litKey = rows[lit]?.key;
+  const onceFound = useEnterOnceFound({ query: needle, lit: rows[lit] ?? null, litByList: litAt.query !== needle || litAt.at === 0, keyOf: (row) => row.key,
+    finding: { going: Boolean(needle) && searched.query !== needle, answers: (row) => row.name === undefined || nameHoldsSearch(row.name, needle) },
+    pick: () => rows[lit]?.pick() });
   const menuRef = useRef<HTMLDivElement>(null);
   useLitLineScroll(menuRef, litKey);
   const light = (key: string) => () => { if (key === litKey) return; const at = rows.findIndex((row) => row.key === key); if (at >= 0) setLitAt({ query: needle, at }); };
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!rows.length || imeComposing(event)) return;
+    if (imeComposing(event)) return;
+    if (fieldEnter(event) && onceFound.waits()) { event.preventDefault(); return; }
+    if (!rows.length) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const next = event.key === "ArrowDown" ? lit + 1 : lit - 1;

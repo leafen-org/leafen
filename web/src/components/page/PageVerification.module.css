@@ -32,6 +32,11 @@
 .badge:hover {
   background: var(--bg-hover);
 }
+/* Run out, the mark and its words both in the bar's faint gray. */
+.badge[data-page-verified="expired"],
+.badge[data-page-verified="expired"] svg {
+  color: var(--text-tertiary);
+}
 /* Short of room, the mark alone in a 24px button 4px in, from where the path ends. */
 .badgeWrap[data-compact] {
   margin-inline-start: 0;

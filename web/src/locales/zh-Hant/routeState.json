@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "此工作空間由應用程式管理。可使用該應用程式的人員會看到此頁面，並由組織的擁有者或 IT 管理員決定人選。",
   "noAccessOpenApp": "開啟外掛程式",
   "noAccessOpenPlatform": "開啟應用程式",
+  "noAccessUnproven": "<name>{{account}}</name> 尚未確認為你的地址，因此寄到該地址的邀請不會為你開啟頁面。請透過你收到的邀請連結進入，或請分享頁面的人以姓名與你分享。",
   "noAccessAccount": "目前以 <name>{{account}}</name> 的身分登入",
   "noAccessAddAccount": "新增其他帳號",
   "requestAccess": "要求存取權限",

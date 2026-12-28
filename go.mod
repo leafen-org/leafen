@@ -6,6 +6,7 @@ replace github.com/reearth/ygo => ./third_party/ygo
 
 replace github.com/benbjohnson/litestream => ./third_party/litestream
 
+// The messenger, the drive and the office, each a repository of its own inside this one (scripts/apps.sh).
 require (
 	ganigeorgiev.com/pocketbase/dbx v1.13.0
 	ganigeorgiev.com/pocketbase/ozzo-validation/v4 v4.4.1
@@ -28,11 +29,8 @@ require (
 	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/kljensen/snowball v0.10.0
 	github.com/ledongthuc/pdf v0.0.0-20261125152515-e8918f005efa
-	github.com/livekit/livekit-server v1.14.0
-	github.com/livekit/protocol v1.56.1-0.20261208141146-21c02abf2b6c
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/oschwald/maxminddb-golang/v2 v2.9.1
-	github.com/pion/turn/v5 v5.1.3
 	github.com/reearth/ygo v1.63.0
 	github.com/scim2/filter-parser/v2 v2.3.1
 	github.com/spf13/cast v1.10.0
@@ -41,11 +39,9 @@ require (
 	github.com/superfly/ltx v0.5.3
 	github.com/tats-u/goldmark-cjk-friendly/v2 v2.0.3
 	github.com/tetratelabs/wazero v1.12.0
-	github.com/twitchtv/twirp v8.1.3+incompatible
 	github.com/yuin/goldmark v1.8.7
 	github.com/zalando/go-keyring v0.2.8
 	go.uber.org/zap v1.28.0
-	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.64.0
 	golang.org/x/oauth2 v0.38.0
@@ -53,6 +49,9 @@ require (
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
 	golang.org/x/time v0.16.0
+	leafen.org/leafen/leafen-drive v0.0.0
+	leafen.org/leafen/leafen-messenger v0.0.0
+	leafen.org/leafen/leafen-office v0.0.0
 	modernc.org/libc v1.80.1
 	modernc.org/sqlite v1.62.0
 	tailscale.com v1.106.1
@@ -108,8 +107,6 @@ require (
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/go-tpm v0.9.8 // indirect
 	github.com/google/wire v0.7.0 // indirect
-	github.com/hablullah/go-hijri v1.0.2 // indirect
-	github.com/hablullah/go-juliandays v1.0.0 // indirect
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
 	github.com/hashicorp/go-retryablehttp v0.7.8 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
@@ -120,7 +117,6 @@ require (
 	github.com/ianlancetaylor/demangle v0.0.0-20250417193237-f615e6bd150b // indirect
 	github.com/ikawaha/kagome-dict v1.1.7 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/jalaali/go-jalaali v0.0.0-20210801064154-80525e88d958 // indirect
 	github.com/jellydator/ttlcache/v3 v3.4.1 // indirect
 	github.com/jolestar/go-commons-pool/v2 v2.1.2 // indirect
 	github.com/jonboulle/clockwork v0.5.0 // indirect
@@ -130,13 +126,13 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/libdns/libdns v1.1.1 // indirect
 	github.com/lithammer/shortuuid/v4 v4.3.0 // indirect
+	github.com/livekit/livekit-server v1.14.0 // indirect
 	github.com/livekit/mageutil v0.0.0-20250511045019-0f1ff63f7731 // indirect
 	github.com/livekit/mediatransportutil v0.0.0-20261116220501-6af81419a977 // indirect
+	github.com/livekit/protocol v1.56.1-0.20261208141146-21c02abf2b6c // indirect
 	github.com/livekit/psrpc v0.8.3-0.20261124192832-2826b474becf // indirect
 	github.com/lmittmann/tint v1.1.3 // indirect
 	github.com/mackerelio/go-osstat v0.2.8 // indirect
-	github.com/magefile/mage v1.17.2 // indirect
-	github.com/markusmobius/go-dateparser v1.2.4 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mdlayher/netlink v1.11.2 // indirect
@@ -169,6 +165,7 @@ require (
 	github.com/pion/stun/v4 v4.0.1 // indirect
 	github.com/pion/transport/v4 v4.1.3 // indirect
 	github.com/pion/transport/v5 v5.1.5 // indirect
+	github.com/pion/turn/v5 v5.1.3 // indirect
 	github.com/pion/webrtc/v4 v4.2.26 // indirect
 	github.com/pires/go-proxyproto v0.16.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
@@ -176,7 +173,6 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.73.1 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
-	github.com/psanford/sqlite3vfs v0.0.0-20260519004904-f9180fa2acc9 // indirect
 	github.com/puzpuzpuz/xsync/v4 v4.5.0 // indirect
 	github.com/q-uint/parser v0.3.1 // indirect
 	github.com/q-uint/xsd-datetime v1.0.0 // indirect
@@ -200,10 +196,10 @@ require (
 	github.com/thoas/go-funk v0.9.3 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/tomnomnom/linkheader v0.0.0-20250811210735-e5fe3b51442e // indirect
+	github.com/twitchtv/twirp v8.1.3+incompatible // indirect
 	github.com/ua-parser/uap-go v0.0.0-20261028195011-4cb30e998c4c // indirect
 	github.com/urfave/cli/v3 v3.14.0 // indirect
 	github.com/urfave/negroni/v3 v3.1.2 // indirect
-	github.com/wasilibs/go-re2 v1.3.0 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
@@ -218,6 +214,7 @@ require (
 	go.uber.org/atomic v1.12.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap/exp v0.3.0 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go4.org/mem v0.0.0-20240501181205-ae6ca9944745 // indirect
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
 	golang.org/x/crypto v0.60.0 // indirect
@@ -241,3 +238,9 @@ require (
 replace github.com/pion/webrtc/v4 => github.com/livekit/webrtc-pion/v4 v4.2.25-warp.5
 
 replace github.com/pion/ice/v4 => github.com/livekit/ice/v4 v4.4.8-warp.5
+
+replace (
+	leafen.org/leafen/leafen-drive => ./leafen-drive
+	leafen.org/leafen/leafen-messenger => ./leafen-messenger
+	leafen.org/leafen/leafen-office => ./leafen-office
+)

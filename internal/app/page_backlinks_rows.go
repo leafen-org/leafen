@@ -70,6 +70,24 @@ func withoutTrashedPageBacklinkSources(app core.App, rows []storedPageBacklink) 
 	return kept, nil
 }
 
+// withoutClosedBacklinkValues leaves out the database pages' values the reader
+// doesn't see under their properties' access rules (database_value_sight.go):
+// what a value mentions is a part of it, so it is no backlink to them.
+func withoutClosedBacklinkValues(app core.App, readerID string, rows []storedPageBacklink) ([]storedPageBacklink, error) {
+	kept, sight := make([]storedPageBacklink, 0, len(rows)), newDatabaseValueSight(app, readerID)
+	for _, row := range rows {
+		if property := backlinkCellProperty(row.BlockID); property != "" {
+			if shown, err := sight.shows(row.SourcePageID, property); err != nil {
+				return nil, err
+			} else if !shown {
+				continue
+			}
+		}
+		kept = append(kept, row)
+	}
+	return kept, nil
+}
+
 // loadPageBacklinkRowPages shows each database item source as a page under
 // the page that holds its database, with the item's title and icon.
 func loadPageBacklinkRowPages(ctx context.Context, app core.App, principalID, workspaceID string, rows []storedPageBacklink) ([]pageResponse, error) {

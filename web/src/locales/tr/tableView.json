@@ -10,6 +10,7 @@
   "editProperty": "Özelliği düzenle",
   "verified": "Doğrulandı",
   "verifiedUntil": "{{date}} tarihine kadar",
+  "verificationExpiredAgo": "Süresi {{ago}} doldu",
   "verifiedForTip": "<name>{{name}}</name> tarafından doğrulandı, geçerlilik: {{start}} – {{end}} ({{time}})",
   "verifiedOnTip": "{{date}} tarihinde <name>{{name}}</name> tarafından doğrulandı",
   "verificationFilterVerified": "Doğrulandı",

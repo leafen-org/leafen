@@ -82,7 +82,7 @@ function renderTypeScript(contract, digest) {
     `// Contract SHA-256: ${digest}`,
     '',
     '/** A title or text value\'s `spans` keep its formatting and spell its value. */',
-    'export type DatabaseRowPageValue = { type: string; value: unknown; spans?: Array<{ text: string } & Record<string, unknown>> };',
+    'export type DatabaseRowPageValue = { type: string; value: unknown; spans?: Array<{ text: string } & Record<string, unknown>>; restored?: boolean };',
     '',
     'export const databaseRowPageOperations = {',
   ]

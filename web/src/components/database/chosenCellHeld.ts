@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { raiseHeldEditor } from "./heldEditorOverWindow";
-import { cellTextField, fitCellEditor } from "./tableCellKeys";
+import { cellTextField, fitCellEditor, noteCellHeight } from "./tableCellKeys";
 import { cellLineName, cellOnNamedLine } from "./tableCellLine";
 import { keepsViewChoice, VIEW_ADD_PRESS, VIEW_CHOICE_KEEPING_PRESS, VIEW_CHOICE_ROOT } from "./viewChoiceSteps";
 import { escapeForWindowOver } from "./viewWindowEscape";
@@ -100,6 +100,7 @@ function goesToCell(event: KeyboardEvent) {
 function drawEditorOpen(cell: HTMLElement) {
   const field = cell.dataset.cellTyping === "text" ? cellTextField(cell) : null;
   if (!field) return null;
+  noteCellHeight(cell);
   field.dataset.fieldHeld = "true";
   const lower = raiseHeldEditor(cell);
   if (!lower) fitCellEditor(cell);

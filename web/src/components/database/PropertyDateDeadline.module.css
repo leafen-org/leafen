@@ -4,10 +4,14 @@
   flex: 0 0 auto;
   color: var(--c-accent-red);
 }
+/* The days fill what their name leaves of the row, room enough for seven
+   ("60, 30, 14, 7, 3, 1, 0"); beside a longer name they take a line of
+   their own. */
 .daysRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-height: 28px;
   padding: 0 8px;
   color: var(--text-default);
@@ -16,8 +20,15 @@
 /* The element in the selector outranks PropertyDateEditor.module.css .input on the same element
    whatever order the stylesheets load in. */
 input.daysInput {
-  width: 96px;
+  flex: 1 1 160px;
+  width: auto;
   height: 24px;
+}
+.daysLabel {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .notices {
   display: grid;
@@ -31,11 +42,17 @@ input.daysInput {
   gap: 2px;
   font-size: 12px;
 }
+/* A notice is one line, the window as wide as the longest (DateEditorFrame);
+   a phone's sheet, as wide as its screen, folds a longer one. */
 .noticeHead {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   color: var(--text-default);
+  white-space: nowrap;
+}
+:global([data-date-sheet]) .noticeHead > :first-child {
+  white-space: normal;
 }
 .noticeStatus,
 .acknowledgement {

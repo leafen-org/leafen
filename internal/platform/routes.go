@@ -1,11 +1,8 @@
 package platform
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"io"
-	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,6 +10,7 @@ import (
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appframe"
 	"leafen.org/leafen/internal/outbound"
+	"leafen.org/leafen/internal/signinreturn"
 	"leafen.org/leafen/internal/webscreens"
 	platformweb "leafen.org/leafen/platform-web"
 )
@@ -50,6 +48,8 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("POST "+fromGitHubRoute, service.fromGitHub)
 	mux.HandleFunc("GET "+mailStopPath+"{link}", service.mailStopPage)
 	mux.HandleFunc("POST "+mailStopPath+"{link}", service.stopMails)
+	mux.HandleFunc("GET "+ownPrefix+"keeps/worker.js", keepsWorkerFile)
+	mux.HandleFunc("GET "+ownPrefix+"keeps/stands/{slug}/{key}/", service.sayKeeps)
 	mux.HandleFunc("GET "+ownPrefix+"guide", guide)
 	mux.HandleFunc("GET "+ownPrefix+"sdk/{file...}", sdkFile)
 	mux.HandleFunc("POST "+ownPrefix+"api/apps/check", onlyLooks(service.checkApp))
@@ -78,6 +78,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/apps/ask", service.askForApp)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/use/ask", service.askForUse)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/explain", service.explainPart)
+	mux.HandleFunc("GET "+Prefix+"{slug}/_/addresses", service.listForPerson)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/doors/ask", service.askForDoor)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/apps/let", service.letAppHere)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/notices", service.switchNotices)
@@ -93,8 +94,13 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/oauth", service.listOAuth)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/oauth/{key}", service.startOAuth)
 	mux.HandleFunc("DELETE "+Prefix+"{slug}/_/oauth/{key}", service.disconnectOAuth)
-	mux.HandleFunc("GET "+oauthCallbackPath, service.oauthCallback)
-	mux.HandleFunc("POST "+oauthCallbackPath, service.oauthCallback)
+	mux.HandleFunc("POST "+Prefix+"{slug}/_/oauth/{key}/answer", service.answerOAuth)
+	mux.HandleFunc("POST "+Prefix+"{slug}/_/oauth/{key}/held", service.answerHeld)
+	mux.HandleFunc("GET "+signinreturn.AppLoginBegins, service.beginOAuth)
+	for _, back := range []string{oauthCallbackPath, oauthCallbackPath + "/{service}"} {
+		mux.HandleFunc("GET "+back, service.oauthCallback)
+		mux.HandleFunc("POST "+back, service.oauthCallback)
+	}
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/hooks/{key}", service.receiveHook)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/rooms", service.listRooms)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/rooms/{room}", service.roomTicket)
@@ -107,6 +113,7 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/guest/room", service.guestRoom)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/guest/rooms", service.guestRooms)
 	mux.HandleFunc("GET "+Prefix+"{slug}/_/guest/location", service.guestLocation)
+	mux.HandleFunc("GET "+Prefix+"{slug}/_/guest/explain", service.explainToGuest)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/guest/links", service.guestMakesLink)
 	mux.HandleFunc("POST "+Prefix+"{slug}/_/guest/actions/{action}", service.guestAction)
 	mux.HandleFunc(guestFilesRoute, service.guestFile)
@@ -117,6 +124,9 @@ func (service *Service) Routes(checks account.Checks) http.Handler {
 		}
 	}
 	mux.HandleFunc("PUT "+Prefix+"{slug}/_/credentials/{key}", service.giveCredential)
+	mux.HandleFunc("GET "+Prefix+"{slug}/_/hook-addresses", service.listHooks)
+	mux.HandleFunc("POST "+Prefix+"{slug}/_/hook-addresses", service.giveHook)
+	mux.HandleFunc("DELETE "+Prefix+"{slug}/_/hook-addresses/{id}", service.dropHook)
 	mux.HandleFunc("DELETE "+Prefix+"{slug}/_/credentials/{key}", service.dropCredential)
 	mux.HandleFunc("GET "+Prefix+"{slug}", func(response http.ResponseWriter, request *http.Request) {
 		http.Redirect(response, request, Prefix+request.PathValue("slug")+"/", http.StatusPermanentRedirect)
@@ -264,107 +274,6 @@ func (service *Service) administratorThemself(response http.ResponseWriter, requ
 	return identity, true
 }
 
-// sentPackage reads the package an administrator sent, its zip the request's
-// body, and checks that it could be installed here: a version comes from the
-// maker of the version installed — a package signed by another key, or none,
-// never replaces a signed app, nor takes the data a signed app left. It
-// answers the refusal itself.
-func (service *Service) sentPackage(response http.ResponseWriter, request *http.Request) (Package, bool) {
-	body, err := io.ReadAll(io.LimitReader(request.Body, maxPackageBytes+1))
-	if err != nil {
-		refuse(response, http.StatusBadRequest, "package_unread", "The package didn't arrive whole.")
-		return Package{}, false
-	}
-	pack, err := service.readForHere(body)
-	if err != nil {
-		refuseAs(response, packageRefused("package_invalid", err))
-		return pack, false
-	}
-	if err := service.installsHere(request.Context(), pack); err != nil {
-		refuseInstall(response, pack, err)
-		return pack, false
-	}
-	return pack, true
-}
-
-// checkApp answers what a package is, installing nothing: what its
-// administrator reads before they install it.
-func (service *Service) checkApp(response http.ResponseWriter, request *http.Request) {
-	identity, ok := service.administratorThemself(response, request)
-	if !ok {
-		return
-	}
-	pack, ok := service.sentPackage(response, request)
-	if !ok {
-		return
-	}
-	answer(response, service.packageAbout(request.Context(), pack, source{Kind: sourceFile}, service.language(request.Context(), identity.UserID)))
-}
-
-// packageAbout is what a package is, as its administrator reads it before
-// they install it from a source: who made it, what this version changed, what
-// it asks (askedBy, with the services it uses and the other apps' actions in
-// full), and what is installed of it now — with the fields a window made
-// before that list reads (asked_before.go).
-func (service *Service) packageAbout(ctx context.Context, pack Package, from source, language string) map[string]any {
-	manifest := pack.Manifest
-	asks, boxes := service.askedBy(ctx, pack, from, language)
-	next := service.askedOf(ctx, manifest, language, func(name string) []byte { return pack.Files[name] })
-	about := map[string]any{"id": manifest.ID, "slug": manifest.Slug, "name": manifest.NameIn(language), "version": manifest.Version,
-		"signedBy": pack.SignedBy, "devices": manifest.devices(), "license": manifest.License, "changes": nameIn(manifest.Changes, language), "description": nameIn(manifest.Description, language),
-		"asks": asks, "boxes": boxes, "reads": manifest.readsOf(), "reviewed": from.Reviewed, "uses": service.usesOf(ctx, manifest, language),
-		"unready": service.unready(ctx, pack, next), "toGive": service.newToGive(next)}
-	maps.Copy(about, askedBefore(asks, manifest, language))
-	// What it runs of other apps, and they of it, with what installing it lets (links.go).
-	// dropped read: unread, the review says nothing of them, and the install lets none that can't be undone
-	if links, err := service.linksReviewed(ctx, pack, language); err == nil && len(links) > 0 {
-		about["links"] = links
-	}
-	// What the review asks of the guests it takes, the box as it opens (guest_lets.go).
-	if line := service.guestsLineOf(ctx, pack, from, language); line != nil {
-		about["guestLinks"] = line
-	}
-	if manifest.Developer != nil {
-		about["developer"] = manifest.Developer.Name
-	}
-	if why := service.revocations(ctx).Revoked(pack.SignedBy, pack.Digest); why != "" {
-		about["revoked"] = why
-	}
-	if app, held := service.app(manifest.Slug); held {
-		was := map[string]any{"version": app.manifest.Version, "source": app.source, "change": service.changeOf(app, pack)}
-		maps.Copy(was, service.installedBefore(ctx, app.manifest, language))
-		about["installed"] = was
-	} else if left, _, err := service.removedApp(ctx, manifest.Slug); err == nil {
-		// Who may use it as it is installed, unless its review says otherwise: those who could before it was removed.
-		if who, err := service.audienceViewed(ctx, left.audience); err == nil {
-			about["who"] = who
-		}
-	}
-	return about
-}
-
-// installApp installs a package, or a new version of an app installed. One
-// not signed is installed only when the administrator says they trust its
-// maker (?trust=unsigned).
-func (service *Service) installApp(response http.ResponseWriter, request *http.Request) {
-	identity, ok := service.administratorThemself(response, request)
-	if !ok {
-		return
-	}
-	pack, ok := service.sentPackage(response, request)
-	if !ok {
-		return
-	}
-	if pack.SignedBy == "" && request.URL.Query().Get("trust") != "unsigned" {
-		refuse(response, http.StatusConflict, "unsigned_needs_trust", unsignedRefusal)
-		return
-	}
-	if service.refusedRevoked(response, request.Context(), pack) {
-		return
-	}
-	service.installReviewed(response, request, identity, pack, source{Kind: sourceFile}, map[string]any{})
-}
-
 // info is what the platform's frame needs to draw an app. Its digest is the
 // package installed, as the screen's files carry it in their ETag: a screen
 // left open reads it again and says when another was installed since
@@ -400,8 +309,9 @@ func (service *Service) info(response http.ResponseWriter, request *http.Request
 		screen = entry
 	}
 	uses := service.usesOf(request.Context(), app.manifest, service.language(request.Context(), identity.UserID))
-	held, err := service.allowed(request.Context(), app, identity.UserID)
-	if err != nil {
+	held, outgrown, err := service.letNow(request.Context(), app, identity.UserID)
+	told, unread := service.toldOut(request.Context(), app.manifest.ID, identity.UserID)
+	if err = errors.Join(err, unread); err != nil {
 		refuse(response, http.StatusInternalServerError, "app_unread", "What you let the app do couldn't be read.")
 		return
 	}
@@ -410,8 +320,13 @@ func (service *Service) info(response http.ResponseWriter, request *http.Request
 		refuse(response, http.StatusInternalServerError, "app_unread", "What you let the app do couldn't be read.")
 		return
 	}
-	// Its places in the person's organizations are made behind the answer (tables.go).
-	service.placeOnOpen(app, identity.UserID)
+	allowed := held.Covers(asking(uses))
+	// At a place of its guests' too the app hears nothing of the person before they let it, their organizations neither (guest_places.go).
+	asGuest := service.comesAsGuest(request.Context(), app, request.URL.Query().Get("open"), allowed)
+	if !asGuest {
+		// Its places in the person's organizations are made behind the answer (tables.go).
+		service.placeOnOpen(app, identity.UserID)
+	}
 	sizes, err := service.screenSizes(request.Context(), slug)
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "app_unread", "The app's files couldn't be read.")
@@ -422,10 +337,16 @@ func (service *Service) info(response http.ResponseWriter, request *http.Request
 		"files":    map[string]any{"folder": service.screenAddress(slug, identity.UserID, ""), "sizes": sizes},
 		"icon":     service.screenAddress(slug, identity.UserID, app.manifest.Icon),
 		"manifest": service.manifestAddress(slug, identity.UserID),
+		// Whether it sends to webhooks its people give it: the window of what it does shows them (hook_give.go).
+		"webhooks": len(partOf(app.whole.Network).Hooks) > 0,
 		// What the person may do with its rooms, as the screen is told it (context.can; guest_visits.go).
 		"can":     guestCan{Rooms: app.manifest.Realtime != nil, Invite: app.manifest.Guests != nil}.with(service.canFor(request.Context(), app, identity.UserID)),
-		"actions": app.manifest.Actions, "uses": uses, "allowed": held.Covers(asking(uses)), "held": held, "out": service.outTold(request.Context(), app),
+		"actions": app.manifest.Actions, "uses": uses, "allowed": allowed, "held": held, "asGuest": asGuest, "guestPlaces": partOf(app.manifest.Guests).Places,
+		// Where what it sees could go, and whether that is further than they were told as they let it, which asks them again (out_consent.go).
+		"out": service.outTo(request.Context(), app).line(told), "outgrown": outgrown && len(asking(uses)) > 0,
 		"reviewed": app.source.Reviewed,
+		// The logins that go by the registration the app carries now, whose answer comes to the person's own computer.
+		"logins": service.carriedLogins(request.Context(), app),
 		// What they said of its asking where they are, null for one that doesn't (location.go).
 		"location":  location,
 		"notices":   map[string]bool{"sends": app.manifest.Notices, "on": !service.noticesOff(request.Context(), app, identity.UserID)},
@@ -486,11 +407,16 @@ func (service *Service) action(response http.ResponseWriter, request *http.Reque
 	}
 	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: action, by: byWhom(identity), told: told, made: request, asks: asks})
 	needs := service.needed(request.Context(), app, identity, asks)
+	// Their screen asks them again; an agent answers nothing for them.
+	anew := pressed(identity) && asks.outgrown()
 	if err != nil {
 		status, code, message := actionRefusal(err)
 		body := refusalBody(code, message)
 		if len(needs) > 0 {
 			body["needs"] = needs
+		}
+		if anew {
+			body["asksAnew"] = true
 		}
 		refuseAs(response, &account.AppRefusal{Status: status, Body: body})
 		return
@@ -502,6 +428,9 @@ func (service *Service) action(response http.ResponseWriter, request *http.Reque
 	answered := map[string]any{"ok": true, "output": json.RawMessage(output), "asks": asks.all()}
 	if len(needs) > 0 {
 		answered["needs"] = needs
+	}
+	if anew {
+		answered["asksAnew"] = true
 	}
 	if identity.SessionID == "" {
 		answered["output"], answered["note"] = service.forAgent(request, app, identity, output), agentOutputNote

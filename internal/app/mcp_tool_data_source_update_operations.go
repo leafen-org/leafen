@@ -30,12 +30,13 @@ func mcpPropertyUpsertCount(operations []graphOperation) int {
 // and the properties they drop.
 func mcpDataSourceUpdateOperations(
 	app core.App,
-	principalID string,
+	authority mcpAuthority,
 	location mcpDataSourceLocation,
 	identity mcpDataSourceUpdateIdentity,
 	title string,
 	statements []mcpDataSourceUpdateStatement,
 ) ([]graphOperation, []string, error) {
+	principalID, writer := authority.PrincipalID, notionFormulaAgentWriter(app, authority)
 	current, err := loadMCPDataSourceLocation(app, location.ID)
 	if err != nil || current.OwnerID != location.OwnerID ||
 		current.WorkspaceID != location.WorkspaceID || current.PageID != location.PageID {
@@ -59,8 +60,16 @@ func mcpDataSourceUpdateOperations(
 	if len(stored) > maxDatabaseQueryProperties || len(stored)+len(statements) > maxDatabaseQueryProperties {
 		return nil, nil, errMCPToolFailed
 	}
-	byName := make(map[string]storedMCPDataSourceProperty, len(stored)+len(statements))
-	for _, property := range stored {
+	// One closed to the agent isn't there to it, but its name is taken (database_property_names_written.go).
+	named, closed, err := propertiesNamedTo(app, principalID, stored, func(property storedMCPDataSourceProperty) string { return property.ID })
+	if err != nil {
+		return nil, nil, err
+	}
+	byName, closedNames := make(map[string]storedMCPDataSourceProperty, len(stored)+len(statements)), make(map[string]bool, len(closed))
+	for _, property := range closed {
+		closedNames[property.Name] = true
+	}
+	for _, property := range named {
 		if _, duplicate := byName[property.Name]; duplicate {
 			return nil, nil, graphStructureAuthorityError()
 		}
@@ -79,7 +88,7 @@ func mcpDataSourceUpdateOperations(
 			columns, columnIDs = append(columns, column), append(columnIDs, identity.PropertyIDs[index])
 		}
 	}
-	if err := resolveMCPDatabaseSchemaReferences(app, principalID, location.WorkspaceID, location.ID, columns, columnIDs, stored); err != nil {
+	if err := resolveMCPDatabaseSchemaReferences(app, writer, location.WorkspaceID, location.ID, columns, columnIDs, stored); err != nil {
 		return nil, nil, err
 	}
 	resolved := map[string]mcpDatabaseSchemaProperty{}
@@ -119,7 +128,13 @@ func mcpDataSourceUpdateOperations(
 			formulas[property.ID] = true
 		}
 	}
+	// asked are the names of the properties the statements made by one that
+	// is closed to the agent, by that name.
+	asked := map[string]string{}
 	for index, statement := range statements {
+		if name, made := asked[statement.Name]; made {
+			statement.Name = name
+		}
 		switch statement.Kind {
 		case mcpDataSourceStatementAdd:
 			// A column added by a name one has changes that one, as ALTER
@@ -141,8 +156,15 @@ func mcpDataSourceUpdateOperations(
 			tail = position
 			// A column added gets the settings CREATE TABLE would give it — a
 			// bare STATUS Notion's three options and groups, as Notion's.
+			name := statement.Name
+			if closedNames[name] {
+				// The statements after it name it as it was asked.
+				name = distinctDatabasePropertyName(name, mcpColumnNamesTaken(byName, closedNames, ""))
+				asked[statement.Name] = name
+				identity.renamed(identity.PropertyIDs[index], statement.Name, true)
+			}
 			property := storedMCPDataSourceProperty{
-				ID: identity.PropertyIDs[index], Name: statement.Name, Type: statement.Type,
+				ID: identity.PropertyIDs[index], Name: name, Type: statement.Type,
 				Position: position, Config: string(mcpDatabaseSchemaConfig(identity.PropertyIDs[index], resolved[identity.PropertyIDs[index]])),
 			}
 			made = append(made, property.ID)
@@ -157,19 +179,16 @@ func mcpDataSourceUpdateOperations(
 			// counting as taken, as Notion's MCP does (seen 2026-11-14:
 			// "텍스트" to "글A" beside "글A" … "글A 3" became "글A 4") and
 			// as the server names it (distinguishDatabasePropertyNames).
+			// One closed to the agent leaves it the number it has.
 			name := statement.NewName
-			if name != statement.Name {
-				taken := map[string]bool{}
-				for other := range byName {
-					taken[other] = true
-				}
-				name = distinctDatabasePropertyName(name, taken)
+			if closedNames[name] {
+				name = distinctDatabasePropertyName(name, mcpColumnNamesTaken(byName, closedNames, statement.Name))
+			} else if name != statement.Name {
+				name = distinctDatabasePropertyName(name, mcpColumnNamesTaken(byName, closedNames, ""))
 			}
 			delete(byName, statement.Name)
 			property.Name = name
-			if identity.Renamed != nil {
-				identity.Renamed[property.ID] = statement.NewName
-			}
+			identity.renamed(property.ID, statement.NewName, closedNames[statement.NewName])
 			put(property)
 		case mcpDataSourceStatementAlter:
 			property, exists := byName[statement.Name]
@@ -196,14 +215,14 @@ func mcpDataSourceUpdateOperations(
 			return nil, nil, graphInputError(errorCodeGraphInvalid, "Check the database change details.")
 		}
 	}
-	left := make([]storedMCPDataSourceProperty, 0, len(byName))
+	left := append(make([]storedMCPDataSourceProperty, 0, len(byName)+len(closed)), closed...)
 	for _, property := range byName {
 		left = append(left, property)
 	}
 	slices.SortFunc(left, func(a, b storedMCPDataSourceProperty) int {
 		return cmp.Or(strings.Compare(a.Position, b.Position), strings.Compare(a.ID, b.ID))
 	})
-	if err := keepMCPFormulas(app, location.ID, operations, mcpFormulaScope(left), formulas); err != nil {
+	if err := keepMCPFormulas(writer, location.ID, operations, mcpFormulaScope(left), mcpFormulaScope(stored), formulas); err != nil {
 		return nil, nil, err
 	}
 	hidden, err := databaseNewPropertiesHiddenInTables(app, location.PageID, location.ID, made)
@@ -211,6 +230,19 @@ func mcpDataSourceUpdateOperations(
 		return nil, nil, err
 	}
 	return append(operations, hidden...), drops, nil
+}
+
+// mcpColumnNamesTaken are the names a column can't take: those of the others,
+// and with but "" its own too.
+func mcpColumnNamesTaken(byName map[string]storedMCPDataSourceProperty, closed map[string]bool, but string) map[string]bool {
+	taken := make(map[string]bool, len(byName)+len(closed))
+	for name := range byName {
+		taken[name] = name != but
+	}
+	for name := range closed {
+		taken[name] = true
+	}
+	return taken
 }
 
 func mcpDataSourcePropertyOperation(

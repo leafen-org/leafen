@@ -297,6 +297,8 @@ func administratorAccountMutationError(event *core.RequestEvent, err error, stag
 			status, code = http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete
 		}
 		return apiErrorFrom(event, status, code, serviceKeepsAccountMessage(err), err)
+	case serviceUnreadSaid(err) != "":
+		return apiErrorFrom(event, http.StatusServiceUnavailable, errorCodeAdministratorAccountCleanupFailed, serviceUnreadSaid(err), err)
 	case errors.Is(err, errLegalHoldPreventsPermanentDelete):
 		return apiError(event, http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete, "Release the active legal hold, then delete.")
 	case errors.Is(err, sql.ErrNoRows):

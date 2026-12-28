@@ -25,6 +25,7 @@
     "pickDate": "தேதியைத் தேர்ந்தெடு",
     "untilAction": "இந்த நாள் வரை சரிபார்",
     "verified": "சரிபார்க்கப்பட்டது",
+    "expired": "சரிபார்க்கப்பட்டது காலாவதியானது",
     "someone": "யாரோ ஒருவர்",
     "verifiedUntil": "{{date}} வரை",
     "verifiedIndefinitelyTip": "<name>{{name}}</name>-ஆல் முடிவுத் தேதி இல்லாமல் சரிபார்க்கப்பட்டது",

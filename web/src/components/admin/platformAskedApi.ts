@@ -25,10 +25,14 @@ export type PlatformAskedItem = {
   mails?: boolean;
   /** Where people log in to an outside account, and that the login is the app's own. */
   host?: string; forApp?: boolean;
+  /** Where that login's tokens are given, the ID of the registration the app carries for it, and the names of the installed apps that carry the same one. */
+  trades?: string; client?: string; same?: string[];
   /** Whom a table or a set time is for: "hidden" from all but the app, "locked" to people, or "perPerson". */
   note?: string;
   /** How a connection goes: "tls" or "https", encrypted, or "tcp". */
   over?: string;
+  /** What the administrator may let it do at each address of a list they keep: "read", "send", "port". */
+  may?: string[];
   /** What a screen loads from an address itself, and what a login asks of the outside account. */
   kinds?: string[]; scopes?: string[];
   /** Guests come by the app's own address too, or mail goes to any. */
@@ -60,3 +64,9 @@ export type PlatformDoor = { door: string; closed?: boolean; open?: boolean; lin
 
 /** An account of the server's, as who may use an app is chosen from. */
 export type PlatformPerson = { userId: string; name: string; email: string };
+
+/** What installing an app does to the drive it uses (internal/platform/drive_comes.go): turned on with it, or kept off by the server's settings; "" where it is on or not used. */
+export type PlatformDriveFor = "" | "turnsOn" | "setOff";
+
+/** What an install answers: the app's slug and version, and what came of the drive that was to come on with it, with why where it stays off. */
+export type PlatformInstalled = { slug?: string; version?: string; drive?: "on" | "coming" | "off"; driveCause?: string };

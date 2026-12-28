@@ -42,25 +42,40 @@
 /* A picture shows itself alone: at most 24px high, a smaller one at its own
    size (1×1 a dot, 16×16 16px), at the top of its line, its shape kept,
    corners 4, no pill and no name; a broken one the browser's broken
-   picture, 16px. */
+   picture, 16px. It never narrows for the value's other files. */
 .fileImageChip {
   display: inline-flex;
   align-items: flex-start;
-  min-width: 0;
-  max-width: 100%;
+  flex: none;
+  max-width: var(--file-picture-most, 100%);
   height: 24px;
 }
 .fileImage {
   display: block;
   width: auto;
   height: auto;
-  max-width: 100%;
+  max-width: var(--file-picture-most, 100%);
   max-height: 24px;
   border-radius: 4px;
 }
-/* A broken one keeps its 16px whatever the value's other files take. */
-.fileImageChip:has(img[data-image-failed]) {
-  flex-shrink: 0;
+/* A value that keeps one line — an unwrapped cell of a table or a timeline's
+   table, a list's row off the phone, a pinned line — keeps its files on it,
+   read only too: its pictures stay as high as one alone however many or wide
+   they are, only a file's pill gives way, and the value's end cuts the rest. */
+:is(.cell, .timelineTableCell):not([data-wrap="true"]) .cellEditor .filesChips,
+.listField:not(:global([data-phone="true"]) *) .filesChips,
+.rowPinnedValue .filesChips {
+  --file-picture-most: none;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+/* A timeline's table wraps them as a table does, and its "+" too, seen by the
+   keyboard only, takes none of their room. */
+.timelineTableCell[data-wrap="true"] .cellEditor .filesChips { flex-wrap: wrap; }
+.timelineTableCell .cellEditor .filesChips > .propertyCellEditTrigger {
+  position: absolute;
+  inset-inline-end: 6px;
 }
 /* In a wrapped table cell a picture's line is the picture's own height, a broken one's 16, the next file 6 under it. */
 .cell[data-wrap="true"] .fileImageChip { height: auto; }
@@ -361,7 +376,9 @@
   margin-inline-end: -6px;
 }
 /* A picture's line: the picture where the icon and name go, 8px from the
-   line's top and foot, the ⠿ and "⋯" at its top. */
+   line's top and foot, the ⠿ and "⋯" at its top. It takes the window's width
+   and never widens it, however wide it is or its name where it can't be
+   loaded: a name's line alone does. */
 .filesMenuItem[data-image-line] {
   align-items: start;
   padding-block: 8px;
@@ -373,6 +390,7 @@
   grid-column: span 2;
   display: flex;
   min-width: 0;
+  contain: inline-size;
 }
 /* A picture that can't be loaded names its file after it in 14/16.8. */
 .fileMenuImage img {
@@ -425,23 +443,6 @@
   line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* A name typed here is the file's name field. */
-.fileRenameInput {
-  min-width: 0;
-  height: var(--name-field-height);
-  padding: var(--name-field-padding);
-  border: 0;
-  border-radius: 6px;
-  background: var(--name-field-bg);
-  box-shadow: var(--name-field-ring);
-  outline: none;
-  color: var(--text-default);
-  font-size: 14px;
-  line-height: 20px;
-}
-.fileRenameInput:focus {
-  box-shadow: var(--name-field-ring-focus);
 }
 .fileActionButton {
   align-self: center;

@@ -2,13 +2,14 @@ import { LeafenApiError } from "@/apiTransport";
 import { readMCPService, signInMCPService } from "@/mcpServicesApi";
 import { signInWindowEnded, type SignInWord } from "@/lib/signInWindow";
 import type { Session } from "@/types";
+import { openTabAhead, sendTabOn } from "../../../../shared-web/src/tabAhead";
 
 // A service's sign-in page opens in a window of its own. The window is
 // opened while the person's click still counts, before anything is awaited,
 // and pointed at the page once the server answers with it.
 
 export function openServiceSignInWindow() {
-  return window.open("about:blank", "leafen-service-sign-in", "popup,width=520,height=720");
+  return openTabAhead("leafen-service-sign-in", "popup,width=520,height=720");
 }
 
 /** The word of the page a service's sign-in comes back to; one that names no service (its state expired) is the open window's too. */
@@ -34,7 +35,7 @@ export async function signInServiceIn(popup: Window, session: Session, serviceId
   try {
     const answer = await signInMCPService(session, serviceId);
     if (!answer.authorizeUrl) throw new Error("The service has no login page.");
-    popup.location.href = answer.authorizeUrl;
+    sendTabOn(popup, answer.authorizeUrl);
   } catch (failure) {
     popup.close();
     throw failure;

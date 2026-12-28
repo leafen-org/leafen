@@ -23,7 +23,7 @@ import { AccountDevicesSection, AccountUserIdSection } from "./AccountDevicesSec
 import { AccountOwnHistory, AccountSignInHistory } from "./AccountSignInHistory";
 import { ShieldCheckIcon } from "@/icons/leafen";
 import emailStyles from "./AccountEmailManagement.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { NAME_FIELD } from "@/lib/nameField";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 
@@ -144,7 +144,7 @@ function AccountOwnSettingsRows({
               role="group"
               aria-labelledby={profileIconLabelId}
               onKeyDown={(event) => {
-                if (event.key !== "Escape" || !profileIconPickerOpen) return;
+                if (!fieldEscape(event) || !profileIconPickerOpen) return;
                 event.preventDefault();
                 event.stopPropagation();
                 closeProfileIconPicker();

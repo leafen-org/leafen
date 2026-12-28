@@ -104,7 +104,8 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
             {/* A day's space adds a page on a double click alone, not one click nor one closing a panel; "+" left, the day right, a month's first with its month — but today's circle holds the day's number
                 alone, the first of a month too. */}
             <div className={styles.calendarDayHead}>
-              {adds && <button type="button" data-edit-control aria-label={t("calendarView:cell.newRowAriaLabel", { date: key })} onClick={() => act.addOn(day)}><Plus size="small" /></button>}
+              {adds && <button type="button" data-edit-control data-types-next=""
+                aria-label={t("calendarView:cell.newRowAriaLabel", { date: key })} onClick={() => act.addOn(day)}><Plus size="small" /></button>}
               {day.getDate() === 1 && key !== todayKey ? <span data-month-start>{`${monthStartLabel(day)} `}</span> : <span>{day.getDate()}</span>}
             </div>
             <div className={styles.calendarCards} style={{ height: laneTop(lanes) }}>

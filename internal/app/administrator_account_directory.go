@@ -143,7 +143,9 @@ func queryAdministratorAccounts(
 		params["targetId"] = targetID
 	}
 	if search != "" {
-		filter += ` AND (lower([[user]].[[email]]) LIKE {:search} ESCAPE '\' OR lower([[user]].[[name]]) LIKE {:search} ESCAPE '\')`
+		filter += ` AND (lower([[user]].[[email]]) LIKE {:search} ESCAPE '\' OR lower([[user]].[[name]]) LIKE {:search} ESCAPE '\' OR [[user]].[[id]]={:named})`
+		// An account's own ID finds it alone, as an address of the page names one.
+		params["named"] = search
 		params["search"] = "%" + escapeAdministratorAccountSearch(search) + "%"
 	}
 	if cursor.ID != "" {

@@ -54,11 +54,11 @@ func serviceNoticesLines(ctx context.Context, app core.App, authority mcpAuthori
 func serviceToolLines(ctx context.Context, app core.App, authority mcpAuthority, tool func(Service) string,
 	said func(Service, agenttools.Tool) string) []string {
 	lines := []string{}
-	if !slices.ContainsFunc(services, func(service Service) bool { return tool(service) != "" }) ||
+	if !slices.ContainsFunc(servicesOn(), func(service Service) bool { return tool(service) != "" }) ||
 		!serviceAgentToolsReached(app, authority) {
 		return lines
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if tool(service) == "" || !serviceAnswers(ctx, service) || !mcpToolOffered(authority, tool(service), false) {
 			continue
 		}

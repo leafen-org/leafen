@@ -7,6 +7,7 @@ import { boardLanes } from "./boardColumns";
 import { boardGroupOptions, boardGroupValueIds, type BoardGroupingBounds, type BoardMainGroupProperty } from "./boardGrouping";
 import { projectBoardColumns, type BoardBucket, type BoardOption } from "./boardViewModel";
 import { boardValueGroups, isBoardValueGroupProperty, type BoardValueGroups } from "./boardValueGrouping";
+import { peopleNamesRead } from "./viewPeopleNames";
 import { valueAsRead } from "./valueAsRead";
 import { groupsByComputedDates } from "./computedDateValue";
 import { listedViewGroups, tableHiddenGroupKeys, tableHidesEmptyGroups, tableKeptGroupKeys, viewGroupOrderIndex } from "./tableGroupSettingsModel";
@@ -167,7 +168,7 @@ export function boardSubgroupLanes(input: Omit<Parameters<typeof projectBoardSub
   const status = property.type === "status", person = property.type === "person";
   const shownKeys = shownColumns.map((column) => column.key).join("\n");
   const keptPeople = person ? [...tableKeptGroupKeys(valueContext.config)] : [];
-  const inputs = [property, bounds, currentUserId, emptyLabel, mode, person ? shownKeys : undefined, keptPeople.join("\n"),
+  const inputs = [property, bounds, currentUserId, emptyLabel, mode, person ? shownKeys : undefined, keptPeople.join("\n"), peopleNamesRead(property),
     ...(byValues ? [input.graphProperty, valueContext.config, valueContext.properties, alone ? undefined : valueContext.pagesById, new Date().toDateString(),
       alone ? undefined : valueContext.propsByDatabaseId] : [])];
   const membership = (row: GraphRow) => boardGroupValueIds(property, valueAsRead(row, property, row.values[property.id]?.value), bounds, mode);

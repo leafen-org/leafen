@@ -25,6 +25,7 @@ var mcpActionNames = map[string]mcpWords{
 	// The server's administration.
 	"PUT /admin/accounts/{accountId}/administrator":                            {"관리자 지정·해제", "Make or remove admin"},
 	"PUT /admin/accounts/{accountId}/owner":                                    {"서버 소유자 넘기기", "Hand on the server’s ownership"},
+	"POST /admin/accounts/belongings":                                          {"조직 사람인지 정하기", "Say who is in the organization"},
 	"POST /admin/accounts/{accountId}/cleanup":                                 {"계정 삭제", "Delete an account"},
 	"POST /admin/accounts/{accountId}/cleanup/{jobId}/commit":                  {"이전 후 계정 삭제", "Transfer and delete account"},
 	"POST /admin/accounts/{accountId}/sessions/revoke":                         {"모든 기기에서 로그아웃", "Log out of all devices"},
@@ -185,6 +186,9 @@ var mcpActionSelfNames = map[string]mcpWords{
 // mcpActionBodyNames are the actions a route's body picks with its
 // "action" field, by route.
 var mcpActionBodyNames = map[string]map[string]mcpWords{
+	"POST /pages/{pageId}/app-connections": {
+		"connect": {"페이지에 연결 추가", "Add a connection to the page"}, "disconnect": {"페이지에서 연결 해제", "Disconnect a connection from the page"},
+	},
 	"POST /organizations/{organizationId}/settings-mutations": {
 		"group_delete":  {"조직 그룹 삭제", "Delete a group"},
 		"member_remove": {"조직에서 멤버 제거", "Remove a member from the organization"}, "owner_transfer": {"조직 소유자로 변경", "Make someone the organization’s owner"},
@@ -200,6 +204,8 @@ var mcpActionFieldNames = map[string]mcpWords{
 	// A member's role, an account's state and the account history's switch,
 	// as their screens name them (a route's own field by its alias, below).
 	"workspaceOwner": {"워크스페이스 소유자", "Workspace owner"}, "restrictedMember": {"제한된 멤버", "Restricted member"},
+	"workspaceGuests": {"게스트", "Guests"}, "targetUserId": {"새 소유자", "New owner"},
+	"belongs":       {"소속", "Belongs"},
 	"accountStatus": {"상태", "Status"}, "scopedView": {"계정 이력 범위 제한", "Limit account history"},
 	"overseen":     {"앱의 모든 동작을 사람이 승인", "Approve every app action"},
 	"handsAllOver": {"모두 맡기기(묻지 않음)", "Hand it all over (don’t ask)"},
@@ -253,6 +259,8 @@ var mcpActionFieldNames = map[string]mcpWords{
 var mcpActionFieldAliases = map[string]map[string]string{
 	"POST /pages/{pageId}/workspace-move":                        {"destinationWorkspaceId": "workspaceId", "destinationParentId": "parentId"},
 	"POST /pages/{pageId}/teamspace-conversion":                  {"name": "teamspaceName"},
+	"PATCH /pages/{id}/metadata":                                 {"teamspaceId": "destinationTeamspaceId"},
+	"POST /workspaces/{workspaceId}/guests/remove":               {"guests": "workspaceGuests"},
 	"POST /workspaces/{workspaceId}/teamspace-mutations":         {"name": "teamspaceName", "access": "teamspaceAccess", "memberRole": "role"},
 	"PATCH /admin/apps/installs/{installId}/status":              {"status": "appStatus"},
 	"PUT /admin/apps/installs/{installId}/grants":                {"grants": "appGrants"},
@@ -277,6 +285,8 @@ var mcpActionValueNames = func() map[string]map[string]mcpWords {
 		"defaultLevel": levels, "level": levels,
 		"appStatus":     {"active": {"켜짐", "On"}, "stopped": {"멈춤", "Stopped"}, "emergency": {"긴급 정지", "Emergency stop"}},
 		"accountStatus": {"active": {"활성", "Active"}, "disabled": {"비활성", "Disabled"}},
+		"belongs": {accountOfCompany: {"조직 사람", "In the organization"}, accountFromOutside: {"조직 밖 사람", "Outside the organization"},
+			accountUndecided: {"아직 정하지 않음", "Not decided yet"}},
 		"signupPolicy": {administratorSignupPolicyClosed: {"초대받은 사람만", "Invited people only"},
 			administratorSignupPolicyPublic: {"누구나", "Anyone"}},
 		"memberAddPolicy": {administratorMemberAddPolicyEnabled: {"켜짐", "On"}, administratorMemberAddPolicyDisabled: {"꺼짐", "Off"}},

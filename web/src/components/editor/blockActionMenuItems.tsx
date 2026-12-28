@@ -213,11 +213,13 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     media.onFullScreen ? { id: "full-screen", title: t("blockHandle:media.fullScreen"), en: "full screen", run: media.onFullScreen, hint: keysFor("fullScreen") } : null,
     { id: "view-original", title: t("blockHandle:media.viewOriginal"), en: "view original", run: media.onViewOriginal, hint: undefined },
   ] satisfies (BlockMenuFoundRow | null)[]).filter((action) => action !== null) : [];
+  // A code block's copy of its code changes nothing either.
+  const codeCopy = readOnly && code && !many ? codeMenuRows(code, t).find((row) => row.id === "copy-code") : undefined;
   if (readOnly && query.trim()) {
     // Its search finds its own rows, best match first, without heads or lines
     // ("제" finds 편집 내용 제안, then 삭제).
     const found = blockMenuFound<BlockMenuFoundRow>(query, ([
-      ...mediaRows, sourceRow,
+      ...mediaRows, sourceRow, codeCopy ? { ...codeCopy, hint: undefined } : null,
       onCopyLink && !many ? { id: "copy-link", title: t("blockHandle:menu.copyLinkToBlock"), en: "Copy link to block", run: onCopyLink, hint: keysFor("copyBlockLink") } : null,
       onSuggestRemoval ? { id: "delete", title: t("blockHandle:menu.delete"), en: "delete", run: onSuggestRemoval, hint: keysFor("deleteBlock") } : null,
       onComment && !many && shape.comment ? { id: "comment", title: t("blockHandle:menu.comment"), en: "comment", run: onComment, hint: keysFor("addComment") } : null,
@@ -229,6 +231,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     openPageRows();
     for (const row of mediaRows) add(row.id, row.title, row.run, undefined, row.hint);
     if (sourceRow) add(sourceRow.id, sourceRow.title, sourceRow.run);
+    if (codeCopy) add(codeCopy.id, codeCopy.title, codeCopy.run, codeCopy.attributes);
     if (onCopyLink && !many) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
       onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
     if (onSuggestRemoval) add("delete", t("blockHandle:menu.delete"), onSuggestRemoval,

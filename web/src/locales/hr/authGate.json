@@ -22,7 +22,8 @@
     "wiki": "Stranica koju dijeli ova pozivna poveznica za gosta upravo se pretvara u wiki ili iz njega pa trenutačno ne možete ući. Poveznica nije iskorištena: otvorite je ponovno kad to završi.",
     "other": "Stranica koju dijeli ova pozivna poveznica za gosta zauzeta je drugom promjenom pa trenutačno ne možete ući. Poveznica nije iskorištena: otvorite je ponovno kad to završi.",
     "movingBack": "Blokovi koji su se premještali između stranice koju ova pozivna poveznica dijeli i neke druge stranice zapeli su na povratku pa trenutačno ne možete ući. Poveznica nije iskorištena. Poslužitelj pokušava ponovno svakih 5 minuta, zato je otvorite poslije; ako ostane tako, javite osobi koja vam ju je poslala.",
-    "workspaceMovingBack": "Stranica koju ova pozivna poveznica dijeli zapela je na povratku iz drugog radnog prostora pa trenutačno ne možete ući. Poveznica nije iskorištena. Poslužitelj pokušava ponovno svakih 5 minuta, zato je otvorite poslije; ako ostane tako, javite osobi koja vam ju je poslala."
+    "workspaceMovingBack": "Stranica koju ova pozivna poveznica dijeli zapela je na povratku iz drugog radnog prostora pa trenutačno ne možete ući. Poveznica nije iskorištena. Poslužitelj pokušava ponovno svakih 5 minuta, zato je otvorite poslije; ako ostane tako, javite osobi koja vam ju je poslala.",
+    "databaseMovingBack": "Baza podataka koja se premještala između stranice koju dijeli ova pozivna poveznica za goste i druge stranice zapela je na povratku, pa trenutačno ne možete ući. Poveznica nije iskorištena. Poslužitelj pokušava ponovno svakih 5 minuta, pa je otvorite kasnije; ako tako ostane, javite osobi koja ju je poslala."
   },
   "nameInvitationUsed": "Ova je pozivnica već iskorištena. Zatražite novu od osobe koja vas je pozvala.",
   "nameInvitationWithdrawn": "Ova je pozivnica povučena. Zatražite novu od osobe koja vas je pozvala.",
@@ -325,6 +326,7 @@
   "invitationTitle": "Pozvani ste",
   "invitationLeadBy": "{{inviter}} vas poziva da se pridružite: {{place}}.",
   "invitationLeadPageBy": "{{inviter}} vas poziva na stranicu {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} je podijelio {{place}} s vama u usluzi {{service}}.",
   "invitationLeadTo": "Poziva vas {{place}}.",
   "invitationBody": "Odaberite ime i odmah ste unutra.",
   "invitationBodyAsks": "Odaberite ime, a zatim zatražite pridruživanje ovom radnom prostoru.",
@@ -399,6 +401,7 @@
   "phoneDeviceBody": "Poslužitelj ima javnu adresu pa ga možete otvoriti i na telefonu.",
   "signedInLink": {
     "invitationTitle": "Ova pozivnica stvara novi račun",
+    "invitationOverTitle": "Ova se pozivnica ne može iskoristiti",
     "guestLinkTitle": "Ovo je pozivna poveznica za gosta",
     "guestLinkNotTaken": "Račun {{account}} nije mogao prihvatiti ovu pozivnu poveznicu za gosta. Otvorite je ponovno i ako još uvijek ne radi, obavijestite osobu koja ju je poslala.",
     "invitationBodyFor": "Ovo je pozivnica za {{invited}} za stvaranje računa i pridruživanje. Ovaj je preglednik prijavljen kao {{account}}, pa ovdje nije iskorištena. Otvorite je na uređaju pozvane osobe ili u drugom pregledniku, ili u privatnom prozoru.",

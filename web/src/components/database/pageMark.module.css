@@ -1,0 +1,5 @@
+/* The document that stands before a page's name while it has no icon of its own, empty or lined: a row's — a table's, a
+   list's, a timeline's table's, a task's in "내 작업" — is the fainter icon gray, a card's a step clearer. An icon a person
+   chose keeps its own colour. */
+.row { color: var(--icon-tertiary); }
+.card { color: var(--icon-secondary); }

@@ -25,18 +25,20 @@ function addDays(value: string, days: number) {
 }
 
 // The current sprint's tasks and those done: a status in its last group, or
-// a checked box.
+// a checked box. Nothing while the status they are done by isn't known: none
+// done is a count too.
 function sprintProgress(rows: readonly GraphRow[], properties: readonly GraphProperty[], sprintPropertyId: string,
   sprintId: string, statusPropertyId: unknown) {
   const status = properties.find(({ id }) => id === statusPropertyId);
+  if (!status) return null;
   const tasks = rows.filter((row) => {
     const sprints = row.values[sprintPropertyId]?.value;
     return Array.isArray(sprints) && sprints.includes(sprintId);
   });
-  const done = status ? tasks.filter((row) => {
+  const done = tasks.filter((row) => {
     const value = valueAsRead(row, status, row.values[status.id]?.value);
     return status.type === "checkbox" ? value === true : statusCheckboxState(status.config, value) === "checked";
-  }).length : 0;
+  }).length;
   return { done, total: tasks.length };
 }
 

@@ -222,6 +222,9 @@ export function createWorkspaceEnterpriseSettingsService(
   const enterprise = organizationModule()?.enterprise;
   return {
     ...(enterprise ? enterprise.createService(session, isCurrent) : unattachedEnterpriseModuleService),
+    readSharingSecurity: (context) => run(context, () => api.readOrganizationSharingSecurityPolicy(
+      session, context.organizationId, context.signal,
+    )),
     updateSharingSecurity: (context, input) => run(context, async () => {
       const key = replayKey(identity(context), "sharing-security", input);
       const response = await replaySafe(key, (requestId) => api.updateSharingSecurityPolicy(

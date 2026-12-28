@@ -174,7 +174,7 @@ func loadMCPInboxNotice(ctx context.Context, app core.App, authority mcpAuthorit
 	}
 	// One the person no longer sees isn't theirs to read (shownNotificationSubjects).
 	if shown, err := shownNotificationSubjects(app, authority.PrincipalID, notice.WorkspaceID,
-		[]notificationSubjectRef{{PageID: notice.PageID, Target: notice.Target}}); err != nil && !isPermissionDenied(err) {
+		[]notificationSubjectRef{{ID: notice.ID, PageID: notice.PageID, Target: notice.Target}}); err != nil && !isPermissionDenied(err) {
 		return notice, failedBecause(errMCPToolFailed, err)
 	} else if err != nil || !shown[0] {
 		return notice, errors.New("no such notice in the person's inbox")

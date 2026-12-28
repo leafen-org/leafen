@@ -1,12 +1,17 @@
 import { imeComposing } from "@/lib/fieldKeyBoundary";
-import { shortcutModifierHeld } from "@/lib/keyboardShortcuts";
+import { joinHangul } from "@/lib/hangulJoin";
+import { pointersDown } from "@/lib/openingPress";
+import { chordLetter, primaryModifier, shortcutModifierHeld } from "@/lib/keyboardShortcuts";
 import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
-import { afterNextPaint } from "@/lib/afterPress";
-import { cellTakesComposition, holdCellComposition, releaseCellComposition } from "./cellCompositionRelease";
+import { waitsHere } from "../../../../shared-web/src/waitingWords";
+import { type CellFilledPicker, openFilledPicker } from "./cellFilledPicker";
+import { cellTakesComposition, holdCellComposition, releaseCellComposition, takeCompositionOncePainted } from "./cellCompositionRelease";
 import { chosenCellTakesPaste } from "./chosenCellPaste";
+import { CELL_HAS_CONTEXT, takeChosenCellText, wordsWidth } from "./chosenCellText";
 import { chosenCellTakesTextWithoutKey } from "./chosenCellTextWithoutKey";
-import { writeFieldWords } from "./cellFieldWords";
-import { cellTextField, fitCellEditor, typeTextIntoChosenCell } from "./tableCellKeys";
+import { holdWordsOver, writeFieldWords } from "./cellFieldWords";
+import { cellTextField, fitCellEditor, noteCellHeight, typeTextIntoChosenCell } from "./tableCellKeys";
+import { growForDrawn } from "./wrappedCellGrowth";
 import styles from "./chosenCellComposition.module.css";
 
 /**
@@ -18,31 +23,34 @@ import styles from "./chosenCellComposition.module.css";
  * started only in the editor that letter opened ("복사용 클립" written "qㅗㄱ사용 클립",
  * a real input method in Chrome on Linux). Moving the focus into the editor
  * at the input method's first key ends the composition there instead
- * ("ㅂㅗㄱ사용"). So where the browser has an EditContext (Chrome, Edge) the
- * chosen cell takes the text itself, drawn in its place as it is composed,
- * and hands it to its editor at the first key the input method does not take
- * — that key then goes on there — or as the focus leaves it. Elsewhere the
- * cell's keys are as before, and text that comes with no key of its own
- * starts its editing (chosenCellTextWithoutKey.ts).
+ * ("ㅂㅗㄱ사용"; "ㅂㅏ로" in every cell of Firefox on a Mac). So the chosen cell
+ * takes the text itself (chosenCellText.ts), drawn in its place as it is
+ * composed, and hands it to its editor at the first key the input method does
+ * not take — that key then goes on there — or as the focus leaves it. A value
+ * edited in a picker opens it at the first letter, its search filled as it is
+ * composed (cellFilledPicker.ts). Text that
+ * comes whole starts the editing at once, as a letter does: the emoji window's,
+ * a voice's, and what macOS's Korean input method writes in WebKit, each letter
+ * over the last with no composition, which goes on in the editor. A cell that
+ * takes no text keeps it from the page's words (chosenCellTextWithoutKey.ts).
  */
 
-/** The browser's EditContext, as much of it as a cell uses. */
-type CellEditContext = EventTarget & {
-  readonly text: string;
-  updateText(start: number, end: number, text: string): void;
-  updateControlBounds(bounds: DOMRect): void;
-  updateSelectionBounds(bounds: DOMRect): void;
-};
-const EditContextMade = (globalThis as { EditContext?: new () => CellEditContext }).EditContext;
-
-// Keys whose work the browser does in the editor the text went into: the caret's, deleting, and Tab's move on.
-const BROWSER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Backspace", "Delete", "Tab"]);
+// Pressed for the letter to come, which may still be the input method's: the text waits for it, as for any key pressed
+// alone while a syllable is still composed.
+const FOR_A_LETTER = new Set(["Shift", "CapsLock"]);
+const PRESSED_ALONE = new Set([...FOR_A_LETTER, "Control", "Alt", "Meta", "Fn", "OS"]);
+// Keys whose work the browser does in the editor the text went into: the caret's, and deleting.
+const BROWSER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Backspace", "Delete"]);
+// The same in a picker's search, whose list takes the arrows up and down.
+const SEARCH_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "Backspace", "Delete"]);
 
 /**
  * Lets a chosen cell, holding the focus itself, take an input method's text
- * until it lets the focus go — from the frame after the one that shows it
- * chosen: given in the press's own frame, an arrow's choice painted 8 ms later
- * (16 → 24 ms at CPU ×2). A title cell holding the focus for its row, as its
+ * until it lets the focus go: at once where a key chose it, as the next key
+ * may already be on its way — with that frame late (a slow computer, a
+ * table's first), what was composed for this cell went on in the words just
+ * left, or came with its first letter apart — and once it is painted chosen
+ * where a press did. A title cell holding the focus for its row, as its
  * row's menu gives it back (chosenItemFocus.ts), takes no typing and so no
  * input method's text either: it stays the row's control, with none of the
  * page's selection in it and the keyboard's ring only where the keys left it
@@ -52,30 +60,57 @@ const BROWSER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
  */
 export function chosenCellTakesComposition(cell: HTMLElement) {
   chosenCellTakesPaste(cell);
-  if (!EditContextMade) chosenCellTakesTextWithoutKey(cell);
-  else if (cell.dataset.cellTyping && !rowHoldsCellFocus(cell)) afterNextPaint(() => takeComposition(cell));
+  const keyed = !pointersDown(), takes = takesText(cell);
+  if (takes && keyed && takeComposition(cell)) return;
+  const letGo = CELL_HAS_CONTEXT ? undefined : chosenCellTakesTextWithoutKey(cell);
+  if (takes && !keyed) takeCompositionOncePainted(() => {
+    if (!takesText(cell)) return;
+    letGo?.();
+    takeComposition(cell);
+  });
 }
 
+/** Whether the chosen `cell` holds the focus and takes typing where it stands: a phone's opens a sheet instead. */
+const takesText = (cell: HTMLElement) => document.activeElement === cell && Boolean(cell.dataset.cellTyping)
+  && !rowHoldsCellFocus(cell) && !cell.closest('[data-phone="true"]') && waitsHere();
+
+// Whether the cell takes it now.
 function takeComposition(cell: HTMLElement) {
-  if (!EditContextMade || cellTakesComposition(cell) || document.activeElement !== cell || !cell.dataset.cellTyping
-    || rowHoldsCellFocus(cell)) return;
-  // A phone's cell opens a sheet instead, and a touch screen's keyboard would rise for a cell that takes text.
-  if (cell.closest('[data-phone="true"]') || !window.matchMedia("(pointer: fine)").matches) return;
-  const context = new EditContextMade();
-  const host = cell as HTMLElement & { editContext?: CellEditContext | null };
-  host.editContext = context;
-  cell.setAttribute("virtualkeyboardpolicy", "manual");
-  // Given to the cell that holds the focus already, the input method wakes for
-  // it only as the page's selection comes into it (Chrome on Linux: the keys
-  // after an arrow moved the choice came as plain letters). The cell, taking
-  // text now, would draw that selection as a caret blinking at its start (Chrome
-  // and the Windows app's Edge, after Enter, Escape or an arrow): it draws none,
-  // a chosen cell showing its ring alone, the focus on its page.
-  cell.dataset.cellTakesText = "";
-  window.getSelection()?.collapse(cell, 0);
+  if (cellTakesComposition(cell)) return true;
   const shown = cell.querySelector<HTMLElement>(":scope > [data-cell-editor]");
   const words = cell.dataset.cellTyping === "text";
   let composedFrom: number | null = null, closeField: (() => void) | null = null;
+  // What an input method starting over left composed (startedOver), ahead of the context's own text; what it composed
+  // before this update, and the letter its key is.
+  let kept = "", composed = "", letter = "";
+  // Text that came whole is opening the cell's editor; what is composed goes nowhere once its composition ends.
+  let opens = false, takenBack = false;
+  // The value's picker, open and filled as it is composed; null for a value edited in the cell.
+  let picker: CellFilledPicker | null = null;
+  const context = takeChosenCellText(cell, {
+    typed(whole) {
+      if (whole && !picker) {
+        // Once the edit it came by is over, which WebKit is still in. More may come before a picker has the focus.
+        if (!opens) queueMicrotask(() => { opens = document.activeElement === cell && Boolean(typed()) && typeTextIntoChosenCell(cell, typed); });
+        return;
+      }
+      if (startedOver()) kept += composed;
+      composed = composedFrom === null ? "" : context!.text.slice(composedFrom);
+      letter = "";
+      draw();
+    },
+    composes() { composedFrom = context!.text.length; composed = ""; },
+    composed() {
+      composedFrom = null;
+      composed = "";
+      if (takenBack) window.setTimeout(letGoTyped);
+      draw();
+    },
+  });
+  if (!context) return false;
+  // What was typed, still told once the cell took no more of it: a picker's search may take the focus after another field.
+  let ended: string | null = null;
+  const typed = () => ended ?? (kept ? joinHangul(kept + context.text) : context.text);
 
   const undraw = () => {
     if (shown) { shown.classList.remove(styles.composed, styles.composedValue); delete shown.dataset.cellComposed; delete shown.dataset.cellComposing; }
@@ -86,37 +121,68 @@ function takeComposition(cell: HTMLElement) {
   // editor's box drawn open — the letters still composed underlined, and the
   // input method's window stands at them.
   const draw = () => {
-    const text = context.text;
+    const text = typed();
+    if (picker && !picker.open) { picker.end(); picker = null; }
+    if (!words && text && !picker && !rowHoldsCellFocus(cell)) picker = openFilledPicker(cell);
+    if (picker) { undraw(); context.drawnAt(picker.search, getComputedStyle(picker.search, "::before"), picker.fill(text)); return; }
     if (!shown || !text || rowHoldsCellFocus(cell)) { undraw(); return; }
     if (words && !closeField) closeField = holdFieldOpen(cell);
-    const from = Math.min(composedFrom ?? text.length, text.length);
+    const from = composedFrom === null ? text.length : Math.max(0, text.length - (context.text.length - composedFrom));
     shown.dataset.cellComposed = text.slice(0, from);
     shown.dataset.cellComposing = text.slice(from);
     shown.classList.add(styles.composed);
     if (!words) shown.classList.add(styles.composedValue);
-    context.updateControlBounds(shown.getBoundingClientRect());
-    context.updateSelectionBounds(caretBox(shown, text));
+    if (words) growForDrawn(cell, shown, text);
+    context.drawnAt(shown, getComputedStyle(shown, "::before"), caretBox(shown, text));
+  };
+  // What was typed goes nowhere, the cell chosen with its value as it was.
+  const letGoTyped = () => {
+    takenBack = false;
+    if (ended !== null) return;
+    kept = "";
+    context.clear();
+    undraw();
+    picker?.close();
+    picker = null;
+  };
+  // What was typed goes into the cell's editor, or its open picker's search, the focus with it; then `after`.
+  const give = (text: string, after?: () => void) => {
+    const open = picker?.open ? picker : null;
+    if (!open) { typeTextIntoChosenCell(cell, text, after); return; }
+    releaseCellComposition(cell);
+    open.take(text);
+    after?.();
   };
   const keyDown = (event: KeyboardEvent) => {
+    // ⌘Z takes back what no editor has yet. An input method composing ends its syllable at that key, written over the
+    // value taken back where the page's own step came first ("바로" typed on "값" left "값로").
+    takenBack = typed() !== "" && primaryModifier(event) && !event.shiftKey && !event.altKey && chordLetter(event) === "z";
+    if (takenBack) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (composedFrom === null) letGoTyped();
+      return;
+    }
     // The input method's keys compose here; nothing else takes them.
-    if (imeComposing(event)) { event.stopPropagation(); return; }
-    const text = context.text;
-    if (!text) return;
+    if (imeComposing(event)) { letter = event.key; event.stopPropagation(); return; }
+    const text = typed();
+    if (!text && !picker?.open || (composedFrom === null ? FOR_A_LETTER : PRESSED_ALONE).has(event.key)) return;
     // A title cell holding the focus for its rows takes no typing (chosenItemFocus.ts): what was composed goes nowhere.
-    if (rowHoldsCellFocus(cell)) { context.updateText(0, text.length, ""); undraw(); return; }
+    if (rowHoldsCellFocus(cell)) { letGoTyped(); return; }
     event.stopPropagation();
     if (event.key.length === 1 && !shortcutModifierHeld(event)) {
       event.preventDefault();
-      typeTextIntoChosenCell(cell, text + event.key);
-    } else if (words && BROWSER_KEYS.has(event.key)) {
-      typeTextIntoChosenCell(cell, text);
+      give(text + event.key);
+    } else if (words ? BROWSER_KEYS.has(event.key) : picker?.open && text && SEARCH_KEYS.has(event.key)) {
+      give(text);
     } else {
-      // Enter, Escape and the shortcuts do in the editor what they do
-      // there; in a picker's search once its list has been drawn for the text.
+      // Enter, Escape, Tab (on to the next cell: tabLeavesCellField) and the
+      // shortcuts do in the editor what they do there; in a search the text
+      // opens only now, once its list has been drawn for it.
       event.preventDefault();
       const key = new KeyboardEvent("keydown", event);
       const goOn = () => document.activeElement?.dispatchEvent(key);
-      typeTextIntoChosenCell(cell, text, words ? goOn : () => window.requestAnimationFrame(goOn));
+      give(text, words || picker?.open ? goOn : () => window.requestAnimationFrame(goOn));
     }
   };
   // A press lets the text go before it moves the focus — let go as the focus
@@ -127,7 +193,8 @@ function takeComposition(cell: HTMLElement) {
   // leaving the cell's editor would. The cell takes the text again after the
   // press if it keeps the focus.
   const press = (event: PointerEvent) => {
-    const text = context.text;
+    const text = typed();
+    if (picker?.open && event.target instanceof Node && picker.search.closest('[role="dialog"]')?.contains(event.target)) { give(text); return; }
     releaseCellComposition(cell);
     if (text && event.target instanceof Node && cell.contains(event.target)) { typeTextIntoChosenCell(cell, text); return; }
     if (text) writeLeft(text);
@@ -146,46 +213,51 @@ function takeComposition(cell: HTMLElement) {
     if (words && !rowHoldsCellFocus(cell)) writeFieldWords(cellTextField(cell), text);
   };
   // The focus leaving the cell by a key or the page's own move (another
-  // window): it lets the text go once its blur is over, as above.
+  // window): it lets the text go once its blur is over, as above. A picker
+  // open takes it for when the window comes back.
   const left = () => {
-    const text = context.text;
-    queueMicrotask(() => releaseCellComposition(cell));
+    const text = typed(), open = picker?.open && document.activeElement === cell ? picker : null;
+    queueMicrotask(() => {
+      releaseCellComposition(cell);
+      if (open?.open && document.activeElement === cell) open.take(text);
+    });
     if (text) writeLeft(text);
   };
-  context.addEventListener("textupdate", draw);
-  context.addEventListener("compositionstart", () => { composedFrom = context.text.length; });
-  context.addEventListener("compositionend", () => { composedFrom = null; draw(); });
+  // Letters typed before the browser had seen the focus come here (a slow frame) come as a composition, and macOS's
+  // input method then starts over without ending it: the next letter alone took its place, "마바" leaving "바". A
+  // syllable it started over in is joined again.
+  const startedOver = () => CELL_HAS_CONTEXT && composedFrom === 0 && composed !== "" && context.text !== composed && context.text === letter;
   cell.addEventListener("keydown", keyDown, true);
   window.addEventListener("pointerdown", press, true);
   cell.addEventListener("blur", left);
   holdCellComposition(cell, () => {
-    host.editContext = null;
-    delete cell.dataset.cellTakesText;
-    cell.removeAttribute("virtualkeyboardpolicy");
+    ended = typed();
+    context.end();
     cell.removeEventListener("keydown", keyDown, true);
     window.removeEventListener("pointerdown", press, true);
     cell.removeEventListener("blur", left);
     undraw();
+    picker?.end();
   });
+  return true;
 }
 
-// A title's or a text's editor drawn open without the focus, as a held cell's is (chosenCellHeld.ts).
+// A title's or a text's editor drawn open without the focus, as a held cell's is (chosenCellHeld.ts); what another
+// person saves meanwhile waits for what is composed (holdWordsOver).
 function holdFieldOpen(cell: HTMLElement) {
   const field = cellTextField(cell);
   if (!field) return null;
+  noteCellHeight(cell);
   field.dataset.fieldHeld = "true";
   fitCellEditor(cell);
-  return () => { delete field.dataset.fieldHeld; };
+  const letGo = holdWordsOver(field);
+  return () => { delete field.dataset.fieldHeld; letGo(); };
 }
-
-let measure: CanvasRenderingContext2D | null | undefined;
 
 // Where the caret stands after the drawn text, for the input method's window.
 function caretBox(shown: HTMLElement, text: string) {
   const box = shown.getBoundingClientRect(), own = getComputedStyle(shown), drawn = getComputedStyle(shown, "::before");
-  if (measure === undefined) measure = document.createElement("canvas").getContext("2d");
-  if (measure) measure.font = drawn.font;
-  const start = parseFloat(own.paddingInlineStart) || 0, width = Math.min(measure?.measureText(text).width ?? 0, box.width - start);
+  const start = parseFloat(own.paddingInlineStart) || 0, width = Math.min(wordsWidth(drawn, text), box.width - start);
   const x = own.direction === "rtl" ? box.right - start - width : box.left + start + width;
   return new DOMRect(x, box.top + (parseFloat(own.paddingTop) || 0), 0, parseFloat(drawn.lineHeight) || box.height);
 }

@@ -142,6 +142,12 @@
   border-color: var(--border-default);
 }
 
+/* What a part does, where the part has no name over it: one sentence, the names in it among its words. */
+.boxes span > .boxLine {
+  color: var(--text-default);
+  overflow-wrap: anywhere;
+}
+
 .boxesLead {
   margin: 0;
   color: var(--text-default);

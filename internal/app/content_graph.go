@@ -122,6 +122,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		if err := validateContentGraphCompoundInput(&input); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
+		sent := graphSentBlocks(input.Operations)
 		// What the writer's reading left out is put back (content_graph_writer_mentions.go), an app's names as made.
 		if err := restoreGraphWriteAsStored(p.app, &input); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphMutationFailed, "Couldn't save the content.")
@@ -153,7 +154,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 			// every block read all its siblings while it held the one write
 			// connection).
 			// A column's options are checked against the ones it holds; an agent's key leaves none out that pages hold (database_option_removal.go).
-			contentGraphMutationHooks{EnforcePageLock: true, PersonChange: !fills, LiftedTextBlockIDs: lifted, SearchFromNamedBlocks: true,
+			contentGraphMutationHooks{EnforcePageLock: true, PersonChange: !fills, BesideHeldDatabase: true, LiftedTexts: lifted, SentBlocks: sent, SearchFromNamedBlocks: true,
 				StructuralAppend: true, Words: words, Typing: typing, TellRoom: true, CheckOperations: databaseOptionChangesChecked(event.Get(userKeyAuthorityKey) != nil),
 				KeepsEditTime: fills, LeafenOwn: fills, SuppressNotifications: fills, SuppressAutomationEvents: fills, HidesPropertiesMadeOutsideViews: true},
 		)
@@ -407,6 +408,9 @@ func readContentGraph(event *core.RequestEvent) error {
 		if err == nil {
 			// Held by an operation under way: it takes edits again after.
 			response.Busy = pageHoldForMember(txApp, user.Id, pageID, response.CanEdit)
+			if response.Busy == pageBusyDatabaseMovingBack {
+				response.HeldDatabases, err = heldDatabasesShownOn(txApp, pageID)
+			}
 		}
 		// What a move that couldn't all be taken back left of it elsewhere, said on the page.
 		if err == nil && cursor == "" && len(only) == 0 {
@@ -443,7 +447,9 @@ func readContentGraph(event *core.RequestEvent) error {
 // then refuse their changes (web lib/refusedTextLetGo.ts). A reader showing
 // this page inside another one, such as a synced block copy, edits it only then.
 func pageAcceptsContentEdits(app core.App, principalID string, pageID string) (bool, error) {
-	if _, err := authorizePageBody(app, principalID, pageID, permissionWorkspaceWrite); isPermissionDenied(err) {
+	if _, err := decidedBesideHeldDatabase(app, pageID, func(app core.App) (pageAuthorization, error) {
+		return authorizePageBody(app, principalID, pageID, permissionWorkspaceWrite)
+	}); isPermissionDenied(err) {
 		return false, nil
 	} else if err != nil {
 		return false, err

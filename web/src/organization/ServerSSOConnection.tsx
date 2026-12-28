@@ -135,7 +135,7 @@ export function ServerSSOConnection({ session, connection, domains, administrato
       ) : null}
       {choosing ? (
         <ServerSSOEmailsDialog title={t("serverSSO.administratorsEdit")} note={t("serverSSO.administratorsDescription")}
-          initial={connection.administrators.map((person) => person.email)} busy={busy === `administrators:${connection.id}`}
+          initial={connection.administrators} busy={busy === `administrators:${connection.id}`}
           onClose={() => setChoosing(false)}
           onSave={(change, say) => run(`administrators:${connection.id}`, () => ssoConnectionsApi.setAdministrators(session, connection.id, change), say)} />
       ) : null}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"io"
@@ -27,9 +28,11 @@ type workspaceExportMarkdownBlock struct {
 // writes a page (writeWorkspaceExportPageMarkdown), and "notion_markdown" as
 // the Notion-compatible page Markdown (the page Markdown its API answers,
 // notion_page_markdown.go).
-func writeWorkspaceExportMarkdown(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload) error {
+func writeWorkspaceExportMarkdown(
+	ctx context.Context, app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload,
+) error {
 	if payload.Format != workspaceExportFormatNotionMarkdown {
-		return writeWorkspaceExportPageMarkdown(app, output, job, payload)
+		return writeWorkspaceExportPageMarkdown(ctx, app, output, job, payload)
 	}
 	pageID := ""
 	blocks := []workspaceExportMarkdownBlock{}
@@ -108,8 +111,10 @@ func writeWorkspaceExportMarkdown(app core.App, output io.Writer, job storedJob,
 // page it links to, a sub-page or a mention, is linked at this server's
 // address (renderer.link), and a picture or file uploaded to the page is
 // named; a link a block keeps stays a link. It ends with a line end.
-func writeWorkspaceExportPageMarkdown(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload) error {
-	document, err := collectWorkspaceExportDocument(app, job, payload)
+func writeWorkspaceExportPageMarkdown(
+	ctx context.Context, app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload,
+) error {
+	document, err := collectWorkspaceExportDocument(ctx, app, job, payload)
 	if err != nil {
 		return err
 	}
@@ -125,6 +130,9 @@ func writeWorkspaceExportPageMarkdown(app core.App, output io.Writer, job stored
 		page = &workspaceExportDocPage{ID: payload.Scope.TargetID}
 	}
 	text := writer.renderer("", "").pageMarkdown(page)
+	if err := document.drawn().wanted(); err != nil {
+		return err
+	}
 	if err := document.mentionFailure(); err != nil {
 		return err
 	}

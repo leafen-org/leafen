@@ -25,6 +25,7 @@
     "pickDate": "Күн таңдау",
     "untilAction": "Осы күнге дейін растау",
     "verified": "Расталған",
+    "expired": "Расталғанның мерзімі өтті",
     "someone": "біреу",
     "verifiedUntil": "{{date}} дейін",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> мерзімсіз растаған",

@@ -1,0 +1,18 @@
+{
+  "title": "Koble til denne serveren?",
+  "body": "Denne serveren vil kunne bruke kontoen du nettopp logget inn på.",
+  "help": "Koble til bare hvis du startet denne innloggingen på den serveren, i Leafen-appen på denne datamaskinen. Hvis ikke, velger du Avbryt. Leafen spør ikke om denne serveren igjen på denne datamaskinen.",
+  "connect": "Koble til",
+  "cancel": "Avbryt",
+  "doneTitle": "Du kan gå tilbake til Leafen",
+  "doneBody": "{account} er koblet til {app}.",
+  "doneUnnamed": "Kontoen din er koblet til {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Gå tilbake til Leafen for å velge en konto",
+  "heldBody": "Du logget inn som {account}, men {app} er koblet til en annen konto. Velg i Leafen hvilken den skal bruke.",
+  "heldUnnamed": "Du logget inn på en annen konto enn den {app} er koblet til. Velg i Leafen hvilken den skal bruke.",
+  "failedTitle": "Ikke koblet til",
+  "failedBody": "Gå tilbake til Leafen for å se hvorfor.",
+  "canceledTitle": "Avbrutt",
+  "canceledBody": "Ingenting nytt ble koblet til. Du kan lukke denne siden."
+}

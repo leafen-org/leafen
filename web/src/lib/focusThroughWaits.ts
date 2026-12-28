@@ -438,7 +438,8 @@ function leftForNothing(event: FocusEvent) {
 
 function textWithoutFocus(event: InputEvent) {
   const target = event.target;
-  if (target instanceof HTMLElement && (target.isContentEditable || isTextField(target))) return;
+  // A chosen cell takes the text typed on it, in a place of its own (chosenCellText.ts).
+  if (target instanceof HTMLElement && (target.isContentEditable || isTextField(target) || target.dataset.cellTakesText !== undefined)) return;
   if (event.cancelable) event.preventDefault();
 }
 

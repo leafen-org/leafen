@@ -38,6 +38,7 @@ const maxBlockMoveArrivalOperations = 8
 type blockMoveLanding struct {
 	arrival, departure []graphOperation
 	roots, made        []string
+	carried            []string
 	blockID            string
 	// rows, for a move into a database's rows (block_move_rows.go).
 	rows *blockMoveRows
@@ -48,7 +49,7 @@ type blockMoveLanding struct {
 // turns back into or the page it becomes — and blocks it takes away (links
 // to them, checked as it lands); its departure only with pages made.
 func blockMoveArrival(input blockMoveInput, sourcePageID, blockID string) (blockMoveLanding, error) {
-	landing := blockMoveLanding{blockID: blockID, roots: append([]string{blockID}, input.FollowingBlockIDs...)}
+	landing := blockMoveLanding{blockID: blockID, roots: append([]string{blockID}, input.FollowingBlockIDs...), carried: input.CarriedBlockIDs}
 	if input.DataSourceID != "" {
 		return blockMoveRowsLanding(input, sourcePageID, blockID)
 	}
@@ -128,6 +129,9 @@ func (landing blockMoveLanding) admit(app core.App, actorID, sourcePageID, desti
 	}
 	// Several blocks land in their order (nextBlockMoveForwardWindow), each with its own change, and their links
 	// go where each stood (blockMoveDepartureSpot).
+	if len(landing.carried) > 0 {
+		payload["carried"] = landing.carried
+	}
 	if len(landing.roots) > 1 {
 		payload["roots"] = landing.roots
 		if len(landing.departure) > 0 {

@@ -22,6 +22,7 @@ func registerAdministratorAccountRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/accounts", createAdministratorManagedAccount)
 	event.Router.PUT(apiRoot+"/admin/accounts/{accountId}/password", resetAdministratorManagedAccountPassword)
 	registerAdministratorAccountDirectoryRoutes(event)
+	registerAccountBelongingRoutes(event)
 	registerServerAuditRoutes(event)
 	registerAdministratorServiceRoutes(event)
 	registerAdministratorAccountStateRoutes(event)
@@ -79,6 +80,10 @@ func createAdministratorManagedAccount(event *core.RequestEvent) error {
 		account.SetVerified(true)
 		if saveErr := txApp.Save(account); saveErr != nil {
 			return saveErr
+		}
+		// Whoever an administrator makes an account for is one of the company's, whatever is shared with them.
+		if err := keepAccountBelonging(txApp, account.Id, accountOfCompany, accountBelongsByAdministrator, administrator.Id); err != nil {
+			return err
 		}
 		// Where people can't sign up, an invited address joins once an
 		// administrator makes its account.

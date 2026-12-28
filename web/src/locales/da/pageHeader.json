@@ -25,6 +25,7 @@
     "pickDate": "Vælg dato",
     "untilAction": "Verificér indtil denne dag",
     "verified": "Verificeret",
+    "expired": "Verificering udløbet",
     "someone": "nogen",
     "verifiedUntil": "Indtil {{date}}",
     "verifiedIndefinitelyTip": "Verificeret af <name>{{name}}</name> uden slutdato",

@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} ဖွင့်ရန်",
   "openOrDownloadFile": "{{name}} ကို ဖွင့်ရန် သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ရန်",
+  "computing": "တွက်ချက်နေသည်",
   "noAccess": "ဝင်ရောက်ခွင့်မရှိ",
   "formulaError": "အမှား"
 }

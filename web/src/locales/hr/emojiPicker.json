@@ -102,6 +102,8 @@
       "hint": "Svi u radnom prostoru mogu koristiti emoji koji dodate",
       "upload": "Prenesi sliku",
       "name": "Naziv emojija",
+      "nameForm": "Velika slova i simboli nisu dopušteni, osim - i _.",
+      "nameTaken": "Drugi emoji već koristi ovo ime.",
       "namePlaceholder": "sretni-mali-list",
       "cancel": "Odustani",
       "save": "Spremi",

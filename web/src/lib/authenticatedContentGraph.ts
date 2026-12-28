@@ -11,6 +11,7 @@ import {
 } from "@/contentGraph";
 import { collectContentGraphPages } from "@/lib/contentGraphCollection";
 import { noteChangesRead } from "@/lib/changesReadPace";
+import { noteHeldDatabases } from "@/lib/heldDatabases";
 import { notePageSplits } from "@/lib/pageSplits";
 import { rememberDataSourceUntitledRowNames } from "@/lib/untitledRowNames";
 import { moveItems, placesById, replaceItems } from "@/lib/rowsReplaced";
@@ -158,6 +159,7 @@ async function collectChanges(
   const first = await reading;
   if (!shouldContinue()) return null;
   notePageSplits(session, pageId, first);
+  noteHeldDatabases(session, pageId, first);
   if (first.changedSince === undefined) {
     const whole = await collectGraph(session, pageId, null, shouldContinue, true, first);
     return whole ? { ...whole, changes: null } : null;
@@ -366,6 +368,7 @@ async function collectGraph(
       if (cursor === null) {
         words = window.words;
         notePageSplits(session, pageId, window);
+        noteHeldDatabases(session, pageId, window);
       }
       return window;
     },

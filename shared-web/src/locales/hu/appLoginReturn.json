@@ -1,0 +1,18 @@
+{
+  "title": "Csatlakoztatod ehhez a szerverhez?",
+  "body": "Ez a szerver használhatja majd a fiókot, amelybe az imént bejelentkeztél.",
+  "help": "Csak akkor csatlakoztasd, ha te indítottad ezt a bejelentkezést azon a szerveren, ennek a számítógépnek a Leafen alkalmazásában. Ha nem, válaszd ezt: Mégse. A Leafen ezen a számítógépen többé nem kérdez rá erre a szerverre.",
+  "connect": "Csatlakoztatás",
+  "cancel": "Mégse",
+  "doneTitle": "Visszatérhetsz a Leafenbe",
+  "doneBody": "{account} csatlakoztatva ehhez: {app}.",
+  "doneUnnamed": "A fiókod csatlakoztatva ehhez: {app}.",
+  "doneServer": "Szerver: {server}",
+  "heldTitle": "Térj vissza a Leafenbe, és válassz fiókot",
+  "heldBody": "Ezzel jelentkeztél be: {account}, de {app} másik fiókhoz csatlakozik. Válaszd ki a Leafenben, melyiket használja.",
+  "heldUnnamed": "Másik fiókba jelentkeztél be, mint amelyikhez {app} csatlakozik. Válaszd ki a Leafenben, melyiket használja.",
+  "failedTitle": "Nincs csatlakoztatva",
+  "failedBody": "Térj vissza a Leafenbe, hogy megtudd, miért.",
+  "canceledTitle": "Megszakítva",
+  "canceledBody": "Semmi új nem lett csatlakoztatva. Bezárhatod ezt az oldalt."
+}

@@ -99,7 +99,7 @@ export function usePeopleDatabaseWrites({ input, graph, setGraph, onReread }: {
       return true;
     },
     // People's rows have no dates a move carries: a move is its own step.
-    recordMoveWithDates: (key: string, step: (forward: boolean) => Promise<boolean>) => {
+    recordWithDates: (key: string, step: (forward: boolean) => Promise<boolean>) => {
       history({ key, back: () => void step(false), again: () => void step(true) });
       return true;
     },

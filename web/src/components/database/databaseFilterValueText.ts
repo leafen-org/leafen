@@ -1,5 +1,5 @@
 import { i18next } from "@/i18n";
-import { personName } from "@/lib/peopleDirectory";
+import { personLabel } from "@/lib/peopleDirectory";
 import type { DbProperty } from "@/lib/types";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { statusGroupColumns } from "./propertyStatusPolicy";
@@ -28,7 +28,7 @@ export function filterValueText(value: unknown, property: DbProperty, pageName?:
   const groups = property.type === "status" ? statusGroupColumns(property.config) : [];
   const one = (item: unknown) => {
     if (PEOPLE_TYPES.has(property.type) && isCurrentUserFilterValue(item)) return labels.me;
-    if (PEOPLE_TYPES.has(property.type) && typeof item === "string") return personName(item) || item;
+    if (PEOPLE_TYPES.has(property.type) && typeof item === "string") return personLabel(item, undefined, false);
     if (property.type === "relation" && relativeSprintOf(item)) return i18next.t(`databaseView:relativeSprints.${relativeSprintOf(item)}`);
     if (property.type === "relation" && isCurrentPageFilterValue(item)) return thisPageName || labels.layoutTabThisPage;
     // A day named from today in its words ("1주 전").

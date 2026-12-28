@@ -27,8 +27,6 @@ import (
 // session a key opened is held as that connection's app tools are
 // (app_platform_session_opener.go).
 
-const appApprovalHeader = "X-Leafen-Approval"
-
 var errAppApprovalInvalid = errors.New(errorCodeAppApprovalInvalid)
 
 func appManifestActionByKey(manifest appManifest, key string) (appManifestAction, bool) {

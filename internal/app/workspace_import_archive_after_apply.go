@@ -84,7 +84,7 @@ func workspaceImportArchiveAfterApply(
 		for _, item := range items {
 			if item.PropertyDeletedAt != nil && item.Operation != nil && item.Operation.Property != nil {
 				if err := importDatabasePropertyTrashState(
-					txApp, item.Operation.Property.ID, job.Owner, *item.PropertyDeletedAt,
+					txApp, item.Operation.Property.ID, job.Owner, *item.PropertyDeletedAt, item.PropertyUndone,
 				); err != nil {
 					return err
 				}

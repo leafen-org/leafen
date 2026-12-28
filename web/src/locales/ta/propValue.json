@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}}-ஐத் திற",
   "openOrDownloadFile": "{{name}}-ஐத் திற அல்லது பதிவிறக்கு",
+  "computing": "கணக்கிடுகிறது",
   "noAccess": "அணுகல் இல்லை",
   "formulaError": "பிழை"
 }

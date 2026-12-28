@@ -25,6 +25,7 @@
     "pickDate": "Dátum kiválasztása",
     "untilAction": "Ellenőrzés eddig a napig",
     "verified": "Ellenőrizve",
+    "expired": "Az ellenőrzés lejárt",
     "someone": "valaki",
     "verifiedUntil": "Eddig: {{date}}",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> ellenőrizte, lejárat nélkül",

@@ -55,6 +55,11 @@ type RelayResponse struct {
 	Headers    map[string]string `json:"headers"`
 	Body       string            `json:"body"`
 	BodyBase64 bool              `json:"bodyBase64"`
+	// URL is the address that answered: the one asked, or the last the call
+	// was redirected to. A secret stays with the host it was meant for, so an
+	// answer of 401 at another host is asked for there again, by an entry of
+	// its own. An older Leafen gives none.
+	URL string `json:"url"`
 }
 
 // KVRequest is one command on the app's temporary store.

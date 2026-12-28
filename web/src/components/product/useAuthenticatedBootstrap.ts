@@ -25,7 +25,8 @@ import { serverIdentity } from "@/lib/serverOrigin";
 import { BOOTSTRAP_CACHE, cacheBehind, clearCacheBehind, markCacheBehind } from "@/lib/cacheStaleness";
 import { observeServerDataEpoch } from "@/lib/dataEpoch";
 import { resumeWorkspaceDeletions } from "@/components/settings/resumeWorkspaceDeletions";
-import { landingWorkspace, rememberWorkspace } from "@/lib/landingWorkspace";
+import { landingWorkspace } from "@/lib/landingWorkspace";
+import { useWorkspaceInUse } from "./useWorkspaceInUse";
 import { markSwitcherEntry } from "@/components/sidebar/switcherEntry";
 import { leavingPageHeld, onLeavingPageGone } from "@/lib/pageLeftAfterPaint";
 import { afterNextPaint } from "@/lib/afterPress";
@@ -426,9 +427,10 @@ export function useAuthenticatedBootstrap({
 
   // An app's screen opens the app's workspace, which a new member doesn't
   // list yet.
-  useEffect(() => {
-    if (selectedWorkspaceId) rememberWorkspace(session.user.id, selectedWorkspaceId);
-  }, [selectedWorkspaceId, session.user.id]);
+  useWorkspaceInUse({
+    refresh: async () => (await refresh(session))?.workspaces ?? [], select: setSelectedWorkspaceId,
+    userId: session.user.id, workspaceId: selectedWorkspaceId, workspaces: data.workspaces,
+  });
 
   // A link naming its workspace, gone to while the app is open (an inbox
   // notice, the app's own link), opens there too.

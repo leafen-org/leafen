@@ -31,6 +31,19 @@ export const ReadonlyRelationChip = memo(function ReadonlyRelationChip({ page, h
   const pageNames = usePageNames();
   const { t } = useTranslation("propValue");
   const title = pageNames.title(page);
+  const named = <>
+    <span className={styles.relationPageIcon} aria-hidden="true">
+      <PageIconGlyph page={pageIconSource(page)} size={18} />
+    </span>
+    <span className={styles.relationChipText}><span className={styles.relationChipName} {...ownWords()}>
+      <TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span></span>
+  </>;
+  // Its icon and name pressed together, as a rollup's page (RollupPageLinks); a card held by it is the card's to move.
+  if (link) return (
+    <a className={styles.relationChip} data-row-relation-chip data-related-page-link href={href} draggable={false}
+      aria-label={t("openRelation", { title })} onClick={(event) => ways.current.click(page.id, event)}
+      onAuxClick={(event) => event.stopPropagation()}>{named}</a>
+  );
   return (
     <span className={styles.relationChip} data-row-relation-chip
       {...(line ? { role: "button", tabIndex: 0, "aria-label": t("openRelation", { title }),
@@ -38,25 +51,7 @@ export const ReadonlyRelationChip = memo(function ReadonlyRelationChip({ page, h
         onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
           if (fieldEnter(event) || event.key === " ") ways.current.line(page.id, event);
         } } :
-        {})}>
-      <span className={styles.relationPageIcon} aria-hidden="true">
-        <PageIconGlyph page={pageIconSource(page)} size={18} />
-      </span>
-      {link ? (
-        <a
-          className={styles.relationChipLink}
-          href={href}
-          aria-label={t("openRelation", { title })}
-          onClick={(e) => ways.current.click(page.id, e)}
-          onAuxClick={(e) => e.stopPropagation()}
-        >
-          <span className={styles.relationChipName} {...ownWords()}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
-        </a>
-      ) : (
-        <span className={styles.relationChipText}><span className={styles.relationChipName} {...ownWords()}>
-          <TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span></span>
-      )}
-    </span>
+        {})}>{named}</span>
   );
 });
 

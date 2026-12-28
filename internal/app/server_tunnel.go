@@ -153,6 +153,8 @@ type serverTunnel struct {
 	addressCheckRound int
 	// The own address someone came in through since it applied (server_public_address_check.go).
 	addressOpened string
+	// How live connections go there (server_address_live.go).
+	live addressLive
 	// The address's certificate is being got, and the port it needed that
 	// another program holds (server_address_acme.go).
 	addressCertificateFetching bool
@@ -176,7 +178,8 @@ func (tunnel *serverTunnel) status(settings serverTunnelSettings) serverTunnelSt
 	reached := tunnel.openedFromOutside(settings)
 	tunnel.mu.Lock()
 	defer tunnel.mu.Unlock()
-	return serverTunnelStatus{ReachedFrom: reached, Platform: setupHostingPlatform(),
+	live := tunnel.live.of(addressWithLive(settings, reached))
+	return serverTunnelStatus{LiveConnections: live, ReachedFrom: reached, Platform: setupHostingPlatform(),
 		Mode: settings.Mode, Address: settings.Address, HasToken: settings.TokenCipher != "",
 		State: tunnel.state, URL: tunnel.url, Failure: tunnel.failure.text, FailureKind: tunnel.failure.kind, Since: tunnel.since, Stage: tunnel.stageLocked(settings),
 		Configured: configuredServerAddress(), ConfiguredInUse: startAddressStands(settings), PlainAddress: serverAddressInTheClear(),
@@ -362,7 +365,12 @@ func readServerTunnelRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeServerTunnelFailed, "Couldn't read the tunnel.", err)
 	}
-	return event.JSON(http.StatusOK, serverTunnelOf(event.App).status(settings))
+	tunnel := serverTunnelOf(event.App)
+	status := tunnel.status(settings)
+	if status.liveToLookAt() {
+		tunnel.lookAtLiveSoon(status.LiveConnections)
+	}
+	return event.JSON(http.StatusOK, status)
 }
 
 func changeServerTunnelRoute(event *core.RequestEvent) error {

@@ -8,6 +8,7 @@
   },
   "openRelation": "Avaa {{title}}",
   "openOrDownloadFile": "Avaa tai lataa {{name}}",
+  "computing": "Lasketaan",
   "noAccess": "Ei käyttöoikeutta",
   "formulaError": "Virhe"
 }

@@ -65,7 +65,7 @@ func logIn(ctx context.Context, entry *SocketEntry, address, user, password stri
 	if !entry.TLS && slices.ContainsFunc(addresses, Public) {
 		return nil, nil, errLoginPublic
 	}
-	trust := &tls.Config{ServerName: entry.Host, MinVersion: tls.VersionTLS12, RootCAs: socketRoots}
+	trust := entry.secured()
 	clearFirst := !entry.TLS || slices.Contains(startsClear, entry.Port)
 	for {
 		if conn, err = dialFirst(ctx, "tcp", addresses, port); err != nil {
@@ -110,7 +110,7 @@ func logIn(ctx context.Context, entry *SocketEntry, address, user, password stri
 
 func untrusted(err error) error {
 	if wrong := new(tls.CertificateVerificationError); errors.As(err, &wrong) {
-		return errLoginTLS
+		return errors.Join(errLoginTLS, err)
 	}
 	return errLoginGone
 }

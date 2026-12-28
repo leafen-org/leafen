@@ -82,9 +82,10 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
     if (from) return placeAtLinkedViewWindow(from, size, viewport);
     // Where its view settings open: 3px under its "새로 만들기", from 6px past the
     // toolbar's end, no nearer than 12px to the window's right; past its left
-    // where the screen reads from the right.
+    // where the screen reads from the right. By its "⚙" where a narrow column folds the rest.
     const toolbar = popoverRectOf(toolbarRef.current)!;
-    const button = popoverRectOf(toolbarRef.current?.querySelector("[data-database-new-row]") ?? toolbarRef.current)!;
+    const button = popoverRectOf(toolbarRef.current?.querySelector("[data-database-new-row]")
+      ?? toolbarRef.current?.querySelector("[data-database-settings-trigger]") ?? toolbarRef.current)!;
     return placeAround(popoverRectAt({ top: button.top, bottom: button.bottom, left: inlineEndX(toolbar, 6, toolbarRef.current) }), size, viewport, { align: "start", gap: 3, margin: 12 });
   }, [view.id], undefined, {
     kind: "picker", restoreFocus: false, onEscape: leave,

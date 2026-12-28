@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"cmp"
 	"context"
 	"net/url"
 	"slices"
@@ -8,9 +9,40 @@ import (
 
 // Where what an app sees as its person could go from this server, told to
 // each person in one line as they let it (platform-web allow.ts): by the ways
-// out open to it now, not all its version asks.
+// out open to it now, not all its version asks. What they let it holds while
+// the app goes no further than that line said (out_consent.go).
 
-// outTold is that line's.
+// outTo is where what an app sees could go now.
+type outTo struct {
+	// Anyone is a way out that reaches anyone, the app's own or by another app
+	// it works with; Unnamed one to a place the line names no more than as the
+	// administrator's choice, or the guests they let in; and Places the ones
+	// its manifest names, all of them.
+	Anyone  bool     `json:"anyone,omitempty"`
+	Unnamed bool     `json:"unnamed,omitempty"`
+	Places  []string `json:"places,omitempty"`
+}
+
+// none says nothing the app sees goes out.
+func (now outTo) none() bool { return !now.Anyone && !now.Unnamed && len(now.Places) == 0 }
+
+// within says that one told what told says was told of all of it.
+func (now outTo) within(told outTo) bool {
+	switch {
+	case now.none(), told.Anyone:
+		return true
+	case now.Anyone:
+		return false
+	case told.Unnamed:
+		// "Places your administrator allowed" is each of them, one the manifest names too.
+		return true
+	case now.Unnamed:
+		return false
+	}
+	return !slices.ContainsFunc(now.Places, func(place string) bool { return !slices.Contains(told.Places, place) })
+}
+
+// outTold is the line a person is told.
 type outTold struct {
 	// To is "anyone" for an app with a way out that reaches anyone, itself or
 	// by another app it works with, "some" for one that reaches places its
@@ -24,7 +56,29 @@ type outTold struct {
 // mostPlacesTold is how many places the line names.
 const mostPlacesTold = 3
 
-func (service *Service) outTold(ctx context.Context, app *installed) *outTold {
+// line is how it is told to a person told of told before: the places new to them first.
+func (now outTo) line(told outTo) outTold {
+	switch {
+	case now.none():
+		return outTold{To: "none"}
+	case now.Anyone:
+		return outTold{To: "anyone"}
+	case now.Unnamed:
+		return outTold{To: "some"}
+	}
+	places := slices.Clone(now.Places)
+	slices.SortStableFunc(places, func(one, other string) int {
+		return cmp.Compare(slices.Index(told.Places, one), slices.Index(told.Places, other))
+	})
+	return outTold{To: "some", Places: places[:min(len(places), mostPlacesTold)], More: max(len(places)-mostPlacesTold, 0)}
+}
+
+// same says a screen showed this very line.
+func (line outTold) same(shown outTold) bool {
+	return line.To == shown.To && line.More == shown.More && slices.Equal(line.Places, shown.Places)
+}
+
+func (service *Service) outTo(ctx context.Context, app *installed) outTo {
 	manifest := app.manifest
 	if service.outsideClosed(ctx) {
 		// Every way out is shut by the server's switch, but those outside reaches in by.
@@ -36,17 +90,18 @@ func (service *Service) outTold(ctx context.Context, app *installed) *outTold {
 	}
 	network := partOf(manifest.Network)
 	if len(manifest.anywhere()) > 0 || service.sendsThrough(ctx, manifest) {
-		return &outTold{To: "anyone"}
+		return outTo{Anyone: true}
 	}
-	places, unnamed := []string{}, network.Mail != nil || len(manifest.Endpoints) > 0
+	// Guests are people the app tells itself, whom the administrator lets in.
+	now := outTo{Unnamed: network.Mail != nil || len(manifest.Endpoints) > 0 || service.guestsOn(ctx, app)}
 	add := func(address string, private bool) {
 		at, err := url.Parse(address)
 		switch {
 		case err != nil || at.Host == "" || private:
 			// One the administrator sets, or on the private network, isn't told to everyone.
-			unnamed = true
-		case !slices.Contains(places, at.Host):
-			places = append(places, at.Host)
+			now.Unnamed = true
+		case !slices.Contains(now.Places, at.Host):
+			now.Places = append(now.Places, at.Host)
 		}
 	}
 	for _, entry := range network.Relay {
@@ -54,7 +109,7 @@ func (service *Service) outTold(ctx context.Context, app *installed) *outTold {
 	}
 	for _, socket := range manifest.socketReach("en") {
 		if socket.Setting != "" {
-			unnamed = true
+			now.Unnamed = true
 			continue
 		}
 		add(socket.URL, socket.PrivateNetwork)
@@ -65,14 +120,11 @@ func (service *Service) outTold(ctx context.Context, app *installed) *outTold {
 	for _, address := range network.Outside.Under {
 		add(address, false)
 	}
-	switch {
-	case len(places) > 0 && !unnamed:
-		return &outTold{To: "some", Places: places[:min(len(places), mostPlacesTold)], More: max(len(places)-mostPlacesTold, 0)}
-	case len(places) > 0 || unnamed || len(manifest.Uses.Apps) > 0 || service.guestsOn(ctx, app):
-		// More than it can name, or people the app tells itself: other apps and guests.
-		return &outTold{To: "some"}
+	if now.none() && len(manifest.Uses.Apps) > 0 {
+		// The other apps it tells of what it sees, which it can't name the ways of.
+		now.Unnamed = true
 	}
-	return &outTold{To: "none"}
+	return now
 }
 
 // sendsThrough says an app is let work with one that could send on, to anyone, what it tells it.

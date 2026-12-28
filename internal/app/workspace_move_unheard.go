@@ -162,7 +162,7 @@ func (out *workspaceMoveOut) noteWorkspaceMoveUnheard(standing workspaceMoveStan
 		return
 	}
 	if notice {
-		noticeWorkspaceMove(out.app, standing.WorkspaceID, standing.ActorID, "unheard", workspaceMoveUnheardWords)
+		noticeWorkspaceMove(out.app, standing.WorkspaceID, standing.ActorID, "unheard", saysMoveUnheard, saysMoveUnheardLine)
 	}
 }
 
@@ -315,7 +315,7 @@ func (out *workspaceMoveOut) foundWorkspaceMoveApart(standing workspaceMoveStand
 	if err := standing.set(out.app, workspaceMoveFailed, workspaceMoveStepApart, errorCodeWorkspaceMoveApart); err != nil {
 		return err
 	}
-	noticeWorkspaceMove(out.app, standing.WorkspaceID, standing.ActorID, "apart", workspaceMoveApartWords)
+	noticeWorkspaceMove(out.app, standing.WorkspaceID, standing.ActorID, "apart", saysMoveApart, saysMoveApartLine)
 	return nil
 }
 

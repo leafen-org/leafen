@@ -75,8 +75,9 @@ func newEngine(ctx context.Context, cache string) (*engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Compiled on every core this process may use, where the cache hasn't it.
 	pool, err := webassembly.Init(webassembly.Config{
-		Context: ctx, MaxIdle: 1, MaxTotal: 1, RuntimeConfig: config, Stdout: io.Discard, Stderr: io.Discard,
+		Context: experimental.WithCompilationWorkers(ctx, runtime.GOMAXPROCS(0)), MaxIdle: 1, MaxTotal: 1, RuntimeConfig: config, Stdout: io.Discard, Stderr: io.Discard,
 		// The sandbox sees no file but the font, for what a PDF doesn't
 		// carry: without a folder given, it would see the whole disk. The
 		// font is under the root, not the root itself: PDFium stops looking

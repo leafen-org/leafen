@@ -1,4 +1,5 @@
 import type { SignupInvitation } from "@/authWire.generated";
+import { workspaceNameAfter } from "@/lib/welcomePage";
 
 /**
  * asksToJoin: a teamspace's link, which lets someone new ask to join rather than join.
@@ -23,9 +24,15 @@ export function invitationDetailsOf({ inviterName, workspaceName, pageTitle, mes
  */
 export function invitationLead(details: InvitationDetails, t: (key: string, options?: Record<string, string>) => string) {
   const page = details.pageTitle.trim();
-  const place = page || details.workspaceName || (details.service
-    ? t(`common:appPeople.passwords.serviceNames.${details.service}`, { defaultValue: details.serviceName ?? details.service }) : "");
-  // A place named after who invited says it once.
-  if (details.inviterName && place && !place.includes(details.inviterName)) return t(page ? "authGate:invitationLeadPageBy" : "authGate:invitationLeadBy", { inviter: details.inviterName, place });
+  const service = details.service
+    ? t(`common:appPeople.passwords.serviceNames.${details.service}`, { defaultValue: details.serviceName ?? details.service }) : "";
+  // The drive's is to a file or folder shared with its person, which no one joins.
+  if (details.service === "drive" && details.inviterName && details.workspaceName) {
+    return t("authGate:invitationLeadSharedBy", { inviter: details.inviterName, place: details.workspaceName, service });
+  }
+  const place = page || details.workspaceName || service;
+  // A workspace still named as it was made, after who invited, says them once; a page always says who, whatever its title holds.
+  const saysWho = !page && place === workspaceNameAfter(details.inviterName);
+  if (details.inviterName && place && !saysWho) return t(page ? "authGate:invitationLeadPageBy" : "authGate:invitationLeadBy", { inviter: details.inviterName, place });
   return place ? t("authGate:invitationLeadTo", { place }) : "";
 }

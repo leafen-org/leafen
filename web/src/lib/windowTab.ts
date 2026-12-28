@@ -2,8 +2,10 @@ import { APP_WINDOW_MARK } from "../../../shared-web/src/appWindow";
 import { followAddressChange } from "./addressChangeFollow";
 import { loadSession } from "./authSessionStore";
 import { isComputerApp, servicesInAppWindow } from "./packagedOrigins";
+import { keepPlaceInUse, type PlaceInUse } from "./placeInUse";
 import { activeProfileId, profileAddress } from "./profileRegistry";
 import { serverUrl } from "./serverOrigin";
+import { keepTabAccount } from "./tabAccount";
 import { pageTopGround } from "./windowTabs/grounds";
 
 // The app's own pages in its window with tabs (desktop/window_tabs.go): the
@@ -110,6 +112,51 @@ export function tellHomeGround(): () => void {
     window.clearInterval(every);
     document.removeEventListener("visibilitychange", tell);
     window.removeEventListener("load", tell);
+  };
+}
+
+/** Tells the app which server the window's own page is on, as the page starts: the app asks over it what only that server's pages ask themselves (desktop/agent_asks_desktop.go). */
+export function tellHomeServer(): void {
+  if (!underTabs()) return;
+  void import("@wailsio/runtime").then(({ Call }) => Call.ByName("main.Tabs.HomeOn", activeProfileId())).catch(() => undefined);
+}
+
+/**
+ * The person goes to another account in this tab's page: the tab is that one's as it starts over (tabAccount.ts), and
+ * what the app shows beside the window goes along (placeInUse.ts). Of the start screen the row says it.
+ */
+export function goesToPlace(place: PlaceInUse): void {
+  if (!inTab()) return;
+  keepTabAccount(place.profile, place.user);
+  keepPlaceInUse(place);
+}
+
+/** Tells the app that this page shows an agent's request to connect, for it not to ask over another tab as well. */
+export function tellAgentShown(request: string): void {
+  if (!servicesInAppWindow()) return;
+  void import("@wailsio/runtime").then(({ Call }) => Call.ByName("main.Tabs.AgentShown", request)).catch(() => undefined);
+}
+
+/** Tells the app that the person put a request off here, which its other tabs then don't ask about. */
+export function tellAgentLater(request: string): void {
+  if (!servicesInAppWindow()) return;
+  void import("@wailsio/runtime").then(({ Call }) => Call.ByName("main.Tabs.AgentLater", request)).catch(() => undefined);
+}
+
+/** Hears which requests the person put off anywhere in the window, as this page starts and each time one is; returns the way to stop. */
+export function followAgentsLater(hear: (requests: string[]) => void): () => void {
+  if (!servicesInAppWindow()) return () => undefined;
+  let stop: (() => void) | null = null, stopped = false;
+  // An event's list comes to the window's own page as the one thing told, and to a tab's as it is.
+  const take = (said: unknown) => { if (!stopped) hear([said].flat(2).filter((one): one is string => typeof one === "string")); };
+  void import("@wailsio/runtime").then(({ Call, Events }) => {
+    if (stopped) return;
+    stop = Events.On("leafen:agents-later", (said: { data: unknown }) => take(said.data));
+    return Call.ByName("main.Tabs.AgentsLater").then(take);
+  }).catch(() => undefined);
+  return () => {
+    stopped = true;
+    stop?.();
   };
 }
 

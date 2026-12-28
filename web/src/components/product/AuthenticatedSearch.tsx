@@ -1,5 +1,6 @@
 import { type ComponentProps, Suspense, useEffect } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
+import { isQuickSearchWindow } from "@/lib/quickSearchWindow";
 import { closeSearch, useSearchOpen } from "@/lib/searchOpen";
 
 const SearchDialog = lazyScreen(() => import("@/components/search/SearchDialog").then((module) => ({ default: module.SearchDialog })), { typedOnOpen: true });
@@ -13,5 +14,6 @@ export function AuthenticatedSearch(props: Omit<ComponentProps<typeof SearchDial
   const open = useSearchOpen();
   // A product left (another account, signed out) leaves its search shut.
   useEffect(() => closeSearch, []);
-  return <Suspense fallback={null}><SearchDialog {...props} open={open} onClose={closeSearch} /></Suspense>;
+  // The command search's window goes to another workspace while it is away, its search held open: that one's opens anew.
+  return <Suspense fallback={null}><SearchDialog key={isQuickSearchWindow() ? props.workspace.id : undefined} {...props} open={open} onClose={closeSearch} /></Suspense>;
 }

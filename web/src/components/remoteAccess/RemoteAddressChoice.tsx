@@ -26,6 +26,7 @@ import { useOutsideOpener } from "@/lib/outsideOpener";
 import { useNetworkCheck } from "./networkCheck";
 import { followTunnel, tellTunnel } from "./tunnelAcrossTabs";
 import { RemoteAddressDomainForm, RemoteAddressDomainWait } from "./RemoteAddressDomainStep";
+import { AddressLiveNote } from "./AddressLiveNote";
 import { TunnelFailureDetails } from "./TunnelFailureDetails";
 import { tunnelFailureLine } from "./tunnelFailureLine";
 import { displayDateTime } from "@/lib/displayDate";
@@ -190,6 +191,9 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
       });
   }, [following, session]);
 
+  const readAgain = useCallback(() => {
+    void request<TunnelStatus>("/admin/tunnel", { method: "GET" }, session).then((next) => { if (alive.current && stepNow.current === "done") setStatus(next); }, () => undefined);
+  }, [session]);
   const openDomain = () => {
     setFrom(step);
     setError("");
@@ -451,6 +455,7 @@ export function RemoteAddressChoice({ session, workspaceId, startAddress = "", s
                   date: status.addressCheck.notAfter ? displayDateTime(status.addressCheck.notAfter) : "" })}
             </p>
           ) : null}
+          <AddressLiveNote known={status?.liveConnections} ready={!addressBroken} className={styles.liveNote} onRead={readAgain} />
           {addressPicture ? (
             <figure className={styles.qr}>
               <img src={addressPicture} alt={t("serverConsole:remoteChoice.addressQRAlt")} width={112} height={112} />

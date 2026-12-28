@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { leftSaying } from "../../../../shared-web/src/writtenTogether";
 import { useTranslation } from "react-i18next";
 import { PropertyTypeIcon } from "@/components/database/PropertyTypeIcon";
 import { PageCover } from "@/components/page/PageCover";
@@ -22,7 +23,7 @@ import styles from "./PeopleView.module.css";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import pageStyles from "@/components/page/PageView.module.css";
 import { holdPageScrollHost } from "@/components/shell/pageScrollHost";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { ReadFailed } from "@/components/ReadFailed";
 import { LeafenApiError } from "@/apiTransport";
 import { nameInitial } from "@/lib/nameInitial";
@@ -210,11 +211,15 @@ function About({ session, workspace, profile, onSaved }: {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  // The words the field opened on: what the other of the two wrote meanwhile stays in what is saved.
+  const opened = useRef(profile.about);
   async function save(value: string) {
     setDraft(null);
-    if (value.trim() === profile.about) return;
     try {
-      const saved = await updatePersonAbout(session, workspace.id, profile.userId, value);
+      const said = value.trim() === opened.current ? null
+        : leftSaying(opened.current, value.trim(), (await readPersonProfile(session, workspace.id, profile.userId).catch(() => null))?.about ?? profile.about);
+      if (said === null) return;
+      const saved = await updatePersonAbout(session, workspace.id, profile.userId, said);
       setError("");
       onSaved(saved.about);
     } catch (failure) {
@@ -227,13 +232,13 @@ function About({ session, workspace, profile, onSaved }: {
   return (
     <Property type="rich_text" label={t("about")}>
       {!(profile.self || canManageNativeWorkspace(workspace) && profile.membership !== "deactivated") ? shown : draft === null ? (
-        <button type="button" className={styles.aboutButton} data-person-about onClick={() => setDraft(profile.about)}>{shown}</button>
+        <button type="button" className={styles.aboutButton} data-person-about onClick={() => { opened.current = profile.about; setDraft(profile.about); }}>{shown}</button>
       ) : (
         <textarea className={styles.aboutInput} autoFocus value={draft} maxLength={2000} rows={3} aria-label={t("about")}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => void save(draft)}
           onKeyDown={(event) => {
-            if (event.key === "Escape") { event.preventDefault(); setDraft(null); }
+            if (fieldEscape(event)) { event.preventDefault(); setDraft(null); }
             if (fieldEnter(event) && !event.shiftKey) { event.preventDefault(); void save(draft); }
           }} />
       )}

@@ -63,7 +63,7 @@ func mcpNewViewConfig(
 	case graphViewTypeTable:
 		sibling := slices.IndexFunc(siblings, func(view notionMCPDataSourceView) bool { return view.Type == graphViewTypeTable })
 		if sibling >= 0 {
-			for _, key := range []string{"hiddenProperties", "visibleProperties", "propertyOrder"} {
+			for _, key := range []string{"hiddenProperties", "visibleProperties", "propertyOrder", "propertyWidths"} {
 				if value, kept := siblings[sibling].Config[key]; kept {
 					config[key] = value
 				}

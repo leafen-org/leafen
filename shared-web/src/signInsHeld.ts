@@ -71,6 +71,9 @@ const HELD = `(is) => async (asked) => {
       for (const name of is.written) {
         const reading = all.get(name + ":" + whose);
         reading.onsuccess = () => { found += Object.keys(reading.result ?? {}).length; if (gone) all.delete(name + ":" + whose); };
+        // Some are kept a key for each entry (writtenHere.ts byEntry).
+        const each = IDBKeyRange.bound(name + ":" + whose + ":", name + ":" + whose + ";", false, true), keys = all.getAllKeys(each);
+        keys.onsuccess = () => { found += keys.result.length; if (gone) all.delete(each); };
       }
       work.oncomplete = () => done(found);
       work.onerror = work.onabort = () => failed(work.error);

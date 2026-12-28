@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · bare visning",
       "shared": "Delte data",
-      "kept": "Data utvidelsen oppbevarer",
+      "kept": "Data utvidelsen lagrer",
       "mine": "{{name}} · mine data"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Prøv på nytt",
     "openLink": "Utvidelsen vil åpne {{host}}, et nettsted utenfor Leafen. Vil du åpne det?",
     "openLinkAction": "Åpne",
+    "openSignIn": "Utvidelsen vil åpne et innloggingsvindu for å koble til en konto. Vil du åpne det?",
+    "openTab": "Utvidelsen vil åpne en side i en ny fane. Vil du åpne den?",
     "by": "Av {{developer}}",
     "openWorkspace": "Åpne arbeidsområdet til utvidelsen",
     "more": "Mer",

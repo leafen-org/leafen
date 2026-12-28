@@ -42,9 +42,6 @@ func parseURLMetadataPage(page *urlMetadataPage, finalURL string) (urlMetadata, 
 	// page's body (an inline SVG's) is no part of it.
 	insideTitle, titleDone := 0, false
 	var title strings.Builder
-	// A page without a description tag is described by its first paragraph
-	// (example.com's, say), looked for in the page's first part alone.
-	paragraph := urlMetadataParagraph{}
 	for {
 		tokenType := tokenizer.Next()
 		switch tokenType {
@@ -55,12 +52,15 @@ func parseURLMetadataPage(page *urlMetadataPage, finalURL string) (urlMetadata, 
 			if tokenErr := tokenizer.Err(); tokenErr != nil && tokenErr != io.EOF {
 				return urlMetadata{}, "", fmt.Errorf("%w: %v", errURLMetadataParserLimit, tokenErr)
 			}
-			return buildURLMetadata(values, icons, title.String(), paragraph.text(), finalURL), oEmbed, nil
+			// A page without a description tag is described by its first
+			// paragraph (example.com's, say).
+			paragraph := ""
+			if urlMetadataDescriptionTag(values) == "" {
+				paragraph = urlMetadataParagraph(page.first.String())
+			}
+			return buildURLMetadata(values, icons, title.String(), paragraph, finalURL), oEmbed, nil
 		case nethtml.StartTagToken, nethtml.SelfClosingTagToken:
 			token := tokenizer.Token()
-			if !page.past && (tokenType == nethtml.StartTagToken || token.Data == "br") {
-				paragraph.start(token.Data)
-			}
 			switch token.Data {
 			case "title":
 				if tokenType == nethtml.StartTagToken {
@@ -85,9 +85,6 @@ func parseURLMetadataPage(page *urlMetadataPage, finalURL string) (urlMetadata, 
 			}
 		case nethtml.EndTagToken:
 			name := tokenizer.Token().Data
-			if !page.past {
-				paragraph.end(name)
-			}
 			if name == "title" && insideTitle > 0 {
 				insideTitle--
 				titleDone = titleDone || strings.TrimSpace(title.String()) != ""
@@ -103,99 +100,13 @@ func parseURLMetadataPage(page *urlMetadataPage, finalURL string) (urlMetadata, 
 			if insideTitle > 0 && !titleDone {
 				title.WriteString(text)
 			}
-			if !page.past {
-				paragraph.write(text)
-			}
 		}
 	}
 }
 
-// urlMetadataParagraph keeps the text of a page's first paragraph with
-// words in it, outside scripts and styles, up to a description's length, as
-// a browser reads the page: its words and the links, bold and other inline
-// parts among
-// them run on as written ("In geometry, a square", not "In geometry , a
-// square"), a line break parting them; and a paragraph ends where HTML ends
-// it, at a block that cannot stand inside it (an unclosed <p> before a
-// <blockquote> is an empty paragraph, the quotation none: an LWN comment's
-// card gives its first own paragraph after the quotation).
-type urlMetadataParagraph struct {
-	open    bool
-	hidden  int
-	done    bool
-	builder strings.Builder
-}
-
-// urlMetadataParagraphEnders are the tags whose start ends an open
-// paragraph, as the HTML parser closes a p element before them.
-var urlMetadataParagraphEnders = map[string]bool{
-	"address": true, "article": true, "aside": true, "blockquote": true, "center": true, "details": true,
-	"dialog": true, "dir": true, "div": true, "dl": true, "fieldset": true, "figcaption": true, "figure": true,
-	"footer": true, "form": true, "h1": true, "h2": true, "h3": true, "h4": true, "h5": true, "h6": true,
-	"header": true, "hgroup": true, "hr": true, "li": true, "dd": true, "dt": true, "listing": true, "main": true,
-	"menu": true, "nav": true, "ol": true, "p": true, "plaintext": true, "pre": true, "search": true,
-	"section": true, "summary": true, "table": true, "ul": true, "xmp": true,
-}
-
-// urlMetadataParagraphHolders are the tags whose end ends a paragraph still
-// open inside them.
-var urlMetadataParagraphHolders = map[string]bool{
-	"p": true, "body": true, "html": true, "div": true, "td": true, "th": true, "li": true, "dd": true, "dt": true,
-	"blockquote": true, "section": true, "article": true, "main": true, "aside": true, "header": true,
-	"footer": true, "nav": true, "figure": true, "figcaption": true, "form": true, "caption": true, "details": true,
-}
-
-func (p *urlMetadataParagraph) start(tag string) {
-	switch {
-	case tag == "script" || tag == "style" || tag == "noscript" || tag == "template":
-		p.hidden++
-	case tag == "br":
-		p.write(" ")
-	}
-	if urlMetadataParagraphEnders[tag] {
-		p.close()
-	}
-	if tag == "p" && !p.done {
-		p.open = true
-	}
-}
-
-func (p *urlMetadataParagraph) end(tag string) {
-	switch {
-	case tag == "script" || tag == "style" || tag == "noscript" || tag == "template":
-		if p.hidden > 0 {
-			p.hidden--
-		}
-	case urlMetadataParagraphHolders[tag]:
-		p.close()
-	}
-}
-
-// close ends the open paragraph: the description, if it has words.
-func (p *urlMetadataParagraph) close() {
-	if !p.open || p.done {
-		return
-	}
-	p.open = false
-	if strings.TrimSpace(p.builder.String()) != "" {
-		p.done = true
-	} else {
-		p.builder.Reset()
-	}
-}
-
-func (p *urlMetadataParagraph) write(text string) {
-	if p.done || !p.open || p.hidden > 0 || p.builder.Len() > 4*urlMetadataMaxDescriptionRunes {
-		return
-	}
-	p.builder.WriteString(text)
-}
-
-func (p *urlMetadataParagraph) text() string {
-	if !p.done {
-		return ""
-	}
-	return p.builder.String()
+// urlMetadataDescriptionTag is the description a page's tags give it, none when they give none.
+func urlMetadataDescriptionTag(values map[string]string) string {
+	return firstNonempty(values["og:description"], values["twitter:description"], values["description"])
 }
 
 func captureURLMetadataMeta(values map[string]string, token nethtml.Token) {
@@ -288,7 +199,7 @@ func buildURLMetadata(values map[string]string, icons []urlMetadataIconLink, tit
 		Title:    truncateURLMetadataText(firstNonempty(values["og:title"], values["twitter:title"], title), urlMetadataMaxTitleRunes),
 		SiteName: truncateURLMetadataText(firstNonempty(values["og:site_name"], values["application-name"]), urlMetadataMaxSiteNameRunes),
 		Description: truncateURLMetadataText(
-			firstNonempty(values["og:description"], values["twitter:description"], values["description"], paragraph),
+			firstNonempty(urlMetadataDescriptionTag(values), paragraph),
 			urlMetadataMaxDescriptionRunes,
 		),
 	}

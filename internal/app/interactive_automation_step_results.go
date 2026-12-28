@@ -197,7 +197,7 @@ func (plan *interactiveAutomationPlan) editAddedPage(
 	if rowID == "" {
 		return automationNotFound("target names the page an earlier step adds, which this run didn't add")
 	}
-	if err := plan.setChanges(rowID, action.DatabaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil {
+	if set, err := plan.setChanges(rowID, action.DatabaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil || !set {
 		return err
 	}
 	if plan.editedAdded == nil {
@@ -301,6 +301,7 @@ func (formulas *interactiveAutomationFormulas) addedPageField(
 ) func(databaseFormulaReference, string) (any, error) {
 	return func(reference databaseFormulaReference, name string) (any, error) {
 		var row *plannedInteractiveAutomationRow
+		rowID := reference.ID
 		if slices.Contains(slices.Collect(maps.Values(formulas.addedPages)), reference.ID) {
 			var err error
 			if row, err = formulas.addedPage(reference.ID); err != nil {
@@ -330,7 +331,14 @@ func (formulas *interactiveAutomationFormulas) addedPageField(
 		}).All(&names)
 		for _, property := range names {
 			if property.Name == name {
-				if cell, set := row.Values[property.ID]; set {
+				// A page an earlier turn wrote holds its template's values too.
+				reads, err := formulas.sight.reads(row.DatabaseID, property.ID, func() (*databasePropertyAccessRow, error) {
+					return storedPropertyAccessRow(formulas.app, rowID)
+				})
+				if err != nil {
+					return nil, err
+				}
+				if cell, set := row.Values[property.ID]; set && reads {
 					return databaseFormulaInput(databaseQueryRawValue(json.RawMessage(cell.Value))), nil
 				}
 			}

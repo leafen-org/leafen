@@ -69,7 +69,12 @@ export function openPageAsRow(session: Session, pageId: string): Promise<void> {
   });
 }
 
-/** Whether the page became a row, here or elsewhere: its leaving the list is no access taken away. */
+/** Notes a page shown here as a database's page is: one of its body's own databases opened alone opens in it at once. */
+export function noteRowPage(pageId: string) {
+  madeRows.add(pageId);
+}
+
+/** Whether the page is a row, become one here or elsewhere or shown as one: its leaving the list is no access taken away. */
 export function pageBecameRow(pageId: string) {
   return madeRows.has(pageId);
 }

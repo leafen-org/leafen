@@ -1,4 +1,4 @@
-import { pageSearchRank } from "@/lib/pageSearchRank";
+import { ALL_WORDS_HELD, pageSearchRank } from "@/lib/pageSearchRank";
 import { foldSearchText } from "@/lib/textMatch";
 
 /**
@@ -14,6 +14,3 @@ export function placeSearchScore(label: string, query: string, base: number) {
   const rank = pageSearchRank(foldSearchText(label), query);
   return rank <= ALL_WORDS_HELD ? rank : Number.POSITIVE_INFINITY;
 }
-
-/** pageSearchRank's worst rank for a name holding every word searched. */
-const ALL_WORDS_HELD = 4;

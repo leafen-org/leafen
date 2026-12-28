@@ -1,9 +1,12 @@
 /* The page's discussions beside its text (marginDiscussionLayout.ts):
    a 308px column 32px right of the text's 720px column — 6px outside its
-   blocks — each card at its block. */
+   blocks — each card at its block. It stands over the blocks (a row's and a
+   top block's 1, EditorBlocks.module.css), as a wide table's rows may lie
+   under a card, and under a row holding an open menu (50). */
 .column {
   position: absolute;
   top: 0;
+  z-index: 2;
   inset-inline-start: calc(100% - var(--content-pad) + 38px);
   width: 308px;
   /* A card growing above its focused reply box (a reply sent) grows down,
@@ -11,6 +14,12 @@
      otherwise holds that box in place by moving the page as much as the
      card grew. */
   overflow-anchor: none;
+}
+/* Beside the cards a wide table stands on the page's own ground: its rows lie
+   under a card at rest, and over it while its row rises for what is open in
+   it (blockHolderMarks.ts) no card's words show through theirs. */
+:global([data-margin-discussions="true"] [data-table-scroll][data-page-wide="true"]) {
+  background: var(--bg-app);
 }
 /* A full-width page's stands 48px from the page's edge, a scrollbar's in
    from it when one stands (PageView .doc). */
@@ -307,8 +316,12 @@
   inset-inline-start: 0;
   padding-top: 12px;
 }
+/* Its chips are see-through and its smiley and check have no ground: over a
+   wide table's rows they stand on the page's. */
 .column .reactionEntry .reactionRow {
   margin: 0;
+  border-radius: 13px;
+  background: var(--bg-app);
 }
 .column .reactionEntry:not(:hover, :focus-within, [data-picking], [data-open]) {
   --reaction-entry-tools: hidden;

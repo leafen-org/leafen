@@ -351,6 +351,8 @@ func serveAddressesFree(command *cobra.Command, args []string) error {
 		}
 		_ = listener.Close()
 	}
+	// A start that takes long says so there (start_opening_answer.go).
+	tellLongStart()
 	return nil
 }
 

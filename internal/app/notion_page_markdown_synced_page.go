@@ -124,6 +124,7 @@ func (w *notionMarkdownWriter) syncedOwnPage(blocks []string, copyID string, api
 	reader := &notionMarkdownWriter{
 		children: children, publicPageID: w.publicPageID, publicBlockID: w.publicBlockID, references: w.references,
 		mentions: w.mentions, visited: map[string]bool{}, blank: map[string]bool{}, underItem: map[string]bool{},
+		copies: w.syncedCopies(),
 	}
 	defer func() { w.truncated = w.truncated || reader.truncated }()
 	if api {

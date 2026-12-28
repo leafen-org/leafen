@@ -4,7 +4,7 @@ import { useRef, useState, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { DownloadCircleIcon, OpenInNew, Trash } from "@/icons/leafen";
-import { triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
+import { downloadLink } from "@/lib/linkDownload";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { inlineStartX } from "@/lib/readingDirection";
@@ -20,7 +20,7 @@ export function openCommentFile(url: string) {
 }
 
 export function downloadCommentFile(url: string, name: string) {
-  if (url) void triggerBrowserLinkDownload(url, name);
+  if (url) void downloadLink(url, name);
 }
 
 /**

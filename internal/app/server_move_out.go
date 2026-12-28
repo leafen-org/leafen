@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -242,6 +243,9 @@ func (out *serverMoveOut) run(code serverMoveCode, from string) {
 	time.Sleep(serverMoveSettle)
 	// What the new server checks it took in: not read, nothing is sent.
 	counts, err := countServerContents(app)
+	if unread := counts.unreadServices(); err == nil && len(unread) > 0 {
+		err = fmt.Errorf("what these services hold couldn't be counted: %s", strings.Join(unread, ", "))
+	}
 	if err != nil {
 		fail("counts", err)
 		return

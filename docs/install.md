@@ -586,9 +586,12 @@ over at once, with no new container, and the earlier address forwards to it
 while your proxy still sends it to the server.
 
 To build the image from the source instead of pulling it, run this in the
-repository's folder; the first build takes several minutes:
+repository's folder; the first build takes several minutes. The first line,
+once after cloning, fetches the messenger, the drive and the office, which are
+repositories of their own:
 
 ```sh
+sh scripts/apps.sh
 docker compose -f compose.yaml -f compose.source.yaml up -d --build
 ```
 
@@ -696,17 +699,21 @@ copy of the folder the update kept.
 
 ## From source
 
-You need Go 1.27, Node.js 22.12 or later, and on macOS the Xcode command line
-tools the desktop window needs (Windows needs no C tools).
+You need git, Go 1.27, Node.js 22.12 or later, and on macOS the Xcode command
+line tools the desktop window needs (Windows needs no C tools). The first line
+fetches the messenger, the drive and the office, which are repositories of
+their own, into this one's folder.
 
 ```sh
+sh scripts/apps.sh
 npm --prefix web ci --ignore-scripts
 npm --prefix web run build
 go build -trimpath -buildvcs=false -o dist/leafen ./desktop
 ./dist/leafen
 ```
 
-On Windows, in Command Prompt or PowerShell:
+On Windows, run the first line in Git Bash, which comes with Git for Windows,
+and the rest in Command Prompt or PowerShell:
 
 ```bat
 npm.cmd --prefix web ci --ignore-scripts
@@ -727,4 +734,5 @@ window, build `./cmd/leafen` instead, which needs neither, and see the
 
 Build from a clone as above: `go install leafen.org/leafen/...@latest` does not
 work, because the program embeds the web build, which the repository doesn't
-carry, and uses the copy of a library kept in `third_party/`.
+carry, and takes the messenger, the drive and the office from their folders in
+the clone and a library from the copy kept in `third_party/`.

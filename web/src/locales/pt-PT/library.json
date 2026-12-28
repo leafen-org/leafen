@@ -141,6 +141,7 @@
     "partial": {
       "length": "Só o início é pesquisável — o resto excede o limite de comprimento da pesquisa",
       "size": "O conteúdo não é pesquisável — o ficheiro tem mais de 64 MB",
+      "letters": "Algumas palavras não são pesquisáveis — o tipo de letra não indica quais são as letras",
       "unread": "O conteúdo não é pesquisável — não foi possível ler o ficheiro"
     },
     "table": "Documentos",

@@ -33,14 +33,17 @@ type workspaceActivityTargets struct {
 	// onlyReader is whether only the reader opens each page now
 	// (workspace_activity_only_reader.go).
 	onlyReader workspaceActivityOnlyReader
+	// sight tells which properties show the reader.
+	sight *databaseValueSight
 }
 
 // Resource locations, linked sources and job outcomes are references, not
 // grants. Fetch them in bounded batches; each distinct page still goes through
 // the existing page authority, cached within this one transaction.
-func loadWorkspaceActivityTargets(app core.App, rows []storedWorkspaceActivity) (workspaceActivityTargets, error) {
+func loadWorkspaceActivityTargets(app core.App, actor string, rows []storedWorkspaceActivity) (workspaceActivityTargets, error) {
 	result := workspaceActivityTargets{entities: map[string]workspaceActivityTarget{}, sources: map[string]string{},
-		sourceNames: map[string]string{}, sourceSpans: map[string][]graphTextSpan{}, shownJobs: map[string]bool{}, copyJobs: map[string]string{}, onlyReader: workspaceActivityOnlyReader{}}
+		sourceNames: map[string]string{}, sourceSpans: map[string][]graphTextSpan{}, shownJobs: map[string]bool{}, copyJobs: map[string]string{},
+		onlyReader: workspaceActivityOnlyReader{}, sight: newDatabaseValueSight(app, actor)}
 	groups := map[string][]string{}
 	sources, jobs := []string{}, []string{}
 	for _, row := range rows {
@@ -130,6 +133,7 @@ func loadWorkspaceActivityTargets(app core.App, rows []storedWorkspaceActivity) 
 
 // A moved resource and its linked source require their current page authority.
 // Deleted resources use their recorded page, already authorized by the reader.
+// A property that shows the reader nothing has no line, which would name it.
 func workspaceActivityTargetVisible(app core.App, actor string, scope workspaceAuthorization,
 	row storedWorkspaceActivity, targets workspaceActivityTargets, cache map[string]*pageAuthorization) (bool, error) {
 	if row.EntityType == "page" {
@@ -140,6 +144,11 @@ func workspaceActivityTargetVisible(app core.App, actor string, scope workspaceA
 	case "block", "dataSource", "property", "view":
 	default:
 		return false, nil
+	}
+	if row.EntityType == "property" {
+		if shown, err := targets.sight.property(row.EntityID); err != nil || !shown.Named {
+			return false, err
+		}
 	}
 	target, exists := targets.entities[row.EntityType+"\x00"+row.EntityID]
 	if !exists {

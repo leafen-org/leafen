@@ -4,9 +4,11 @@
 // repository, and the check reads every tracked file for them. A comment
 // gives a decision's reason in words and keeps the note's name or number out.
 //
-// It reads every tracked file (git ls-files; on a copy without git, such as
-// the Docker build's, every file but node_modules and build output), except
-// other projects' code kept here (third_party and vendor folders).
+// It reads every tracked file, of Leafen's and of the messenger's, the
+// drive's and the office's repositories (git ls-files; on a copy without git,
+// such as the Docker build's, every file but node_modules and build output:
+// scripts/tracked-files.mjs), except other projects' code kept here
+// (third_party and vendor folders).
 //
 //   node scripts/check-private-doc-markers.mjs [--markers <file>]...
 //
@@ -17,10 +19,10 @@
 // right above a pattern says what it finds. A line a list finds is named by
 // that comment and the list's line, never by its text. With no list there is
 // nothing to look for: the check says so and passes.
-import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
-import { delimiter, dirname, join, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { trackedFiles } from './tracked-files.mjs'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -68,27 +70,6 @@ function readList(list) {
   return markers
 }
 
-function trackedFiles() {
-  try {
-    const listed = execFileSync('git', ['ls-files', '-z'], { cwd: productRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
-    return listed.split('\0').filter(Boolean)
-  } catch {
-    const files = []
-    const walk = (directory) => {
-      for (const entry of readdirSync(directory, { withFileTypes: true })) {
-        const path = join(directory, entry.name)
-        if (entry.isDirectory()) {
-          if (!walkSkipped.has(entry.name)) walk(path)
-        } else if (entry.isFile()) {
-          files.push(relative(productRoot, path).split(sep).join('/'))
-        }
-      }
-    }
-    walk(productRoot)
-    return files
-  }
-}
-
 const lists = listsGiven()
 const markers = lists.flatMap(readList)
 if (!markers.length) {
@@ -97,7 +78,7 @@ if (!markers.length) {
 }
 
 const problems = []
-for (const file of trackedFiles()) {
+for (const file of trackedFiles(walkSkipped)) {
   if (binaryFormats.test(file) || file.split('/').some((part) => skippedFolders.has(part))) continue
   let bytes
   try {

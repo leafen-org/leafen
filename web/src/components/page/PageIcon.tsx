@@ -86,12 +86,12 @@ export type PageIconSource = Pick<Page, "icon" | "iconType"> & {
  */
 export function listedPageIcon(
   known: Page | undefined,
-  listed: { icon: string; iconType: string; pageKind?: string },
+  listed: { icon: string; iconType: string; pageKind?: string; hasContent?: boolean },
   workspaceId?: string,
 ): PageIconSource {
   if (known) return known;
   const iconType = ["emoji", "image", "icon", "custom_emoji"].includes(listed.iconType) ? listed.iconType as Page["iconType"] : "none";
-  return { icon: listed.icon, iconType, kind: listed.pageKind, workspaceId };
+  return { icon: listed.icon, iconType, kind: listed.pageKind, workspaceId, hasContent: listed.hasContent };
 }
 
 

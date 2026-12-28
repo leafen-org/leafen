@@ -183,7 +183,7 @@ func upsertProductNotifications(
 	for _, projection := range normalized {
 		noticed[[2]string{projection.WorkspaceID, projection.UserID}] = struct{}{}
 	}
-	noteWorkspaceNotices(noticed)
+	noteWorkspaceNotices(app, noticed)
 	known := make(map[string]struct{}, len(existing))
 	for _, identity := range existing {
 		known[productNotificationIdentityKey(identity.WorkspaceID, identity.UserID, identity.ActivityKey)] = struct{}{}

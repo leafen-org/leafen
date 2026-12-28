@@ -1,13 +1,8 @@
 /* A table's head covers what goes under it as it stays at the page's top
    (useStickyViewHeads) with the ground its table stands on (a colored
    block's too), from its first column on only. The row controls' margin
-   before it stays the page's; the part of a pixel over it a slid head can
-   leave is covered the same way. */
+   before it stays the page's, over it too (DatabaseStickyHeads). */
 :global([data-sticky-heads]) > .table .tableHead[data-sticky-head] {
+  --sticky-head-start: var(--table-gutter-width);
   background: linear-gradient(calc(90deg * var(--inline-sign, 1)), transparent var(--table-gutter-width), var(--table-surface, var(--bg-app)) 0);
-}
-:global([data-sticky-heads]) > .table .tableHead[data-sticky-head]::before {
-  display: block;
-  top: -1px;
-  background: var(--table-surface, var(--bg-app));
 }

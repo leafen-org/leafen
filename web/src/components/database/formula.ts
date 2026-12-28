@@ -20,6 +20,7 @@ import { canonicalRollupFunction, rollupCheckboxStates, rollupShownFunction, rol
 import { formulaRollupOriginals } from "./formulaRollupOriginals";
 import { formulaCallProblems, type FormulaCallProblem } from "./formulaArity";
 import { parseFormulaTokensRecovering, type FormulaNode } from "./formulaAst";
+import { formulaFaulty } from "./formulaFaults";
 import { formulaTimeZone, momentText, parseFormulaDate, validZone } from "./formulaDates";
 import { formulaLocale } from "./formulaLocales";
 import { normalizePersonIds, personLabel } from "@/lib/peopleDirectory";
@@ -392,7 +393,7 @@ export function evaluateFormula(
       if (target.type === "date" && (typeof value === "string" || (value && typeof value === "object"))) return propertyFormulaDate(value);
       return displayPropertyValue(page, target, pagesById, bounds.rollup);
     };
-    const { value: result, failure } = evaluateFormulaExpressionResult(expression, (name) => resolveOn(row, props, name, true), {
+    const { value: result, failure: failed } = evaluateFormulaExpressionResult(expression, (name) => resolveOn(row, props, name, true), {
       pageId: row.id,
       resolveRelatedProp: (page, name) => {
         // A page of the formula's own database (a sub-item's parent) reads with its properties, as a rollup's does (propertiesForDatabase).
@@ -402,8 +403,10 @@ export function evaluateFormula(
         return resolveOn(related, relatedProps, name);
       },
     });
+    const failure = failed ?? (!state.cyclic.has(key) && formulaFaulty(sourceExpression, props, propsByDb, () => formulaWarnings(sourceExpression, props, bounds))
+      ? new Error("The formula has a problem its editor names") : undefined);
     // Its number rounded (keptFormulaValue).
-    const value = state.cyclic.has(key) ? "" : keptFormulaValue(result);
+    const value = state.cyclic.has(key) || failure !== undefined ? "" : keptFormulaValue(result);
     if (failure !== undefined && !state.cyclic.has(key)) state.failures.set(key, failure);
     admitFormulaValue(value, state);
     state.cache.set(key, value);

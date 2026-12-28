@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Bu çalışma alanı bir uygulama tarafından yönetiliyor. Uygulamayı kullanabilen kişiler bu sayfayı görür; kimlerin kullanacağını ise kuruluşun sahibi veya BT yöneticisi seçer.",
   "noAccessOpenApp": "Eklentiyi aç",
   "noAccessOpenPlatform": "Uygulamayı aç",
+  "noAccessUnproven": "<name>{{account}}</name> adresinin size ait olduğu henüz doğrulanmadı, bu yüzden bu adrese gönderilen davet size sayfa açmaz. Size verilen davet bağlantısıyla girin veya sayfayı paylaşan kişiden sayfayı sizinle adınızla paylaşmasını isteyin.",
   "noAccessAccount": "<name>{{account}}</name> olarak oturum açıldı",
   "noAccessAddAccount": "Başka bir hesap ekle",
   "requestAccess": "Erişim iste",

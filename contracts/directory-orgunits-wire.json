@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-orgunits",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "records": ["OrgUnitChange"], "methods": ["orgunits.list", "orgunits.insert", "orgunits.patch", "orgunits.delete"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "records": ["OrgUnitChange"], "methods": ["orgunits.list", "orgunits.insert", "orgunits.patch", "orgunits.delete"] }
   ],
   "methods": [
     { "goName": "orgunitsList", "tsName": "list", "name": "orgunits.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/customer/{customerId}/orgunits" }, "answer": "OrgUnits" },

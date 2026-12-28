@@ -48,7 +48,8 @@ func parseMCPDatabaseSchemaArguments(body string, offset int, property *mcpDatab
 	var ok bool
 	switch property.Type {
 	case graphValueTypeFormula:
-		if property.Formula, ok = quoted(); !ok || utf8.RuneCountInString(property.Formula) > 8000 || !notionFormulaParses(property.Formula) {
+		// Whether it reads as a formula is told once it's known whose it is (keepMCPFormulas).
+		if property.Formula, ok = quoted(); !ok || utf8.RuneCountInString(property.Formula) > 8000 {
 			return offset, false
 		}
 	case graphValueTypeRelation:
@@ -98,13 +99,13 @@ type mcpSchemaKnownProperty struct {
 // same workspace, and a rollup's relation (on this data source, already
 // there or earlier among the new columns) and the property it reads on the
 // related one. A data source keeps one unique ID.
-func resolveMCPDatabaseSchemaReferences(app core.App, principalID, workspaceID, dataSourceID string,
+func resolveMCPDatabaseSchemaReferences(app core.App, writer *notionFormulaWriter, workspaceID, dataSourceID string,
 	properties []mcpDatabaseSchemaProperty, propertyIDs []string, existing []storedMCPDataSourceProperty) error {
 	var translate func(string) string
 	for index := range properties {
 		if properties[index].Type == graphValueTypeStatus && len(properties[index].Options) == 0 {
 			if translate == nil {
-				translate = newStatusWords(app, principalID)
+				translate = newStatusWords(app, writer.principalID)
 			}
 			properties[index].translate = translate
 		}
@@ -138,7 +139,7 @@ func resolveMCPDatabaseSchemaReferences(app core.App, principalID, workspaceID, 
 					return graphInputError(errorCodeGraphReferenceInvalid, "The relation's data source isn't one in this workspace: RELATION('…') names it by the ID "+
 						"notion-fetch gives (collection://…). A database being made has none yet, so for a relation to itself make it first, then add the relation with notion-update-data-source.")
 				}
-				if _, err := authorizePageBody(app, principalID, location.PageID, permissionWorkspaceRead); err != nil {
+				if _, err := authorizePageBody(app, writer.principalID, location.PageID, permissionWorkspaceRead); err != nil {
 					return refusedUnlessStorage(graphInputError(errorCodeGraphReferenceInvalid, "The relation's data source isn't in this workspace."), err)
 				}
 			}
@@ -150,14 +151,30 @@ func resolveMCPDatabaseSchemaReferences(app core.App, principalID, workspaceID, 
 			property.relationSource = source
 		case graphValueTypeRollup:
 			relation, ok := known[property.RollupRelation]
+			if ok = ok && !writer.closed(relation.id); writer.err != nil {
+				return writer.err
+			}
 			if !ok || relation.valueType != graphValueTypeRelation || relation.relationSource == "" {
 				return graphInputError(errorCodeGraphReferenceInvalid, "The rollup's relation isn't a relation property here.")
+			}
+			// A property of a data source they can't open, or that shows them
+			// nothing, isn't there to name (notion_formula_writer.go).
+			opens := relation.relationSource == dataSourceID
+			if !opens {
+				var err error
+				if opens, err = writer.opens(relation.relationSource); err != nil {
+					return err
+				}
 			}
 			var targetID, targetType string
 			err := app.DB().NewQuery(`SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
 				WHERE [[data_source_id]] = {:source} AND [[name]] = {:name} AND `+databasePropertyNotTrashedSQL("[[id]]")+` LIMIT 1`).
 				Bind(dbx.Params{"source": relation.relationSource, "name": property.RollupTarget}).Row(&targetID, &targetType)
-			if errors.Is(err, sql.ErrNoRows) {
+			closed := err == nil && (!opens || writer.closed(targetID))
+			if writer.err != nil {
+				return writer.err
+			}
+			if errors.Is(err, sql.ErrNoRows) || closed {
 				return graphInputError(errorCodeGraphReferenceInvalid, "The rollup's property isn't on the related data source.")
 			}
 			if err != nil {

@@ -129,8 +129,14 @@ func readRecentEditsRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return pageVisitFailure(event, err)
 	}
+	// Its icon while it has none of its own: an empty document, or a lined one once its body holds anything.
+	contents, err := pageContentsByID(event.App, ids)
+	if err != nil {
+		return pageVisitFailure(event, err)
+	}
 	for index := range result.Edits {
 		result.Edits[index].TitleSpans = spans[result.Edits[index].PageID]
+		result.Edits[index].HasContent = contents[result.Edits[index].PageID]
 		if kind := kinds[result.Edits[index].PageID]; kind.Kind == pageKindDatabase {
 			result.Edits[index].PageKind, result.Edits[index].ViewBlock, result.Edits[index].SourceTitles = kind.Kind, kind.ViewBlock, kind.SourceTitles
 		}

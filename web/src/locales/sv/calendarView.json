@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Gå till föregående dag",
     "nextDay": "Gå till nästa dag",
+    "noItems": "Inga objekt",
     "newItem": "Ny post"
   }
 }

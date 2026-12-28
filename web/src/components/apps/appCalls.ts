@@ -26,6 +26,8 @@ import { askServerForApp } from "./appAskServer";
 import { pageUsed, pressedInFrame } from "./appFramePress";
 import { askFromApp } from "./appWindows";
 import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
+import { openTabAhead, openTabNow, sendTabOn } from "../../../../shared-web/src/tabAhead";
+import { namedSending } from "../../../../shared-web/src/signedInRequests";
 import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
 import { pagesPagePath } from "@/lib/pagesAddressSpace.mjs";
 import { readAppScreenWords } from "./appScreenWords";
@@ -43,8 +45,11 @@ const APPROVAL_DECLINED = appPlatformErrorCodes.approvalDeclined;
 
 const API_METHODS = new Set(["GET", "POST", "PATCH", "PUT", "DELETE"]);
 
-/** A call to Leafen for an app's frame, asked again while the server or a limit refuses it for now (appAskServer.ts). */
-const askServer = (input: string, init?: RequestInit) => askServerForApp(() => fetch(input, init), init?.signal, (init?.method ?? "GET") !== "GET");
+/** A call to Leafen for an app's frame, asked again while the server or a limit refuses it for now (appAskServer.ts), all as one sending (namedSending). */
+const askServer = (input: string, init: RequestInit) => {
+  const named = namedSending(init);
+  return askServerForApp(() => fetch(input, named), init.signal, (init.method ?? "GET") !== "GET");
+};
 
 export type AppToken = { token: string; expiresAt: number };
 
@@ -123,13 +128,26 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
     return answer(await listed());
   }
 
+  // A tab or window the browser kept from opening at a press in the app's
+  // frame: Safari counts none that reaches this page as a call, and opens one
+  // only by a press on this page's own button. The person is asked for that
+  // press here, where they made one in the app. False where they decline, and
+  // null where nothing opens: no press of theirs, or a browser that lets this
+  // site open none at all.
+  async function openByPress<Opened extends object | true>(open: () => Opened | null, message: string): Promise<Opened | false | null> {
+    if (!await pressedInFrame(frame?.())) return null;
+    return askFromApp<Opened | false | null>({ app: app.installId, frame: frame?.(), refused: false, answered: Boolean,
+      open: async () => await confirmAction({ message, confirmLabel: t("appHost.openLinkAction") }) && open() });
+  }
+
   // Outside sign-ins: the provider's page opens in a window of its own (the
   // app's click carries over to this page), the server keeps the tokens, and
   // the app learns only whether each sign-in is connected.
   async function accounts(method: string, provider: string): Promise<unknown> {
-    // Opened before anything is awaited, while the app's click still counts.
-    const popup = method === "connectAccount" ? window.open("about:blank", `leafen-sign-in-${provider}`, "popup,width=520,height=720") : null;
-    if (method === "connectAccount" && !popup) throw appBridgeRefusal("popupBlocked");
+    // Opened before anything is awaited, while the app's click still counts, and else by the press Leafen asks for.
+    const opens = () => openTabAhead(`leafen-sign-in-${provider}`, "popup,width=520,height=720");
+    const popup = method === "connectAccount" ? opens() ?? await openByPress(opens, t("appHost.openSignIn")) : null;
+    if (method === "connectAccount" && popup === null) throw appBridgeRefusal("popupBlocked");
     // An app without data access holds no token: Leafen's window connects for its frame with the
     // person's own sign-in, in the tenancy it opened in, as it relays (appRelayCaller).
     const bearer = await token() || session.token;
@@ -143,14 +161,15 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
     const fill = (path: string) => path.replace("{installId}", encodeURIComponent(app.installId)).replace("{provider}", encodeURIComponent(provider));
     if (method === "connectedAccounts") return call("GET", fill(appPlatformOperations.oauthAccounts.path));
     if (method === "disconnectAccount") return call("DELETE", fill(appPlatformOperations.oauthDisconnect.path));
-    if (!popup) throw appBridgeRefusal("popupBlocked");
+    // Not opened, as the person chose: the same as the window left without logging in.
+    if (!popup) return call("GET", fill(appPlatformOperations.oauthAccounts.path));
     // When this provider last connected, read beside the start: a newer time is this sign-in's (unread, none is).
     const connectedAt = (list: unknown) => (list as { accounts?: { key: string; connectedAt: number }[] } | null)?.accounts
       ?.find((account) => account.key === provider)?.connectedAt ?? 0;
     const before = call("GET", fill(appPlatformOperations.oauthAccounts.path)).then(connectedAt, () => Number.POSITIVE_INFINITY);
     try {
       const started = await call("POST", fill(appPlatformOperations.oauthStart.path)) as { authorizeUrl: string };
-      popup.location.href = started.authorizeUrl;
+      sendTabOn(popup, started.authorizeUrl);
     } catch (failure) {
       popup.close();
       throw failure;
@@ -359,13 +378,14 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
         if (route !== "unknown" && route !== "invalid") {
           pressesWaitPast(frame?.());
           pushRoute(`${url.pathname}${url.search}${url.hash}`);
-        } else window.open(url.href, "_blank", "noopener,noreferrer");
-        return true;
+          return true;
+        }
+        const opens = () => openTabNow(url.href) || null;
+        return Boolean(opens() ?? await openByPress(opens, t("appHost.openTab")));
       }
       const go = await askFromApp({ app: app.installId, frame: frame?.(), refused: false, answered: (yes) => yes,
         open: () => confirmAction({ message: t("appHost.openLink", { host: url.host }), confirmLabel: t("appHost.openLinkAction") }) });
-      if (go) window.open(url.href, "_blank", "noopener,noreferrer");
-      return go;
+      return go && openTabNow(url.href);
     }
     if (method === "openPage") {
       // A Leafen page, opened in Leafen itself: the app's screen gives way.

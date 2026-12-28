@@ -25,6 +25,7 @@
     "pickDate": "તારીખ પસંદ કરો",
     "untilAction": "આ દિવસ સુધી ચકાસો",
     "verified": "ચકાસાયેલ",
+    "expired": "ચકાસણીની મુદત પૂરી થઈ",
     "someone": "કોઈક",
     "verifiedUntil": "{{date}} સુધી",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> દ્વારા અંતિમ તારીખ વિના ચકાસાયેલું",

@@ -1,17 +1,15 @@
 package platform
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/appengine"
 )
 
 // Addresses into an app: leafen_link makes the one of a place in it for its
-// people (go and link in the screen module make the same), and
+// people (linker, endpoint_short.go; go and link in the screen module make the same), and
 // leafen_guest_link one that also lets in someone with no account, for a
 // time. A place is the app's own words for where to look (open, up to 200
 // bytes), and nothing is changed by opening it alone.
@@ -23,35 +21,6 @@ type placeAsked struct {
 
 type placeMade struct {
 	URL string `json:"url"`
-}
-
-func readPlace(payload []byte) (placeAsked, error) {
-	asked := placeAsked{}
-	if json.Unmarshal(payload, &asked) != nil {
-		return asked, saysNo(reasonRequest, `leafen_link takes {"open": "…"}`)
-	}
-	if len(asked.Open) > maxNoticeOpen {
-		return asked, saysNo(reasonSize, "open is at most %d bytes", maxNoticeOpen)
-	}
-	return asked, nil
-}
-
-// linker is the host function leafen_link for an app: an address its people
-// open it by, wherever they read it — so one only they can come in by, as
-// every address of the app's, which says nothing of what is there to anyone
-// else.
-func (service *Service) linker(app *installed) appengine.HostFunc {
-	return func(_ context.Context, payload []byte) ([]byte, error) {
-		asked, err := readPlace(payload)
-		if err != nil {
-			return nil, err
-		}
-		origin := service.linkOrigin()
-		if origin == "" {
-			return nil, saysNo(reasonNotSet, "This server has no address people elsewhere open it at.")
-		}
-		return json.Marshal(placeMade{URL: origin + appLink(app.manifest.Slug, asked.Open)})
-	}
 }
 
 // placeAddress answers the address of a place in an app for its screen's
@@ -75,7 +44,7 @@ func (service *Service) placeAddress(response http.ResponseWriter, request *http
 		service.refuseHandOn(response, request, identity.UserID)
 		return
 	}
-	answer(response, placeMade{URL: origin + appLink(app.manifest.Slug, asked.Open)})
+	answer(response, placeMade{URL: origin + appLink(app, asked.Open)})
 }
 
 // handOnOrigin is the address a link made with a request opens the server at

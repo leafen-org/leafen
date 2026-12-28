@@ -101,8 +101,9 @@
     "workspaceMoved": "This page’s workspace moved to another server, so it can’t be edited here.",
     "workspaceSending": "This page’s workspace is moving to another server, so it can’t be edited here.",
     "workspaceMoving": "This page is being moved to another workspace, so it can’t be opened for a moment. It opens again once it’s there.",
-    "movingBack": "This page can only be read for now, as blocks moved between it and another page are stuck on their way back. Nothing is lost. You can edit again once they are back; if they stay stuck for about a day, a server administrator can free the page in Server admin → Backups.",
-    "workspaceMovingBack": "This page can only be read for now, as it is stuck on its way back from another workspace. Nothing is lost. You can edit again once it is back; if it stays stuck for about a day, a server administrator can free it in Server admin → Backups."
+    "movingBack": "This can only be read for now, as blocks or a database moved to another page are stuck on their way back. Nothing is lost. You can edit again once they are back; if they stay stuck for about a day, a server administrator can free them in Server admin → Backups.",
+    "workspaceMovingBack": "This page can only be read for now, as it is stuck on its way back from another workspace. Nothing is lost. You can edit again once it is back; if it stays stuck for about a day, a server administrator can free it in Server admin → Backups.",
+    "databaseMovingBack": "A database that was being moved is stuck on its way back, so it can’t be changed for now, and this page can’t be moved, duplicated, shared or deleted as a whole. Nothing is lost, and you can still edit the text and the other databases. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Press to try connecting now",
     "heldLabel": "Not saved",
     "heldHint": "Press to see the notice again"
+  },
+  "liveLost": {
+    "label": "No live connection",
+    "tip": "You’re connected to the server, but live connections don’t open. What you type in this page is kept on this device and sent once one does. Your network, or a proxy in front of the server, may be blocking them.",
+    "tipReadOnly": "You’re connected to the server, but live connections don’t open, so what others change doesn’t show right away. Your network, or a proxy in front of the server, may be blocking them.",
+    "notice": "No live connection · What you type in this page is kept on this device and sent once there is one",
+    "noticeReadOnly": "No live connection · What others change doesn’t show right away"
   },
   "unsavedMark": {
     "saving": "Saving…",

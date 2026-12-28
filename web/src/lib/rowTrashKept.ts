@@ -5,6 +5,7 @@ import { contentGraphOutboxOf } from "./contentGraphSend";
 import { newId } from "./ids";
 import { keptChangeRoutes } from "./keptChangeRoutes";
 import type { NativeRowTrash } from "./nativePageLaneEntries";
+import { graphWriteWaitsForServer } from "./nativePageMutationFailure";
 import { pageLeaving } from "./pageLeaving";
 import { changeMadeNow, madeSince } from "./pageStateMade";
 import { pageRowMadeOn, rowsMakingAhead } from "./rowMadeHere";
@@ -60,11 +61,29 @@ export async function sendRowTrash(session: Session, rowIds: readonly string[], 
 
 // How many times a row met changed since it was read is read and sent again.
 const ROW_CHANGED_TRIES = 3;
+// How many of a change's rows go at once.
+const ROWS_AT_ONCE = 4;
 
 /** A refusal for the row having changed since it was read: moved to the trash or out of it, or written, meanwhile. */
 function rowChangedMeanwhile(error: unknown) {
   const code = errorField(error, "code");
   return code === databaseRowPageErrorCodes.conflict || code === databaseRowPageErrorCodes.inTrash;
+}
+
+/**
+ * A change's rows as they may go: those under no other of them, several at
+ * once, then those under one, which go with it, in turn; all in turn where
+ * their places aren't known (`drawn`).
+ */
+function rowsInTurns({ rowIds, drawn }: NativeRowTrash) {
+  const parents = new Map(drawn?.map(({ id, subitemParentId }) => [id, subitemParentId ?? null])), named = new Set(rowIds);
+  const alone = rowIds.filter((rowId) => {
+    if (!parents.has(rowId)) return false;
+    for (let above = parents.get(rowId), deep = 0; above; above = parents.get(above), deep += 1) if (named.has(above) || deep > parents.size) return false;
+    return true;
+  });
+  const apart = new Set(alone);
+  return { alone, inTurn: rowIds.filter((rowId) => !apart.has(rowId)) };
 }
 
 /**
@@ -79,7 +98,11 @@ function rowChangedMeanwhile(error: unknown) {
  * read: every row goes at once, as the server holds it (asHeld), which
  * leaves one already where it goes as the read would (2026-11-27: three rows
  * sent to the trash and the tab closed at once reached the server only once
- * Leafen was opened again, each row's read never answered).
+ * Leafen was opened again, each row's read never answered). Of several
+ * rows, each goes so too, several at once, and is read only once it wasn't
+ * taken: a paste of 120 rows taken back read and sent them one at a time,
+ * and on a slow network they left the server over half a minute, with
+ * whatever was changed next waiting behind them.
  */
 export async function sendKeptRowTrash(session: Session, input: { mutationId: string; rowTrash: NativeRowTrash }, signal?: AbortSignal) {
   const { mutationId, rowTrash: { rowIds, trash } } = input;
@@ -89,9 +112,13 @@ export async function sendKeptRowTrash(session: Session, input: { mutationId: st
     return { rowIds: [...rowIds], trash };
   }
   let changedSince: unknown;
-  for (const rowId of rowIds) {
+  const sendRow = async (rowId: string, asHeld: boolean) => {
     for (let tries = 1; ; tries += 1) {
       try {
+        if (asHeld && tries === 1) {
+          await send(session, rowId, { requestId: mutationId, expectedAuthorityRevision: 0, asHeld: true, ...madeSince(input.rowTrash) }, signal);
+          break;
+        }
         const read = await sendToRowOrPageNow(session, rowId, { inTrash: trash }, { ...input.rowTrash, mutationId },
           () => readDatabaseRowPage(session, rowId, { limit: 1, signal }), signal);
         // Out of its database since, it went as the page it is now.
@@ -101,16 +128,26 @@ export async function sendKeptRowTrash(session: Session, input: { mutationId: st
         await send(session, rowId, { requestId: mutationId, expectedAuthorityRevision: row.authorityRevision, ...madeSince(input.rowTrash) }, signal);
         break;
       } catch (error) {
+        const code = errorField(error, "code");
+        if (asHeld && tries === 1 && code !== workspaceSearchErrorCodes.pageTrashChanged && !signal?.aborted && !graphWriteWaitsForServer(error)) continue;
         // One the server doesn't have — a copy whose making it refused, or never made — has nothing to send to the trash.
-        if (trash && errorField(error, "code") === databaseRowPageErrorCodes.notFound) break;
-        if (errorField(error, "code") === workspaceSearchErrorCodes.pageTrashChanged) {
+        if (trash && code === databaseRowPageErrorCodes.notFound) break;
+        if (code === workspaceSearchErrorCodes.pageTrashChanged) {
           changedSince ??= error;
           break;
         }
         if (!rowChangedMeanwhile(error) || tries >= ROW_CHANGED_TRIES || signal?.aborted) throw error;
       }
     }
-  }
+  };
+  const { alone, inTurn } = rowsInTurns(input.rowTrash);
+  const several = rowIds.length > 1, refused: unknown[] = [];
+  // The first refused stops the rest, as in turn, once those on their way are answered.
+  await Promise.all(Array.from({ length: Math.min(ROWS_AT_ONCE, alone.length) }, async () => {
+    for (let rowId = alone.shift(); rowId && !refused.length; rowId = alone.shift()) await sendRow(rowId, several).catch((error: unknown) => refused.push(error));
+  }));
+  if (refused.length) throw refused[0];
+  for (const rowId of inTurn) await sendRow(rowId, several);
   if (changedSince) throw changedSince;
   return { rowIds: [...rowIds], trash };
 }

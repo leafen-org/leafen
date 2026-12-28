@@ -165,6 +165,7 @@ func (p *pocketBaseYgoPersistence) writeRowBodyMadeHere(event *core.RequestEvent
 	if err := validateContentGraphCompoundInput(&input); err != nil {
 		return err
 	}
+	sent := graphSentBlocks(input.Operations)
 	if err := restoreGraphWriteAsStored(p.app, &input); err != nil {
 		return err
 	}
@@ -172,7 +173,7 @@ func (p *pocketBaseYgoPersistence) writeRowBodyMadeHere(event *core.RequestEvent
 		return err
 	}
 	_, err = p.applyContentGraphMutationContext(event.Request.Context(), principalID, fill.RowID, input,
-		contentGraphMutationHooks{EnforcePageLock: true, PersonChange: true, LiftedTextBlockIDs: lifted, SearchFromNamedBlocks: true,
+		contentGraphMutationHooks{EnforcePageLock: true, PersonChange: true, BesideHeldDatabase: true, LiftedTexts: lifted, SentBlocks: sent, SearchFromNamedBlocks: true,
 			StructuralAppend: true, Words: words, TellRoom: true})
 	return err
 }

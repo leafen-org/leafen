@@ -26,7 +26,7 @@ const visitorViewAdapter: NativeDatabaseViewProductAdapter = {
   createView: async () => null, updateViews: async () => {}, deleteView: async () => {}, restoreView: async () => {},
   addDashboardWidget: async () => null, duplicateDashboardWidget: async () => null, retypeDashboardWidget: async () => {},
   removeDashboardWidget: async () => null, arrangeDashboard: async () => {},
-  turnViewIntoDashboard: async () => false, turnDashboardInto: async () => false,
+  turnViewIntoDashboard: async () => false,
 };
 
 /**
@@ -57,7 +57,8 @@ function publicRowValueContext(row: GraphRow, graph: ContentGraph, workspaceId: 
  * read carries no row of its own, shows none. Where its database lays its pages out, they follow the layout: the
  * pinned properties and "세부 정보 보기" under the title, then the page's modules — its body after them, as the page draws
  * it, under its tabs where it has them — and the details panel, a column at the window's right from its top to its
- * foot, 385 wide, its "»" in the header's row, or on a phone a whole screen "페이지 정보".
+ * foot, 385 wide, its "»" in the header's row, or on a phone a whole screen "페이지 정보". The line over the body closes
+ * them, as a member's page draws it.
  */
 export function PublicRowPageProperties({ page, graph, layout }: { page: Page; graph: ContentGraph; layout?: DatabasePageLayout }) {
   const row = graph.rows.find((candidate) => candidate.id === page.id);
@@ -79,14 +80,18 @@ export function PublicRowPageProperties({ page, graph, layout }: { page: Page; g
   const details = useRowPageDetails(layout ?? null, detailIds);
   const { phone } = useSidebarLayout(true);
   if (!row || !valueRow || !context) return null;
-  const list = (shape: Pick<Parameters<typeof RowPagePropertyList>[0], "layout" | "only">) => (
+  const list = (shape: Pick<Parameters<typeof RowPagePropertyList>[0], "layout" | "only" | "headed">) => (
     <RowPagePropertyList rowId={row.id} properties={properties} values={row.values}
       valueRow={valueRow} propertyValueContext={context} visitor {...shape} />
   );
-  if (!layout) return <div data-public-row-properties={row.id}>{list({})}</div>;
+  // The body's line stands nearer the property list than anything else the layout puts over the body.
+  const over = layout ? layout.page.filter((module) => module.kind !== "content" && module.kind !== "comments").at(-1)?.kind : "properties";
+  const bodyLine = <div className={layoutStyles.bodyLine} data-row-page-body-line={over === "properties" ? "list" : ""} />;
+  if (!layout) return <><div className={detailIds.length ? undefined : layoutStyles.publicLayout} data-public-row-properties={row.id}>
+    {list({ headed: true })}</div>{bodyLine}</>;
   const placed = pageLayoutPlacedProperties(layout);
   const icons = layout.options.propertyIcons;
-  return (
+  return (<>
     <div className={layoutStyles.publicLayout} data-public-row-properties={row.id}>
       <RowPagePinnedProperties pinned={layout.heading.pinned} properties={properties} labels={layout.heading.labels} icons={icons}
         values={row.values} valueRow={valueRow} propertyValueContext={context} details={details} />
@@ -99,5 +104,6 @@ export function PublicRowPageProperties({ page, graph, layout }: { page: Page; g
         </RowPageLayoutTabs>
       </PageLayoutTabProviders>
     </div>
-  );
+    {bodyLine}
+  </>);
 }

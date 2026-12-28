@@ -10,6 +10,7 @@
   "editProperty": "ప్రాపర్టీని సవరించండి",
   "verified": "ధ్రువీకరించబడింది",
   "verifiedUntil": "{{date}} వరకు",
+  "verificationExpiredAgo": "{{ago}} గడువు ముగిసింది",
   "verifiedForTip": "<name>{{name}}</name> ధ్రువీకరించారు; చెల్లుబాటు: {{start}} నుండి {{end}} ({{time}}) వరకు",
   "verifiedOnTip": "{{date}}న <name>{{name}}</name> ధ్రువీకరించారు",
   "verificationFilterVerified": "ధ్రువీకరించబడినవి",

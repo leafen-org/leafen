@@ -20,6 +20,7 @@ import (
 // fillDatabaseRowPageRelatedValues gives the related rows of a row page read
 // their values and the snapshot their databases' properties.
 func fillDatabaseRowPageRelatedValues(app core.App, principalID string, snapshot *databaseRowPageSnapshot) error {
+	settings := newSettingsSight(app, principalID)
 	bySource := map[string][]int{}
 	order := []string{}
 	for index, page := range snapshot.RelatedPages {
@@ -77,6 +78,9 @@ func fillDatabaseRowPageRelatedValues(app core.App, principalID string, snapshot
 				if !visible {
 					continue
 				}
+			}
+			if property.Config, err = settings.rawPropertyConfig(source, property.Type, property.Config); err != nil {
+				return err
 			}
 			shown = append(shown, property)
 		}

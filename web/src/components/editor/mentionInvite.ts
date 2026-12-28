@@ -8,7 +8,7 @@ import { publicMutationService } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { ToastAction, ToastMessage } from "@/lib/toastStackView";
 import type { TextSpan } from "@/lib/types";
-import { invitedPeopleValues } from "@/lib/workspacePeopleDirectory";
+import { invitedPeopleValues, type InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { publicMutationActions, publicMutationPrincipalTypes, publicMutationRoles } from "@/publicMutationWire.generated";
 import type { Session } from "@/types";
 import { blockItemText } from "./blockItemLabels";
@@ -232,7 +232,7 @@ async function invitePerson(session: Session, pageId: string, userId: string, no
  * of whom the workspace's person values name for each address
  * (invitedPeopleValues), each followed by a space.
  */
-export async function invitedPersonMentions(session: Session, workspaceId: string, emails: readonly string[]): Promise<TextSpan[]> {
-  const people = await invitedPeopleValues(session, workspaceId, emails);
+export async function invitedPersonMentions(session: Session, workspaceId: string, emails: readonly string[], accounts: InvitedAccounts): Promise<TextSpan[]> {
+  const people = await invitedPeopleValues(session, workspaceId, emails, accounts);
   return people.flatMap((userId) => [{ text: `@${personLabel(userId, undefined, false)}`, mention: "person" as const, userId }, { text: " " }]);
 }

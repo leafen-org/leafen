@@ -73,6 +73,22 @@ func authProviderReturnFor(app core.App, config authProviderConfig, current stri
 	return current
 }
 
+// authProviderReturnsHere says whether a sign-in begun at here — another of
+// the server's addresses than current, the one its administrators are shown to
+// register: its own computer's — comes back there. It does where the last one
+// did, the provider having that; before says one came back though none is kept.
+func authProviderReturnsHere(app core.App, config authProviderConfig, current, here string, before bool) bool {
+	if strings.EqualFold(here, current) {
+		return false
+	}
+	kept, ok, err := loadAuthProviderRedirect(app, config.ID)
+	// dropped read: authProviderReturnFor reads it next, and says so
+	if err != nil {
+		return false
+	}
+	return !ok && before || ok && kept.ClientID == config.ClientID && strings.EqualFold(kept.RedirectURI, here)
+}
+
 // keepAuthProviderReturn notes the return address a sign-in just came back
 // to; one the administrator added stops being only added.
 func keepAuthProviderReturn(app core.App, config authProviderConfig, redirectURI string) {
@@ -116,6 +132,8 @@ func keepAuthProviderReturnsBefore(app core.App, previous, address string) {
 	}
 	// And the apps' outside sign-ins (app_platform_address_change.go).
 	needed = append(needed, keepAppOAuthReturnsBefore(app, previous, address)...)
+	// And the services' own, the app platform's apps' (service_address_change.go).
+	needed = append(needed, keepServiceReturnsBefore(app, previous, address)...)
 	if len(needed) > 0 {
 		notifySignInReturnChange(app, address, strings.Join(needed, ", "), target)
 	}
@@ -171,10 +189,10 @@ func notifySignInReturnChange(app core.App, address, providers, target string) {
 // the server's new return address. One change of address tells a person of
 // each thing of theirs that does — the server's sign-ins, a connection's, the
 // services they signed in to — by a note of its own: client says which, so
-// none takes another's place.
+// none takes another's place. Each change is told anew (addressTold).
 func NotifyReturnChange(app core.App, people []string, client, address, title, target string) {
 	now := time.Now().UnixMilli()
-	key := "sign-in-return:" + appNoticeID("sign-in-return", address, client)
+	key, told := "sign-in-return:"+appNoticeID("sign-in-return", address, client), addressTold(now)
 	projections := []productNotificationProjection{}
 	for _, person := range people {
 		workspaceID, err := personNoticeInbox(app, person, "")
@@ -183,7 +201,7 @@ func NotifyReturnChange(app core.App, people []string, client, address, title, t
 			continue
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID("sign-in-return", address, client, person), EventID: appNoticeID("sign-in-return-event", address, client),
+			ID: appNoticeID("sign-in-return", address, client, person, told), EventID: appNoticeID("sign-in-return-event", address, client, told), Anew: true,
 			WorkspaceID: workspaceID, UserID: person, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "sign-in-return", Title: title,
 			Target: target, OccurredAt: now,

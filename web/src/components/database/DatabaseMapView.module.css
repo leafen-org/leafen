@@ -143,36 +143,40 @@
   text-decoration: underline;
 }
 
+/* A pin's 22 by 32 box stands on its place, its drop (MapPinMark) at the
+   box's top and so pointing 6px over the place at any zoom, the place's own
+   name on the map left clear; it stays as it is under the pointer, its page's
+   card over it. */
 .pin {
   position: absolute;
   z-index: 1;
+  display: flex;
+  align-items: flex-start;
   width: 22px;
-  height: 22px;
+  height: 32px;
   padding: 0;
-  border: 2px solid var(--bg-app);
-  border-start-start-radius: 50%;
-  border-start-end-radius: 50%;
-  border-end-end-radius: 50%;
-  border-end-start-radius: 0;
-  background: var(--pin-color, var(--accent-blue-ground));
-  box-shadow: 0 2px 8px rgba(15, 15, 15, 0.22);
   cursor: pointer;
-  transform: translate(-50%, -100%) rotate(-45deg);
+  transform: translate(-50%, -100%);
 }
 
-.pin span {
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: #fff;
+.pin svg {
+  display: block;
+  stroke-linejoin: round;
+}
+
+.pin [data-pin-drop] {
+  fill: var(--pin-color, #2383e2);
+  stroke: var(--bg-app);
+  stroke-width: 1.5px;
+}
+
+.pin [data-pin-hole] {
+  fill: var(--bg-app);
 }
 
 .pin:hover,
 .pin:focus-visible {
   z-index: 2;
-  transform: translate(-50%, -100%) rotate(-45deg) scale(1.12);
-  outline: 3px solid color-mix(in srgb, var(--pin-color, var(--accent-blue)) 35%, transparent);
-  outline-offset: 2px;
 }
 
 .notice {

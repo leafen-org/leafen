@@ -4,6 +4,18 @@ import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 // library mark fits.
 
 /**
+ * A page's verification run out: the verified seal and its check, the seal's
+ * line dashed, a dash on each point and in each hollow of it.
+ */
+export const VerificationExpiredIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} glyph="verification-expired">
+    <path pathLength="16" strokeDasharray=".6 .4" strokeDashoffset=".3" strokeLinecap="butt"
+      d="M16.5 10c0 .78-1.11 1.37-1.42 2.11-.29.71.09 1.92-.49 2.49s-1.78.19-2.49.49C11.38 15.39 10.78 16.5 10 16.5s-1.38-1.11-2.11-1.42c-.71-.29-1.92.09-2.49-.49s-.19-1.78-.49-2.49C4.61 11.38 3.5 10.78 3.5 10s1.11-1.38 1.42-2.11C5.21 7.19 4.83 5.98 5.4 5.4S7.19 5.21 7.89 4.92C8.63 4.61 9.22 3.5 10 3.5S11.38 4.61 12.11 4.92c.71.29 1.92-.09 2.49.49s.19 1.78.49 2.49C15.39 8.63 16.5 9.22 16.5 10Z" />
+    <path d="M7.6 10.4 9.2 12 12.6 8.4" />
+  </IconSvg>
+);
+
+/**
  * A button's "버튼 클릭": a pointer, its head filled and its tail a line,
  * with six short rays round its tip (up, both upper corners, both sides and
  * the lower left); ink 2.5–17.5 across, 2.5–18 down.

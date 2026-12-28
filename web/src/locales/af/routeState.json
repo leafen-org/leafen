@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Hierdie werkruimte word deur ’n app bestuur. Die mense wat die app kan gebruik, sien hierdie bladsy, en die organisasie se eienaar of IT-administrateur kies wie.",
   "noAccessOpenApp": "Maak die inprop oop",
   "noAccessOpenPlatform": "Maak die app oop",
+  "noAccessUnproven": "<name>{{account}}</name> is nog nie as joune bevestig nie, so ’n uitnodiging aan daardie adres maak nie bladsye vir jou oop nie. Kom in met die uitnodigingskakel wat jy gekry het, of vra die persoon wat die bladsy gedeel het om dit op naam met jou te deel.",
   "noAccessAccount": "Aangemeld as <name>{{account}}</name>",
   "noAccessAddAccount": "Voeg nog 'n rekening by",
   "requestAccess": "Versoek toegang",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-policies",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "records": ["PolicyChange", "GroupPriorities"], "methods": ["policies.list", "policies.set", "policies.delete", "groupPriorities.put", "effectiveSettings.get"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "records": ["PolicyChange", "GroupPriorities"], "methods": ["policies.list", "policies.set", "policies.delete", "groupPriorities.put", "effectiveSettings.get"] }
   ],
   "methods": [
     { "goName": "policiesList", "tsName": "list", "name": "policies.list", "http": { "method": "GET", "path": "/drive/v1/policies" }, "answer": "PolicyList" },

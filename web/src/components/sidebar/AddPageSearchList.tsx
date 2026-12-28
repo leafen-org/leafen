@@ -5,12 +5,13 @@ import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { databaseStarterLabel as label, databaseStarterTemplates, type DatabaseStarterTemplate } from "@/lib/databaseStarterCatalog";
 import { addWindowSourcePlace } from "@/lib/pagePath";
 import { pagesByIdOf } from "@/lib/pageIndex";
-import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
+import { keysMovedHighlight, pointerTakenRow, pointerTakes } from "@/lib/pointerHover";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { DatabaseStarterSourceLoader } from "@/components/database/DatabaseStarterGallery";
 import { StarterTemplateIcon } from "@/components/database/DatabaseStarterPreview";
 import { DataSourceMark } from "@/components/database/DataSourceMark";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
+import { offeredFor, type FoundFor } from "../../../../shared-web/src/foundFor";
 import { PlaceLine } from "../PlaceLine";
 import styles from "./AddPageWindow.module.css";
 
@@ -24,23 +25,30 @@ type Row = { key: string; act(): void; icon: ReactNode; name: string; line?: Rea
 
 /**
  * The sources a search finds: the last answer
- * kept until the next one comes, so the rows don't flash away as one types.
+ * kept until the next one comes, so the rows don't flash away as one types,
+ * but for those the words typed since no longer name: Enter makes the first row.
+ * Null while none is left of them and the next hasn't come.
  */
-function useFoundSources(query: string, load?: DatabaseStarterSourceLoader) {
-  const [found, setFound] = useState<readonly DatabaseContainerSource[]>([]);
+function useFoundSources(query: string, load?: DatabaseStarterSourceLoader): DatabaseContainerSource[] | null {
+  const [found, setFound] = useState<FoundFor<DatabaseContainerSource> | null>(null);
   useEffect(() => {
     if (!load) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       load(query, undefined, controller.signal).then((result) => {
         if (controller.signal.aborted) return;
-        setFound([...new Map(result.items.map((source) => [source.id + ":" + source.dataSourceId, source])).values()]);
-      }, () => undefined);
+        setFound({ words: query, all: [...new Map(result.items.map((source) => [source.id + ":" + source.dataSourceId, source])).values()] });
+      }, () => {
+        // Not read, it finds what the answer before it still says.
+        if (!controller.signal.aborted) setFound((last) => ({ words: query, all: offeredFor(last, query, said) ?? [] }));
+      });
     }, 120);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query, load]);
-  return load ? found : [];
+  return load ? offeredFor(found, query, said) : [];
 }
+
+const said = (source: DatabaseContainerSource) => [dataSourceDisplayTitle(source, source.sourceTitles?.length ?? 1)];
 
 /**
  * What the add window shows once something is typed in its field, in place of
@@ -51,7 +59,10 @@ function useFoundSources(query: string, load?: DatabaseStarterSourceLoader) {
  * (the page window's a page first, the database windows' a database alone); a
  * group with nothing in it is left out. The first row is picked; the arrows
  * take the pick through all of them, round past the ends, and Enter makes the
- * picked one. There is no "마켓플레이스에서 더 보기": Leafen has no
+ * picked one. Pressed on the first row before the sources of these words are
+ * known, Enter waits for them, so that a database of a name there is isn't
+ * made for being quick; a new page is made at once, as what comes after its
+ * name is typed on into it. There is no "마켓플레이스에서 더 보기": Leafen has no
  * template marketplace.
  */
 export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
@@ -61,7 +72,7 @@ export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
   const { t } = useTranslation("sidebar");
   const listRef = useRef<HTMLDivElement>(null);
   const pagesById = pagesByIdOf(useProductPages()?.pages ?? []);
-  const sources = useFoundSources(query, loadSources);
+  const found = useFoundSources(query, loadSources), sources = found ?? [];
   const needle = query.toLocaleLowerCase();
   const templates = databaseStarterTemplates.filter((template) => label(template.name).toLocaleLowerCase().includes(needle));
   const groups: { key: string; head: ReactNode; rows: Row[] }[] = [];
@@ -81,25 +92,35 @@ export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
       icon: kind === "page" ? <FileBlank size="regular" aria-hidden="true" /> : <TableIcon size="regular" aria-hidden="true" />,
       name: t(kind === "page" ? "addWindow.newPage" : "addWindow.newDatabase", { title: query }) })) });
   const rows = groups.flatMap((group) => group.rows);
-  const [picked, setPicked] = useState(0);
-  useEffect(() => setPicked(0), [query]);
-  const pickedRow = Math.min(picked, rows.length - 1);
+  // The row picked, by its key: it stays that one as the sources come in over it. Null the first.
+  const [picked, setPicked] = useState<string | null>(null), [entered, setEntered] = useState(false);
+  useEffect(() => { setPicked(null); setEntered(false); }, [query]);
+  const pickedRow = Math.max(0, rows.findIndex((row) => row.key === picked));
+  useEffect(() => {
+    if (!entered || !found) return;
+    setEntered(false);
+    if (!busy) rows[pickedRow]?.act();
+  });
   useImperativeHandle(ref, () => ({
     move(step) {
       // Round past the ends, the pointer taking the pick back only as it
       // moves into another row (`pointerHover`).
       keysMovedHighlight(listRef.current);
-      setPicked((index) => (Math.min(index, rows.length - 1) + step + rows.length) % rows.length);
+      setEntered(false);
+      setPicked(rows[(pickedRow + step + rows.length) % rows.length].key);
     },
-    choose() { if (!busy) rows[pickedRow]?.act(); },
-  }), [rows, pickedRow, busy]);
+    choose() {
+      if (!found && picked === null && rows[0].key !== "page") setEntered(true);
+      else if (!busy) rows[pickedRow]?.act();
+    },
+  }), [rows, picked, pickedRow, found, busy]);
   return (
     <div ref={listRef} className={styles.options} role="menu" aria-label={t("addWindow.search")}
-      onPointerMove={(event) => { const key = pointerTakenRow(event); if (key !== null) setPicked(rows.findIndex((row) => row.key === key)); }}>
+      {...pointerTakes((event) => { const key = pointerTakenRow(event); if (key !== null) setPicked(key); })}>
       {groups.map((group) => <div key={group.key} role="group" className={styles.optionsGroup}>
         <div className={styles.optionsHead}>{group.head}</div>
         {group.rows.map((row) => {
-          const isPicked = rows[pickedRow] === row;
+          const isPicked = !entered && rows[pickedRow] === row;
           return <button key={row.key} type="button" role="menuitem" className={styles.option} data-picked={isPicked ? "true" : undefined}
             data-key={row.key} data-add-page-option={row.key} data-two-lines={row.line ? "" : undefined} {...row.data} disabled={busy} onClick={row.act}>
             <span className={styles.optionIcon}>{row.icon}</span>

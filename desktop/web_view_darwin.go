@@ -28,8 +28,9 @@ import (
 // panel, a press after typing reaches the page as one click, and a press
 // still allows what it allows — a video's full screen — after the app has
 // run a script in the page, and a misspelt word is underlined while typing
-// is never corrected, and a page and each of its frames
-// draw as they load (web_view_darwin.m); a right press opens the app's
+// is never corrected, a page and each of its frames
+// draw as they load, and a ⌫ with nothing to take away doesn't go back a page
+// (web_view_darwin.m); a right press opens the app's
 // short menu (text_menu_darwin.m); a file input's open panel dims what its
 // accept list doesn't take (open_panel_darwin.m); the app's own page may ask
 // for the device's location, which macOS asks the person about once and

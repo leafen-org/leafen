@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { FileBlank, TableIcon, X } from "@/icons/leafen";
 import { canAddTeamspacePage, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { popoverAnchorOf, type PopoverAnchor } from "@/lib/popoverPlacement";
-import { holdTypingWhile, pressPageBeingMade, requestPageTitleFocus } from "@/lib/pageTitleFocus";
+import { holdingTyping, holdTypingWhile, pressPageBeingMade, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import type { Page, Workspace } from "@/types";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { closeAddPageWindow, openAddPageWindow, useAddPageWindowRequest, type AddPagePlace, type AddPageRequest } from "./addPageWindowStore";
@@ -21,6 +21,7 @@ import type { DatabaseStarterCreationChoice, AddRootPageDetails } from "@/lib/da
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { useClosedForLink } from "@/lib/productWindows";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { onceHeldRests } from "@/lib/heldInPlace";
 import { makesPrivatePages } from "@/lib/privatePlaces";
 
 import { AddPageSearchList, type AddPageKind as Kind, type AddPageSearchListKeys } from "./AddPageSearchList";
@@ -122,10 +123,12 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
   const failed = failure !== null;
   const [chooser, setChooser] = useState<PopoverAnchor | null>(null);
   const { zIndex } = useOverlayLayer(true, {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], initialFocus: searchRef,
+    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], initialFocus: searchRef, waitsForHeldTyping: true,
     shouldRestoreFocus: () => !made.current,
     onEscape: () => { if (!busy) onClose(); },
   });
+  // What is typed from the press that opened it on finds as it is typed, and the field takes the focus as it rests (heldInPlace.ts).
+  useLayoutEffect(() => { if (holdingTyping()) onceHeldRests(() => searchRef.current, () => searchRef.current?.focus({ preventScroll: true }), setQuery); }, []);
   // A link going to a place here closes it as Escape does (closeWindowsForLink), unless it is making a page.
   useClosedForLink(() => { if (!createWork.current) onClose(); });
   const title = query.trim();

@@ -102,6 +102,8 @@
       "hint": "Eklediğiniz emojiyi çalışma alanındaki herkes kullanabilir",
       "upload": "Görsel yükle",
       "name": "Emoji adı",
+      "nameForm": "Büyük harfler ve simgeler kullanılamaz; - ve _ hariç.",
+      "nameTaken": "Bu adı başka bir emoji zaten kullanıyor.",
       "namePlaceholder": "mutlu-kucuk-yaprak",
       "cancel": "İptal",
       "save": "Kaydet",

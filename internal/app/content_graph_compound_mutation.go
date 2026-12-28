@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -205,13 +206,13 @@ func applyContentGraphTextUpdates(
 	app core.App,
 	pageID, actorID string,
 	updates []graphTextUpdate,
-	lifted map[string]struct{},
+	lifted map[string]graphLiftedText,
 	deletedBlockIDs []string,
 	pieces []graphTextUpdate,
 	replacing graphTextReplacing,
 	sourceTextCopies ...map[string]string,
 ) (string, error) {
-	if len(updates) == 0 && len(deletedBlockIDs) == 0 && len(pieces) == 0 {
+	if len(updates) == 0 && len(lifted) == 0 && len(deletedBlockIDs) == 0 && len(pieces) == 0 {
 		return "", nil
 	}
 	// The text document the page's last change left, when nothing changed it
@@ -238,7 +239,10 @@ func applyContentGraphTextUpdates(
 		}
 		bytes = ygoStreamPartsBytes(parts)
 	}
-	updates = withoutLiftedTextOverWords(document, updates, lifted)
+	updates, edits, err := graphLiftedTextOverWords(app, actorID, document, updates, lifted)
+	if err != nil {
+		return "", err
+	}
 	for _, update := range updates {
 		if replacing == graphTextIntoEmpty && document.GetText(ygoBlockTextRootPrefix+update.BlockID).Len() != 0 {
 			return "", graphConflictError(errorCodeGraphTextTargetConflict, "The text block already changed.")
@@ -258,6 +262,7 @@ func applyContentGraphTextUpdates(
 			effectiveUpdates = append(effectiveUpdates, update)
 		}
 	}
+	edits = slices.DeleteFunc(edits, func(edit graphTextEdit) bool { _, deleted := deletedBlockSet[edit.blockID]; return deleted })
 	// A text left as it is keeps its words and takes only its pieces' marks.
 	pieceFormats, emptyPieces := map[string][]graphTextPieceFormat{}, map[string][]graphTextEmptyPieceEdit{}
 	for _, kept := range pieces {
@@ -272,14 +277,18 @@ func applyContentGraphTextUpdates(
 			ygoTextDocuments.put(pageID, mark, document, bytes)
 		}
 	}
-	if len(effectiveUpdates) == 0 && len(effectiveDeletedBlockIDs) == 0 && len(pieceFormats) == 0 && len(emptyPieces) == 0 {
+	if len(effectiveUpdates) == 0 && len(edits) == 0 && len(effectiveDeletedBlockIDs) == 0 && len(pieceFormats) == 0 && len(emptyPieces) == 0 {
 		unchanged()
 		return "", nil
 	}
 	// A copied block's text, what the page's text holds of the kept people the change
 	// mentions (graph_text_kept_people.go) and its open suggestions (graph_text_suggestions_kept.go), are read before it.
 	copiedDeltas, suggestions := graphTextCopiedDeltas(document, effectiveUpdates, sourceTextCopies), graphTextOpenSuggestionsOf(document, effectiveUpdates, replacing)
-	keptPeople := graphTextKeptPeople(app, document, pageID, effectiveUpdates, effectiveDeletedBlockIDs)
+	written := slices.Clone(effectiveUpdates)
+	for _, edit := range edits {
+		written = append(written, graphTextUpdate{BlockID: edit.blockID, Spans: edit.spans})
+	}
+	keptPeople := graphTextKeptPeople(app, document, pageID, written, effectiveDeletedBlockIDs)
 	var details crdt.UpdateDetails
 	unsubscribe := document.OnUpdateDetails(func(value crdt.UpdateDetails) { details = value })
 	document.Transact(func(transaction *crdt.Transaction) {
@@ -299,6 +308,9 @@ func applyContentGraphTextUpdates(
 				continue
 			}
 			suggestions.insert(transaction, text, update, keptPeople)
+		}
+		for _, edit := range edits {
+			edit.apply(transaction, keptPeople)
 		}
 		graphTextPutEmptyPieces(transaction, emptyPieces)
 		graphTextApplyPieceFormats(transaction, pieceFormats)

@@ -76,7 +76,7 @@ export function useMentionHover(): { shown: ShownMention | null; cardRef: RefObj
     };
     function onOver(event: MouseEvent) {
       // A tap brings no card: a touch screen has no pointer to rest (mouseBringsTips).
-      if (!mouseBringsTips()) return;
+      if (!mouseBringsTips(event)) return;
       const target = event.target instanceof Element ? event.target : null;
       const mention = target?.closest<HTMLElement>(MENTION_SELECTOR);
       const kind: MentionKind = mention?.dataset.mention !== "database" ? "page"

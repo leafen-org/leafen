@@ -37,6 +37,7 @@
     "ownAway": "Sabar wannan kwamfutar ba ta amsawa",
     "server": "An haɗa da {{server}}",
     "serverAway": "{{server}} ba ya amsawa. Idan ya amsa, za a iya buɗe shi.",
+    "serverAwayFiles": "Babu amsa daga {{server}}. A Drive da Office, fayilolin da ke wannan na'ura suna buɗewa har yanzu.",
     "thisComputer": "Wannan kwamfuta",
     "addServer": "Ƙara wata sabar",
     "openOwnSpace": "Buɗe wurina a wannan kwamfuta",
@@ -56,9 +57,7 @@
     "updates_other": "Sabuntawa {{count}}",
     "more": "Ƙari",
     "addApp": "Ƙara manhaja",
-    "featuredInstall": "Shigar da",
-    "featuredAbout": "Da zarar an shigar da ita, tana kan allon farawa na kowa a wannan sabar. Masu gudanarwa kaɗai suke ganin wannan.",
-    "setAside": "Rufe",
+    "offeredAbout": "Har yanzu a kashe. Masu gudanarwa ne kawai suke ganin wannan.",
     "praise": {
       "title": "Rubuta kalma mai kyau",
       "about": "Yana da muhimmanci ƙwarai a gare mu",
@@ -88,6 +87,7 @@
     "about": "Bayanan manhaja da izini",
     "update": "Sabunta",
     "hide": "Ɓoye daga allona",
+    "turnOn": "Kunna…",
     "show": "Sake nunawa",
     "turnOff": "Kashe a wannan sabar…",
     "removeApp": "Cire daga wannan sabar…",
@@ -109,6 +109,29 @@
       "apps": "Sai an sake kunna Drive, waɗannan manhajojin ba za su iya amfani da fayilolinsu ba: {{names}}",
       "restarts": "Sabar za ta sake farawa na ɗan lokaci.",
       "manual": "Yana aiki idan sabar ta sake farawa."
+    },
+    "on": {
+      "title": {
+        "messenger": "A kunna Messenger?",
+        "drive": "A kunna Drive?",
+        "office": "A kunna Office?"
+      },
+      "messenger": "Ku yi magana a tashoshi da saƙonnin kai tsaye, kuma ku raba fayiloli.",
+      "drive": "Ku ajiye fayiloli da manyan fayiloli a wuri ɗaya kuma ku raba su.",
+      "office": "Ku ƙirƙira kuma ku gyara takardu, takardun lissafi da faifai a burauza.",
+      "withDrive": "Drive ɗin ma a kunne.",
+      "turning": "Ana kunnawa…",
+      "slow": "Ana sabunta bayanansa zuwa wannan sigar, wanda ke ɗaukar ɗan lokaci. Zai ci gaba idan kuka rufe wannan tagar.",
+      "failed": {
+        "staysOff": "An kasa kunna shi. A kashe yake, kamar dā.",
+        "noRoom": "Faifan sabar ba shi da isasshen wuri gare shi.",
+        "noWrite": "Sabar ba ta iya rubutu a babban fayil ɗinta na bayanai ba.",
+        "noCopy": "Sabar ta kasa ajiye kwafin bayananta na kafin sabuntawa.",
+        "newer": "Wata sabuwar sigar Leafen ta sabunta bayanansa. Ku fara sabunta wannan sabar.",
+        "step": "An kasa sabunta bayanansa zuwa wannan sigar.",
+        "accounts": "Ya kasa karɓar asusun da suka canza yayin da yake a kashe.",
+        "stopping": "Sabar tana tsayawa ko sake farawa. Ku sake kunna shi bayan ɗan lokaci kaɗan."
+      }
     },
     "remove": {
       "title": "A cire {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Manhajar da aka shigar",
     "on": "A kunne",
     "off": "A kashe",
+    "neverOn": "Ba a taɓa kunna shi ba.",
     "alwaysOn": "A kunne koyaushe",
     "everyone": "Kowa",
     "everyoneAndGuests": "Kowa, har da baƙi",
@@ -147,7 +171,7 @@
     "remove": "Cire",
     "update": "Sabunta",
     "bySettings": "An kashe shi ta hanyar saitunan sabar",
-    "needsDrive": "Ana samuwa idan an kunna Drive",
+    "withDrive": "Drive ɗin ma a kunne tare da shi.",
     "keptMessenger": "ana ajiye tattaunawarsa",
     "keptDrive": "ana ajiye fayilolinsa",
     "keptOffice": "ana ajiye takardunsa a cikin Drive",

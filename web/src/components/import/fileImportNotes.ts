@@ -8,16 +8,22 @@ import { productErrorMessage } from "@/lib/productErrorPresentation";
 import { SpreadsheetReadError } from "@/lib/spreadsheetImport";
 import { XlsReadError } from "@/lib/xlsWorkbook";
 import { ZipEntryTooLargeError, ZipReadError } from "@/lib/zipArchiveReader";
-import { workspaceImportBounds } from "@/workspaceImportWire.generated";
+import { workspaceImportBounds, type WorkspaceImportBatchDocumentInput } from "@/workspaceImportWire.generated";
 
-// What a converted file left out: parts of a PDF, and files it uses that
+// What a converted file left out: parts of a PDF and its pages with words
+// that couldn't be read, and files it uses that
 // weren't brought in — named, the first few in the note and all in `details`,
 // one a line, which the import's end and its log page count and list
-// (workspace_import_missing_files.go).
+// (workspace_import_missing_files.go). Everything of it that couldn't come in
+// as it was goes with it by kind (importLeftOut.ts), which they list too.
 const NAMES_SHOWN = 5;
-export function fileImportNotes(converted: FileImportConversion, t: TFunction): { message?: string; details?: string } {
+const RUNS_SHOWN = 10;
+export function fileImportNotes(converted: FileImportConversion, t: TFunction): Pick<WorkspaceImportBatchDocumentInput, "message" | "details" | "leftOut"> {
   const notes: string[] = [];
-  if (converted.omitted) notes.push(t("importDialog:batch.pdfOmitted", { count: converted.omitted }));
+  const unread = converted.unreadPages ?? [];
+  const omitted = (converted.omitted ?? 0) - unread.length;
+  if (omitted) notes.push(t("importDialog:batch.pdfOmitted", { count: omitted }));
+  if (unread.length) notes.push(t("importDialog:batch.pdfUnreadPages", { count: unread.length, pages: pageRanges(unread) }));
   const names = converted.leftOut ?? [];
   if (names.length) {
     const shown = listed(names.slice(0, NAMES_SHOWN).map(fileNameInLine));
@@ -26,7 +32,22 @@ export function fileImportNotes(converted: FileImportConversion, t: TFunction): 
       names: names.length > NAMES_SHOWN ? t("importDialog:batch.moreNames", { names: shown, count: names.length - NAMES_SHOWN }) : shown,
     }));
   }
-  return notes.length ? { message: notes.join(" · "), ...(names.length ? { details: namesWithin(names) } : {}) } : {};
+  return {
+    ...(notes.length ? { message: notes.join(" · ") } : {}), ...(names.length ? { details: namesWithin(names) } : {}),
+    ...(converted.lost ? { leftOut: converted.lost } : {}),
+  };
+}
+
+/** Page numbers as a person writes them ("2, 5–7"), the first few runs of many. */
+function pageRanges(pages: readonly number[]) {
+  const runs: Array<[first: number, last: number]> = [];
+  for (const page of pages) {
+    const run = runs.at(-1);
+    if (run && page === run[1] + 1) run[1] = page;
+    else runs.push([page, page]);
+  }
+  const shown = runs.slice(0, RUNS_SHOWN).map(([first, last]) => (first === last ? `${first}` : `${first}–${last}`));
+  return [...shown, ...(runs.length > RUNS_SHOWN ? ["…"] : [])].join(", ");
 }
 
 /** The names a line each, as many whole ones as the server keeps of a note. */

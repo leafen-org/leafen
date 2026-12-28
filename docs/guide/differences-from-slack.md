@@ -1,15 +1,15 @@
 # Differences from Slack
 
 <!-- guide-sources:
-messenger-web/src/locales/en/messenger.json
-messenger-web/src/themes-light.css
-messenger-web/src/themes-dark.css
-messenger-web/src/themes-paired-light.css
-messenger-web/src/themes-paired-dark.css
-messenger-web/src/ownColors.ts
-messenger-web/src/admin/DeleteWorkspace.tsx
-internal/messenger/slack_mcp.go
-internal/messenger/rtm.go
+leafen-messenger/messenger-web/src/locales/en/messenger.json
+leafen-messenger/messenger-web/src/themes-light.css
+leafen-messenger/messenger-web/src/themes-dark.css
+leafen-messenger/messenger-web/src/themes-paired-light.css
+leafen-messenger/messenger-web/src/themes-paired-dark.css
+leafen-messenger/messenger-web/src/ownColors.ts
+leafen-messenger/messenger-web/src/admin/DeleteWorkspace.tsx
+leafen-messenger/messenger/slack_mcp.go
+leafen-messenger/messenger/rtm.go
 -->
 
 Leafen's messenger, at `/messenger/` on your server, keeps the way of working
@@ -92,6 +92,10 @@ Notion](differences-from-notion.md).
 - **No email into Leafen.** A server receives no mail, so there is no address
   that sends email to a channel or a conversation, and a notice email can't be
   answered by replying to it.
+- **Downloads are recorded only once an owner says so.** The audit log keeps who
+  downloads which file, canvas, list or workflow form responses from when an
+  owner of the organization turns it on there. An update never starts gathering
+  it.
 - **Analytics of what Leafen doesn't record.** The organization's analytics
   have no pages for apps, canvases and lists, and a member's line has no
   searches, clips played or canvases opened: a server doesn't note those of a
@@ -185,6 +189,13 @@ Notion](differences-from-notion.md).
 - **Apps sign in through `oauth.v2.access`.** The exchange of Slack's older
   "classic" apps, `oauth.access`, isn't offered: Slack itself makes no new
   classic apps.
+- **Only the organization's primary owner lets an app administer.** Slack opens
+  an app's `admin.*` scopes for any owner or administrator of the organization
+  who installs it there. Here the primary owner alone does, and it ends when
+  ownership is transferred: such an app can let people in, change roles and
+  put anyone in a private channel, all by itself ([Apps and
+  bots](messenger.md#apps-and-bots)). Anyone else's install leaves those
+  permissions closed and says so.
 
 ## Related chapters
 

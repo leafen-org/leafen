@@ -335,9 +335,12 @@
   min-height: calc(60vh - 51px);
 }
 /* A tab's table keeps 27 under its rows or its empty box, its sideways bar
-   under that, as in a page's text. */
+   under that, as in a page's text; 12 where scrollbars take no room, as there. */
 :global([data-row-layout-tab-panel]) :global([data-view-type="table"]) :global([data-table-scroll]):not(:global([data-phone="true"]) *) {
   padding-bottom: 27px;
+}
+:global([data-overlay-scrollbars="true"]) :global([data-row-layout-tab-panel]) :global([data-view-type="table"]) :global([data-table-scroll]):not(:global([data-phone="true"]) *) {
+  padding-bottom: 12px;
 }
 /* A data source's tab: its pages as a table, the source's properties as columns. */
 .tabTable {
@@ -378,7 +381,19 @@
 .tabLink:hover, .tabLink[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-secondary); }
 
 /* A published database page opened at its own address lays out under the
-   page's title, its "세부 정보 보기" 12px under it. */
+   page's title, its "세부 정보 보기" 12px under it; one with no properties
+   keeps the same room there, no "속성" over it. */
 .publicLayout {
   margin-block-start: 8px;
 }
+/* The line under them, over the page's body, as a member's page with no
+   comments draws it (DatabaseRowPeekBody): this page's words start 6px in
+   from its blocks' edges, and its body keeps its own 16px over them but on a
+   phone. */
+.bodyLine {
+  height: 1px;
+  margin-inline: -6px;
+  background: var(--title-discussion-divider);
+}
+.bodyLine[data-row-page-body-line="list"] { margin-block-start: -6px; }
+:global([data-phone="true"]) .bodyLine { margin-block: 0 17px; }

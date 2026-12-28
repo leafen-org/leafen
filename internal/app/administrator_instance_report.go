@@ -52,6 +52,24 @@ type storedAdministratorInstanceReport struct {
 	CreatedAt         int64  `db:"created_at"`
 }
 
+// servicesKeep are the files and bytes the services other than the pages
+// keep, for the report of the whole server: what their lines on the server's
+// page say (administrator_services.go), each file once.
+func servicesKeep(event *core.RequestEvent) (files, bytes int64) {
+	reader := ""
+	if user, _ := authenticatedUser(event); user != nil {
+		reader = user.Id
+	}
+	for _, service := range mountedServices {
+		for _, line := range serviceLinesNow(event.Request.Context(), service, reader) {
+			if line.Within == "" {
+				files, bytes = files+line.Files, bytes+line.StorageBytes
+			}
+		}
+	}
+	return files, bytes
+}
+
 func registerAdministratorInstanceReportRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+administratorInstanceReportPath, refreshAdministratorInstanceReport)
 	event.Router.GET(apiRoot+administratorInstanceReportPath+"/current", currentAdministratorInstanceReport)
@@ -72,6 +90,7 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 			firstNonempty(newIDProblem("requestId", input.RequestID, administratorBackupRequestIDRunes), revisionReadAdminReport)))
 	}
 	requestHash := administratorInstanceReportRequestHash(input)
+	files, bytes := servicesKeep(event)
 	replayed, conflict, identityReused := false, false, false
 	stored := storedAdministratorInstanceReport{}
 	err := event.App.RunInTransaction(func(txApp core.App) error {
@@ -112,11 +131,11 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 				)
 				SELECT {:owner}, 1, {:revision}, {:requestId}, {:requestHash},
 					[[revision]], ` + administratorReportUsersSQL + `, [[workspaces_count]], [[sessions_count]],
-					[[files_count]], [[storage_bytes]], [[auth_activity_count]], {:createdAt}
+					[[files_count]] + {:servicesFiles}, [[storage_bytes]] + {:servicesBytes}, [[auth_activity_count]], {:createdAt}
 				FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current'
 			`).Bind(dbx.Params{
 				"owner": user.Id, "revision": nextRevision, "requestId": input.RequestID,
-				"requestHash": requestHash, "createdAt": now,
+				"requestHash": requestHash, "createdAt": now, "servicesFiles": files, "servicesBytes": bytes,
 			}).Execute()
 		} else {
 			result, err = txApp.DB().NewQuery(`
@@ -126,12 +145,12 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 					[[files_count]], [[storage_bytes]], [[auth_activity_count]], [[created_at]]) =
 					(SELECT 1, {:revision}, {:requestId}, {:requestHash},
 						[[revision]], ` + administratorReportUsersSQL + `, [[workspaces_count]], [[sessions_count]],
-						[[files_count]], [[storage_bytes]], [[auth_activity_count]], {:createdAt}
+						[[files_count]] + {:servicesFiles}, [[storage_bytes]] + {:servicesBytes}, [[auth_activity_count]], {:createdAt}
 					 FROM {{leafen_instance_report_authority}} WHERE [[id]] = 'current')
 				WHERE [[owner]] = {:owner} AND [[revision]] = {:expectedRevision}
 			`).Bind(dbx.Params{
 				"owner": user.Id, "revision": nextRevision, "expectedRevision": input.ExpectedRevision,
-				"requestId": input.RequestID, "requestHash": requestHash, "createdAt": now,
+				"requestId": input.RequestID, "requestHash": requestHash, "createdAt": now, "servicesFiles": files, "servicesBytes": bytes,
 			}).Execute()
 		}
 		if err != nil {

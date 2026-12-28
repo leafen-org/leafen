@@ -66,6 +66,11 @@
     "exportsOff": "As exportações estão desativadas pela sua organização ou pelo espaço de equipe desta página.",
     "move": "Mover esta página exige acesso completo a ela.",
     "moveAbove": "Mover esta página exige acesso de edição à página acima dela.",
+    "moveTeamspace": "Para mover esta página, é preciso ter acesso de edição ao espaço de equipe dela.",
+    "moveSome": "Algumas destas páginas exigem mais acesso para serem movidas: {{names}}",
+    "moveSomeMore_one": "Algumas destas páginas exigem mais acesso para serem movidas: {{names}} e mais {{count}}",
+    "moveSomeMore_many": "Algumas destas páginas exigem mais acesso para serem movidas: {{names}} e mais {{count}}",
+    "moveSomeMore_other": "Algumas destas páginas exigem mais acesso para serem movidas: {{names}} e mais {{count}}",
     "trash": "Mover esta página para a lixeira exige acesso de edição à página acima dela."
   },
   "customize": {

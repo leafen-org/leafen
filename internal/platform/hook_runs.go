@@ -137,7 +137,12 @@ func (service *Service) nextHook(ctx context.Context, appID string) (waitingHook
 // says whether that was kept, and so whether the call isn't next again.
 func (service *Service) runHook(ctx context.Context, each waitingHook) bool {
 	settle := func(statement string, values ...any) bool {
+		ctx, done := toSettle(ctx)
+		defer done()
 		_, err := service.records().ExecContext(ctx, `UPDATE hook_events SET `+statement+` WHERE id = ?`, append(values, each.id)...)
+		if err != nil {
+			unsettled("the webhook "+each.hook+"'s", each.app.manifest.ID, err)
+		}
 		return err == nil
 	}
 	hook, declared := each.app.manifest.hook(each.hook)
@@ -156,6 +161,9 @@ func (service *Service) runHook(ctx context.Context, each waitingHook) bool {
 	switch {
 	case err == nil:
 		return settle(`state = 'done', tries = ?, ended_at = ?`, tries, stamp(appNow()))
+	case ctx.Err() != nil:
+		// Cut off as the server stops: it waits as it did, for the server to be back.
+		return false
 	case errors.As(err, &stopped):
 		// It was stopped meanwhile: the call waits for it to run again, untried.
 		return settle(`error = ?`, runFailureCode(err))

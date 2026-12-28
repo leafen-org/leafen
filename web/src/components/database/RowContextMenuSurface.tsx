@@ -1,9 +1,11 @@
 "use client";
 
-import { Activity, type ComponentProps, memo, type ReactNode, type RefObject, useMemo, useSyncExternalStore } from "react";
+import { Activity, type ComponentProps, memo, type ReactNode, type RefObject, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { popoverRectOf, type PopoverRect } from "@/lib/popoverPlacement";
 import { useProductToast } from "@/lib/productToast";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { rowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
@@ -22,8 +24,9 @@ import { openWholeWithUpdates } from "../page/usePageSidePanel";
 import { WikiPageMenu } from "../product/WikiPageMenu";
 import { wikiPageMenuHost } from "../product/wikiPageMenuHost";
 import { DatabaseRowMenu, type DatabaseRowPageLockControl, type RowMenuAnchor, type RowPageMenuExtras } from "./DatabaseRowMenu";
+import haloStyles from "./PeekHalo.module.css";
 import { rowMenuChoosesRow } from "./rowMenuByKey";
-import { databaseRowMoveSubject, databaseViewRowMoveSubject, databaseViewRowsMoveSubject, type DatabaseRowMoveSubject } from "./DatabaseRowMovePopover";
+import { databaseRowMoveSubject, databaseViewRowMoveSubject, databaseViewRowsMoveSubject, DatabaseRowMovePopover, type DatabaseRowMoveSubject } from "./DatabaseRowMovePopover";
 import { DatabaseRowPropertyPopover } from "./DatabaseRowPropertyPopover";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { rowMenuFoot, rowPageMenuFoot, viewRowMenuFoot } from "./rowMenuFoot";
@@ -32,7 +35,8 @@ import type { RowContextMenuOptions, SelectedRowsMenu } from "./useRowContextMen
 import { useRowDisplayTitle } from "./untitledRowName";
 import { listed } from "@/lib/sentenceGap";
 import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
-import { usePageMenuDimmedTips, usePageMoveTip } from "@/lib/dimmedRowTips";
+import { useMoveDimmedTip, usePageMoveTip } from "@/lib/dimmedRowTips";
+import { usePageAccessHold } from "@/lib/pageActionAccessContext";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
 
 /** A row's menu as opened: by its row or card, by several rows, or by its open page's "…". */
@@ -51,8 +55,8 @@ export type RowMenuState = {
   pageItem?: boolean;
 };
 
-/** What a menu line opened by its row: the icon picker, a value's editor, a new comment's field or the rename. */
-export type ByRow = { kind: "icon" | "property" | "comment" | "rename"; rowId: string; element: HTMLElement; anchor: PopoverRect; propertyId?: string;
+/** What a menu line opened by its row: the icon picker, a value's editor, a new comment's field, the rename, or by its key alone the move. */
+export type ByRow = { kind: "icon" | "property" | "comment" | "rename" | "move"; rowId: string; element: HTMLElement; anchor: PopoverRect; propertyId?: string;
   /** Several selected rows the icon or value goes to, opened where their menu was. */
   rows?: SelectedRowsMenu; at?: { x: number; y: number } };
 
@@ -172,7 +176,13 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const round = useAheadMenuKey(Boolean(open));
   const rowSnapshot = rowPageReadOf(options, menu?.rowId);
   // A row's "옮기기" in its view, several rows' by the one it opened on, needs its page's full access (usePageMoveTip).
-  const moveTip = usePageMoveTip(menu && !menu.rowPage ? [menu.rowId] : []);
+  const moveByKey = byRow?.kind === "move" ? byRow : null;
+  // By its key it waits for that access as a menu does (usePageAccessHold): its window stood 59 ms, then went, for one without it.
+  const moveHeld = usePageAccessHold(moveByKey?.rowId);
+  const moveTip = usePageMoveTip(moveByKey ? [moveByKey.rowId] : menu && !menu.rowPage ? [menu.rowId] : []);
+  const moveRefused = Boolean(moveByKey && moveTip);
+  // Refused, it is let go of: the menu opened next asks about its own row.
+  useEffect(() => { if (moveRefused) store.set({ byRow: null }); }, [moveRefused, store]);
   // A row's menu is called by the row it was opened on, as its view names it
   // ("새 페이지", a task tracker's "새 작업" when untitled), not by the row open
   // beside the view: every row's read "새 페이지의 데이터베이스 행 작업". The open row's page
@@ -216,8 +226,8 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const cells = options.cells;
   // A row's name, as its title cell writes it, from ⌘/'s "이름 바꾸기".
   const titleAt = cells ? cells.properties.findIndex(({ type }) => type === "title") : -1;
-  const renameRow = cells && titleAt >= 0 && !options.readOnly ? (rowId: string, title: string, spans?: TextSpan[]) => void cells.environment.operations
-    .setTextValue(rowId, galleryPresentationProperty(cells.properties[titleAt], titleAt), title, cells.environment.context, spans) : undefined;
+  const renameRow = cells && titleAt >= 0 && !options.readOnly ? (rowId: string, title: string, spans: TextSpan[] | undefined, typedOn: TitleValue) => void cells.environment.operations
+    .setTextValue(rowId, galleryPresentationProperty(cells.properties[titleAt], titleAt), title, cells.environment.context, spans, typedOn) : undefined;
   // "여기에서 발표" presents the page the view stands in from its block, as the block's own menu does.
   const presentFrom = (element: HTMLElement) => {
     const pageId = element.closest<HTMLElement>("[data-editor-page]")?.dataset.editorPage;
@@ -227,12 +237,13 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // A timeline's bars and rows open.
   const timelineRow = Boolean(menu?.element?.closest("[data-timeline-row-id], [data-timeline-table-row-id]"));
   // One who only reads the rows has the page's lines they may use (useRowContextMenu): "즐겨찾기에 추가", "다음에서
-  // 열기" and "링크 복사"; on a row shared with them to edit on its own its editor's too, but "복제", which makes a row in
-  // the database they only read, and "옮기기" dimmed, it taking the page's full access.
+  // 열기" and "링크 복사", and a published page's visitor "다음에서 열기" alone (useViewMountRowMenu); on a row shared
+  // with them to edit on its own its editor's too, but "복제", which makes a row in the database they only read, and
+  // "옮기기" dimmed, it taking the page's full access.
   const reader = Boolean(options.readOnly && menu && !menu.rowPage && !menu.rows);
   const readerEdits = reader && Boolean(menu && options.viewRow?.(menu.rowId)?.editableForMe);
   const editsRow = !reader || readerEdits;
-  const dimmedTips = usePageMenuDimmedTips();
+  const readerMoveTip = useMoveDimmedTip(readerEdits && menu ? menu.rowId : "");
   const selectedRows = menu?.rows;
   const rowLines = selectedRows ? {
     byKey: selectedRows.byKey,
@@ -268,11 +279,17 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const byRowsProperty = byRow?.kind === "property" && byRow.rows?.onValue && byRow.at && cells
     ? cells.properties.find(({ id }) => id === byRow.propertyId) : undefined;
   const renamed = byRow?.kind === "rename" && renameRow ? cells?.row(byRow.rowId) : undefined;
-  const byRowSurface = !byRow ? null : renamed && byRow.kind === "rename" ? (
+  // "옮기기" by its key: the rows chosen together, or the row, as their menus move them; dimmed there, nothing opens.
+  const keyMoved = !moveByKey || !options.onMove || moveHeld || moveRefused ? undefined
+    : moveByKey.rows ? databaseViewRowsMoveSubject(moveByKey.rows.rowIds, options.viewRow, options.rowPlace, workspaceId)
+      : rowMoved(options, moveByKey.rowId, options.viewRowPage?.(moveByKey.rowId)?.title);
+  const byRowSurface = !byRow ? null : moveByKey ? (
+    keyMoved ? <DatabaseRowMovePopover subject={{ ...keyMoved, chosen: true }} anchor={{ ...moveByKey.anchor, whole: true }} onClose={closeByRow} /> : null
+  ) : renamed && byRow.kind === "rename" ? (
     // Under the row or card, from its start.
     <PageRenamePopover page={{ ...renamed, icon: renamed.icon ?? "", iconType: renamed.iconType ?? "none" }} title={renamed.title}
       titleSpans={renamed.titleSpans} untitled={untitledPageDisplayTitle(renamed)} at={renamePopoverUnder(byRow.element, underItem(byRow.element))}
-      onTitleChange={(title, spans) => renameRow?.(byRow.rowId, title, spans)} onClose={closeByRow}
+      onTitleChange={(title, spans, typedOn) => renameRow?.(byRow.rowId, title, spans, typedOn)} onClose={closeByRow}
       onPresentationChange={presentation ? (change) => void presentation(byRow.rowId, change) : undefined} />
   ) : byRowsProperty && byRow.rows?.onValue && byRow.at && cells && cellRow ? (
     <SelectedRowsPropertyEditor at={byRow.at} environment={cells.environment} page={cellRow} property={byRowsProperty}
@@ -322,7 +339,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       rowTitle={listed(rows.titles)}
       copyLinkLabel={t("rowMenu:actions.copyAllLinks")}
       onClose={close}
-      onCopyLink={async () => { close(); await (copyRowsLinks ? copyRowsLinks(rows.rowIds) : options.onCopyLink(menu.rowId)); }}
+      onCopyLink={copyRowsLinks ? async () => { close(); await copyRowsLinks(rows.rowIds); } : undefined}
       onDuplicate={pages && rows.onDuplicate ? async () => { rows.onDuplicate?.(); close(); } : undefined}
       onMove={rowsMoved ? async () => close() : undefined}
       moveSubject={rowsMoved}
@@ -362,7 +379,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
         if (whole) { close(); openWholeWithUpdates(menu.rowId, whole); } else { onAnalytics(menu.rowId); close(); }
       } : undefined}
       onClose={close}
-      onCopyLink={async () => { close(); await options.onCopyLink(menu.rowId); }}
+      onCopyLink={options.onCopyLink ? async () => { close(); await options.onCopyLink?.(menu.rowId); } : undefined}
       onDuplicate={options.onDuplicate && !reader ? async () => {
         // The view's duplicate chooses the copy; the cell or item the menu came from isn't focused again.
         if (menu.duplicate) { returnToRef.current = null; close(); menu.duplicate(); return; }
@@ -371,10 +388,8 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       onFavorite={options.onFavorite ? (favorite) => options.onFavorite!(menu.rowId, favorite) : undefined}
       onMove={onMove && editsRow ? async (target) => { closeTakingRowAway(); await onMove(menu.rowId, target); } : undefined}
       onMoveLeaves={menu.rowPage ? undefined : () => { returnToRef.current = null; }}
-      moveTip={readerEdits && rowSnapshot?.accessRole !== "full_access" ? dimmedTips.move : moveTip}
-      // Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it.
-      moveSubject={chosenAsMoved(rowSnapshot ? databaseRowMoveSubject(rowSnapshot, pressedRow ? pressedRow.title : options.rowTitle)
-        : viewRow ? databaseViewRowMoveSubject(viewRow, options.rowPlace?.(viewRow)) : undefined, !menu.rowPage && rowMenuChoosesRow())}
+      moveTip={readerEdits && rowSnapshot?.accessRole !== "full_access" ? readerMoveTip : moveTip}
+      moveSubject={chosenAsMoved(rowMoved(options, menu.rowId, pressedRow?.title), !menu.rowPage && rowMenuChoosesRow())}
       onOpenMode={(mode) => { close(); options.onOpenMode(menu.rowId, mode); }}
       onTrash={options.onTrash && editsRow ? async () => { closeTakingRowAway(); await options.onTrash?.(menu.rowId); } : undefined}
       appTargetId={pages && !reader ? menu.rowId : undefined}
@@ -400,7 +415,19 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   }
   if (page) return menuSurface;
   // The view's updates and analytics give way to a row's own menu.
-  return <>{menuSurface}{open ? null : analyticsPanel}{byRowSurface}</>;
+  return <>{menuSurface}{open ? <PostMenuHalo element={open.element} /> : analyticsPanel}{byRowSurface}</>;
+}
+
+/** A feed chooses none of its posts: the one a menu is open on wears a chosen card's halo until the menu closes (none on a phone, as rowMenuChoosesRow). */
+function PostMenuHalo({ element }: { element: HTMLElement | null | undefined }) {
+  const post = rowMenuChoosesRow() ? element?.closest("[data-feed-post]") : null;
+  return post ? createPortal(<span className={haloStyles.chosen} style={{ inset: 2, borderRadius: 10 }} data-feed-post-menu-halo aria-hidden="true" />, post) : null;
+}
+
+/** A row's page to move. Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it. */
+function rowMoved(options: RowContextMenuOptions, rowId: string, title = options.rowTitle) {
+  const read = rowPageReadOf(options, rowId), row = options.viewRow?.(rowId);
+  return read ? databaseRowMoveSubject(read, title) : row && databaseViewRowMoveSubject(row, options.rowPlace?.(row));
 }
 
 /** A row's page to move from its own menu, its row chosen in the view as the menu opened. */

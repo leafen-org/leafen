@@ -28,13 +28,13 @@ func listAllCommentRecordsForTarget(
 	authorize func(core.App) (commentAuthorization, error),
 ) ([]commentRecord, error) {
 	result := []commentRecord{}
-	err := readCommentTargetSnapshot(app, target, authorize, func(txApp core.App, workspaceID string) error {
+	err := readCommentTargetSnapshot(app, target, authorize, func(txApp core.App, in commentTargetReading) error {
 		return eachWindow(commentSnapshotWindow, func(size int, last *commentRecord) ([]commentRecord, error) {
 			after := commentRecord{}
 			if last != nil {
 				after = *last
 			}
-			return readCommentTargetWindow(txApp, workspaceID, target, `
+			return readCommentTargetWindow(txApp, in, target, `
 				AND ({:afterCreated}='' OR [[created_at]]>{:afterCreated}
 					OR ([[created_at]]={:afterCreated} AND [[id]]>{:afterId}))
 				ORDER BY [[created_at]],[[id]]`, dbx.Params{"afterCreated": after.CreatedAt, "afterId": after.ID}, size)
@@ -46,13 +46,20 @@ func listAllCommentRecordsForTarget(
 	return result, err
 }
 
+// commentTargetReading is the workspace a target's comments are in and its
+// discussions the reader doesn't see (closedCommentThreads).
+type commentTargetReading struct {
+	WorkspaceID   string
+	ClosedThreads string
+}
+
 // readCommentTargetSnapshot runs read in one snapshot once authorize allows
-// the target, with the workspace its comments are in.
+// the target.
 func readCommentTargetSnapshot(
 	app core.App,
 	target nativeCommentTarget,
 	authorize func(core.App) (commentAuthorization, error),
-	read func(txApp core.App, workspaceID string) error,
+	read func(txApp core.App, in commentTargetReading) error,
 ) error {
 	return runReadSnapshot(context.Background(), app, func(txApp core.App) error {
 		authorization, err := authorize(txApp)
@@ -62,16 +69,21 @@ func readCommentTargetSnapshot(
 		if authorization.Target != target {
 			return permissionDenied()
 		}
-		return read(txApp, authorization.Page.Workspace.WorkspaceID)
+		closedThreads, err := closedCommentThreads(txApp, authorization.Page.Workspace.PrincipalID, target)
+		if err != nil {
+			return err
+		}
+		return read(txApp, commentTargetReading{WorkspaceID: authorization.Page.Workspace.WorkspaceID, ClosedThreads: closedThreads})
 	})
 }
 
-// readCommentTargetWindow reads up to size of a target's comments that the
-// SQL after its target's condition keeps, in the order it gives, with params.
+// readCommentTargetWindow reads up to size of a target's comments the reader
+// sees that the SQL after its target's condition keeps, in the order it gives, with params.
 func readCommentTargetWindow(
-	app core.App, workspaceID string, target nativeCommentTarget, after string, params dbx.Params, size int,
+	app core.App, in commentTargetReading, target nativeCommentTarget, after string, params dbx.Params, size int,
 ) ([]commentRecord, error) {
-	params["workspaceId"], params["targetKind"], params["targetId"], params["limit"] = workspaceID, target.Kind, target.ID, size
+	params["workspaceId"], params["targetKind"], params["targetId"], params["limit"] = in.WorkspaceID, target.Kind, target.ID, size
+	params["closedThreads"] = in.ClosedThreads
 	rows := []storedComment{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[page_id]],[[target_kind]],[[target_id]],
@@ -79,7 +91,7 @@ func readCommentTargetWindow(
 			[[resolved]],[[revision]],[[created_at]],[[updated_at]],[[edited_at]]
 		FROM {{leafen_comments}} INDEXED BY [[idx_leafen_comments_target_order]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[target_kind]]={:targetKind}
-			AND [[target_id]]={:targetId} ` + after + ` LIMIT {:limit}
+			AND [[target_id]]={:targetId} AND ` + commentThreadShownSQL + ` ` + after + ` LIMIT {:limit}
 	`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}

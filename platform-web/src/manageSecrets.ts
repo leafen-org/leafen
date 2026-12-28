@@ -10,12 +10,13 @@ type Field = { key: string; name: string; secret?: boolean };
 
 /** One thing to give the app: its line, and once pressed the fields it is typed in. */
 function given(managing: Managing, thing: {
-  at: string; name: string; under: string[]; set: boolean; unread?: boolean; fields: Field[]; send: (values?: Record<string, string>) => Promise<unknown>;
+  at: string; name: string; under: string[]; set: boolean; unread?: boolean; spare?: boolean; fields: Field[]; send: (values?: Record<string, string>) => Promise<unknown>;
 }): HTMLElement {
   const { text } = managing;
   const row = element("li"), problem = problemLine();
+  row.dataset.manage = thing.at;
   const words = element("div", undefined, "manage-words");
-  words.append(ownWords(element("strong", thing.name)), element("span", thing.unread ? text.secretAnew : thing.set ? text.secretSet : text.secretNone, thing.unread ? "problem" : "muted"),
+  words.append(ownWords(element("strong", thing.name)), element("span", thing.unread ? text.secretAnew : thing.set ? text.secretSet : thing.spare ? text.secretSpare : text.secretNone, thing.unread ? "problem" : "muted"),
     ...thing.under.filter(Boolean).map((line) => element("span", line, "muted")));
   const open = press(thing.set ? text.secretChange : text.secretGive), remove = press(text.secretRemove);
   open.dataset.at = thing.at;
@@ -38,11 +39,14 @@ function given(managing: Managing, thing: {
   formActs.append(save, cancel);
   form.append(...inputs.map((each) => each.label), formActs);
   const typing = (on: boolean) => {
+    // Saved while another field is typed in: the keys stay there.
+    const elsewhere = !on && document.querySelector(":focus:not(body)") !== null && !row.contains(document.activeElement);
     form.hidden = !on;
+    form.toggleAttribute("data-unsaved", on);
     acts.hidden = on;
     // What was typed leaves the page with the fields.
     if (!on) for (const { input } of inputs) input.value = "";
-    (on ? inputs[0]?.input : open)?.focus();
+    if (!elsewhere) (on ? inputs[0]?.input : open)?.focus();
   };
   open.addEventListener("click", () => typing(true));
   cancel.addEventListener("click", () => { problem.textContent = ""; typing(false); });
@@ -68,7 +72,7 @@ export function secretsSection(managing: Managing): HTMLElement[] {
   const list = element("ul", undefined, "manage-list");
   for (const secret of app.secrets) {
     list.append(given(managing, {
-      at: `secret ${secret.name}`, name: secret.name, under: [withNames(text.secretTo, { to: listed(secret.to, managing.language) })], set: secret.set, unread: secret.unread,
+      at: `secret ${secret.name}`, name: secret.name, under: [withNames(text.secretTo, { to: listed(secret.to, managing.language) })], set: secret.set, unread: secret.unread, spare: secret.spare,
       fields: [{ key: "value", name: text.secretValue }], send: (values) => managing.send("admin/secret", { name: secret.name, value: values?.value ?? "" }),
     }));
   }

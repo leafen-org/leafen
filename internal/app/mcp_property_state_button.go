@@ -21,7 +21,7 @@ import (
 func mcpButtonState(
 	app core.App, location mcpDataSourceLocation, property notionMCPDataSourceProperty, byID map[string]notionMCPDataSourceProperty, entry map[string]any,
 ) {
-	if label, _ := property.Config[databaseButtonLabelKey].(string); label != "" && label != property.Name {
+	if label := databaseButtonGivenLabel(property.Name, property.Config); label != "" && label != property.Name {
 		entry["label"] = label
 	}
 	document := interactiveAutomationDocument{}

@@ -24,7 +24,7 @@ export function PlatformAppAccount({ account, busy, onSave }: {
       onSubmit={(event) => { event.preventDefault(); void onSave(values).then((saved) => { if (saved) setValues({}); }); }}>
       <span className={styles.secretName}>
         <strong {...ownWords()}>{account.name}</strong>
-        <span>{account.given ? t("apps.platform.accountGiven") : t("apps.secrets.empty")}</span>
+        <span>{account.given ? t("apps.platform.accountGiven") : t(account.idle ? "apps.platform.givenIdle" : "apps.secrets.empty")}</span>
         {account.help ? <span {...ownWords()}>{account.help}</span> : null}
         {account.unread ? <span className={styles.unreadable}>{t("apps.secrets.needsEntry")}</span> : null}
       </span>

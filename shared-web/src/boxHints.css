@@ -1,0 +1,7 @@
+/* What an empty box says of itself is in the screen's quieter ink, at its full strength. Left to the browser it is a grey of
+   the browser's own, in some half as strong as in others, and hard to read on a tinted box in all of them. For the services
+   whose palettes name that ink --muted; a box in colours of its own says its own over this. */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}

@@ -105,7 +105,7 @@ func formLinkAsSaid(app core.App, principalID string, page *core.Record, viewID 
 	saved := false
 	if !configured && view.Config["leafenFormAudience"] == nil && view.Config[formStartConfigKey] == formStartTitleAlone {
 		audience, saved = formAudienceWorkspace, true
-		if form.Questions, err = loadFormStartQuestions(app, view.DataSourceID, view.Config); err != nil {
+		if form.Questions, err = loadFormStartQuestions(app, principalID, view.DataSourceID, view.Config); err != nil {
 			return storedFormLink{}, false, err
 		}
 	} else if audience == formAudienceWeb {

@@ -298,6 +298,9 @@ func (p *pocketBaseYgoPersistence) backfillDatabaseUniqueIDs(ctx context.Context
 			SkipRelationPairSync: true, SuppressAutomationEvents: true, SuppressNotifications: true,
 			AllowTrashedPage: true, PreserveRowEditStamps: true, LeafenOwn: true,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
+				if err := openBesideHeldDatabaseOf(txApp, work.PageID, work.DataSourceID); err != nil {
+					return pageAuthorization{}, err
+				}
 				return system.authorizePageBody(txApp, work.PageID, permissionWorkspaceWrite)
 			},
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {

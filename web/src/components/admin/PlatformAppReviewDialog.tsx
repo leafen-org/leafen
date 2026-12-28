@@ -16,9 +16,11 @@ import { Named, sentenceWith } from "./PlatformAppNamed";
 import { PlatformAppSummary } from "./PlatformAppSummary";
 import { PlatformAppUnready } from "./PlatformAppUnready";
 import { PlatformAppWho, type PlatformWhoChoice } from "./PlatformAppWho";
+import { PlatformReviewCredentials } from "./PlatformReviewCredentials";
 import { PlatformReviewGuests } from "./PlatformReviewGuests";
-import type { PlatformGuestsLine, PlatformInstallAnswers, PlatformReviewedLink, PlatformUseNamed } from "./platformAppsApi";
-import type { PlatformAskedBox, PlatformAskedLine, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
+import type { PlatformGuestsLine, PlatformReviewedLink, PlatformUseNamed } from "./platformAppsApi";
+import type { PlatformInstallAnswers } from "./platformAppsInstall";
+import type { PlatformAskedBox, PlatformAskedLine, PlatformDriveFor, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
 import { ChevronRight } from "@/icons/leafen";
 import type { Session } from "@/types";
 import { seen } from "../../../../shared-web/src/askedWords";
@@ -51,6 +53,7 @@ export type PlatformReview = {
   reads?: readonly string[];
   boxes?: readonly PlatformAskedBox[];
   unready?: readonly PlatformUnready[];
+  drive?: PlatformDriveFor;
   /** What the administrator is to give it once it is installed, by name. */
   toGive?: readonly PlatformToGive[];
   /** What its maker says it is for, and that this version changed. */
@@ -63,6 +66,8 @@ export type PlatformReview = {
   change?: AppChange;
   /** What it asks of the guests it takes, a line to tick; none where it asks nothing. */
   guestLinks?: PlatformGuestsLine;
+  /** Whether people may give it accounts of theirs, a line to tick; none where it asks for none anew. */
+  peopleGive?: { ticked: boolean };
   revoked?: string;
   /** Its catalog's newest version, where this server is too old for that one. */
   newer?: AppCatalogNewer;
@@ -95,7 +100,8 @@ type ReviewProps = {
  * maker trusted, ticked here. One that takes guests has a line that allows its
  * invite links — or opens it to anyone with its address, which the line then
  * says in full, whether ticked or not —, ticked as the server says it may
- * start; an update has it only where it asks again. Until its package is
+ * start; an update has it only where it asks again. One that asks people for
+ * accounts of theirs has a line that lets them give those, ticked. Until its package is
  * read the same window says what is being read (AppPackageReading.tsx).
  */
 export function PlatformAppReviewDialog({ review, reading, onReadAgain, ...props }: Omit<ReviewProps, "review"> & {
@@ -140,6 +146,7 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
   const [trusted, setTrusted] = useState(false);
   const { guestLinks, boxes = [], who } = review;
   const [guests, setGuests] = useState(guestLinks?.ticked === true);
+  const [credentials, setCredentials] = useState(review.peopleGive?.ticked === true);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(boxes.filter((box) => box.ticked).map((box) => box.door)));
   const [detailed, setDetailed] = useState(false);
@@ -156,10 +163,14 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
   const tick = (set: typeof setTicked) => (name: string, on: boolean) => set((current) => new Set(on ? [...current, name] : [...current].filter((each) => each !== name)));
   const why = review.uses.filter((use) => use.why);
   const guestBox = guestLinks && asks ? guestLinks : undefined;
+  // An app that goes without them has a box for the part itself, which is this one too.
+  const partBox = boxes.some((box) => box.door === "credentials"), credentialsOn = partBox ? ticked.has("credentials") : credentials;
   // What a box leaves off needs nothing set up, and comes of nothing people with no account do.
   const left = new Set(boxes.filter((box) => !ticked.has(box.door)).map((box) => box.door));
-  const guestAlso = review.asks.filter((line) => line.items.some((item) => item.stands !== "shut")
-    && (line.kind === "guestFiles" || line.kind === "guestMail" && !left.has("network.mail") || line.kind === "guestReaches" && !left.has("network.relay")));
+  const guestAlso = review.asks.map((line) => (line.kind !== "guestReaches" ? line
+    : { ...line, items: line.items.filter((item) => !left.has(item.key === "hooks" ? "network.hooks" : "network.relay")) }))
+    .filter((line) => line.items.some((item) => item.stands !== "shut")
+      && (line.kind === "guestFiles" || line.kind === "guestMail" && !left.has("network.mail") || line.kind === "guestReaches"));
   const said = change ? review.changes : review.description;
   const chosen = choice.of === "some" ? { people: choice.people.map((person) => person.userId), groups: choice.groups.map((group) => group.ID) } : undefined;
   const nobody = Boolean(who && chosen && !chosen.people.length && !chosen.groups.length);
@@ -173,6 +184,7 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
       close: boxes.filter((box) => !ticked.has(box.door) && box.door !== "links").map((box) => box.door),
       ...(who && choice.of !== "kept" ? { who: chosen ? "me" as const : choice.of === "me" ? "me" as const : "everyone" as const } : {}),
       ...(who && chosen ? { chosen } : {}),
+      ...(review.peopleGive ? { credentials: credentialsOn ? "on" as const : "off" as const } : {}),
     });
   };
   return (
@@ -237,11 +249,12 @@ function PlatformAppReviewBody({ session, review, busy, error, onInstall, onClos
           <p className={styles.note} data-platform-app-review-reach>{t("apps.platform.whoNote")}</p>
         </>
       )}
+      {review.peopleGive && asks && !partBox ? <PlatformReviewCredentials checked={credentials} disabled={busy} onChange={setCredentials} /> : null}
       {guestBox ? (
         <PlatformReviewGuests line={guestBox} also={guestAlso} reads={review.reads ?? []} checked={guests} disabled={busy} onChange={setGuests} />
       ) : null}
       {asks ? (
-        <PlatformAppUnready session={session} unready={(review.unready ?? []).filter((part) => !left.has(part.door))}
+        <PlatformAppUnready session={session} drive={review.drive} unready={(review.unready ?? []).filter((part) => !left.has(part.door))}
           toGive={(review.toGive ?? []).filter((each) => each.doors.some((door) => !left.has(door))).map((each) => each.name)}
           takesGuests={review.asks.some((line) => line.kind === "guests" || line.kind === "guestActions")} onLeave={onClose} />
       ) : null}

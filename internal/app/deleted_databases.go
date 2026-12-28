@@ -383,6 +383,14 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 		func(txApp core.App) (pageAuthorization, error) {
 			return authorizePageBody(txApp, user.Id, stored.PageID, permissionWorkspaceWrite)
 		})
+	if errors.Is(err, errDatabaseRowPageNotFound) {
+		// Asked twice at once, the first brought it back: the second is answered with where it is too.
+		if back, restored, readErr := deletedDatabaseBackSince(event.App, user.Id, workspaceID, blockID); readErr != nil {
+			err = readErr
+		} else if restored {
+			return event.JSON(http.StatusOK, back)
+		}
+	}
 	if err != nil {
 		return deletedDatabaseRouteError(event, err, "restore")
 	}

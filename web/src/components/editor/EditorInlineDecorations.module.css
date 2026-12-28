@@ -15,10 +15,14 @@
 /* ── A link window's words ─────────────────────────────────── */
 /* The words a link window is open on (nativeTiptapLinkTarget): a gray
    ground, light #2a1c0012 and dark #ffffeb1a, 2.5px over and under the
-   words, and a link among them in full, its fade and underline gone. */
+   words, and a link among them in full, its fade and underline gone. Over
+   and under them it is drawn, not padded: the words' own box, which the
+   selection toolbar and the window are placed by, stays as it was. The
+   ground is an image, whose edges meet the drawn ones at any zoom (a plain
+   color's snap to whole pixels and leave a line where the two overlap). */
 :is(.editable, .richMarks) [data-link-target] {
-  background: var(--action-mark-gray-bg);
-  padding-block: 2.5px;
+  background: linear-gradient(var(--action-mark-gray-bg), var(--action-mark-gray-bg));
+  box-shadow: 0 -2.5px var(--action-mark-gray-bg), 0 2.5px var(--action-mark-gray-bg);
 }
 :is(.editable, .richMarks) a:has(> [data-link-target]) {
   opacity: 1;

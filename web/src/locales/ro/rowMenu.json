@@ -66,6 +66,11 @@
     "exportsOff": "Exporturile sunt dezactivate de organizația ta sau de spațiul de echipă al acestei pagini.",
     "move": "Mutarea acestei pagini necesită acces complet la ea.",
     "moveAbove": "Mutarea acestei pagini necesită acces de editare la pagina părinte.",
+    "moveTeamspace": "Ca să muți această pagină, ai nevoie de acces de editare la spațiul ei de echipă.",
+    "moveSome": "Unele dintre acestea cer un nivel mai mare de acces pentru a fi mutate: {{names}}",
+    "moveSomeMore_one": "Unele dintre acestea cer un nivel mai mare de acces pentru a fi mutate: {{names}} și încă {{count}}",
+    "moveSomeMore_few": "Unele dintre acestea cer un nivel mai mare de acces pentru a fi mutate: {{names}} și încă {{count}}",
+    "moveSomeMore_other": "Unele dintre acestea cer un nivel mai mare de acces pentru a fi mutate: {{names}} și încă {{count}}",
     "trash": "Mutarea acestei pagini în coș necesită acces de editare la pagina părinte."
   },
   "customize": {

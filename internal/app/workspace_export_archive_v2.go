@@ -36,6 +36,17 @@ type workspaceBundleLoss struct {
 	What  string `json:"what"`
 	Why   string `json:"why"`
 	Count int    `json:"count"`
+	// Places are where the first of them were, by the bundle's own IDs.
+	Places []workspaceBundleLossPlace `json:"places,omitempty"`
+}
+
+// workspaceBundleLossPlace is a page of the bundle, or a database's row, a
+// block on it and the name of what was there.
+type workspaceBundleLossPlace struct {
+	PageID  string `json:"pageId,omitempty"`
+	RowID   string `json:"rowId,omitempty"`
+	BlockID string `json:"blockId,omitempty"`
+	Name    string `json:"name,omitempty"`
 }
 
 type workspaceExportArchiveScope struct {
@@ -164,7 +175,7 @@ func writeNativeWorkspaceExportV2(
 					namedPages[id] = struct{}{}
 				}
 			}
-			if err := nameWorkspaceExportArchiveFiles(app, job.ID, item.Value); err != nil {
+			if err := nameWorkspaceExportArchiveFiles(app, job.ID, item.Value, access.files.named); err != nil {
 				return err
 			}
 			if _, exists := counts[item.Kind]; !exists {
@@ -191,7 +202,7 @@ func writeNativeWorkspaceExportV2(
 			return closeWithError(newWorkspaceExportFailure(errorCodeWorkspaceExportSourceChanged))
 		}
 	}
-	if err := carried.write(app, job, entities, counts); err != nil {
+	if err := carried.write(app, job, entities, counts, access.files.named); err != nil {
 		return closeWithError(err)
 	}
 
@@ -201,7 +212,12 @@ func writeNativeWorkspaceExportV2(
 	}
 	filesIndex := newWorkspaceExportStreamWriter(filesIndexEntry)
 	var fileBytes int64
-	fileCount, err := walkWorkspaceExportFileSnapshots(app, job.ID, func(snapshot workspaceExportFileSnapshot) error {
+	fileCount := 0
+	_, err = walkWorkspaceExportFileSnapshots(app, job.ID, func(snapshot workspaceExportFileSnapshot) error {
+		if access.files.leavesOut(snapshot.RecordID) {
+			return nil
+		}
+		fileCount++
 		line := workspaceExportFileLine{
 			ID: snapshot.RecordID, Offset: fileBytes, Name: snapshot.Name,
 			ContentType: snapshot.ContentType, Scope: snapshot.Scope,
@@ -222,7 +238,7 @@ func writeNativeWorkspaceExportV2(
 		return closeWithError(err)
 	}
 	filesData := newWorkspaceExportStreamWriter(filesDataEntry)
-	writtenFiles, err := writeWorkspaceExportFileData(app, filesData, job.WorkspaceID, job.ID)
+	writtenFiles, err := writeWorkspaceExportFileData(app, filesData, job.WorkspaceID, job.ID, access.files)
 	if err != nil {
 		return closeWithError(err)
 	}
@@ -326,6 +342,7 @@ func writeWorkspaceExportFileData(
 	destination io.Writer,
 	workspaceID string,
 	jobID string,
+	files workspaceExportArchiveFiles,
 ) (int, error) {
 	filesystem, err := app.NewFilesystem()
 	if err != nil {
@@ -333,7 +350,11 @@ func writeWorkspaceExportFileData(
 	}
 	defer filesystem.Close()
 	buffer := make([]byte, workspaceExportReaderWindowBytes)
-	return walkWorkspaceExportFileSnapshots(app, jobID, func(snapshot workspaceExportFileSnapshot) error {
+	written := 0
+	_, err = walkWorkspaceExportFileSnapshots(app, jobID, func(snapshot workspaceExportFileSnapshot) error {
+		if files.leavesOut(snapshot.RecordID) {
+			return nil
+		}
 		record, err := app.FindRecordById(filesCollection, snapshot.RecordID)
 		if storageFailure(err) {
 			return err
@@ -348,7 +369,7 @@ func writeWorkspaceExportFileData(
 			return err
 		}
 		hasher := sha256.New()
-		written, copyErr := io.CopyBuffer(
+		copied, copyErr := io.CopyBuffer(
 			io.MultiWriter(destination, hasher),
 			io.LimitReader(reader, snapshot.Bytes+1),
 			buffer,
@@ -360,9 +381,11 @@ func writeWorkspaceExportFileData(
 		if closeErr != nil {
 			return closeErr
 		}
-		if written != snapshot.Bytes || hex.EncodeToString(hasher.Sum(nil)) != snapshot.SHA256 {
+		if copied != snapshot.Bytes || hex.EncodeToString(hasher.Sum(nil)) != snapshot.SHA256 {
 			return newWorkspaceExportFailure(errorCodeWorkspaceExportSourceChanged)
 		}
+		written++
 		return nil
 	})
+	return written, err
 }

@@ -37,6 +37,7 @@
     "ownAway": "Ennek a számítógépnek a szervere nem válaszol",
     "server": "Csatlakozva: {{server}}",
     "serverAway": "{{server}} nem válaszol. Ha ismét válaszol, megnyithatod.",
+    "serverAwayFiles": "{{server}} nem válaszol. A Drive-ban és az Office-ban az ezen az eszközön lévő fájlok továbbra is megnyílnak.",
     "thisComputer": "Ez a számítógép",
     "addServer": "Másik szerver hozzáadása",
     "openOwnSpace": "Saját tér megnyitása ezen a számítógépen",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} frissítés",
     "more": "Továbbiak",
     "addApp": "Alkalmazás hozzáadása",
-    "featuredInstall": "Telepítés",
-    "featuredAbout": "Telepítés után ezen a szerveren mindenki kezdőképernyőjén ott lesz. Ezt csak a rendszergazdák látják.",
-    "setAside": "Elrejtés",
+    "offeredAbout": "Még ki van kapcsolva. Csak a rendszergazdák látják.",
     "praise": {
       "title": "Hagyj egy kedves szót",
       "about": "Sokat jelent nekünk",
@@ -88,6 +87,7 @@
     "about": "Alkalmazás részletei és jogosultságai",
     "update": "Frissítés",
     "hide": "Elrejtés a képernyőmről",
+    "turnOn": "Bekapcsolás…",
     "show": "Újbóli megjelenítés",
     "turnOff": "Kikapcsolás ezen a szerveren…",
     "removeApp": "Eltávolítás ezen a szerverről…",
@@ -109,6 +109,29 @@
       "apps": "Ezek az alkalmazások nem használhatják a fájljaikat, amíg a Drive újra be nincs kapcsolva: {{names}}",
       "restarts": "A szerver egy pillanatra újraindul.",
       "manual": "A szerver újraindításakor lép érvénybe."
+    },
+    "on": {
+      "title": {
+        "messenger": "Bekapcsolod a Messengert?",
+        "drive": "Bekapcsolod a Drive-ot?",
+        "office": "Bekapcsolod az Office-t?"
+      },
+      "messenger": "Csatornákban és közvetlen üzenetekben beszélgethetsz, és fájlokat oszthatsz meg.",
+      "drive": "Fájlokat és mappákat tarthatsz egy helyen, és megoszthatod őket.",
+      "office": "Dokumentumokat, táblázatokat és diákat hozhatsz létre és szerkeszthetsz a böngészőben.",
+      "withDrive": "A Drive is be van kapcsolva.",
+      "turning": "Bekapcsolás…",
+      "slow": "Az adatai frissítése erre a verzióra folyamatban van, és eltart egy ideig. A bekapcsolás akkor is folytatódik, ha bezárod ezt az ablakot.",
+      "failed": {
+        "staysOff": "Nem sikerült bekapcsolni. Ki van kapcsolva, ahogy eddig is.",
+        "noRoom": "A szerver lemezén nincs elég hely ehhez.",
+        "noWrite": "A szerver nem tud írni az adatmappájába.",
+        "noCopy": "A szerver nem tudott megőrizni másolatot a frissítés előtti adatairól.",
+        "newer": "A Leafen újabb verziója frissítette az adatait. Előbb frissítsd ezt a szervert.",
+        "step": "Nem sikerült frissíteni az adatait erre a verzióra.",
+        "accounts": "Nem sikerült átvenni a kikapcsolt állapotban módosult fiókokat.",
+        "stopping": "A szerver leáll vagy újraindul. Kapcsold be újra egy pillanat múlva."
+      }
     },
     "remove": {
       "title": "Eltávolítod: {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Telepített alkalmazás",
     "on": "Be",
     "off": "Ki",
+    "neverOn": "Soha nem volt bekapcsolva",
     "alwaysOn": "Mindig be",
     "everyone": "Mindenki",
     "everyoneAndGuests": "Mindenki, a vendégek is",
@@ -147,7 +171,7 @@
     "remove": "Eltávolítás",
     "update": "Frissítés",
     "bySettings": "A szerver beállításai miatt kikapcsolva",
-    "needsDrive": "A Drive bekapcsolása után érhető el",
+    "withDrive": "a Drive is be van kapcsolva",
     "keptMessenger": "a beszélgetései megmaradnak",
     "keptDrive": "a fájljai megmaradnak",
     "keptOffice": "a dokumentumai a Drive-ban maradnak",

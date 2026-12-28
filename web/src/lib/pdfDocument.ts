@@ -11,7 +11,7 @@
 import { createPdfStreamDecryptor, type PdfCryptMethod, type PdfStreamDecryptor } from "./pdfSecurity";
 
 export class PdfReadError extends Error {
-  constructor(readonly reason: "encrypted" | "malformed" | "too_large" | "no_text") {
+  constructor(readonly reason: "encrypted" | "malformed" | "too_large" | "no_text" | "unread") {
     super(`PDF import failed: ${reason}`);
   }
 }
@@ -25,7 +25,8 @@ class PdfRef {
 }
 
 export class PdfString {
-  constructor(readonly bytes: Uint8Array) {}
+  /** `object` is the file's own object it is written in, which locks it in a locked file (PdfDocument.string). */
+  constructor(readonly bytes: Uint8Array, readonly object?: { num: number; gen: number }) {}
 }
 
 export class PdfOperator {
@@ -58,7 +59,7 @@ export function pdfName(value: PdfValue | undefined) {
 export class PdfLexer {
   position = 0;
 
-  constructor(readonly bytes: Uint8Array, start = 0) {
+  constructor(readonly bytes: Uint8Array, start = 0, private readonly object?: { num: number; gen: number }) {
     this.position = start;
   }
 
@@ -183,7 +184,7 @@ export class PdfLexer {
     if (digits.length % 2) digits.push(0);
     const out = new Uint8Array(digits.length / 2);
     for (let index = 0; index < out.length; index += 1) out[index] = digits[index * 2]! * 16 + digits[index * 2 + 1]!;
-    return new PdfString(out);
+    return new PdfString(out, this.object);
   }
 
   private literalString() {
@@ -213,7 +214,7 @@ export class PdfLexer {
       if (byte === 41 && --nesting === 0) break;
       out.push(byte);
     }
-    return new PdfString(Uint8Array.from(out));
+    return new PdfString(Uint8Array.from(out), this.object);
   }
 }
 
@@ -310,7 +311,8 @@ export class PdfDocument {
     const packed: PdfStream[] = [];
     for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
       if (this.objects.size >= MAX_OBJECTS) throw new PdfReadError("too_large");
-      const lexer = new PdfLexer(this.bytes, match.index + match[0].length);
+      const object = { num: Number(match[1]), gen: Number(match[2]) };
+      const lexer = new PdfLexer(this.bytes, match.index + match[0].length, object);
       let value: PdfValue | undefined;
       try {
         value = lexer.read();
@@ -320,14 +322,14 @@ export class PdfDocument {
       if (value instanceof Map) {
         const stream = this.streamAfter(value, lexer.position, text);
         if (stream) {
-          stream.ref = { num: Number(match[1]), gen: Number(match[2]) };
+          stream.ref = object;
           value = stream;
           pattern.lastIndex = Math.max(pattern.lastIndex, lexer.position + stream.raw.length);
           if (pdfName(stream.dict.get("Type")) === "ObjStm") packed.push(stream);
           if (pdfName(stream.dict.get("Type")) === "XRef") this.trailer = stream.dict;
         }
       }
-      if (value !== undefined) this.objects.set(Number(match[1]), value);
+      if (value !== undefined) this.objects.set(object.num, value);
     }
     const trailerAt = text.lastIndexOf("trailer");
     if (trailerAt >= 0) {
@@ -430,6 +432,13 @@ export class PdfDocument {
     const resolved = this.resolve(value);
     if (resolved instanceof Map) return resolved;
     return isPdfStream(resolved) ? resolved.dict : undefined;
+  }
+
+  /** A string's own bytes, unlocked in a file whose strings are locked as its streams are; none for another value. */
+  async string(value: PdfValue | undefined): Promise<Uint8Array> {
+    const written = this.resolve(value);
+    if (!(written instanceof PdfString)) return new Uint8Array();
+    return this.decryptor && written.object ? this.decryptor.decrypt(written.bytes, written.object.num, written.object.gen) : written.bytes;
   }
 
   /** The indirect objects whose dictionary has the given /Type, in object number order. */

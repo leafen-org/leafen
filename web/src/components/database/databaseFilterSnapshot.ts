@@ -6,11 +6,13 @@ import type {
   WorkspaceMember,
 } from "@/lib/types";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
+import { graphRowPageTimes, graphRowPageAccess } from "./galleryViewModel";
 import { graphRowPropertySpans, graphRowTitleSpans } from "./richTextCellModel";
 import { lookupById, lookupList } from "@/lib/keptLookup";
 import type { RelatedPagesAlone } from "@/lib/relatedPagesAlone";
 import { withPagesAlone } from "@/lib/closedDatabase";
 import { madeBetween, placesById, replaceItems, spliceItems, splicedBefore, workedOutBefore } from "@/lib/rowsReplaced";
+import { propertyValuesClosed } from "@/lib/propertyAccess";
 
 export type DatabaseFilterGraph = {
   properties: readonly GraphProperty[];
@@ -207,6 +209,7 @@ export function filterProperties(properties: readonly GraphProperty[]) {
       position,
       type: property.type,
       config: property.config as DbProperty["config"], ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
+      ...propertyValuesClosed(property),
     };
     (propertiesByDatabase[property.dataSourceId] ??= []).push(projected);
     if (property.type === "title") titleProperties.set(property.dataSourceId, property);
@@ -340,12 +343,8 @@ export function filterRowPage(row: GraphRow, titleProperty: GraphProperty | unde
     propertySpans: graphRowPropertySpans(row),
     titleSpans: graphRowTitleSpans(row),
     subitemParentId: row.subitemParentId ?? undefined,
-    archivedAt: row.archivedAt || undefined,
-    archivedBy: row.archivedBy || undefined,
-    createdAt: row.createdAt || undefined,
-    createdBy: row.createdBy || undefined,
-    updatedAt: row.updatedAt || undefined,
-    lastEditedBy: row.lastEditedBy || undefined,
+    ...graphRowPageTimes(row),
+    ...graphRowPageAccess(row),
     position,
   };
   filterRowPages.set(row, { titleProperty, workspaceId, position, page });

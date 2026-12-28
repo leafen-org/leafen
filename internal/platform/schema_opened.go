@@ -139,4 +139,108 @@ const (
 		user_id TEXT NOT NULL,
 		PRIMARY KEY (app_id, user_id)
 	) WITHOUT ROWID;`
+
+	stepLoginClients = `
+	-- An outside login goes by the registration the administrator gave, or by
+	-- one the app carries: client is that one, as JSON (outbound.Client), and
+	-- '' the administrator's, of a login from before this. A login under way
+	-- has the road its answer comes by, '' for the server's own address; the
+	-- hash of what the window that began it holds (ticket); and of what the
+	-- Leafen app opens it by, once (begin). account is whose it is at the
+	-- service, as JSON, where the service said. oauth_held keeps the tokens of
+	-- another account than the one connected until its person says which.
+	ALTER TABLE oauth_states ADD COLUMN road TEXT NOT NULL DEFAULT '';
+	ALTER TABLE oauth_states ADD COLUMN ticket TEXT NOT NULL DEFAULT '';
+	ALTER TABLE oauth_states ADD COLUMN begin TEXT NOT NULL DEFAULT '';
+	ALTER TABLE oauth_states ADD COLUMN client TEXT NOT NULL DEFAULT '';
+	ALTER TABLE oauth_tokens ADD COLUMN client TEXT NOT NULL DEFAULT '';
+	ALTER TABLE oauth_tokens ADD COLUMN account TEXT NOT NULL DEFAULT '';
+	CREATE TABLE oauth_held (
+		app_id TEXT NOT NULL,
+		provider TEXT NOT NULL,
+		holder TEXT NOT NULL,
+		user_id TEXT NOT NULL,
+		tokens TEXT NOT NULL,
+		client TEXT NOT NULL,
+		account TEXT NOT NULL,
+		expires_at TEXT NOT NULL,
+		PRIMARY KEY (app_id, provider, holder)
+	);`
+
+	stepFollows = `
+	-- The databases of the pages an app hears change for its people, as each
+	-- one's run named them (leafen_follow): event is the entry of the app's
+	-- events it runs, and source the database's data source. What the person
+	-- lets the app do isn't kept here: it is asked as each is told.
+	CREATE TABLE app_follows (
+		app_id TEXT NOT NULL,
+		event TEXT NOT NULL,
+		user_id TEXT NOT NULL,
+		source TEXT NOT NULL,
+		at TEXT NOT NULL,
+		PRIMARY KEY (app_id, event, user_id, source)
+	);
+	CREATE INDEX app_follows_user ON app_follows (user_id);`
+
+	stepRelayTimes = `
+	-- How often a line of an app's calls outside was gone, and when last: at is
+	-- the first. A line of before is one call.
+	ALTER TABLE relay_calls ADD COLUMN times INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE relay_calls ADD COLUMN last_at TEXT NOT NULL DEFAULT '';`
+
+	stepEndpointShort = `
+	-- The short address the administrator gave an app's public endpoint as
+	-- they opened it, /<short> at the server's own (endpoint_short.go); ''
+	-- for one opened without. It goes as the endpoint is shut, with its line.
+	ALTER TABLE endpoint_open ADD COLUMN short TEXT NOT NULL DEFAULT '';
+	CREATE UNIQUE INDEX endpoint_open_short ON endpoint_open (short) WHERE short <> '';`
+
+	// stepHookAddresses keeps the webhooks people gave Leafen for an app to
+	// send to, each by the list of the app's it is in (key), by whom and by the
+	// name they gave it. The address is its own secret, so it is kept encrypted
+	// and its host beside it is all that is ever said. greeted_at is when Leafen
+	// said there whose it is; failures counts those since something was last
+	// taken; stopped is why nothing goes there any more, and rests_until till
+	// when nothing does. hook_policy says whether only the server's
+	// administrators give any.
+	stepHookAddresses = `
+	CREATE TABLE hook_addresses (
+		id TEXT PRIMARY KEY,
+		app_id TEXT NOT NULL,
+		key TEXT NOT NULL,
+		user_id TEXT NOT NULL,
+		name TEXT NOT NULL,
+		host TEXT NOT NULL,
+		sealed TEXT NOT NULL,
+		added_at TEXT NOT NULL,
+		greeted_at TEXT NOT NULL DEFAULT '',
+		used_at TEXT NOT NULL DEFAULT '',
+		failures INTEGER NOT NULL DEFAULT 0,
+		stopped TEXT NOT NULL DEFAULT '',
+		rests_until TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX hook_addresses_app ON hook_addresses (app_id, key);
+	CREATE INDEX hook_addresses_user ON hook_addresses (user_id);
+	CREATE TABLE hook_policy (
+		app_id TEXT PRIMARY KEY,
+		administrators INTEGER NOT NULL DEFAULT 0,
+		set_by TEXT NOT NULL,
+		set_at TEXT NOT NULL
+	);`
 )
+
+// stepOutTold keeps where each person was told an app could send what it sees
+// as they let it do things as them (outTo as JSON; out_consent.go). An app
+// here before this was let by people of whom nothing of the kind was kept: they
+// are taken as told what stands as the server first starts with this, one line
+// for them all under no one's id, filled in then (empty until it is).
+const stepOutTold = `
+	CREATE TABLE app_out_told (
+		app_id TEXT NOT NULL,
+		user_id TEXT NOT NULL,
+		told TEXT NOT NULL,
+		at TEXT NOT NULL,
+		PRIMARY KEY (app_id, user_id)
+	);
+	CREATE INDEX app_out_told_user ON app_out_told (user_id);
+	INSERT INTO app_out_told (app_id, user_id, told, at) SELECT app_id, '', '', '' FROM apps;`

@@ -3,7 +3,7 @@ import { MenuPartRows } from "../menuRowsInOrder";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Copy, PaintRollerIcon, TableHeaderColumnIcon, TableHeaderRowIcon, TableMergeCellsIcon,
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CheckIcon, ChevronRight, Copy, PaintRollerIcon, TableHeaderColumnIcon, TableHeaderRowIcon, TableMergeCellsIcon,
   TableUnmergeCellsIcon, Trash, XCircleIcon, XCircleOutlineIcon } from "@/icons/leafen";
 import { SwitchMark } from "@/components/Switch";
 import { detectKeyboardShortcutPlatform, shortcutCompactLabel, shortcutDisplayKeys } from "@/lib/keyboardShortcuts";
@@ -13,8 +13,10 @@ import { placeAround, placeAtPoint, placeBeside, popoverPlacementStyle, usePopov
 import { inlineEndKey, inlineStartKey, readsRightToLeft, inlineSign } from "@/lib/readingDirection";
 import rowMenuStyles from "@/components/RowMenu.module.css";
 import { blockItemText } from "./blockItemLabels";
+import { BlockColorSwatch } from "./BlockMenuSubmenu";
 import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHandleModel";
 import styles from "./editorStyles.generated.module.css";
+import { EdgeFadeRows } from "@/components/EdgeFadeRows";
 
 /** A row's or a column's grip menu, or the menu of the cells a cell's grip holds. */
 export type SimpleTableMenuKind = "row" | "column" | "cells";
@@ -196,23 +198,25 @@ function SimpleTableColorMenu({ main, row, color, focusOnOpen, returnTo, onColor
         event.stopPropagation();
         onBack();
       }}>
-      <NativeActionMenu aria-label={blockItemText("simpleTable.color")}>
+      <EdgeFadeRows className={styles.blockSubmenuRows}><NativeActionMenu aria-label={blockItemText("simpleTable.color")}>
         {groups.map((group, index) => (
-          <NativeMenuSection key={group.label} aria-label={group.label}>
+          <NativeMenuSection key={group.label} aria-label={group.label} className={styles.colorGroup}>
             <NativeMenuHeader className={styles.menuLabel}>{group.label}</NativeMenuHeader>
-            {group.choices.map(({ choice, value, name }) => (
+            {group.choices.map(({ choice, value, name }) => {
+              const chosen = value !== "" && color === value;
+              return (
               <NativeActionMenuItem key={choice} type="button" className={styles.colorItem} role="menuitemradio"
-                aria-checked={color === value && (value !== "" || index === 0)} data-table-line-color={choice}
+                aria-checked={chosen || color === value && index === 0} data-table-line-color={choice}
                 onClick={() => onColor(value)}>
-                <span className={styles.colorSwatch} data-color={choice} aria-hidden="true"
-                  style={choice.endsWith("_background") ? { color: `var(--c-${choice.replace(/_background$/u, "")})` } : undefined}>
-                  {index === 0 ? "A" : null}</span>
+                <BlockColorSwatch color={choice} chosen={chosen} />
                 <span>{name}</span>
+                {chosen ? <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" /> : null}
               </NativeActionMenuItem>
-            ))}
+              );
+            })}
           </NativeMenuSection>
         ))}
-      </NativeActionMenu>
+      </NativeActionMenu></EdgeFadeRows>
     </div>
   );
 }

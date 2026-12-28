@@ -10,6 +10,7 @@
   "editProperty": "Wysig eienskap",
   "verified": "Geverifieer",
   "verifiedUntil": "Tot {{date}}",
+  "verificationExpiredAgo": "Het {{ago}} verval",
   "verifiedForTip": "Geverifieer van {{start}} tot {{end}} ({{time}}) deur <name>{{name}}</name>",
   "verifiedOnTip": "Geverifieer op {{date}} deur <name>{{name}}</name>",
   "verificationFilterVerified": "Geverifieer",

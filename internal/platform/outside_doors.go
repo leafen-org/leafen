@@ -17,9 +17,11 @@ import (
 // which a relay entry or a socket names as {{setting:KEY}}.
 
 const (
-	// settingAddress is a host and a port, for a socket; settingURL a site's address, for the relay.
-	settingAddress = "address"
-	settingURL     = "url"
+	// settingAddress is a host and a port, for a socket; settingURL a site's address, for the relay;
+	// and settingAddresses a list the administrator adds to (addresses.go).
+	settingAddress   = "address"
+	settingURL       = "url"
+	settingAddresses = "addresses"
 
 	// ownerApp is a credential the administrator gives once for the app;
 	// ownerPerson, as where nothing is said, one each person gives.
@@ -99,6 +101,8 @@ func (manifest Manifest) checkRelaySetting(entry relayEntry) error {
 	switch setting := manifest.setting(key); {
 	case setting.Key == "":
 		return fmt.Errorf("network.relay names setting %q, which settings doesn't declare", key)
+	case setting.Type == settingAddresses:
+		return fmt.Errorf(`network.relay names setting %q, a list of addresses: leave it out, the list says by itself that the app goes there`, key)
 	case setting.Type != settingURL:
 		return fmt.Errorf(`network.relay names setting %q, whose type must be "url"`, key)
 	case len(entry.OAuth) > 0:
@@ -115,7 +119,7 @@ func (manifest Manifest) checkRelaySetting(entry relayEntry) error {
 // checkSocketLogin holds a socket Leafen logs in to the rules: a credential
 // with a user and a secret password, over TLS but on the private network.
 func (manifest Manifest) checkSocketLogin(socket socketEntry) error {
-	if key, named := outbound.SettingName(socket.Host); named && manifest.setting(key).Type == settingURL {
+	if key, named := outbound.SettingName(socket.Host); named && slices.Contains([]string{settingURL, settingAddresses}, manifest.setting(key).Type) {
 		return fmt.Errorf(`network.sockets names setting %q, whose type must be "address"`, key)
 	}
 	for _, key := range socket.Credentials {
@@ -149,6 +153,9 @@ func (manifest Manifest) checkSocketLogin(socket socketEntry) error {
 // checkSettingType holds a setting's kind to the rules: an address has a
 // port where none is given, and a site's address none.
 func (setting settingPart) checkType() string {
+	if setting.Type != settingAddresses && len(setting.Allow) > 0 {
+		return fmt.Sprintf(`settings %q has allow, which a list of addresses alone has (type "addresses")`, setting.Key)
+	}
 	switch setting.Type {
 	case settingAddress:
 		if setting.DefaultPort < 1 || setting.DefaultPort > 65535 {
@@ -158,8 +165,16 @@ func (setting settingPart) checkType() string {
 		if setting.DefaultPort != 0 {
 			return fmt.Sprintf("settings %q is a url, which has its own port: leave defaultPort out", setting.Key)
 		}
+	case settingAddresses:
+		if setting.DefaultPort != 0 {
+			return fmt.Sprintf("settings %q is a list of addresses, each with its own port: leave defaultPort out", setting.Key)
+		}
+		if len(setting.Allow) == 0 || len(slices.Compact(slices.Sorted(slices.Values(setting.Allow)))) != len(setting.Allow) ||
+			slices.ContainsFunc(setting.Allow, func(may string) bool { return !slices.Contains(outbound.Mays, may) }) {
+			return fmt.Sprintf(`settings %q needs allow, what the app may be let do at an address of the list: "read", "send" and "port", each once`, setting.Key)
+		}
 	default:
-		return fmt.Sprintf(`settings %q type is "address" or "url"`, setting.Key)
+		return fmt.Sprintf(`settings %q type is "address", "url" or "addresses"`, setting.Key)
 	}
 	return ""
 }

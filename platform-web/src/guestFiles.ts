@@ -9,6 +9,9 @@ import { refusal } from "./refusals";
 type Given = { file: string; pass: string; name: string; type: string; size: number };
 type Told = { ok: true; files: Given[] | null } | { ok: false; error: string; message: string };
 
+/** Asks the server by the guest's visit (guest.ts). */
+type Asks = (route: string, init: { method: string; headers: Record<string, string>; body: File }) => Promise<Response>;
+
 /** The most files one choice takes where the app names no number, and whatever it names. */
 const oneAsked = 1, mostAsked = 20;
 
@@ -24,8 +27,8 @@ function chosen(most: number): Promise<File[] | undefined> {
   });
 }
 
-/** Takes a guest's files for the app's screen: `asked` as the screen says it, sent by the visit `session` names. */
-export async function takeFiles(slug: string, session: string, asked: { most?: unknown; blob?: unknown; name?: unknown }, language: string): Promise<Told> {
+/** Takes a guest's files for the app's screen: `asked` as the screen says it, sent by their visit (`asks`). */
+export async function takeFiles(asks: Asks, asked: { most?: unknown; blob?: unknown; name?: unknown }, language: string): Promise<Told> {
   const no = (code: unknown, message?: unknown): Told => ({ ok: false, ...refusal(language, code, message) });
   let files: File[];
   if (asked.blob instanceof Blob) {
@@ -41,8 +44,7 @@ export async function takeFiles(slug: string, session: string, asked: { most?: u
   const given: Given[] = [];
   for (const file of files) {
     try {
-      const response = await fetch(`/a/${slug}/_/guest/files?name=${encodeURIComponent(file.name)}`, { method: "POST",
-        headers: { "X-Leafen-Guest": session, "Content-Type": file.type || "application/octet-stream" }, body: file });
+      const response = await asks(`files?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
       const body = (await response.json()) as { file?: Given; error?: unknown; message?: unknown };
       if (!response.ok || !body.file) return no(body.error, body.message);
       given.push(body.file);

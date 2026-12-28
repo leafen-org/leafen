@@ -199,6 +199,10 @@ func claimSetupAdministrator(ctx context.Context, app core.App, input administra
 				return err
 			}
 		}
+		// The company's own, once they are no administrator too.
+		if err := keepAccountBelonging(txApp, administrator.Id, accountOfCompany, accountBelongsByAdministrator, administrator.Id); err != nil {
+			return err
+		}
 
 		// A server set up from now on starts with sign-up closed: only the
 		// invited, people of a workspace's allowed domains and an

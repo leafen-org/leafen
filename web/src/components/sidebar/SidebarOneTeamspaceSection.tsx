@@ -68,7 +68,7 @@ export function SidebarOneTeamspaceSection({
           {more ? showAll(teamspaceSectionKey(teamspace.id)) : null}
         </div>
         {canAdd && pages.all.length <= 2 ? (
-          <button type="button" className={styles.emptyTreeAction} data-sidebar-teamspace-add-row={teamspace.id}
+          <button type="button" className={styles.emptyTreeAction} data-sidebar-teamspace-add-row={teamspace.id} data-types-next=""
             disabled={creatingPage} onClick={() => onAddRowPage(teamspace.id)}>
             <Plus size="small" aria-hidden="true" />
             <span>{t("addNew")}</span>

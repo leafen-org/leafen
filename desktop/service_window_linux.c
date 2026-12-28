@@ -44,7 +44,7 @@ static gboolean leafenKeyPressed(GtkEventControllerKey *controller, guint key, g
 		return view && gtk_widget_has_focus(GTK_WIDGET(view)) && leafenPasteFiles(leafenWindowNumber(view));
 	}
 	if (key == GDK_KEY_F5 && !alt) does = ctrl || shift ? LeafenKeyReloadAll : LeafenKeyReload;
-	else if (key == GDK_KEY_r && ctrl && !alt) does = shift ? LeafenKeyReloadAll : LeafenKeyReload;
+	else if (key == GDK_KEY_r && ctrl && shift && !alt) does = LeafenKeyReloadAll;
 	else if ((key == GDK_KEY_Left && alt && !ctrl && !shift) || key == GDK_KEY_Back) does = LeafenKeyBack;
 	else if ((key == GDK_KEY_Right && alt && !ctrl && !shift) || key == GDK_KEY_Forward) does = LeafenKeyForward;
 	else if (key == GDK_KEY_F11 && !state) does = LeafenKeyFullScreen;

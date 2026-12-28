@@ -165,7 +165,7 @@ func (service *Service) keptNotices(ctx context.Context) ([]sentThing, error) {
 			return nil, err
 		}
 		if app, held := service.appByActor(appID); held {
-			each.App, each.Links = app.manifest.Slug, []sentLink{{URL: appLink(app.manifest.Slug, open)}}
+			each.App, each.Links = app.manifest.Slug, []sentLink{{URL: appLink(app, open)}}
 		}
 		notices, people, apps = append(notices, each), append(people, person), append(apps, appID)
 	}
@@ -246,6 +246,8 @@ func readMailPart(kind, encoding, disposition string, body io.Reader, into *sent
 		into.Text = strings.ReplaceAll(string(content), "\r\n", "\n")
 	case placed != "attachment" && kind == "text/html":
 		into.Page = string(content)
+	case placed != "attachment" && kind == "text/calendar":
+		// An invitation a mail program answers: its file, which the mail carries too, says the same.
 	default:
 		file := sentFile{Name: names["filename"], Type: kind, Size: len(content)}
 		if kind == "text/calendar" {

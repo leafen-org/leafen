@@ -137,6 +137,7 @@
     "partial": {
       "length": "Faqat bosh qismi bo‘ylab qidiriladi — qolgani qidiruv qamrovidan tashqarida",
       "size": "Fayl ichidan qidirib bo‘lmaydi — fayl 64 MBdan katta",
+      "letters": "Ba’zi so‘zlarni qidirib bo‘lmaydi — ularning shrifti qaysi harflar ekanini ko‘rsatmaydi",
       "unread": "Mazmuni qidirilmaydi — faylni o‘qib bo‘lmadi"
     },
     "table": "Hujjatlar",

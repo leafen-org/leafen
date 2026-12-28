@@ -34,12 +34,18 @@ export function movedRowsValues(properties: readonly GraphProperty[], values?: R
  * `values` are the values the move sets, by row (another group's); `rows`
  * are the rows the move writes — their new places, or, in a view keeping its
  * own order, the rows taking a value — and `written`, those rows with their
- * values, for a writer that saves rows alone.
+ * values, for a writer that saves rows alone. With no `target` — a group
+ * with no row of its own to go beside (placeInGroup) — they take their values
+ * and keep their places, which are among themselves alone there.
  */
 export function shownRowsPlaced(view: GraphView, shown: readonly GraphRow[], rowIds: readonly string[],
-  target: { id: string; side: "before" | "after" }, values?: Readonly<Record<string, GraphRow["values"]>>) {
+  target: { id: string; side: "before" | "after" } | null, values?: Readonly<Record<string, GraphRow["values"]>>) {
   const setsOn = (id: string) => Boolean(values?.[id] && Object.keys(values[id]).length);
   const withValues = (rows: readonly GraphRow[]) => rows.map((row) => setsOn(row.id) ? { ...row, values: { ...row.values, ...values![row.id] } } : row);
+  if (!target) {
+    const rows = shown.filter((row) => setsOn(row.id));
+    return { view: undefined as GraphView | undefined, rows, written: withValues(rows) };
+  }
   if (viewKeepsOwnRowOrder(view.config)) {
     const rows = shown.filter((row) => setsOn(row.id));
     return { view: { ...view, config: { ...view.config, rowOrder: viewRowOrderPlacing(view.config, shown.map(({ id }) => id), rowIds, target) } },
@@ -71,7 +77,7 @@ export function shownRowsPlaced(view: GraphView, shown: readonly GraphRow[], row
  * one.
  */
 export function moveShownRows(writer: RowMover, view: GraphView, shown: readonly GraphRow[], rowIds: readonly string[],
-  target: { id: string; side: "before" | "after" }, isCurrent: () => boolean, values?: Readonly<Record<string, GraphRow["values"]>>, withDates?: boolean): Promise<void> {
+  target: { id: string; side: "before" | "after" } | null, isCurrent: () => boolean, values?: Readonly<Record<string, GraphRow["values"]>>, withDates?: boolean): Promise<void> {
   const placed = shownRowsPlaced(view, shown, rowIds, target, values);
   const set = placed.rows.some(({ id }) => values?.[id] && Object.keys(values[id]).length) ? values : undefined;
   if (placed.view && !writer.moveRows) return placed.rows.length

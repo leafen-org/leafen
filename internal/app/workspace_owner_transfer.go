@@ -106,6 +106,12 @@ func transferWorkspaceOwnershipInTransaction(app core.App, input administratorWo
 	if err != nil || changed != 1 {
 		return 0, errors.Join(permissionDenied(), err)
 	}
+	if err := keepWorkspaceLetIn(app, input.WorkspaceID, input.OwnerID, input.ActorID, now); err != nil {
+		return 0, err
+	}
+	if err := keepWorkspacePassedOn(context.Background(), app, input.WorkspaceID, input.PreviousOwnerID, now); err != nil {
+		return 0, err
+	}
 	if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_workspace_memberships}}
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:targetId} AND [[role]]='member'`).Bind(dbx.Params{
 		"workspaceId": input.WorkspaceID, "targetId": input.OwnerID,

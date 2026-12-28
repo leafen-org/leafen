@@ -131,6 +131,27 @@ func notionProviderAnswerBlocked(status int, body []byte) bool {
 	return status == http.StatusTooManyRequests && notionProviderAnswerDataOf(body).RateLimitReason == notionProviderBlockedReason
 }
 
+// notionProviderAnswerMissing reports the answer by which Notion says a page,
+// database or block isn't there for this connection: a 404 whose code is
+// object_not_found, for one the connection isn't on as for one that is no
+// more. Its message names the one or the other loosely, so what was asked for
+// says what it is.
+func notionProviderAnswerMissing(status int, body []byte) bool {
+	if status != http.StatusNotFound {
+		return false
+	}
+	answer := struct {
+		Code string `json:"code"`
+	}{}
+	return json.Unmarshal(body, &answer) == nil && answer.Code == "object_not_found"
+}
+
+// notionProviderMissing reports a request Notion answered so.
+func notionProviderMissing(err error) bool {
+	var status *notionProviderStatusError
+	return errors.As(err, &status) && status.missing
+}
+
 // notionProviderBlocked reports a request that failed because Notion has
 // blocked the connection's API access (notionProviderAnswerBlocked).
 func notionProviderBlocked(err error) bool {

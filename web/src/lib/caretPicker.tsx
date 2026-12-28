@@ -8,6 +8,7 @@ import { ariaScrollsNothing, useKeyWalkScroll } from "./menuKeyScroll";
 import { keyboardPropsEvent } from "./overlayLayer";
 import { PickerRow, type PickerRowParts, drawPickerRows, pickerRowId } from "./pickerRow";
 import { keysMovedHighlight, movedPointerHover } from "./pointerHover";
+import { type Finding, useEnterOnceFound } from "./enterOnceFound";
 import { fieldEnter, imeComposing } from "./fieldKeyBoundary";
 import { inlineEndKey } from "./readingDirection";
 
@@ -20,7 +21,7 @@ import { inlineEndKey } from "./readingDirection";
  * to the editor (the slash menu, whose Tab then indents), or is left alone. */
 export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, textOf, onPick, onClose,
   ownerBlockId, ownerRef, onOwnerMismatch, closeEmptyEnter = false, open = true,
-  layout = "stack", tab = "pick", keep, pointerTakesAtOnce = false, wrap = "round", lightFirst = true, beside }: {
+  layout = "stack", tab = "pick", keep, pointerTakesAtOnce = false, wrap = "round", lightFirst = true, beside, finding }: {
   items: T[]; query: string; id: string; label: string; listRef: RefObject<HTMLElement | null>;
   keyOf(item: T): string; textOf(item: T): string; onPick(item: T): void; onClose(): void;
   ownerBlockId?: string; onOwnerMismatch?: () => void; closeEmptyEnter?: boolean;
@@ -54,6 +55,8 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
    * does, as a submenu's row opens its list (useTurnPageInRow).
    */
   beside?(item: T): boolean;
+  /** What the server still looks up of the words typed, which Enter waits for (useEnterOnceFound). */
+  finding?: Finding<T>;
 }) {
   const state = useListState<T>({ items, selectionMode: "none",
     children: item => <Item key={keyOf(item)} textValue={textOf(item)}>{textOf(item)}</Item> });
@@ -142,6 +145,9 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
       lease.written.set(name, value);
     }
   }, [focusedKey, state.collection, listRef]);
+  const litItem = focusedKey === null ? null : state.collection.getItem(focusedKey)?.value ?? null;
+  const onceFound = useEnterOnceFound({ query, finding, lit: litItem, litByList: focusedKey === chosenKey.current, keyOf,
+    pick: () => { if (litItem !== null) onPick(litItem); } });
   function onCaretKeyDown(event: KeyboardEvent) {
     if (!open || event.defaultPrevented || imeComposing(event) || event.shiftKey && fieldEnter(event)) return;
     const activeElement = document.activeElement;
@@ -157,7 +163,7 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
       onOwnerMismatch?.(); return;
     }
     if (activeElement !== document.body && !owner.current?.contains(activeElement) && !listRef.current?.contains(activeElement)) return;
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || onceFound.typedOn(event)) return;
     const empty = state.collection.size === 0;
     if (event.key === "Escape" || (empty && closeEmptyEnter && fieldEnter(event))) {
       event.preventDefault(); event.stopPropagation(); onClose();
@@ -165,8 +171,8 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
       onClose();
     } else if (!empty && (fieldEnter(event) || tab === "pick" && event.key === "Tab")) {
       event.preventDefault(); event.stopPropagation();
-      const item = focusedKey === null ? null : state.collection.getItem(focusedKey)?.value;
-      if (item) onPick(item); else onClose();
+      if (onceFound.waits()) return;
+      if (litItem !== null) onPick(litItem); else onClose();
     } else if (!empty && beside && layout !== "grid" && event.key === inlineEndKey(listRef.current) && !event.shiftKey) {
       const item = focusedKey === null ? null : state.collection.getItem(focusedKey)?.value;
       if (item && beside(item)) { event.preventDefault(); event.stopPropagation(); onPick(item); }
@@ -194,7 +200,7 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
   // pointer took a cell lights the next one plainly).
   const [pointerLed, setPointerLed] = useState(false);
   const plainKeys = layout === "grid" && pointerLed;
-  const onPointerMove = movedPointerHover(state, () => { setMoved("pointer"); setPointerLed(true); });
+  const pointerTook = movedPointerHover(state, () => { setMoved("pointer"); setPointerLed(true); });
   // Its rows (`CaretPickerOption`) are pressed as `PickerRow`s; a grid's
   // cells (`CaretPickerCell`) are pressed here: a press marks its cell and
   // keeps the focus where it is, and a click picks it.
@@ -224,7 +230,7 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
   // or while the pointer that took it is in the grid.
   const tipKey = focusedKey !== null && (moved === "keys" ? !plainKeys : moved === "pointer" && pointerLed) ? String(focusedKey) : null;
   return { state, active, activeId, moved, cell, tipKey,
-    listBoxProps: { ...mergeProps(listBoxProps, { onPointerMove, onPointerLeave: () => setPointerLed(false) }, press),
+    listBoxProps: { ...mergeProps(listBoxProps, { ...pointerTook, onPointerLeave: () => setPointerLed(false) }, press),
       "data-native-caret-picker": "true", "data-keyed": moved === "keys" && !plainKeys ? "true" : undefined },
     onCaretKeyDown, inside: () => [owner.current] };
 }

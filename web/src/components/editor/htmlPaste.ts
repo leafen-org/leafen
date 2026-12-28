@@ -27,6 +27,7 @@ import {
   htmlLines,
   taskMark, withNotionCopyEdges, type NotionCopy,
 } from "./notionPasteShapes";
+import { heldElements, LIST_ITEM_HOLDS, QUOTE_HOLDS } from "./htmlPasteHeld";
 import type { PastedBlock } from "./markdownPasteTypes";
 import { parseInlineMarkdownWithin } from "./markdownInlinePaste";
 import { safePasteAssetUrl } from "./markdownPasteSyntax";
@@ -327,7 +328,7 @@ function parseList(
       const leadParagraph = lead instanceof HTMLElement && lead.tagName.toLowerCase() === "p" ? lead : null;
       let richText = leadParagraph
         ? richFromHtmlNode(leadParagraph, context, 'input[type="checkbox"]')
-        : richFromHtmlNode(item, context, 'ul,ol,details,input[type="checkbox"]');
+        : richFromHtmlNode(item, context, `${LIST_ITEM_HOLDS},input[type="checkbox"]`);
       const task = !checkbox && !ordered ? taskMark(spansToPlainText(richText)) : null;
       if (task) richText = dropLeadingText(richText, task.length);
       const pasted = blockFromRich(
@@ -343,9 +344,7 @@ function parseList(
         for (const node of item.childNodes) if (node !== leadParagraph) rest.appendChild(node.cloneNode(true));
         children = parseHtmlChildren(rest, context, depth + 1);
       } else {
-        children = Array.from(item.children)
-          .filter((child) => ["ul", "ol", "details"].includes(child.tagName.toLowerCase()))
-          .flatMap((child) => parseHtmlNode(child, context, depth + 1));
+        children = heldElements(item, LIST_ITEM_HOLDS).flatMap((child) => parseHtmlNode(child, context, depth + 1));
       }
       assertMarkdownPasteChildren(children.length, context);
       return children.length > 0 ? { ...pasted, children } : pasted;
@@ -445,11 +444,9 @@ function parseHtmlNode(
     return wordsBlock(node, context, depth, type);
   }
   if (tag === "blockquote") {
-    const richText = richFromHtmlNode(node, context, "blockquote,ul,ol,details,table,pre,figure");
+    const richText = richFromHtmlNode(node, context, QUOTE_HOLDS);
     const pasted = blockFromRich("quote", richText, depth, context);
-    const children = Array.from(node.children)
-      .filter((child) => ["ul", "ol", "details"].includes(child.tagName.toLowerCase()))
-      .flatMap((child) => parseHtmlNode(child, context, depth + 1));
+    const children = heldElements(node, QUOTE_HOLDS).flatMap((child) => parseHtmlNode(child, context, depth + 1));
     assertMarkdownPasteChildren(children.length, context);
     return [{ ...pasted, ...(children.length > 0 ? { children } : {}) }];
   }

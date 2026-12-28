@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -34,7 +35,9 @@ import (
 //     one ask answerChangeUnderHold.
 //   - A decision for commenting, editing or managing is refused as held
 //     everywhere, with the operation, which each road says in full
-//     (pageBusyMessage; the app, lib/pageBusy.ts and PageHeldBackBand.tsx).
+//     (pageBusyMessage; the app, lib/pageBusy.ts and PageHeldBackBand.tsx) —
+//     but where a database alone is still away, and the road is one that
+//     changes what stands beside it (undo_hold_database_lock.go).
 
 const (
 	// The page's blocks are being taken back from the page they went to, or
@@ -46,7 +49,7 @@ const (
 
 // pageHoldLeavesReading says a hold leaves its page open to read.
 func pageHoldLeavesReading(busy string) bool {
-	return busy == pageBusyMovingBack || busy == pageBusyWorkspaceMovingBack
+	return busy == pageBusyMovingBack || busy == pageBusyDatabaseMovingBack || busy == pageBusyWorkspaceMovingBack
 }
 
 // undoHeldSQL says the job named has its way back held.
@@ -55,18 +58,23 @@ func undoHeldSQL(jobID string) string {
 }
 
 // blockMoveHoldOn is how the block moves holding a page hold it, asked of one
-// they hold: movingBack where each is a held way back, moving otherwise.
+// they hold: movingBack where each is a held way back, or databaseMovingBack
+// where all their blocks are back too, moving otherwise.
 func blockMoveHoldOn(app core.App, pageID string) (string, error) {
-	var others int
+	moves := `SELECT 1 FROM {{leafen_block_move_jobs}} [[move]] WHERE ` + blockMoveActiveFenceSQL("[[move]]") + `
+		AND ([[move]].[[source_page_id]]={:pageId} OR [[move]].[[destination_page_id]]={:pageId})`
+	var others, blocksAway int
 	err := app.DB().NewQuery(`
-		SELECT EXISTS(SELECT 1 FROM {{leafen_block_move_jobs}} [[move]] WHERE ` + blockMoveActiveFenceSQL("[[move]]") + `
-			AND ([[move]].[[source_page_id]]={:pageId} OR [[move]].[[destination_page_id]]={:pageId})
-			AND NOT ([[move]].[[phase]]='rolling_back' AND ` + undoHeldSQL("[[move]].[[job_id]]") + `))
-	`).Bind(dbx.Params{"pageId": pageID}).Row(&others)
-	if err != nil || others != 0 {
+		SELECT EXISTS(`+moves+` AND NOT ([[move]].[[phase]]='rolling_back' AND `+undoHeldSQL("[[move]].[[job_id]]")+`)),
+			EXISTS(`+moves+` AND `+blockMoveBlocksAwaySQL("[[move]].[[job_id]]")+`)
+	`).Bind(dbx.Params{"pageId": pageID}).Row(&others, &blocksAway)
+	switch {
+	case err != nil || others != 0:
 		return pageBusyMoving, err
+	case blocksAway != 0:
+		return pageBusyMovingBack, nil
 	}
-	return pageBusyMovingBack, nil
+	return pageBusyDatabaseMovingBack, nil
 }
 
 // pageWorkspaceMoveHoldOn is the same for the workspace moves holding a page.
@@ -99,21 +107,36 @@ func heldBackFromWorkspace(app core.App, pageID string) (bool, error) {
 // carries, whoever gives the person their role there. One written by the
 // item's own shares while its database moved stayed on the page it left, and
 // was gone from the item. "" for any other page, and for one no move holds: a
-// wiki's change, or the page being copied, leaves its items open.
+// wiki's change, or the page being copied, leaves its items open. Where the
+// hold is a database's alone, its own items are held as with the page whole,
+// and another database's aren't: none of theirs is on its way.
 func heldAbove(app core.App, page *core.Record) (string, error) {
 	if !isDatabaseRowPageRecord(page) {
 		return "", nil
 	}
+	busy, aboveID, err := heldAboveItems(app, page)
+	if err != nil {
+		return "", err
+	}
+	busy, err = databaseHoldOf(app, busy, aboveID, page.GetString("data_source_id"))
+	if busy == pageBusyDatabaseMovingBack {
+		busy = ""
+	}
+	return busy, err
+}
+
+// heldAboveItems is how the page above a database's item is held, and which it is.
+func heldAboveItems(app core.App, page *core.Record) (string, string, error) {
 	fences, err := workspacePageFences(app, page.GetString("workspace"))
 	if err != nil || !fences.Moving && !fences.WorkspaceMoving {
-		return "", err
+		return "", "", err
 	}
 	aboveID, err := databaseRowPageAbove(app, page)
 	if err != nil {
-		return "", refusedUnlessStorage(nil, err)
+		return "", "", refusedUnlessStorage(nil, err)
 	}
 	// A database's items share the page above: asked once a read scope.
-	return remembered(app, heldAboveMemoKey{aboveID}, func() (string, error) {
+	busy, err := remembered(app, heldAboveMemoKey{aboveID}, func() (string, error) {
 		if busy, err := pageMovesHoldOn(app, "", aboveID, "", fences); err != nil || busy != "" {
 			return busy, err
 		}
@@ -123,6 +146,7 @@ func heldAbove(app core.App, page *core.Record) (string, error) {
 		}
 		return heldAbove(app, above)
 	})
+	return busy, aboveID, err
 }
 
 type heldAboveMemoKey struct{ pageID string }
@@ -145,21 +169,30 @@ func heldApart(app core.App, pageID, otherID string) (bool, error) {
 
 // heldBackToldTo says a held way back is told to someone the page isn't open
 // to, but a database on it is, by its own shares alone: their changes of that
-// database are held too.
+// database are held too. Where the hold is a database's alone, that database.
 func heldBackToldTo(app core.App, principalID, pageID, busy string) bool {
 	if !pageHoldLeavesReading(busy) {
 		return false
 	}
 	// dropped read: words only; unread, the hold isn't told
 	_, only, err := authorizePageDatabasesAlone(app, principalID, pageID)
-	return err == nil && len(only) > 0
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(only, func(id string) bool {
+		held, err := databaseHoldOfContainer(app, busy, pageID, id)
+		// dropped read: words only; unread, the hold isn't told
+		return err == nil && held != pageBusyDatabaseMovingBack
+	})
 }
 
 // blockMoveHoldsClose says the block moves holding pages close them for the
 // requirement: always for a change, and for reading too, unless each page
-// held is so by a held way back alone and app writes nothing.
+// held is so by a held way back alone and app writes nothing, or by a
+// database's alone and app changes what stands beside it.
 func blockMoveHoldsClose(app core.App, pageIDs []string, requirement permissionRequirement) (bool, error) {
-	if requirement != permissionWorkspaceRead || app.TxInfo() != nil {
+	beside := changesBesideHeldDatabase(app)
+	if !beside && (requirement != permissionWorkspaceRead || app.TxInfo() != nil) {
 		return blockMoveSetFenceActive(app, pageIDs)
 	}
 	for _, pageID := range pageIDs {
@@ -168,7 +201,8 @@ func blockMoveHoldsClose(app core.App, pageIDs []string, requirement permissionR
 		} else if !held {
 			continue
 		}
-		if busy, err := blockMoveHoldOn(app, pageID); err != nil || !pageHoldLeavesReading(busy) {
+		busy, err := blockMoveHoldOn(app, pageID)
+		if err != nil || !pageHoldLeavesReading(busy) || beside && busy != pageBusyDatabaseMovingBack {
 			return true, err
 		}
 	}
@@ -177,10 +211,14 @@ func blockMoveHoldsClose(app core.App, pageIDs []string, requirement permissionR
 
 // decisionUnderHold is a decision for minimum on a page the operation busy
 // holds ("" for none): one that gave it is refused as held (heldDecision), or
-// lets the page be read where the hold leaves that and app writes nothing.
+// lets the page be read where the hold leaves that and app writes nothing, or
+// edited where it holds a database alone and app changes what stands beside it.
 func decisionUnderHold(
 	app core.App, busy string, minimum pageAccessRole, authorization pageAuthorization, err error,
 ) (pageAuthorization, error) {
+	if err == nil && busy == pageBusyDatabaseMovingBack && minimum <= pageAccessRoleEdit && changesBesideHeldDatabase(app) {
+		return authorization, nil
+	}
 	if err != nil || minimum > pageAccessRoleView || !pageHoldLeavesReading(busy) {
 		return heldDecision(busy, authorization, err)
 	}
@@ -246,14 +284,15 @@ func sharingToRead(
 // answerChangeUnderHold answers a change that takes only reading a page — the
 // person's own notices of it, a view link to it, a copy of a file in it put
 // on another page — as held, while a held way back leaves the page to be read
-// alone: pageID is the page, or a database item on one. Asked once such a
+// alone, and not where it holds a database there alone: pageID is the page, or
+// a database item on one. Asked once such a
 // change's own reading decision, outside a transaction, let it through.
 func answerChangeUnderHold(event *core.RequestEvent, principalID, pageID string) (bool, error) {
 	if event.Request.Method == http.MethodGet || event.Request.Method == http.MethodHead {
 		return false, nil
 	}
 	heldPage, busy := pageWriteHeld(event.App, principalID, pageID)
-	if !pageHoldLeavesReading(busy) {
+	if !pageHoldLeavesReading(busy) || busy == pageBusyDatabaseMovingBack {
 		return false, nil
 	}
 	return true, answerPageHeld(event, heldPage, busy)

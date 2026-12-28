@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Hierdie bespreking is intussen elders uitgevee, so die antwoord waarmee jy besig was, is na die bladsy se “Voeg kommentaar by”-veld geskuif.",
     "resolvedMeanwhile": "Hierdie bespreking is intussen al elders opgelos.",
     "reopenedMeanwhile": "Hierdie bespreking is intussen al elders heropen.",
+    "changedMeanwhile": "Hierdie kommentaar is intussen elders gewysig, so dit bly soos dit is.",
+    "deletedStays": "Uitgeveegde kommentaar kan nie herstel word nie.",
+    "settlingStays": "Die bladsy of hierdie bespreking het intussen verander, so dit kon nie ongedaan gemaak word nie. Die bladsy is onveranderd.",
     "failed": "Kon nie die bespreking verander nie. Probeer weer.",
     "suggestFailed": "Kon nie die voorstel indien nie. Probeer weer.",
     "loadFailed": "Kon nie die kommentaar laai nie. Probeer weer."

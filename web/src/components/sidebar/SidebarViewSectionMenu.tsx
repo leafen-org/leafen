@@ -15,7 +15,7 @@ import { SIDEBAR_OPEN_MODES, sidebarOpenModeIcon, sidebarOpenModeLabel } from ".
 import { SidebarViewPicker, sidebarViewPickerAnchor } from "./SidebarViewPicker";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { graphDataSourceName } from "@/lib/dataSourceGraphName";
 import { sidebarViewHeading } from "./SidebarDatabaseViewSection";
 import { sidebarSectionLearned } from "./sidebarSectionStart";

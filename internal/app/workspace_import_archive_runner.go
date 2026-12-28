@@ -153,11 +153,11 @@ func (r *durableJobRunner) createWorkspaceArchivePages(
 			}
 			page.Set("teamspace_id", teamspaceID)
 			if parentID != definition.ParentID {
-				currentPayload.ArchiveLeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemPage,
+				currentPayload.LeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemPage,
 					Why: "The template it was in didn't come in, so it is a private page of its own"})
 			}
 			if parentID == "" && definition.TeamspaceID != "" && definition.Teamspace == nil && teamspaceID == "" {
-				currentPayload.ArchiveLeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemTeamspace,
+				currentPayload.LeftOut.add(workspaceImportLeftOut{PageID: page.Id, ID: page.Id, What: workspaceExportItemTeamspace,
 					Why: "Its teamspace isn't in the bundle, so it came in as a private page"})
 			}
 			page.Set("title", definition.Title)
@@ -308,7 +308,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveOperations(
 		if err != nil {
 			return err
 		}
-		payload.ArchiveLeftOut.add(left...)
+		payload.LeftOut.add(left...)
 	}
 	payload.ItemOffset = 0
 	payload.ChunkIndex++

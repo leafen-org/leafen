@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
+import { leftSaying } from "../../../../shared-web/src/writtenTogether";
 import type { GraphView } from "@/contentGraph";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useTypedName } from "@/lib/typedName";
@@ -31,25 +33,29 @@ export function DatabaseViewNameField({ view, newView, locked, describable = tru
   // A view never named has no name of its own: the field is empty over its
   // placeholder.
   const ownName = viewOwnName(view);
-  const [viewName, setViewName] = useState(newView ? "" : ownName);
+  const [viewName, setViewName, given] = useTypedOver(newView ? "" : ownName, view.id);
   const description = typeof view.config.description === "string" ? view.config.description : "";
   // Once opened, the description's line stays while the panel is open.
   const [describing, setDescribing] = useState(false);
   const showDescription = describable && (describing || description !== "");
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [iconAnchor, setIconAnchor] = useState<{ top: number; bottom: number; left: number; right: number } | null>(null);
-  function describe(value: string) {
-    const next = value.trim();
-    if (next !== description) onUpdateConfig?.({ description: next || undefined });
-  }
+  const described = useTypedName(view.id, "description", (value) => { if (value !== description) onUpdateConfig?.({ description: value || undefined }); },
+    undefined, { now: description, field: descriptionRef });
+  // The name the field's words are typed on: what another calls the view meanwhile stays in what is saved (writtenTogether.ts).
+  const nameOn = useRef(ownName);
   // The name is kept as typed, spaces too.
-  const rename = (value: string) => namedKept.saved(value);
+  const rename = (value: string) => {
+    const said = newView ? value : leftSaying(nameOn.current, value, ownName) ?? ownName;
+    if (said !== value) setViewName(said);
+    given(said);
+    namedKept.saved(said);
+  };
   // It is kept too when the settings close another way, or turn to another view, and on this device at
   // each key (useTypedName). A new view's name isn't: its "새 보기" closed by a press outside or Escape
   // leaves it unnamed, its layout's name on its tab; Enter or "완료" names it.
   const namedKept = useTypedName(view.id, "name", (value) => { if (value !== ownName) onRename(value); },
     (value) => (value === ownName ? null : [{ kind: "upsertView", view: { ...view, name: value } }]));
-  useEffect(() => { if (!newView) { setViewName(ownName); namedKept.settled(); } }, [ownName, newView]);
   return (
     <>
       {/* The view's icon ("제거" back to its type's; named "아이콘 바꾸기" with no tip, menuIconButtonProps), its
@@ -69,6 +75,7 @@ export function DatabaseViewNameField({ view, newView, locked, describable = tru
               screen: a phone's "새 보기" opens with the keyboard down. */}
           <input key={view.id} autoFocus={newView && fieldFocusOnOpen()} data-view-settings-name placeholder={labels.viewName}
             value={viewName} onChange={event => {
+              if (viewName === ownName) nameOn.current = ownName;
               setViewName(event.currentTarget.value);
               if (!newView) namedKept.typed(event.currentTarget.value);
             }}
@@ -95,9 +102,10 @@ export function DatabaseViewNameField({ view, newView, locked, describable = tru
           onKeyDown={(event) => {
             if (!fieldEnter(event) || event.shiftKey) return;
             event.preventDefault();
-            describe(event.currentTarget.value);
+            described.saved(event.currentTarget.value.trim());
           }}
-          onBlur={(event) => describe(event.target.value)} />
+          onChange={(event) => described.typed(event.currentTarget.value.trim(), event)}
+          onBlur={(event) => described.saved(event.target.value.trim())} />
       )}
       {iconAnchor && onUpdateConfig ? (
         <AnchoredIconPicker anchor={iconAnchor} marker="view-icon-picker" onClose={() => setIconAnchor(null)}

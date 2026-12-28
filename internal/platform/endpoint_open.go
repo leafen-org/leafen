@@ -3,10 +3,12 @@ package platform
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"net"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"leafen.org/leafen/internal/account"
@@ -43,11 +45,32 @@ const (
 // endpointGate counts every app's endpoint requests.
 var endpointGate = outbound.NewGate()
 
-// endpointOpened says whether an administrator opened an app's public endpoint.
-func (service *Service) endpointOpened(ctx context.Context, appID, key string) (bool, error) {
-	opened := 0
-	err := service.db.QueryRowContext(ctx, `SELECT count(*) FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, appID, key).Scan(&opened)
-	return opened > 0, err
+// endpointStanding says whether an administrator opened an app's public
+// endpoint, and the short address they gave it, "" for none (endpoint_short.go).
+func (service *Service) endpointStanding(ctx context.Context, appID, key string) (opened bool, short string, err error) {
+	err = service.db.QueryRowContext(ctx, `SELECT short FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, appID, key).Scan(&short)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, "", nil
+	}
+	return err == nil, short, err
+}
+
+// endpointsOpened are the keys of an app's endpoints an administrator opened.
+func (service *Service) endpointsOpened(ctx context.Context, appID string) (map[string]bool, error) {
+	rows, err := service.db.QueryContext(ctx, `SELECT endpoint FROM endpoint_open WHERE app_id = ?`, appID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	opened := map[string]bool{}
+	for rows.Next() {
+		key := ""
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		opened[key] = true
+	}
+	return opened, rows.Err()
 }
 
 // gateCaller is who a request counts as at the gate: the person, or for a
@@ -109,47 +132,171 @@ func (service *Service) OpenToAnyone(request *http.Request) bool {
 		return false
 	}
 	app, held := service.app(parts[0])
-	if !held || !slices.ContainsFunc(app.manifest.Endpoints, func(each endpointPart) bool { return each.Key == parts[1] && each.Public }) {
+	if !held || !app.manifest.publicEndpoint(parts[1]) {
 		return false
 	}
-	opened, err := service.endpointOpened(request.Context(), app.manifest.ID, parts[1])
+	opened, _, err := service.endpointStanding(request.Context(), app.manifest.ID, parts[1])
 	return err == nil && opened
 }
 
-// adminEndpoints opens or shuts one of an app's public endpoints: {"app", "endpoint", "open"}.
+// adminEndpoints opens or shuts one of an app's public endpoints: {"app",
+// "endpoint", "open"}, and "short" its short address, "" for none and left out
+// for the one it has.
 func (service *Service) adminEndpoints(response http.ResponseWriter, request *http.Request) {
 	identity, ok := service.administratorThemself(response, request)
 	if !ok {
 		return
 	}
 	asked := struct {
-		App      string `json:"app"`
-		Endpoint string `json:"endpoint"`
-		Open     bool   `json:"open"`
+		App      string  `json:"app"`
+		Endpoint string  `json:"endpoint"`
+		Open     bool    `json:"open"`
+		Short    *string `json:"short"`
 	}{}
 	if err := readJSON(request, &asked); err != nil {
-		refuse(response, http.StatusBadRequest, "endpoint_invalid", `This takes {"app": "app:<slug>", "endpoint": "<key>", "open": true}.`)
+		refuse(response, http.StatusBadRequest, "endpoint_invalid", `This takes {"app": "app:<slug>", "endpoint": "<key>", "open": true}, and "short": "<name>" for a short address.`)
 		return
 	}
 	slug, ok := appSlug(asked.App)
 	app, held := service.app(slug)
-	if !ok || !held || !slices.ContainsFunc(app.manifest.Endpoints, func(each endpointPart) bool { return each.Key == asked.Endpoint && each.Public }) {
+	endpoint, declared := endpointPart{}, false
+	if ok && held {
+		endpoint, declared = app.manifest.endpointCalled(endpointKind + asked.Endpoint)
+	}
+	if !declared || !endpoint.Public {
 		refuse(response, http.StatusNotFound, "endpoint_not_found", "No such public endpoint of an installed app.")
 		return
 	}
-	was, err := service.endpointOpened(request.Context(), app.manifest.ID, asked.Endpoint)
-	if asked.Open {
-		_, err = service.db.ExecContext(request.Context(), `INSERT INTO endpoint_open (app_id, endpoint, opened_by, opened_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT (app_id, endpoint) DO NOTHING`, app.manifest.ID, asked.Endpoint, identity.UserID, stamp(appNow()))
-	} else {
-		_, err = service.db.ExecContext(request.Context(), `DELETE FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, app.manifest.ID, asked.Endpoint)
+	// Two administrators giving one name at once: the second is told it is taken.
+	service.endpointDoor.Lock()
+	defer service.endpointDoor.Unlock()
+	_, had, err := service.endpointStanding(request.Context(), app.manifest.ID, endpoint.Key)
+	short := ""
+	if err == nil && asked.Open {
+		if short = had; asked.Short != nil {
+			short = readShort(*asked.Short)
+		}
+		refused := ""
+		if short != "" && short != had {
+			refused, err = service.shortRefused(request.Context(), app, endpoint.Key, short)
+		}
+		if refused != "" {
+			refuse(response, http.StatusConflict, refused, shortSaid[refused])
+			return
+		}
+	}
+	if err == nil {
+		err = service.setEndpoint(request.Context(), app, endpoint, asked.Open, short, identity.UserID)
 	}
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "endpoint_unsaved", "It wasn't saved.")
 		return
 	}
-	service.notedEndpoint(request.Context(), identity.UserID, app, asked.Endpoint, was, asked.Open)
-	answer(response, map[string]any{"ok": true, "open": asked.Open})
+	answer(response, map[string]any{"ok": true, "open": asked.Open, "short": short})
+}
+
+// setEndpoint opens one of an app's public endpoints to anyone, with its short
+// address, "" for none, or shuts it, as the administrator says, and answers
+// whoever asked for it once it is open. endpointDoor is held by who calls it.
+func (service *Service) setEndpoint(ctx context.Context, app *installed, endpoint endpointPart, open bool, short, by string) error {
+	was, had, err := service.endpointStanding(ctx, app.manifest.ID, endpoint.Key)
+	switch {
+	case err != nil:
+	case open:
+		err = service.openEndpoint(ctx, app, endpoint.Key, short, by)
+	default:
+		_, err = service.db.ExecContext(ctx, `DELETE FROM endpoint_open WHERE app_id = ? AND endpoint = ?`, app.manifest.ID, endpoint.Key)
+	}
+	if err != nil {
+		return err
+	}
+	service.notedEndpoint(ctx, by, app, endpoint.Key, was, open)
+	service.notedEndpointShort(ctx, by, app, endpoint.Key, had, short)
+	if open {
+		service.doorsAnswered(context.WithoutCancel(ctx), app, by)
+	}
+	return nil
+}
+
+// endpointKind starts the name of one of an app's endpoints among the parts it
+// is told of (can, explain): "endpoints.tv". A public one works once an
+// administrator opens it to anyone. "endpoints" is the part of the manifest,
+// which works however many of them are shut.
+const endpointKind = "endpoints."
+
+// partCalled is a part of a manifest an app is told of by its name: a door, or one of its endpoints.
+func partCalled(name string) (door, bool) {
+	if !strings.HasPrefix(name, endpointKind) {
+		return doorNamed(name)
+	}
+	return endpointDoor(name, nil), true
+}
+
+// readsOpened reads which of an app's public endpoints an administrator opened, by their keys.
+type readsOpened func() (map[string]bool, error)
+
+// openedOnce reads them for an app, and only once however many ask.
+func (service *Service) openedOnce(ctx context.Context, app *installed) readsOpened {
+	return sync.OnceValues(func() (map[string]bool, error) { return service.endpointsOpened(ctx, app.manifest.ID) })
+}
+
+// endpointDoor is one of an app's endpoints as a part it is told of; read is
+// what it goes by, nil to read it itself.
+func endpointDoor(name string, read readsOpened) door {
+	return door{name: name, built: true,
+		has: func(manifest Manifest) bool {
+			_, declared := manifest.endpointCalled(name)
+			return declared
+		},
+		given: func(ctx context.Context, service *Service, app *installed) (awaiting, error) {
+			endpoint, _ := app.manifest.endpointCalled(name)
+			if read == nil {
+				return endpointsShut(service.openedOnce(ctx, app), endpoint)
+			}
+			return endpointsShut(read, endpoint)
+		}}
+}
+
+// endpointDoors are all of an app's endpoints as parts it is told of, which of
+// them are open read once for them all: every run is told of them as it starts.
+func (service *Service) endpointDoors(ctx context.Context, app *installed) []door {
+	named, read := []door{}, service.openedOnce(ctx, app)
+	for _, each := range app.whole.Endpoints {
+		named = append(named, endpointDoor(endpointKind+each.Key, read))
+	}
+	return named
+}
+
+// endpointCalled is an endpoint of a manifest by its name among the parts.
+func (manifest Manifest) endpointCalled(name string) (endpointPart, bool) {
+	key, one := strings.CutPrefix(name, endpointKind)
+	at := slices.IndexFunc(manifest.Endpoints, func(each endpointPart) bool { return one && each.Key == key })
+	if at < 0 {
+		return endpointPart{}, false
+	}
+	return manifest.Endpoints[at], true
+}
+
+// endpointsGiven is what an app's endpoints wait for: each public one, to be
+// opened. A program with an app password reaches them before that, so none
+// shuts the part (goesOn).
+func endpointsGiven(ctx context.Context, service *Service, app *installed) (awaiting, error) {
+	return endpointsShut(service.openedOnce(ctx, app), app.manifest.Endpoints...)
+}
+
+// endpointsShut are the public ones of some of an app's endpoints that no administrator opened.
+func endpointsShut(read readsOpened, endpoints ...endpointPart) (awaiting, error) {
+	waits := awaiting{shut: true}
+	if !slices.ContainsFunc(endpoints, func(each endpointPart) bool { return each.Public }) {
+		return waits, nil
+	}
+	opened, err := read()
+	for _, each := range endpoints {
+		if err == nil && each.Public && !opened[each.Key] {
+			waits.add(givesEndpoint, each.Key, each.Name)
+		}
+	}
+	return waits, err
 }
 
 // dropEndpoints forgets which of an app's endpoints were open, as it is removed.

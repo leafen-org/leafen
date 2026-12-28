@@ -256,6 +256,13 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
+        },
+        {
+          "goName": "Undone",
+          "jsonName": "undone",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -520,6 +527,12 @@
           "goType": "int",
           "tsType": "number",
           "optional": true
+        },
+        {
+          "goName": "AlreadyBack",
+          "jsonName": "alreadyBack",
+          "goType": "bool",
+          "tsType": "boolean"
         }
       ]
     }

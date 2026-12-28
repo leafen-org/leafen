@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -20,7 +22,8 @@ type pageHistoryPropertyAccess struct {
 }
 
 // newPageHistoryPropertyAccess reads the rules of the properties' databases
-// for one reader; nil where none has a rule.
+// for one reader; nil where none has a rule. A property deleted for good keeps
+// its rule for the versions that hold it.
 func newPageHistoryPropertyAccess(app core.App, readerID string, propertyIDs []string) (*pageHistoryPropertyAccess, error) {
 	if len(propertyIDs) == 0 {
 		return nil, nil
@@ -36,6 +39,8 @@ func newPageHistoryPropertyAccess(app core.App, readerID string, propertyIDs []s
 	if err := app.DB().NewQuery(`
 		SELECT [[id]], [[data_source_id]] FROM {{leafen_database_properties}}
 		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+		UNION SELECT [[property_id]], [[data_source_id]] FROM {{leafen_database_property_access}}
+		WHERE [[property_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&stored); err != nil {
 		return nil, err
 	}
@@ -145,22 +150,31 @@ func redactPageHistorySnapshot(app core.App, readerID, pageID string, response *
 	if err := fillPageHistoryComputedValues(app, readerID, pageID, response); err != nil {
 		return err
 	}
-	return redactPageHistoryPropertyValues(app, readerID, pageID, response)
+	if err := redactPageHistoryPropertyValues(app, readerID, pageID, response); err != nil {
+		return err
+	}
+	return pageHistorySettingsAsShown(app, readerID, response)
 }
 
 // redactPageHistoryPropertyValues leaves out of a version the values of the
 // properties the reader may not see, and of its databases the properties gone.
 func redactPageHistoryPropertyValues(app core.App, readerID, pageID string, response *pageHistorySnapshotResponse) error {
-	propertyIDs := []string{}
+	named := map[string]bool{}
 	for propertyID := range response.Values {
-		propertyIDs = append(propertyIDs, propertyID)
+		named[propertyID] = true
 	}
 	for _, database := range response.databaseTables() {
 		for _, property := range database.Properties {
-			propertyIDs = append(propertyIDs, property.ID)
+			named[property.ID] = true
+		}
+		// A page may hold a value of a property deleted since.
+		for _, row := range database.Rows {
+			for propertyID := range row.Values {
+				named[propertyID] = true
+			}
 		}
 	}
-	access, err := newPageHistoryPropertyAccess(app, readerID, propertyIDs)
+	access, err := newPageHistoryPropertyAccess(app, readerID, slices.Collect(maps.Keys(named)))
 	if err != nil || access == nil {
 		return err
 	}

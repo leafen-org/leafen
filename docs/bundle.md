@@ -67,7 +67,15 @@ among them comes back with one table view of its source.
 A tool's bundle may add `losses`: what the tool couldn't carry, at most 200
 lines of `{"what": "Dataview queries", "why": "kept as code blocks", "count": 3}`
 (`what` up to 200 characters on one line, `why` up to 500, `count` at least 1).
-A migration's report lists them.
+A migration's report lists them. A line may say where they were in `places`, at
+most 200 a line (never more than its `count`) and 800 in all:
+`{"pageId": "…", "blockId": "…", "name": "Seed shop"}`, with the bundle's own
+IDs — a page (`pageId`) or a database's row (`rowId`), and a block of it — and
+the name of what was there on one line of up to 100 characters: the note a
+link names that isn't in the bundle, a picture's file. Each is left out where
+there is none, but a place names a page, a row or a name. The report folds a
+line's places under it, each opening at the block it became, and the move's
+notice and window count the losses among what couldn't come as it was.
 
 ## Entity lines
 
@@ -293,6 +301,10 @@ Four more fields, which may be left out as well and which a Leafen before
   time after the import, in the importing person's name.
 - `deletedAt` (an ISO time), on a `template` line, puts it in the trash.
 
+A `property` line's `deletedAt` (an ISO time) puts the property in Deleted
+properties. With `undone` (`true`) beside it, someone took back making the
+property: it is kept, but not listed there.
+
 A full-page database another tool writes is these lines (ids are the tool's):
 
 ```json
@@ -340,6 +352,12 @@ entry and its line, then the field:
 - `leafen/entities.ndjson has 40 lines; leafen/archive.json's entities stream
   says 41 records`, and the same for each entry's SHA-256 and the counts by
   kind
+- `1 of leafen/files.ndjson's files aren't named by any line of
+  leafen/entities.ndjson`
+- `leafen/entities.ndjson line 12: the page it is on isn't in the bundle (lines
+  like it: 3)`, and `leafen/entities.ndjson line 12 (databaseContainer): …` for a
+  database's line that names what the bundle doesn't hold or isn't as its block
+  says
 
 An import refused while it is being started answers the same words in its
 `message`.
@@ -405,7 +423,8 @@ until then. The steps below are the same for an agent or a script.
    until it is no longer `scanning`; `GET` and `PUT …/notion-migrations/{id}/plan`
    (`{"baseRevision", "plan"}`) read and save the plan; `POST
    …/notion-migrations/{id}/run` with `{"requestId", "planRevision"}` runs it.
-   The report page names the tool and lists its losses.
+   The report page names the tool and lists its losses, and the finished
+   migration's `runReport.leftOut` counts all that couldn't come as it was.
 
 To bring the tool's next bundle with the same plan: delete the workspace the
 last bundle went into, to its end (its IDs are the next bundle's; until the

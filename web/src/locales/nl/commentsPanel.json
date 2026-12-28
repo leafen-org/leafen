@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Deze discussie is in de tussentijd ergens anders verwijderd, dus het antwoord dat je aan het schrijven was, is verplaatst naar het veld ‘Opmerking toevoegen’ van de pagina.",
     "resolvedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opgelost.",
     "reopenedMeanwhile": "Deze discussie is in de tussentijd al ergens anders opnieuw geopend.",
+    "changedMeanwhile": "Deze opmerking is in de tussentijd elders gewijzigd en blijft daarom zoals die is.",
+    "deletedStays": "Een verwijderde opmerking kan niet worden hersteld.",
+    "settlingStays": "De pagina of deze discussie is in de tussentijd gewijzigd, dus dit kon niet ongedaan worden gemaakt. De pagina is ongewijzigd.",
     "failed": "Kan de discussie niet wijzigen. Probeer het opnieuw.",
     "suggestFailed": "Kan de suggestie niet plaatsen. Probeer het opnieuw.",
     "loadFailed": "Kan de opmerkingen niet laden. Probeer het opnieuw."

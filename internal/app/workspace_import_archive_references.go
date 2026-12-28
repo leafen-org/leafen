@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -371,17 +372,24 @@ func workspaceImportArchiveMarkedFileReference(db *sql.DB, marker string) (strin
 	)
 }
 
+// validateWorkspaceImportArchiveReferences refuses an archive whose parts
+// don't hold together, each time saying which: a line of a page that isn't
+// there, a file no line names, a database that isn't its block's.
 func validateWorkspaceImportArchiveReferences(db workspaceImportArchiveReferenceValidator) error {
-	var invalidPages int
+	var invalidPages, firstLine int
 	if err := db.QueryRow(`
-		SELECT COUNT(*) FROM entities AS item
+		SELECT COUNT(*), COALESCE(MIN(item.sequence), 0) + 1 FROM entities AS item
 		LEFT JOIN mappings AS page ON page.source_id = item.page_id AND page.kind IN ('page', 'row', 'template')
 		WHERE item.kind NOT IN (?, ?) AND page.source_id IS NULL
 			-- People's automations stand on People, not a page (workspace_import_archive_automations.go).
 			AND NOT (item.kind = ? AND substr(item.page_id, 1, ?) = ?)
 	`, workspaceExportItemCustomEmoji, workspaceExportItemTeamspace, workspaceExportItemDatabaseAutomation,
-		len(peopleArchiveSourcePrefix), peopleArchiveSourcePrefix).Scan(&invalidPages); err != nil {
+		len(peopleArchiveSourcePrefix), peopleArchiveSourcePrefix).Scan(&invalidPages, &firstLine); err != nil {
 		return workspaceImportStorageError(err)
+	}
+	if invalidPages != 0 {
+		return workspaceImportInvalid(fmt.Sprintf("%s line %d: the page it is on isn't in the bundle (lines like it: %d)",
+			workspaceExportEntitiesPath, firstLine, invalidPages))
 	}
 	var invalidYgo int
 	if err := db.QueryRow(`
@@ -391,12 +399,17 @@ func validateWorkspaceImportArchiveReferences(db workspaceImportArchiveReference
 	`).Scan(&invalidYgo); err != nil {
 		return workspaceImportStorageError(err)
 	}
+	if invalidYgo != 0 {
+		return workspaceImportInvalid(fmt.Sprintf("%d of %s's %s lines aren't of a page of the bundle",
+			invalidYgo, workspaceExportEntitiesPath, workspaceExportItemYgo))
+	}
 	var unreferencedFiles int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM files WHERE reference_count = 0`).Scan(&unreferencedFiles); err != nil {
 		return workspaceImportStorageError(err)
 	}
-	if invalidPages != 0 || invalidYgo != 0 || unreferencedFiles != 0 {
-		return workspaceImportInputError()
+	if unreferencedFiles != 0 {
+		return workspaceImportInvalid(fmt.Sprintf("%d of %s's files aren't named by any line of %s",
+			unreferencedFiles, workspaceExportFilesIndexPath, workspaceExportEntitiesPath))
 	}
 	return validateWorkspaceImportArchiveDatabaseContainers(db)
 }

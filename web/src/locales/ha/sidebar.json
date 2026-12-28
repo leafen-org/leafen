@@ -48,6 +48,8 @@
   "logOutNoEmailTitle": "A fita daga asusu a wannan na'urar?",
   "logOutNoEmailBody": "Wannan burauza ita ce hanya ɗaya tilo ta shiga wannan asusu: don sake shiga, ana buƙatar wata na'ura da aka shiga da ita ko kuma wata lamba daga mai gudanarwa. Kuna iya fara saita kalmar sirri ko passkey a Saituna → Asusu.",
   "logOutNoEmailBodyApp": "Wannan manhaja ita ce hanya ɗaya tilo ta shiga wannan asusu: don sake shiga ana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai gudanarwa. Kuna iya saita kalmar sirri ko passkey tukuna a Saituna → Asusu.",
+  "logOutNoEmailBodyService": "Wannan burauzar ita ce kaɗai hanyar shiga wannan asusun: don sake shiga za ku buƙaci wata na'ura da aka riga aka shiga da ita ko lamba daga mai gudanarwa. Kuna iya fara saita kalmar sirri ko passkey a saitunan asusunku, waɗanda ake buɗewa daga menu na asusu.",
+  "logOutNoEmailBodyServiceApp": "Wannan manhajar ita ce kaɗai hanyar shiga wannan asusun: don sake shiga za ku buƙaci wata na'ura da aka riga aka shiga da ita ko lamba daga mai gudanarwa. Kuna iya fara saita kalmar sirri ko passkey a saitunan asusunku, waɗanda ake buɗewa daga menu na asusu.",
   "logOutWayBackUnreadBody": "Ba a iya isa sabar ba don duba ko wannan asusun yana da wata hanyar shiga banda wannan burauza. Idan ba shi da wata, sake shiga yana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai gudanarwa.",
   "logOutWayBackUnreadBodyApp": "Ba a iya isa sabar ba don duba ko wannan asusun yana da wata hanyar shiga banda wannan manhaja. Idan ba shi da wata, sake shiga yana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai gudanarwa.",
   "remoteSignOutUnresolved": "An fita daga wannan na'ura, amma zaman sabar har yanzu a buɗe yake. Ku sake gwadawa ko tuntuɓi mai gudanarwarku.",

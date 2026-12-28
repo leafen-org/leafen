@@ -3,6 +3,7 @@
 import { pageHref } from "@/lib/navigation";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
 import { inlineDatabaseAddressPage } from "@/lib/inlineDatabaseAddress";
+import type { PublicPageHref } from "@/lib/publicPageLinks";
 import {
   spansToPlainText,
   type Block,
@@ -174,6 +175,23 @@ export function databaseViewLinkId({ pageId, blockId, ownPage }: { pageId: strin
 export function databaseViewLink(databaseId: string, viewId: string) {
   if (typeof window === "undefined") return `${pageHref(databaseId)}?v=${encodeURIComponent(viewId)}`;
   const url = new URL(serverUrl(pageHref(databaseId)));
+  url.searchParams.set("v", viewId);
+  return url.toString();
+}
+
+/**
+ * A view's link on a published page, one its visitor can open: the page
+ * holding the database at its public address — the first page's its first one,
+ * naming no page, as a database published alone opens at no other — with the
+ * view, and outside the frame or preview it was copied in. None where the page
+ * has no address to open it by (a view link's).
+ */
+export function publicDatabaseViewLink(publicHref: PublicPageHref, pageId: string, viewId: string, firstPageId?: string) {
+  const href = publicHref(pageId);
+  if (href.startsWith("#")) return null;
+  const url = new URL(serverUrl(href));
+  for (const shownIn of ["embed", "title", "preview"]) url.searchParams.delete(shownIn);
+  if (pageId === firstPageId) url.searchParams.delete("page");
   url.searchParams.set("v", viewId);
   return url.toString();
 }

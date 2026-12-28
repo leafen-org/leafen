@@ -1,4 +1,5 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent } from "react";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import { usePhoneSheetHead } from "../shell/PhoneSheet";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { useSettingsScreenHead } from "./settingsScreenHead";
@@ -57,9 +58,13 @@ export function GroupNumberRangeScreen({ grouping, format, sheet, disabled, onBa
 }
 
 function NumberField({ value, label, disabled, onCommit }: { value: number; label: string; disabled?: boolean; onCommit(value: number): void }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
-  const commit = () => { const number = Number(text); if (text.trim() !== "" && Number.isFinite(number) && number !== value) onCommit(number); else setText(String(value)); };
+  const [text, setText, given] = useTypedOver(String(value));
+  const commit = () => {
+    const number = Number(text);
+    if (text.trim() === "" || !Number.isFinite(number) || number === value) return setText(String(value));
+    given();
+    onCommit(number);
+  };
   return <input className={styles.input} type="number" inputMode="decimal" data-arrows="none" aria-label={label} value={text} disabled={disabled}
     onChange={(event) => setText(event.currentTarget.value)} onBlur={commit}
     onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => { if (fieldEnter(event)) { event.preventDefault(); commit(); } }} />;

@@ -136,7 +136,7 @@ func authorizeDatabaseSQLQueryPlanTransaction(
 		if err != nil {
 			return databaseSQLAuthorizedPlan{}, err
 		}
-		properties, _, err := loadMCPDataSourceSchema(app, location, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(app, location, authority)
 		if err != nil {
 			return databaseSQLAuthorizedPlan{}, err
 		}
@@ -243,12 +243,11 @@ func databaseSQLLogicalColumns(
 	// fetch shows into "Price [id]").
 	counts := map[string]int{}
 	for _, property := range properties {
-		name := strings.TrimSpace(property.Name)
-		if property.ID == "" || name == "" || property.Type == "" || property.Config == nil {
+		if property.ID == "" || writtenPropertyName(property.Name) == "" || property.Type == "" || property.Config == nil {
 			return nil, databaseSQLQueryInvalid()
 		}
 		if len(mcpSQLiteColumns(property)) > 0 {
-			counts[strings.ToLower(name)]++
+			counts[strings.ToLower(property.Name)]++
 		}
 	}
 	columns := []databaseSQLLogicalColumn{
@@ -264,7 +263,7 @@ func databaseSQLLogicalColumns(
 		for _, column := range mcpSQLiteColumns(property) {
 			base := column.Name
 			name := base
-			if counts[strings.ToLower(strings.TrimSpace(property.Name))] > 1 {
+			if counts[strings.ToLower(property.Name)] > 1 {
 				name = fmt.Sprintf("%s [%s]", base, property.ID)
 			}
 			for suffix := 0; ; suffix++ {

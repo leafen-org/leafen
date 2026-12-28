@@ -16,10 +16,10 @@ import (
 // verified on their page — each with its icon, its owners, its teamspace, who
 // verified it, when, and until when. One whose verification ran out stays
 // listed as expired until it is verified again or its verification is taken
-// away: the expiry runner clears it on the page, reminds its owners and keeps
-// the turn it had, whose generation is still the page's. A page in the trash
-// or under a page there, and a database in the trash or on such a page, is
-// left out.
+// away: the page keeps it. One that ran out while a server still cleared it
+// from its page is read from the turn that did, whose generation is still the
+// page's. A page in the trash or under a page there, and a database in the
+// trash or on such a page, is left out.
 
 const (
 	workspaceVerifiedPagesPath   = "/workspaces/{workspaceId}/verified-pages"
@@ -45,7 +45,7 @@ type verifiedPageItem struct {
 	PageKind  string            `json:"pageKind,omitempty"`
 	Owners    []verifiedPageRef `json:"owners"`
 	Teamspace *verifiedPageRef  `json:"teamspace"`
-	// Who verified it; empty for one that ran out, which keeps no name.
+	// Who verified it; empty for one cleared as it ran out, which kept no name.
 	VerifiedBy verifiedPageRef `json:"verifiedBy"`
 	VerifiedAt string          `json:"verifiedAt"`
 	ExpiresAt  string          `json:"expiresAt"`
@@ -78,20 +78,21 @@ type storedVerifiedPage struct {
 	ExpiresAt    string `db:"verification_expires_at"`
 }
 
-// verifiedRows says which verifications a query of the list reads.
+// verifiedRows says which verifications a query of the list reads: those
+// their pages keep, or those cleared from them as they ran out.
 type verifiedRows bool
 
 const (
-	verifiedNow    verifiedRows = true
-	verifiedRanOut verifiedRows = false
+	verificationKept    verifiedRows = true
+	verificationCleared verifiedRows = false
 )
 
 // verificationColumnsSQL is a listed row's verification from a page's or a
-// data source's own columns, or, once it ran out, from the turn it had: made
-// when it was verified, due when it ended. Both are written as the columns
-// are, so the list sorts the two together.
+// data source's own columns, or, cleared as it ran out, from the turn it had:
+// made when it was verified, due when it ended. Both are written as the
+// columns are, so the list sorts the two together.
 func (which verifiedRows) verificationColumnsSQL(table string) string {
-	if which == verifiedNow {
+	if which == verificationKept {
 		return table + `.[[verified_at]], ` + table + `.[[verified_by]], COALESCE([[person]].[[name]], '') AS [[verifier]], ` +
 			table + `.[[verification_expires_at]]`
 	}
@@ -99,13 +100,13 @@ func (which verifiedRows) verificationColumnsSQL(table string) string {
 				'' AS [[verifier]], strftime('%Y-%m-%dT%H:%M:%fZ', [[turn]].[[due_at]] / 1000.0, 'unixepoch') AS [[verification_expires_at]]`
 }
 
-// verifiedPageRowsSQL are the workspace's pages verified now, found by their
-// own index (migration 826), or those whose verification ran out, found by
+// verifiedPageRowsSQL are the workspace's pages keeping a verification, found
+// by their own index (migration 826), or those it was cleared from, found by
 // its turn; the trash and import marks are read after the row (+).
 func verifiedPageRowsSQL(which verifiedRows) string {
 	from := `{{leafen_pages}} [[page]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[verified_by]]
 			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[verified_at]] != ''`
-	if which == verifiedRanOut {
+	if which == verificationCleared {
 		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[turn]].[[page_id]]
 			WHERE [[turn]].[[workspace_id]] = {:workspaceId} AND [[turn]].[[data_source_id]] = '' AND [[turn]].[[expired_at]] > 0
 				AND [[turn]].[[generation]] = [[page]].[[wiki_verification_generation]] AND +[[page]].[[verified_at]] = ''`
@@ -118,11 +119,11 @@ func verifiedPageRowsSQL(which verifiedRows) string {
 }
 
 // verifiedSourceRowsSQL are the workspace's databases verified on their page,
-// or those whose verification ran out, as verifiedPageRowsSQL.
+// or those it was cleared from, as verifiedPageRowsSQL.
 func verifiedSourceRowsSQL(which verifiedRows) string {
 	from := `{{leafen_data_sources}} [[source]] LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[source]].[[verified_by]]`
 	where := `[[source]].[[workspace_id]] = {:workspaceId} AND [[source]].[[verified_at]] != ''`
-	if which == verifiedRanOut {
+	if which == verificationCleared {
 		from = `{{leafen_wiki_verification_queue}} [[turn]] JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]] = [[turn]].[[data_source_id]]`
 		where = `[[turn]].[[workspace_id]] = {:workspaceId} AND [[turn]].[[data_source_id]] != '' AND [[turn]].[[expired_at]] > 0
 				AND [[turn]].[[generation]] = [[source]].[[verification_generation]] AND [[source]].[[verified_at]] = ''`
@@ -164,8 +165,8 @@ func listWorkspaceVerifiedPages(event *core.RequestEvent) error {
 	scan := workspaceVerifiedPagesWindow * 4
 	rows := []storedVerifiedPage{}
 	if err := event.App.DB().NewQuery(`
-		SELECT * FROM (` + verifiedPageRowsSQL(verifiedNow) + ` UNION ALL ` + verifiedPageRowsSQL(verifiedRanOut) + `
-			UNION ALL ` + verifiedSourceRowsSQL(verifiedNow) + ` UNION ALL ` + verifiedSourceRowsSQL(verifiedRanOut) + `
+		SELECT * FROM (` + verifiedPageRowsSQL(verificationKept) + ` UNION ALL ` + verifiedPageRowsSQL(verificationCleared) + `
+			UNION ALL ` + verifiedSourceRowsSQL(verificationKept) + ` UNION ALL ` + verifiedSourceRowsSQL(verificationCleared) + `
 		)
 		WHERE {:afterKey} = '' OR [[verified_at]] < {:afterAt} OR ([[verified_at]] = {:afterAt} AND [[item_key]] > {:afterKey})
 		ORDER BY [[verified_at]] DESC, [[item_key]] LIMIT {:limit}

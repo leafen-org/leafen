@@ -37,6 +37,13 @@ func keepServiceRoutes(app core.App, prefix string, routes http.Handler) {
 	app.Store().Set(serviceRoutesStoreKey(prefix), routes)
 }
 
+// keptServiceRoutes is the handler a service's prefix answers by on its
+// server, false before it is made.
+func keptServiceRoutes(app core.App, prefix string) (http.Handler, bool) {
+	routes, kept := app.Store().Get(serviceRoutesStoreKey(prefix)).(http.Handler)
+	return routes, kept
+}
+
 // serviceInnerAnswer is what a service answered a request made inside the server.
 type serviceInnerAnswer struct {
 	header http.Header
@@ -82,7 +89,7 @@ var serviceInnerHeaders = []string{"Origin", "Forwarded", "X-Forwarded-For", "X-
 // is errServiceInnerAnswerTooLarge.
 func serveServiceInside(ctx context.Context, app core.App, outer *http.Request, identity account.Identity, method, target string,
 	header http.Header, body io.Reader) (*serviceInnerAnswer, bool, error) {
-	ctx, stop := context.WithCancel(account.NewContext(ctx, identity))
+	ctx, stop := context.WithCancel(account.WithAddress(account.NewContext(ctx, identity), requestCameFrom(outer)))
 	defer stop()
 	request, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
@@ -96,7 +103,10 @@ func serveServiceInside(ctx context.Context, app core.App, outer *http.Request, 
 	if !mounted || !serviceAnswers(ctx, service) {
 		return nil, false, nil
 	}
-	routes, kept := app.Store().Get(serviceRoutesStoreKey(service.Prefix)).(http.Handler)
+	if !serviceCaughtUp(ctx, app, outer, service.Name) {
+		return nil, true, errors.Join(ctx.Err(), errServiceCatchingUp)
+	}
+	routes, kept := keptServiceRoutes(app, service.Prefix)
 	if !kept {
 		return nil, false, nil
 	}

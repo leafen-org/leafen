@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Dodaj plik lub obraz",
   "buttonExecutionFailed": "Nie udało się uruchomić przycisku",
+  "buttonExecutionPropertyClosed": "Ten przycisk używa właściwości, której nie możesz zobaczyć lub zmienić, więc nie zadziałał. Poproś kogoś z pełnym dostępem do bazy danych o przyznanie Ci dostępu do tej właściwości.",
   "buttonExecutionRefused": "Ta właściwość przycisku ma akcję, której nie można uruchomić. Sprawdź ją w oknie Edytuj właściwość.",
   "buttonExecutionTargetMissing": "Baza danych lub strona, do której prowadzi akcja tej właściwości przycisku, nie jest już dostępna. Wybierz ją ponownie w oknie Edytuj właściwość.",
   "calendarWeekdays": {

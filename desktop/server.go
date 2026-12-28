@@ -195,6 +195,8 @@ func (local *localServer) run() error {
 	// the app does (links.go): the window, signed in, opens it in the
 	// browser logged in, where a browser at the plain address isn't.
 	owner.ShowsScreens(func(path string) { links.opened(origin + path) })
+	// An agent asking to connect is asked about over whichever tab is shown.
+	owner.HearsAgents(askAboutAgent)
 	// The backup settings, in the browser, choose this computer's folders
 	// through the server.
 	offerThisComputerFolders(owner)

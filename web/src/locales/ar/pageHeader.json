@@ -33,6 +33,7 @@
     "pickDate": "اختيار تاريخ",
     "untilAction": "التحقق حتى هذا اليوم",
     "verified": "تم التحقق",
+    "expired": "انتهت صلاحية التحقق",
     "someone": "شخص ما",
     "verifiedUntil": "حتى {{date}}",
     "verifiedIndefinitelyTip": "تم التحقق بواسطة <name>{{name}}</name> بلا تاريخ انتهاء",

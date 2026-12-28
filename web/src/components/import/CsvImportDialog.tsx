@@ -1,14 +1,13 @@
 import { ArrowLeft, ArrowRight, CheckIcon, FileText, X } from "@/icons/leafen";
 import {
-  csvChoiceType,
   csvColumnNames,
   csvFileTitle,
+  csvNewPreviewColumns,
   csvOptionSampleRecords,
   csvPreviewDayOrders,
   defaultCSVNewDatabaseChoices,
   readCSVRecords,
   type CSVNewDatabaseChoice,
-  type CSVPreviewColumn,
 } from "@/lib/csvImportModel";
 import {
   csvMergeColumns,
@@ -16,6 +15,7 @@ import {
   defaultCSVMergeChoices,
   type CSVMergeChoice,
 } from "@/lib/csvMergeImportModel";
+import { csvUnreadCells } from "@/lib/csvUnreadCells";
 import { clearRememberedDirectWorkspaceImport, rememberDirectWorkspaceImport } from "@/lib/directWorkspaceImportMemory";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { dayOrderOf } from "@/lib/dayOrder";
@@ -31,7 +31,7 @@ import { longestLength } from "@/lib/longLists";
 import { LocalizedError } from "@/lib/settingsErrors";
 import { pushRoute } from "@/lib/router";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api } from "../../api";
@@ -216,10 +216,10 @@ export function CsvImportDialog({
     }
   }
 
-  const names = csv ? csvColumnNames(csv.records[0] ?? [], csv.width, {
+  const names = useMemo(() => csv ? csvColumnNames(csv.records[0] ?? [], csv.width, {
     title: t("importDialog:csvWindow.nameColumn"),
     column: (index) => t("importDialog:csvMerge.untitledColumn", { index }),
-  }) : [];
+  }) : [], [csv, t]);
   const merging = method === "merge";
   // A date column whose days of two numbers fit either order reads them as
   // the screen writes a day, and the server is told so (csvColumnDayOrder).
@@ -362,17 +362,15 @@ export function CsvImportDialog({
   const previewTitle = file ? csvFileTitle(file.name) : "";
   // The preview leaves the first row out whatever the switch says.
   const rows = csv ? csv.records.slice(1, 1 + PREVIEW_ROWS) : [];
-  // A new database's preview shows its title first, the rest in the CSV's
-  // order.
-  const newColumns: CSVPreviewColumn[] = newChoices.flatMap((choice, index) => (choice ? [{
-    key: `column-${index}`, name: names[index] ?? "", type: csvChoiceType(choice).type, source: index,
-    title: choice === "title", dateFormat: csvChoiceType(choice).dateFormat,
-  }] : []));
-  // A date column's days read in one order, from every row the import takes.
-  const previewColumns: CSVPreviewColumn[] | undefined = step !== "columns" || !csv ? undefined : csvPreviewDayOrders(merging && target
-    ? csvMergePreviewColumns(names, mergeChoices, target.properties)
-    : [...newColumns.filter((column) => column.title), ...newColumns.filter((column) => !column.title)],
-  csv.records.slice(header ? 1 : 0), screenDayFirst);
+  // A date column's days read in one order and the cells their columns can't
+  // read are counted from every row the import takes.
+  const preview = useMemo(() => {
+    if (step !== "columns" || !csv) return { columns: undefined, unread: [] };
+    const taken = csv.records.slice(header ? 1 : 0);
+    const columns = csvPreviewDayOrders(merging && target ? csvMergePreviewColumns(names, mergeChoices, target.properties) : csvNewPreviewColumns(names, newChoices),
+      taken, screenDayFirst);
+    return { columns, unread: csvUnreadCells(columns, taken, decimalComma) };
+  }, [step, csv, header, merging, target, names, mergeChoices, newChoices, screenDayFirst, decimalComma]);
 
   return (
     <div className={styles.overlay} style={{ zIndex }}>
@@ -469,7 +467,7 @@ export function CsvImportDialog({
               )}
               {step === "source" && error ? <p className={styles.error} role="alert">{error}</p> : null}
             </div>
-            <CsvImportPreview title={previewTitle} columns={previewColumns} rows={rows} decimalComma={decimalComma} />
+            <CsvImportPreview title={previewTitle} columns={preview.columns} unread={preview.unread} rows={rows} decimalComma={decimalComma} />
           </>
         )}
         {picker?.kind === "location" ? (

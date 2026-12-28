@@ -134,8 +134,14 @@ func readContentGraphFileBlocks(event *core.RequestEvent) error {
 	}
 	// Each block as the page's graph gives it to the reader (graphBlockAsRead).
 	closer := readerCloser(event.App, user.Id)
+	settings := newSettingsSight(event.App, user.Id)
 	asRead := func(stored storedContentGraphFileBlock) contentGraphFileBlock {
 		block := stored.wire()
+		if shown, err := settings.rawBlock(block.Type, block.Content); err == nil {
+			block.Content = shown
+		} else {
+			block.Content = json.RawMessage(`{}`)
+		}
 		block.Content, _, _ = rawBlockContentAsRead(event.App, block.Type, block.Content, closer)
 		return block
 	}

@@ -11,21 +11,24 @@ import styles from "./databaseSheet";
  * (rowPageStatusDisplay.ts): checked when finished, a dash while in
  * progress; a click finishes it, or sets it back.
  */
-export function TableStatusCheckbox({ property, value, readOnly, label, onChange }: {
+export function TableStatusCheckbox({ property, value, readOnly, wide = false, label, onChange }: {
   property: Pick<GraphProperty, "config"> | { config?: unknown };
   value: unknown;
   readOnly: boolean;
+  /** On a page's line, where its whole value is the box's to press (PropertyCell). */
+  wide?: boolean;
   label: string;
   onChange(optionId: string): void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const state = statusCheckboxState(property.config, value);
   useLayoutEffect(() => { if (ref.current) ref.current.indeterminate = state === "mixed"; }, [state]);
+  const Pressed = wide ? "label" : "span";
   return (
-    <span className={styles.cellCheck} data-status-checkbox={state}>
+    <Pressed className={styles.cellCheck} data-status-checkbox={state}>
       <input ref={ref} type="checkbox" aria-label={label} checked={state === "checked"} disabled={readOnly}
         onChange={() => { const next = statusAfterCheckboxClick(property.config, value); if (next) onChange(next); }} />
-    </span>
+    </Pressed>
   );
 }
 

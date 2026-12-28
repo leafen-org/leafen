@@ -126,7 +126,11 @@ connects from, apart from the person's own screens; such a password reaches no o
 sign-in, API or MCP. A service may also take methods besides the usual ones,
 such as WebDAV's, and then a plain OPTIONS — not a browser's preflight, which
 the server's CORS answers as everywhere — reaches it, so a client reads the
-service's own answer. The service never imports `internal/app`, nor
+service's own answer. The messenger and the drive, which serves the office's
+files too, are such services, kept with their screens in repositories of their
+own that Leafen is built with
+([Development](development.md#the-messenger-the-drive-and-the-office)).
+The service never imports `internal/app`, nor
 `internal/app` the service, and the account package keeps to Go's standard
 library; `go run ./scripts/check-service-boundaries`, part of the web build,
 checks that. What a service may ask further about a person is the server's
@@ -192,12 +196,31 @@ guest (`account.Account.Guest`): someone from outside the company the server
 belongs to, here for a page, a channel or a file shared with them. One rule
 decides it for every service: nobody made the account a member of a workspace
 or an organization of the documents, or of a service with members of its own,
-it isn't the server's administrator, and no address proven its own is on the
-server's verified domains. Starting a workspace of one's own doesn't end it
+it isn't the server's administrator, no address proven its own is on the
+server's verified domains, and it didn't come as one of the company's. How each
+account came is kept as it is made (`internal/app/account_belongings.go`): one
+an administrator made, one whose person signed up where anyone may and one the
+company's login or directory made are the company's, whatever is shared with
+them later; one an invitation to a page made is from outside, also once the
+workspace it was to is gone. Starting a workspace of one's own doesn't end it
 for an account an invitation made, as the first sign-in starts one for
 whoever has none; being made a member does, at once. A service with members
 of its own says how accounts stand in it (`account.Standings`), from its own
-records.
+records, and a guest there by its administrators' word is one everywhere. It
+may count what everyone of the company opens in it and a guest doesn't
+(`Opens`), which an administrator is told before adding someone.
+
+A service that takes someone out of itself — out of a workspace of its own —
+ends nothing of theirs elsewhere, and may tell its administrator what stays open
+to them: `account.Checks.StillUsed` answers the names of the server's other
+services the account uses and may open now, each by its own word
+(`app.Service.Uses`), the documents by their members and the guests of their
+pages. It never says what the account has there or how much, names no service
+that is off or doesn't answer, and is empty for an account that is deactivated.
+Only the server's administrator is given the place that closes the account for
+all of them (`/server/users?account=`). The service asks it for people of its
+own alone, never for an address it invited: the answer would say that the
+address has an account.
 
 Work a service takes up again by itself as the server starts, and whose memory
 grows with what it works on — an import's archive, a large PDF being signed —
@@ -267,7 +290,7 @@ answers stored bytes another way.
 
 A service may carry engines of its own inside the program, as the office
 carries its editors — Craft for Word, Excel and PowerPoint files and rhwp for
-Hangul files (`internal/drive/engine_packages.go`). Nobody installs, removes
+Hangul files (`leafen-drive/drive/engine_packages.go`). Nobody installs, removes
 or turns them off: they are in every build, the desktop app's and the one
 without the app platform too. The service serves an engine's files at
 addresses naming a hash of their content, so a browser keeps them until a new
@@ -391,7 +414,8 @@ The React app and Go server share machine-readable contracts under
 `contracts/`. Generators produce matching Go and TypeScript declarations, so a
 wire-shape change cannot be applied to only one side. The messenger, the drive
 and the office editors keep the calls their screens make of their originals'
-APIs the same way, in `contracts/<service>-<resource>-wire.json`, with the
+APIs the same way, in their own repositories
+(`leafen-<service>/contracts/<service>-<resource>-wire.json`), with the
 original's names.
 
 Modules under `web/src/` are the executable product interface. They retain
@@ -494,13 +518,16 @@ on a separate application node, cache, message broker, or database service.
 ## Dependencies and PocketBase updates
 
 Leafen's Go dependencies are the modules its `go.mod` files name (the server's,
-`desktop/go.mod`, `third_party/ygo/go.mod` and `third_party/litestream/go.mod`), fetched through the Go module
+`desktop/go.mod`, the messenger's, the drive's and the office's in their
+folders, `third_party/ygo/go.mod` and `third_party/litestream/go.mod`), fetched through the Go module
 proxy (`GOPROXY`, proxy.golang.org unless set otherwise) and checked against
 `go.sum` and the Go checksum database (sum.golang.org): nothing is vendored.
 `third_party/ygo` is Leafen's modified copy of Ygo and `third_party/litestream`
 of Litestream, each a module of its own the server's `go.mod` joins with a
-`replace`. The browser libraries kept in the
-tree as published are listed with their sources and checksums in
+`replace`, as it does the messenger's, the drive's and the office's, which lie
+in folders of their own here at the commits `APP_COMMITS` names. The browser
+libraries kept in the tree as published are listed with their sources and
+checksums in
 `scripts/vendored-libraries.json`.
 
 PocketBase is linked as `ganigeorgiev.com/pocketbase/pocketbase` v0.42.3, with

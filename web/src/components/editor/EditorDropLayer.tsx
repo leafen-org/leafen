@@ -10,7 +10,8 @@ import { dragCopies } from "@/lib/dragCopyKey";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { blockItemLabels, blockItemText } from "./blockItemLabels";
 import { blockLine, placeDroppedBlocks, type BlockDrop } from "./blockDropModel";
-import { dropTargetAt, fileDropMode, type DropTarget } from "./editorDropTarget";
+import { columnRoomDrop } from "./columnRoomDrop";
+import { blockDraggedOver, dropTargetAt, fileDropMode, type DropTarget } from "./editorDropTarget";
 import { EditorDropMarks } from "./EditorDropMarks";
 import { dropOnFileBlock, takesDroppedFile, useEditorFileInsertion, type FileInsertionHistory } from "./mediaBlockUpload";
 import { droppedFiles, externalDragHasFiles, FILE_DROP_BOUNDS } from "./fileDrop";
@@ -23,12 +24,14 @@ import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeT
 import { copiesOnServer } from "./nativeEditorGraphAdapter";
 import { copyBlocksTo, placeServerCopies, type EditorCopyHistory } from "./editorBlockDuplicate";
 import { focusEditable, keepTapCaret } from "./focus";
-import { caretBesideLine } from "./caretBesideLine";
-import { caretBesideMarginFrame, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
+import { caretBesideLine, caretInMarginOf } from "./caretBesideLine";
+import { caretBesideMarginFrame, chooseSyncedBeside, pageMarginBeside, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
 import { caretToNewLine, pressedColumnRoom, pressColumnRoom, type ColumnRoomPress } from "./columnRoomPress";
 import { headRoom, pageBodyFrame } from "./pageBodyFrame";
+import { pressesHeldControl } from "./heldControlPress";
 import { emptyBodyPress, pageFirstLine, pressOffEmptyBody } from "./pageFirstLine";
 import { pageEndLine } from "./pageEndLine";
+import { documentPagesAt } from "./documentWords";
 import { OWN_PRESS } from "./nativeTiptapNodeViews";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -167,7 +170,8 @@ export function EditorDropLayer({
     // margins beside them, which for a synced block is never inside one
     // (editorDropTarget.ts).
     const blockTarget = (args: Pick<ElementDropTargetEventBasePayload, "location" | "source">) => innermost(args) || inPane(args)
-      ? dropTargetAt(root, latest.current.adapter.graph, pointed(args), args.location.current.input.clientX, args.location.current.input.clientY, draggedBlockIds(args.source.data)) : null;
+      ? dropTargetAt(root, latest.current.adapter.graph, pointed(args), args.location.current.input.clientX, args.location.current.input.clientY,
+        draggedBlockIds(args.source.data), dragCopies(args.location.current.input)) : null;
     // Whether a drag of blocks or of a sidebar page, as it is now (⌥ copying), may be dropped.
     const takes = (args: { source: Pick<ElementDropTargetEventBasePayload["source"], "data">;
       input: Parameters<typeof dragCopies>[0] }) =>
@@ -181,9 +185,12 @@ export function EditorDropLayer({
       if (current.readOnly || !payload || !target || payload.pageId !== current.pageId || payload.generation !== current.generation) return;
       (copies ? copy : move)(payload.blockIds, target);
     };
-    // Dropped files become blocks before or after the block they land on (fileDropMode), or the file of one holding a file (dropOnFileBlock).
+    // Dropped files become blocks before or after the block they land on (fileDropMode), or the file of one holding a file (dropOnFileBlock);
+    // in a column's room under its blocks they go at its end, as dragged blocks do.
     const fileTarget = (args: Pick<ElementDropTargetEventBasePayload, "location">): DropTarget | null => {
-      const element = innermost(args) ? pointed(args)?.closest<HTMLElement>("[data-block-id]") : null;
+      const element = innermost(args) ? blockDraggedOver(pointed(args)) : null;
+      const room = element?.dataset.blockType === "column_list" ? columnRoomDrop(element, args.location.current.input.clientX, args.location.current.input.clientY) : null;
+      if (room) return room;
       const id = element?.dataset.blockId, mode = element ? fileDropMode(element, args.location.current.input.clientY) : "after";
       return element && id && !takesDroppedFile(latest.current.adapter.graph.blocks.find((block) => block.id === id)) ? { id, mode, rect: element.getBoundingClientRect() } : null;
     };
@@ -288,10 +295,10 @@ export function EditorDropLayer({
   // A click in the page's margin beside a line puts the caret on that line —
   // at its end right of it, at its start left of it (the caret left the
   // page, and what was typed went nowhere or to where the caret had been).
-  function focusLineBeside(point: Point) {
+  function focusLineBeside(point: Point, finger: boolean) {
     const nearest = shownLines().filter(({ rect }) => rect.top <= point.y && point.y <= rect.bottom)
       .sort((left, right) => across(left.rect, point) - across(right.rect, point))[0];
-    return nearest ? caretBesideLine(nearest.field, point) : false;
+    return !finger && chooseSyncedBeside(rootRef.current, point) || Boolean(nearest) && caretInMarginOf(nearest.field, point) || !finger && caretBesideMarginFrame(rootRef.current, point, adapter.pageId);
   }
 
   // A press between the page's head and its first block, or beside the head,
@@ -360,7 +367,7 @@ export function EditorDropLayer({
   // line.
   function startMarquee(target: HTMLElement, start: Point, pointerId: number, place: "above" | "beside" | "below" | FrameRoomPress | ColumnRoomPress = "beside") {
     marqueeCleanup.current?.();
-    const onBlock = Boolean(target.closest("[data-block-id]"));
+    const onBlock = Boolean(target.closest("[data-block-id]")) && !pageMarginBeside(target, start.x);
     let moved = false;
     const onMove = (move: PointerEvent) => {
       if (move.pointerId !== pointerId) return;
@@ -392,12 +399,13 @@ export function EditorDropLayer({
       // A page only read lets go of its chosen blocks wherever it is pressed, and
       // has no caret to put down (2026-11-06: a block chosen from its handle on a
       // locked page stayed chosen until the page was left).
-      if (!onBlock || typeof place === "object" || adapter.readOnly) setSelection(new Set());
+      // On a tool or a to-do's box its lock holds, the press is the block's (heldControlPress).
+      if (!onBlock || typeof place === "object" || adapter.readOnly && !pressesHeldControl(target, start.x, start.y)) setSelection(new Set());
       // A finger's caret put down here keeps its place through the browser's own tap (keepTapCaret); a table's and a column's room have their own.
       const placed = !adapter.readOnly && (typeof place === "object" ? "column" in place ? pressColumnRoom(adapter, place, up.pointerType === "touch")
         : pressFrameRoom(place, shownLines(), adapter.pageId, start.x)
         : place === "below" ? focusPageEnd(up.pointerType === "touch") : place === "above" ? focusFirstLine(start, headRoom(target, up) === "start")
-        : !onBlock && (focusLineBeside(start) || (up.pointerType !== "touch" && caretBesideMarginFrame(rootRef.current, start, adapter.pageId))));
+        : !onBlock && focusLineBeside(start, up.pointerType === "touch"));
       if (placed && up.pointerType !== "mouse") keepTapCaret();
     };
     const onCancel = () => { cleanup(); setMarquee(null); };
@@ -424,12 +432,12 @@ export function EditorDropLayer({
     if (target.closest("[data-inline-database-wrapper]")) {
       if (selection.size) setSelection(new Set());
       roomPressTakesNoFocus(target, adapter.fixedBody ? null : caretKeptBy(target), !adapter.fixedBody && !target.closest("[data-view-type]"));
-    } else if (!target.closest(OWN_POINTER)) {
+    } else if (!target.closest(OWN_POINTER) && !documentPagesAt(target)) {
       // A mouse's press in a simple table's room off its grid or off a framed block's box is the page's, not the block's, and a press in a column's
-      // room under its blocks the column's end's, one on a body with no line yet the page's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress, emptyBodyPress).
+      // room under its blocks the column's end's, one on a body with no line yet the page's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress, emptyBodyPress), nor does the margin's beside a block's "+ ⋮⋮" (pageMarginBeside).
       const room = adapter.readOnly || adapter.fixedBody ? null : (event.pointerType !== "touch" ? pressedFrameRoom(target, { x: event.clientX, y: event.clientY }) : null)
         ?? pressedColumnRoom(target, { x: event.clientX, y: event.clientY }) ?? emptyBodyPress(event.nativeEvent);
-      if (room) event.preventDefault();
+      if (room || !adapter.readOnly && !adapter.fixedBody && event.pointerType !== "touch" && pageMarginBeside(target, event.clientX)) event.preventDefault();
       startMarquee(target, { x: event.clientX, y: event.clientY }, event.pointerId, room ?? "beside");
     }
   }

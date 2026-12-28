@@ -31,6 +31,12 @@ Its package lives in `internal/app/builtinapps/import-toolbox`:
   doesn't keep, such as an SVG, is left out for the tool to count), the
   descriptor with its SHA-256s and what the tool couldn't carry, file types by
   name and code languages as Leafen names them.
+- What a line holds besides its words comes whichever line it is on: a table's
+  cell keeps links and mentions as a paragraph does (`cellSpans`), and a
+  picture, a file or a table in a cell, or a picture in a callout's title,
+  which can't stand there, is placed right after and counted. Confluence's and
+  Evernote's cells hold paragraphs, lists, tasks and code too, whose lines are
+  lines of the cell's words (`ui/html-cells.js`).
 - `ui/confluence-convert.js` turns a Confluence export into one: the space as
   one top page with its page tree (`index.html`), each page's `#main-content` as
   blocks — paragraphs, headings, lists, task lists, code, quotes, rules, info

@@ -139,6 +139,11 @@ type databaseContainerPickerScope struct {
 	// Whether a list without a search leads with the databases held in the
 	// bodies of the pages the reader visited (the order above).
 	held bool
+	// Whether a search finds only the sources whose own name holds every
+	// word of it, none by some of its words nor by its place: what is
+	// searched is a new database's name, and "ledger77c" is no name of
+	// "Le cœur" for its c.
+	byName bool
 	// The names an untitled source is listed and searched by, in the
 	// reader's language (database_container_picker_untitled.go).
 	untitled databaseContainerPickerUntitledWords
@@ -332,7 +337,8 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 // every search judges a title by (workspace_search_keywords.go): those holding every word first,
 // then those holding some (a list of sources to link finds "W411 …" by
 // "w409원천"), ranked as every search ranks titles;
-// after them, those found by their place (database_container_picker_place.go).
+// after them, those found by their place (database_container_picker_place.go);
+// by name alone, the first of these alone (byName).
 func (scope databaseContainerPickerScope) search(query string, after *databaseContainerPickerKey, want int) ([]databaseContainerPickerCandidate, error) {
 	read := []databaseContainerPickerCandidate{}
 	if err := scope.app.DB().NewQuery(`
@@ -365,6 +371,9 @@ func (scope databaseContainerPickerScope) search(query string, after *databaseCo
 			title, candidate.listedAs = name, name
 		}
 		all, some := keywords.match(title)
+		if scope.byName && !all {
+			continue
+		}
 		score := searchTitleScore(folded, foldSearchText(title), all)
 		if !some {
 			if score, some = databaseContainerPickerPlaceMatch(keywords, title,

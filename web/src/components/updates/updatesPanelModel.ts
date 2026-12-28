@@ -147,6 +147,9 @@ const LINK_ASKED = "app-link-asked:";
 const USE_ASKED = "app-use-asked:";
 /** A person's request for a part of an app that is off, for them too: "app-door-asked:<request>", the part's name its preview. */
 const DOOR_ASKED = "app-door-asked:";
+/** Being put in a workspace of the messenger's by someone, or by a company group of the person's being connected to it (service_added_notices.go). */
+const MESSENGER_ADDED = "messenger-added:";
+const MESSENGER_GROUPED = "messenger-added-by-group:";
 
 /** The request such a notification is about, "" for any other. */
 export function guestAskIdOf(notification: NotificationInboxRecord) {
@@ -173,7 +176,8 @@ export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
       if (notification.activityKey.startsWith("deadline:")) return "mentions";
       // Requests asked of the person — a page's access, an app someone asks for, a teamspace to join — are permission
       // requests, and being added to a workspace is an invitation, as a page's is.
-      if (["page-share-access:", "app-request:", GUESTS_ASKED, LINK_ASKED, USE_ASKED, DOOR_ASKED, "teamspace-join-", "workspace-member-added:", PAGE_PERMISSION_NOTICE]
+      if (["page-share-access:", "app-request:", GUESTS_ASKED, LINK_ASKED, USE_ASKED, DOOR_ASKED, "teamspace-join-", "workspace-member-added:", MESSENGER_ADDED, MESSENGER_GROUPED,
+        PAGE_PERMISSION_NOTICE]
         .some((kind) => notification.activityKey.startsWith(kind))) return "permissions";
       return notification.activityKey.startsWith("automation-notification:") || notification.activityKey.startsWith("automation-paused:")
         ? "automations" : "workspace";
@@ -239,6 +243,8 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("app-calls-lost:")) return "appCallsLost";
     if (notification.activityKey.startsWith("app-later-missed:")) return "appLaterMissed";
     if (notification.activityKey.startsWith("app-later-held:")) return "appLaterHeld";
+    // The day's mail of one app, or, naming none, of them all.
+    if (notification.activityKey.startsWith("app-mail-low:")) return notification.title ? "appMailLow" : "appsMailLow";
     if (notification.activityKey.startsWith("app-data-ready:")) return "appDataReady";
     if (notification.activityKey.startsWith("app-data-failed:")) return "appDataFailed";
     if (notification.activityKey.startsWith("app-notice:")) return "appNotice";
@@ -266,6 +272,8 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("teamspace-join-request:")) return "teamspaceJoinRequest";
     if (notification.activityKey.startsWith("teamspace-join-approved:")) return "teamspaceJoinApproved";
     if (notification.activityKey.startsWith("workspace-member-added:")) return "workspaceAdded";
+    if (notification.activityKey.startsWith(MESSENGER_ADDED)) return "messengerAdded";
+    if (notification.activityKey.startsWith(MESSENGER_GROUPED)) return "messengerAddedByGroup";
     if (notification.activityKey.startsWith("agent-reconnect:")) return "agentReconnect";
     if (notification.activityKey.startsWith("address-quick-changed:")) return "quickAddressChanged";
     if (notification.activityKey.startsWith("address-cut:")) return "addressCut";
@@ -275,12 +283,14 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith("address-move-ended:")) return "addressMoveEnded";
     if (notification.activityKey.startsWith("address-certificate:")) return "addressCertificate";
     if (notification.activityKey.startsWith("takeover-without:")) return "takeoverWithout";
+    if (notification.activityKey.startsWith("takeover-untold:")) return "takeoverUntold";
     if (notification.activityKey.startsWith("standby-held:")) return "standbyHeld";
     if (notification.activityKey.startsWith("replica-refilled:")) return "replicaRefilled";
     if (notification.activityKey.startsWith("replica-lost:")) return "replicaLost";
     if (notification.activityKey.startsWith("server-disk:")) return "serverDisk";
     if (notification.activityKey.startsWith("server-files-disk:")) return "serverFilesDisk";
     if (notification.activityKey.startsWith("undo-held:")) return "undoHeld";
+    if (notification.activityKey.startsWith("accounts-unplaced:")) return "accountsUnplaced";
     if (notification.activityKey.startsWith("sign-in-return:")) return "signInReturn";
     if (notification.activityKey.startsWith(PAGE_PERMISSION_NOTICE)) return "permission";
     return "system";

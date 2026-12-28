@@ -4,15 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A formula an agent writes — CREATE TABLE's, ADD COLUMN's or ALTER COLUMN
 // … SET FORMULA's — is checked as the public API checks one
 // (notionFormulaKept) against the data source's other properties as the
 // call leaves them, a related page's as its source has them
-// (mcpFormulaScopeTypes), and kept as that check keeps it, text in single
+// (notionFormulaScopeTypes), and kept as that check keeps it, text in single
 // quotes in double ones. One naming what isn't there, or that doesn't read,
 // is refused, naming its problems, as Notion's API refuses it, and nothing
 // of the call is made (one with type problems alone is kept, mcpFormulaKept):
@@ -23,10 +21,14 @@ import (
 
 // keepMCPFormulas checks and keeps the formulas the operations write for a
 // data source (written, by property ID), scope being its properties as the
-// operations leave them.
+// operations leave them and stored as they are kept.
 func keepMCPFormulas(
-	app core.App, dataSourceID string, operations []graphOperation, scope []notionFormulaCheckProperty, written map[string]bool,
+	writer *notionFormulaWriter, dataSourceID string, operations []graphOperation, scope, stored []notionFormulaCheckProperty, written map[string]bool,
 ) error {
+	before := make(map[string]notionFormulaCheckProperty, len(stored))
+	for _, property := range stored {
+		before[property.ID] = property
+	}
 	for index := range operations {
 		property := operations[index].Property
 		if operations[index].Kind != graphOperationKindUpsertProperty || property == nil ||
@@ -44,10 +46,26 @@ func keepMCPFormulas(
 				others = append(others, other)
 			}
 		}
-		types, pages := mcpFormulaScopeTypes(others, dataSourceID, notionFormulaRelatedLoader(app))
-		kept, err := mcpFormulaKept(expression, property.Name, types, pages)
+		// Written as they read it, it is no change (notion_formula_unchanged.go).
+		kept, _, err := writer.formulaUnchanged(expression, dataSourceID, before[property.ID], nil)
 		if err != nil {
-			return mcpFormulaRefusal(err)
+			return err
+		}
+		if kept == "" {
+			if err := writer.holds(dataSourceID, before[property.ID]); err != nil {
+				return err
+			}
+			types, pages := notionFormulaScopeTypes(others, dataSourceID, writer)
+			kept, err = mcpFormulaKept(expression, property.Name, types, pages)
+			if writer.err != nil {
+				return writer.err
+			}
+			if err != nil {
+				return mcpFormulaRefusal(err)
+			}
+			if kept, err = writer.sight.formulaKept(kept, storedFormulaOf(before[property.ID]), dataSourceID); err != nil {
+				return err
+			}
 		}
 		config["formula"] = kept
 		encoded, err := json.Marshal(config)
@@ -64,7 +82,7 @@ func keepMCPFormulas(
 // keepMCPNewSourceFormulas checks and keeps the formulas a new data
 // source's operations write (notion-create-database's schema), against the
 // properties they make, once making them (made) went well.
-func keepMCPNewSourceFormulas(app core.App, dataSourceID string, operations []graphOperation, made error) error {
+func keepMCPNewSourceFormulas(writer *notionFormulaWriter, dataSourceID string, operations []graphOperation, made error) error {
 	if made != nil {
 		return made
 	}
@@ -72,19 +90,7 @@ func keepMCPNewSourceFormulas(app core.App, dataSourceID string, operations []gr
 	for _, property := range scope {
 		written[property.ID] = property.Type == graphValueTypeFormula
 	}
-	return keepMCPFormulas(app, dataSourceID, operations, scope, written)
-}
-
-// mcpFormulaScopeTypes are the scope's types in a formula, as the public
-// API's check reads them, and the pages a formula reads as a stored one's
-// are read: a related page's property is of what its own source has, so
-// prop("Phases").map(current.prop("Cost")).sum() checks, as the screen's
-// editor and every agent wrote one before — the public API refuses another
-// source's names in a formula it writes, as Notion's does
-// (notionFormulaRequestPages), which here would refuse what works today.
-func mcpFormulaScopeTypes(scope []notionFormulaCheckProperty, own string, related notionFormulaRelated) (map[string]string, notionFormulaPages) {
-	types, _ := notionFormulaScopeTypes(scope, own, related)
-	return types, newNotionFormulaPropertyKinds(scope).withSources(own, related).storedPage
+	return keepMCPFormulas(writer, dataSourceID, operations, scope, nil, written)
 }
 
 // mcpFormulaKept is the formula kept for one an agent writes, as the public
@@ -113,10 +119,11 @@ func mcpFormulaKept(expression, label string, types map[string]string, pages not
 			}
 		}
 	}
-	if fault := notionFormulaLeafenFault(expression); fault != "" || len(checker.problems) == 0 {
+	written, _ := databaseFormulaDoubleQuoted(expression)
+	if fault := notionFormulaLeafenFault(written); fault != "" || len(checker.problems) == 0 {
 		return "", err
 	}
-	return expression, nil
+	return written, nil
 }
 
 // mcpFormulaRefusedProblems are the check's problems that refuse an agent's

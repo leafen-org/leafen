@@ -14,7 +14,7 @@ import { ownWords } from "@/lib/textDirection";
  * something falls on, today in a red circle, other months' days gray — and
  * no cards. Pressing a day opens the whole screen on it: "‹ day ›" and
  * "완료", its items in the order they start — a timed one under its time —
- * then "+ 새 항목". A `still` one is its weeks alone, answering nothing.
+ * or "항목 없음" where it has none, then "+ 새 항목". A `still` one is its weeks alone, answering nothing.
  */
 export function PhoneCalendarMonth({
   title, weekdays, weeks, month, previousLabel, nextLabel, rowsOn, rowTitle, rowDate, dayLabel, fullDayLabel,
@@ -118,7 +118,7 @@ function PhoneCalendarDay({ day, rows, rowTitle, rowDate, label, onDay, onClose,
             );
           })}
         </div>
-      ) : null}
+      ) : <div className={styles.dayGroup}><div className={styles.dayEmpty} data-phone-calendar-day-empty>{t("calendarView:phone.noItems")}</div></div>}
       {onAdd ? (
         <div className={styles.dayGroup}>
           <button type="button" className={styles.dayAdd} onClick={onAdd}><Plus size="regular" aria-hidden="true" />{t("calendarView:phone.newItem")}</button>

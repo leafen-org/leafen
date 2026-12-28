@@ -304,6 +304,13 @@
           "goType": "[]string",
           "tsType": "string[]",
           "optional": true
+        },
+        {
+          "goName": "ServicesInMaintenance",
+          "jsonName": "servicesInMaintenance",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
         }
       ]
     }

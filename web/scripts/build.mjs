@@ -26,6 +26,8 @@ import { spawn } from "node:child_process";
 import { availableParallelism, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+// The build stops here, saying what to run, where the messenger's, the drive's or the office's folder isn't here.
+import "../../scripts/app-repositories.mjs";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -60,6 +62,8 @@ export const buildChecks = [
   { command: "go", args: ["run", "./scripts/check-app-guide"], cwd: ".." },
   // The documents' screens, the other apps' and the thin layer they share (shared-web) keep apart.
   ["../scripts/check-web-app-boundaries.mjs"],
+  // Every PDF a screen draws opens in one place, with the letters' tables Korean ones need.
+  ["../scripts/check-pdf-openings.mjs"],
   ["../scripts/check-screen-words.mjs"],
   ["../scripts/check-app-screen-words.mjs"],
   ["../scripts/check-setup-link-directions.mjs"],
@@ -71,6 +75,8 @@ export const buildChecks = [
   ["../scripts/check-private-doc-markers.mjs"],
   // Code isn't packed onto few lines: an import a line, at most 200 characters of code a line.
   ["../scripts/check-packed-lines.mjs"],
+  // A comment left between tags is drawn on the screen as words, in every service.
+  ["../scripts/check-comment-words.mjs"],
   ["scripts/check-raw-error-text.mjs"],
   // Two translated sentences meet with the gap their language calls for (src/lib/sentenceGap.ts).
   ["scripts/check-sentence-joins.mjs"],
@@ -86,6 +92,7 @@ export const buildChecks = [
   ["scripts/check-logical-direction.mjs"],
   ["scripts/check-composition-keys.mjs"],
   ["scripts/check-late-field-focus.mjs"],
+  ["scripts/check-late-values.mjs"],
   ["scripts/check-overlay-kinds.mjs"],
   ["scripts/check-page-names.mjs"],
   ["scripts/check-css-tokens.mjs"],
@@ -124,6 +131,7 @@ export const buildChecks = [
   ["../scripts/generate-emoji-catalog.mjs", "--check"],
   ["../scripts/generate-emoji-names.mjs", "--check"],
   ["../scripts/generate-zone-city-names.mjs", "--check"],
+  ["../scripts/generate-pdf-letters.mjs", "--check"],
   ["../scripts/generate-language-writing.mjs", "--check"],
   ["../scripts/generate-native-icon-catalog.mjs", "--check"],
   ["../scripts/generate-avatar-icons.mjs", "--check"],
@@ -161,6 +169,9 @@ export const buildChecks = [
   ["../scripts/generate-auth-wire.mjs", "--check"],
   // The socket every signed-in screen holds, from contracts/open-screen-wire.json.
   ["../scripts/generate-open-screen-wire.mjs", "--check"],
+  // The screens' live connections by plain requests, where a proxy stops WebSockets, and the same in an app's page.
+  ["../scripts/generate-live-line-wire.mjs", "--check"],
+  ["../scripts/generate-app-frame-live.mjs", "--check"],
   ["../scripts/generate-page-analytics-wire.mjs", "--check"],
   ["../scripts/generate-public-content-wire.mjs", "--check"],
   ["../scripts/generate-public-mutation-wire.mjs", "--check"],
@@ -180,6 +191,8 @@ export const buildChecks = [
   ["../scripts/generate-app-asks.mjs", "--check"],
   // What a person is asked for their yes says one thing in the server's sentence and on the screen, in words the screens have.
   ["../scripts/generate-asked-words.mjs", "--check"],
+  // Leafen's own notices say one thing in a push and in the inbox, whose screen says it in its language.
+  ["../scripts/generate-notice-words.mjs", "--check"],
   ["../scripts/generate-app-store-commands.mjs", "--check"],
   ["../scripts/generate-app-sdk.mjs", "--check"],
   ["../scripts/generate-database-starter-wire.mjs", "--check"],
@@ -189,7 +202,7 @@ export const buildChecks = [
   ["../scripts/generate-read-log-wire.mjs", "--check"],
   ["../scripts/generate-structure-wire.mjs", "--check"],
   ["../scripts/generate-access-request-wire.mjs", "--check"],
-  // The messenger's, the drive's and the office's calls, from contracts/<service>-*-wire.json.
+  // The messenger's, the drive's and the office's calls, from the <service>-*-wire.json in their repositories' contracts/.
   ["../scripts/generate-service-wire.mjs", "--check"],
   ["../scripts/generate-native-operation-catalog.mjs", "--check"],
   // What each native route without a contract reads, from its Go source.

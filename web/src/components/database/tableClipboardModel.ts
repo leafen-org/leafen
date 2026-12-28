@@ -2,6 +2,7 @@ import type { GraphRowValue } from "@/contentGraph";
 import type { ClipboardBounds } from "@/lib/clipboard";
 import { clipboardServer, otherClipboardServer, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
 import type { TextSpan } from "@/lib/types";
+import { copiedSpansWords } from "@/components/editor/addressWords";
 
 export type TableClipboardPayload = {
   databaseId: string;
@@ -71,7 +72,7 @@ function copiedCell(entry: string, row: number, column: number, keeps: (copy: Co
 }
 
 /**
- * The formatting a pasted cell keeps: spans that still spell its value,
+ * The formatting a pasted cell keeps: spans that still spell its text as copied,
  * naming another server's pages by links to them there (otherServerSpans),
  * with no comment or suggested-edit thread (withoutThreadMarks).
  */
@@ -85,14 +86,15 @@ export function tableClipboardCellSpans(entry: string, row: number, column: numb
     if (!Array.isArray(cell) || cell.length === 0) return undefined;
     const spans = cell.filter((span): span is TextSpan => typeof span === "object" && span !== null &&
       typeof (span as TextSpan).text === "string");
-    if (spans.length !== cell.length || spans.map((span) => span.text).join("") !== value) return undefined;
+    if (spans.length !== cell.length || copiedSpansWords(spans) !== value) return undefined;
     return other ? otherServerSpans(spans, other) : withoutThreadMarks(spans);
   } catch {
     return undefined;
   }
 }
 
-function quoteTsv(value: string) {
+/** One cell's words among a table's as other apps read them: in quotes where a tab, a line or a quote of its own would break it. */
+export function quoteTsv(value: string) {
   return /[\t\n"]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 

@@ -139,6 +139,11 @@ func (r *durableJobRunner) makeWorkspaceImportBatchPageRows(
 				}
 			case payload.ParentPageID != "":
 				input.ParentID = payload.ParentPageID
+				placement, err := workspaceImportBatchPlacement(txApp, job.ID, row.Position, row.ParentPosition, input.ParentID)
+				if err != nil {
+					return err
+				}
+				input.BodyPlacement = placement
 			case payload.DataSourceID != "":
 				// It waits at the private top to become the database's row.
 				code, waits, err := admitWorkspaceImportBatchRow(txApp, job, payload.DataSourceID, row.Position, hold)

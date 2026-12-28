@@ -283,8 +283,12 @@ func requestPageAccess(app core.App, requesterID, pageID, roleName string) (acce
 
 // requestGuestInvite asks the workspace's owners to let someone onto a page,
 // or — asked from the share window of a database in it (DatabaseID), as that
-// window's own shares are — to its database alone.
-func requestGuestInvite(app core.App, requesterID, pageID string, input accessRequestGuestInput) (accessRequestResponse, error) {
+// window's own shares are — to its database alone. An account asked for is one
+// the person asking could share with, were they let to: anyone else is refused
+// here, as their own share would be, and named to no one.
+func requestGuestInvite(
+	ctx context.Context, app core.App, requesterID, pageID string, input accessRequestGuestInput,
+) (accessRequestResponse, error) {
 	input.DatabaseID = strings.TrimSpace(input.DatabaseID)
 	input.PrincipalType = strings.TrimSpace(input.PrincipalType)
 	input.PrincipalID = strings.TrimSpace(input.PrincipalID)
@@ -337,6 +341,11 @@ func requestGuestInvite(app core.App, requesterID, pageID string, input accessRe
 	}
 	if member && !restrictedApproval {
 		return accessRequestResponse{}, refuse(errAccessRequestInvalid, "principalId is a member of the workspace: share the page with them instead of asking")
+	}
+	if input.PrincipalType == publicMutationPrincipalUser {
+		if _, err := accountShareBringsGuest(ctx, app, authorization, input.PrincipalID); err != nil {
+			return accessRequestResponse{}, err
+		}
 	}
 	stored, err := askGuestInvite(app, authorization.Page, storedAccessRequest{
 		WorkspaceID: authorization.Workspace.WorkspaceID, Kind: accessRequestKindGuest, RequesterID: requesterID,

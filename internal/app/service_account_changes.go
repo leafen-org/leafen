@@ -35,8 +35,11 @@ func registerServiceAccountChangeHooks(app core.App) {
 // back none other.
 func tellServicesAccountChanged(app core.App, userID string) {
 	// A service off now is told when it is on again (service_switch_waits.go).
+	serviceAccountNews.RLock()
+	on := servicesHearing(app)
 	waitAccountChanged(app, userID)
-	for _, service := range services {
+	serviceAccountNews.RUnlock()
+	for _, service := range on {
 		if service.AccountChanged == nil {
 			continue
 		}

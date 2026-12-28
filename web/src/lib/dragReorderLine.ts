@@ -1,3 +1,4 @@
+import { putFixedInWindow } from "./fixedInWindow";
 import { withoutChosenLook } from "./carriedChoice";
 import { holdWhileCarried } from "./pageFloats";
 
@@ -80,9 +81,7 @@ export function carriedCopy(row: HTMLElement) {
   if (carryOverAll(copy)) return copy;
   holdWhileCarried(copy);
   // A box that holds fixed boxes itself (a transform, a container) moves the copy by its own place.
-  const placed = copy.getBoundingClientRect();
-  if (placed.left !== box.left) copy.style.left = `${2 * box.left - placed.left}px`;
-  if (placed.top !== box.top) copy.style.top = `${2 * box.top - placed.top}px`;
+  putFixedInWindow(copy, box);
   return copy;
 }
 

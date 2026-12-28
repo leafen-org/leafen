@@ -91,12 +91,14 @@ const (
 	// AppSetting is an address the administrator gives it, AppSecret a secret,
 	// AppAccount an account of its own at another server and AppLogin its own
 	// outside login: "off" while there is none, "on" once there is, and
-	// "changed" for another in its place. AppHookSecret is a webhook's.
-	AppSetting    AppChange = "app_setting"
-	AppSecret     AppChange = "app_secret"
-	AppAccount    AppChange = "app_account"
-	AppLogin      AppChange = "app_login"
-	AppHookSecret AppChange = "app_hook_secret"
+	// "changed" for another in its place. AppHookSecret is a webhook's, and
+	// AppCertificate the certificate trusted at one of those addresses.
+	AppSetting     AppChange = "app_setting"
+	AppCertificate AppChange = "app_certificate"
+	AppSecret      AppChange = "app_secret"
+	AppAccount     AppChange = "app_account"
+	AppLogin       AppChange = "app_login"
+	AppHookSecret  AppChange = "app_hook_secret"
 	// AppLoginReturn is the address an outside login of its sends people back
 	// to, taken as the provider has it now.
 	AppLoginReturn AppChange = "app_login_return"
@@ -104,10 +106,23 @@ const (
 	// AppCredentialsTakenBack all they gave taken back.
 	AppCredentials          AppChange = "app_credentials"
 	AppCredentialsTakenBack AppChange = "app_credentials_taken_back"
+	// AppHookAddress is a webhook someone gave it to send to, Of the name they
+	// gave it and its host, never its address; AppHookAddressesRemoved so many
+	// of them removed at once; and AppHookAdministrators whether only the
+	// server's administrators give any.
+	AppHookAddress          AppChange = "app_hook_address"
+	AppHookAddressesRemoved AppChange = "app_hook_addresses_removed"
+	AppHookAdministrators   AppChange = "app_hook_administrators"
+	// AppLoginsAgain is those connected to one of its outside logins by another
+	// registration than the one it goes by now, ended to connect again.
+	AppLoginsAgain AppChange = "app_logins_again"
 	// AppEndpoint is an endpoint opened to anyone, or shut, and AppSchedule
 	// one of its set times on or off.
 	AppEndpoint AppChange = "app_endpoint"
 	AppSchedule AppChange = "app_schedule"
+	// AppEndpointShort is the short address of an endpoint opened to anyone,
+	// From the name it had To the one it has, "" for none.
+	AppEndpointShort AppChange = "app_endpoint_short"
 	// AppEndpointLimits is how much programs outside may ask of it, and
 	// AppGuestLinkRevoked an invite link someone made, revoked.
 	AppEndpointLimits   AppChange = "app_endpoint_limits"

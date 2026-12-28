@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} തുറക്കുക",
   "openOrDownloadFile": "{{name}} തുറക്കുക അല്ലെങ്കിൽ ഡൗൺലോഡ് ചെയ്യുക",
+  "computing": "കണക്കാക്കുന്നു",
   "noAccess": "ആക്സസ് ഇല്ല",
   "formulaError": "പിശക്"
 }

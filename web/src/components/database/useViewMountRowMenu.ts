@@ -31,6 +31,7 @@ import { useRowContextMenu, type RowContextMenuOptions } from "./useRowContextMe
 import { useRowPageUnderPageLock } from "./rowPageUnderPageLock";
 import { useRowPageReads } from "./useRowPageReads";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";
+import { propertiesWrittenOn } from "@/lib/propertyAccess";
 import { placesById } from "@/lib/rowsReplaced";
 import type { ViewRowsTrash } from "./cardSelection";
 
@@ -162,10 +163,15 @@ export function useViewMountRowMenu({
     const position = viewRowAt(rowId);
     return position < 0 ? undefined : galleryPresentationPage({ row: rows[position], titleProperty, workspaceId, position });
   };
-  // Read only, a row shared with its reader to edit on its own takes their values from its menu, but its relations (rowValuesReadOnly).
+  // The values their reader writes on them all (propertiesWrittenOn); read only, a row shared with its reader
+  // to edit on its own takes theirs from its menu, but its relations (rowValuesReadOnly).
+  const writtenOn = (rowIds: readonly string[]) => {
+    const chosen = rowIds.flatMap((rowId) => rows[viewRowAt(rowId)] ?? []);
+    const written = propertiesWrittenOn(properties, chosen);
+    return rowsReadOnly ? written.filter(({ type }) => rowIds.length === chosen.length && chosen.every((row) => !rowValuesReadOnly(true, row, type))) : written;
+  };
   const cells: RowContextMenuOptions["cells"] = tableAdapter && cellEnvironment
-    ? { properties, environment: cellEnvironment, row: viewRowPage, editable: rowsReadOnly ? (rowIds) => properties.filter(({ type }) =>
-      rowIds.every((rowId) => !rowValuesReadOnly(true, rows[viewRowAt(rowId)], type))) : undefined } : undefined;
+    ? { properties, environment: cellEnvironment, row: viewRowPage, editable: writtenOn } : undefined;
   const viewSettings: RowContextMenuOptions["viewSettings"] = !rowsReadOnly && !structureLocked && ["board", "gallery"].includes(activeView.type)
     ? (screen) => toolbarCommands.current?.openViewSettings(screen) : undefined;
   const moveRow = (rowId: string, target: DatabaseRowMoveTarget) => runRowAction(
@@ -212,9 +218,10 @@ export function useViewMountRowMenu({
       save: async (level) => (await api.saveDatabaseRowNotificationPreference(session, rowId, level)).level,
     }) : undefined,
     onOpenMode: (rowId, mode) => openRow(rowId, mode, true),
-    onCopyLink: copyRowLink,
-    onCopyLinks: (rowIds) => copyLinks(rowIds, pageHref),
-    onFavorite: setRowFavorite,
+    // A published page's visitor has no account: no favorites to keep, and the rows' own addresses, a member's, ask them to sign in.
+    onCopyLink: session ? copyRowLink : undefined,
+    onCopyLinks: session ? (rowIds) => copyLinks(rowIds, pageHref) : undefined,
+    onFavorite: session ? setRowFavorite : undefined,
     // A row of the view is copied as its chosen rows are, right after it (viewRowOrder.ts). Copied from its open page's
     // "…", the copy opens in its place, its title taking the caret as any row's a peek opens.
     onDuplicate: async (rowId, opens) => { await runRowAction(

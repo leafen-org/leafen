@@ -4,278 +4,327 @@ package meant
 
 // catalog is the words of each line, as shared-web's asked.json has them.
 var catalog = map[string]words{
-	"inQuotes":                       {ko: "‘{name}’", en: "‘{name}’"},
-	"nameless":                       {ko: "이름 없음", en: "No name"},
-	"andMore":                        {ko: "{things} 외 {count}개", en: "{things} and {count} more"},
-	"request":                        {ko: "{service}에서 이 요청을 합니다", en: "Make this request in {service}"},
-	"service.pages":                  {ko: "페이지", en: "Pages"},
-	"service.messenger":              {ko: "메신저", en: "Messenger"},
-	"service.drive":                  {ko: "드라이브", en: "Drive"},
-	"service.office":                 {ko: "오피스", en: "Office"},
-	"yes":                            {ko: "예", en: "Yes"},
-	"no":                             {ko: "아니요", en: "No"},
-	"nothing":                        {ko: "없음", en: "None"},
-	"hidden":                         {ko: "(가려 둠)", en: "(hidden)"},
-	"drive.opens":                    {ko: "더 많은 사람에게 열기", en: "Open to more people"},
-	"drive.movesOpen":                {ko: "더 많은 사람이 보는 폴더로 이동", en: "Move to a folder more people see"},
-	"drive.movesTo":                  {ko: "이동할 폴더: ‘{folder}’", en: "To the folder ‘{folder}’"},
-	"drive.comesToBe":                {ko: "{who} — {role}로 열 수 있게 됩니다", en: "{who} can then open it ({role})"},
-	"drive.deletes":                  {ko: "영구 삭제", en: "Delete forever"},
-	"drive.deletesInside":            {ko: "폴더에 든 항목도 모두 삭제됩니다.", en: "Everything in the folder is deleted too."},
-	"drive.emptiesTrash":             {ko: "휴지통 비우기", en: "Empty trash"},
-	"drive.emptiesTrashMore":         {ko: "휴지통에 있는 항목이 모두 영구 삭제됩니다.", en: "Everything in the trash is deleted forever."},
-	"drive.deletesVersion":           {ko: "이전 버전 영구 삭제", en: "Delete an earlier version forever"},
-	"drive.publishes":                {ko: "웹에 게시", en: "Publish to the web"},
-	"drive.publishedOutside":         {ko: "링크가 있는 사람은 로그인하지 않고 읽을 수 있습니다.", en: "Anyone with the link can read it without logging in."},
-	"drive.publishedInside":          {ko: "조직의 사용자가 링크로 읽을 수 있습니다.", en: "The organization’s people can read it with the link."},
-	"drive.shares":                   {ko: "공유", en: "Share"},
-	"drive.givesAway":                {ko: "소유권 이전", en: "Transfer ownership"},
-	"drive.changesShare":             {ko: "공유 권한 변경", en: "Change who can do what"},
-	"drive.endsShare":                {ko: "공유 중지", en: "Stop sharing"},
-	"drive.endsWithin":               {ko: "이 드라이브에서 따로 공유받은 항목도 닫힙니다: {number}개", en: "Items in this drive shared with them on their own close to them too: {number}"},
-	"drive.staysFromAbove":           {ko: "상위 폴더나 공유 드라이브에서 받은 권한은 그대로 남습니다: {role}", en: "The access a folder above or the shared drive gives stays: {role}"},
-	"drive.staysByGroup":             {ko: "그룹으로 받은 이 드라이브의 권한은 그대로 남습니다: {role}", en: "The access a group of theirs has to this drive stays: {role}"},
-	"drive.staysOnItems":             {ko: "그룹이나 링크로 공유된 이 드라이브의 항목은 계속 열 수 있습니다", en: "Items of this drive shared with a group of theirs or by a link still open to them"},
-	"drive.outside":                  {ko: "조직 외부 사용자입니다.", en: "They are outside the organization."},
-	"drive.told":                     {ko: "알림 이메일을 보냅니다.", en: "They get an email about it."},
-	"drive.label.message":            {ko: "메시지", en: "Message"},
-	"drive.label.subject":            {ko: "제목", en: "Subject"},
-	"drive.label.to":                 {ko: "받는사람", en: "To"},
-	"drive.label.signer":             {ko: "서명자", en: "Signer"},
-	"drive.label.newName":            {ko: "새 이름", en: "New name"},
-	"drive.invites":                  {ko: "초대 링크 만들기", en: "Make an invitation link"},
-	"drive.asksAccess":               {ko: "액세스 권한 요청", en: "Request access"},
-	"drive.asksAccessMore":           {ko: "소유자에게 요청이 전달됩니다.", en: "The request goes to the owner."},
-	"drive.refusesAccess":            {ko: "액세스 요청 거부", en: "Deny a request for access"},
-	"drive.approval.answer":          {ko: "승인 요청에 응답", en: "Answer an approval request"},
-	"drive.approval.approve":         {ko: "승인", en: "Approve"},
-	"drive.approval.decline":         {ko: "승인 거부", en: "Reject"},
-	"drive.approval.cancel":          {ko: "승인 요청 취소", en: "Cancel an approval request"},
-	"drive.approval.comment":         {ko: "승인 요청에 댓글 달기", en: "Comment on an approval request"},
-	"drive.approval.reassign":        {ko: "승인 검토자 변경", en: "Change the approvers"},
-	"drive.writes":                   {ko: "이메일 보내기", en: "Send an email"},
-	"drive.asksToSign":               {ko: "전자 서명 요청", en: "Request signatures"},
-	"drive.cancelsSignature":         {ko: "전자 서명 요청 취소", en: "Cancel a request for signatures"},
-	"drive.changesDrive":             {ko: "공유 드라이브 설정 변경", en: "Change a shared drive’s settings"},
-	"drive.deletesDrive":             {ko: "공유 드라이브 삭제", en: "Delete a shared drive"},
-	"drive.deletesDriveMore":         {ko: "멤버가 더 이상 열 수 없습니다.", en: "Its members can no longer open it."},
-	"drive.theme":                    {ko: "테마를 바꿉니다.", en: "Its theme changes."},
-	"drive.on":                       {ko: "사용", en: "On"},
-	"drive.off":                      {ko: "사용 안함", en: "Off"},
-	"drive.rule.domainOnly":          {ko: "조직 외부 사용자 제한", en: "Only people of the organization"},
-	"drive.rule.membersOnly":         {ko: "멤버가 아닌 사용자 제한", en: "Only members"},
-	"drive.rule.foldersManagers":     {ko: "관리자만 폴더 공유", en: "Only managers share folders"},
-	"drive.rule.readersDontCopy":     {ko: "뷰어와 댓글 작성자의 다운로드·인쇄·복사 제한", en: "Viewers and commenters can’t download, print or copy"},
-	"drive.rule.writersDontCopy":     {ko: "편집자의 다운로드·인쇄·복사 제한", en: "Editors can’t download, print or copy"},
-	"drive.givesTemplate":            {ko: "조직 템플릿으로 제출", en: "Submit an organization template"},
-	"drive.changesTemplate":          {ko: "조직 템플릿 변경", en: "Change an organization template"},
-	"drive.endsTemplate":             {ko: "조직 템플릿에서 삭제", en: "Remove an organization template"},
-	"drive.rewinds":                  {ko: "내가 바꾼 파일과 다른 사람이 바꾼 내 파일을 모두 지난 시점으로 복원", en: "Take every file you changed, and yours that others changed, back to an earlier time"},
-	"drive.rewindsMore":              {ko: "복원할 시점: {time}", en: "Back to {time}"},
-	"drive.rewindsOthers":            {ko: "내가 편집자로서 바꾼 다른 사람의 파일도 함께 돌아가고, 그 뒤에 다른 사람이 바꾼 내용도 그때로 돌아갑니다.", en: "Others’ files you changed as an editor go back too, with what others changed in them since."},
-	"drive.takesOut":                 {ko: "드라이브 전체 내보내기", en: "Export the whole drive"},
-	"drive.takesOutMore":             {ko: "내 드라이브의 모든 파일이 하나로 묶여 앱에 전달됩니다.", en: "Every file of My Drive goes to the app in one archive."},
-	"drive.anyone":                   {ko: "링크가 있는 모든 사용자", en: "Anyone with the link"},
-	"drive.organization":             {ko: "조직의 모든 사용자", en: "Everyone in the organization"},
-	"drive.group":                    {ko: "그룹 {name}", en: "Group {name}"},
-	"drive.role.reader":              {ko: "뷰어", en: "Viewer"},
-	"drive.role.commenter":           {ko: "댓글 작성자", en: "Commenter"},
-	"drive.role.writer":              {ko: "편집자", en: "Editor"},
-	"drive.role.fileOrganizer":       {ko: "콘텐츠 관리자", en: "Content manager"},
-	"drive.role.organizer":           {ko: "관리자", en: "Manager"},
-	"drive.role.owner":               {ko: "소유자", en: "Owner"},
-	"messenger.writesInYourName":     {ko: "이 앱은 당신 이름으로 글을 씁니다. 게스트나 이은 Slack이 있는 채널도 포함됩니다", en: "This app writes in your name, in channels with guests or a linked Slack too"},
-	"messenger.deletesMessage":       {ko: "메시지 삭제", en: "Delete a message"},
-	"messenger.archivesChannel":      {ko: "채널 보관", en: "Archive a channel"},
-	"messenger.unarchivesChannel":    {ko: "채널 보관 취소", en: "Bring back an archived channel"},
-	"messenger.renamesChannel":       {ko: "채널 이름 바꾸기", en: "Rename a channel"},
-	"messenger.addsToChannel":        {ko: "채널에 사용자 추가", en: "Add people to a channel"},
-	"messenger.setsHistory":          {ko: "메시지 내역 바꾸기", en: "Change how long messages are kept"},
-	"messenger.makesGroupPrivate":    {ko: "그룹 대화를 비공개 채널로 바꾸기", en: "Make a group conversation a private channel"},
-	"messenger.removesFromChannel":   {ko: "채널에서 사람 빼기", en: "Remove someone from a channel"},
-	"messenger.sharesCanvas":         {ko: "캔버스 공유", en: "Share a canvas"},
-	"messenger.endsCanvasShare":      {ko: "캔버스 공유 취소", en: "Stop sharing a canvas"},
-	"messenger.deletesCanvas":        {ko: "캔버스 영구 삭제", en: "Delete a canvas for good"},
-	"messenger.sharesList":           {ko: "리스트 공유", en: "Share a list"},
-	"messenger.sharesLink":           {ko: "링크로 붙인 항목 공유", en: "Share what a link names"},
-	"messenger.endsListShare":        {ko: "리스트 공유 취소", en: "Stop sharing a list"},
-	"messenger.deletesList":          {ko: "리스트 영구 삭제", en: "Delete a list for good"},
-	"messenger.deletesListItem":      {ko: "리스트 항목 삭제", en: "Delete an item of a list"},
-	"messenger.deletesListItems":     {ko: "리스트 항목 삭제", en: "Delete items of a list"},
-	"messenger.deletesFile":          {ko: "파일 영구 삭제", en: "Delete a file for good"},
-	"messenger.opensFile":            {ko: "링크가 있는 누구나 파일을 보게 하기", en: "Let anyone with the link see a file"},
-	"messenger.limitsSharing":        {ko: "캔버스나 리스트를 공유할 수 있는 사람 바꾸기", en: "Change who can share a canvas or a list"},
-	"messenger.deletesComment":       {ko: "댓글 삭제", en: "Delete a comment"},
-	"messenger.addsEmoji":            {ko: "사용자 지정 이모티콘 추가", en: "Add a custom emoji"},
-	"messenger.deletesEmoji":         {ko: "사용자 지정 이모티콘 제거", en: "Delete a custom emoji"},
-	"messenger.makesGroup":           {ko: "사용자 그룹 만들기", en: "Make a user group"},
-	"messenger.changesGroup":         {ko: "사용자 그룹 바꾸기", en: "Change a user group"},
-	"messenger.turnsGroupOff":        {ko: "사용자 그룹 끄기", en: "Turn off a user group"},
-	"messenger.turnsGroupOn":         {ko: "사용자 그룹 켜기", en: "Turn on a user group"},
-	"messenger.setsGroupMembers":     {ko: "사용자 그룹의 멤버 바꾸기", en: "Change who is in a user group"},
-	"messenger.deletesPhoto":         {ko: "프로필 사진 삭제", en: "Delete your profile photo"},
-	"messenger.invites":              {ko: "워크스페이스에 초대", en: "Invite people to the workspace"},
-	"messenger.inviteLink":           {ko: "워크스페이스 초대 링크", en: "The workspace’s invitation link"},
-	"messenger.sendsInvitationAgain": {ko: "초대 다시 보내기", en: "Send an invitation again"},
-	"messenger.extendsInvitation":    {ko: "초대 연장", en: "Extend an invitation"},
-	"messenger.revokesInvitation":    {ko: "초대 취소", en: "Take an invitation back"},
-	"messenger.revokesInvitations":   {ko: "보류 중인 초대 모두 삭제", en: "Revoke every pending invitation"},
-	"messenger.deletesWorkflow":      {ko: "워크플로 삭제", en: "Delete a workflow"},
-	"messenger.publishesWorkflow":    {ko: "워크플로 게시", en: "Publish a workflow"},
-	"messenger.unpublishesWorkflow":  {ko: "워크플로 게시 취소", en: "Unpublish a workflow"},
-	"messenger.directMessages":       {ko: "{people} 님과의 다이렉트 메시지", en: "your direct messages with {people}"},
-	"messenger.writtenBy":            {ko: "{who} 님이 쓴 메시지입니다.", en: "Written by {who}."},
-	"messenger.readsEarlier":         {ko: "이 채널의 지난 메시지도 읽을 수 있게 됩니다.", en: "They can then read the channel’s earlier messages too."},
-	"messenger.label.newName":        {ko: "새 이름", en: "New name"},
-	"messenger.label.added":          {ko: "추가할 사람", en: "People to add"},
-	"messenger.label.removed":        {ko: "뺄 사람", en: "Who is removed"},
-	"messenger.label.who":            {ko: "누구", en: "Who"},
-	"messenger.label.canDo":          {ko: "할 수 있게 되는 일", en: "What they can do"},
-	"messenger.label.conversation":   {ko: "대화", en: "Conversation"},
-	"messenger.label.members":        {ko: "멤버", en: "Members"},
-	"messenger.label.invited":        {ko: "초대할 주소", en: "Invited"},
-	"messenger.label.guestsOf":       {ko: "게스트로 이 채널만 봅니다", en: "As guests of these channels alone"},
-	"messenger.canView":              {ko: "보기", en: "can view"},
-	"messenger.canCommentCanvas":     {ko: "코멘트", en: "can comment"},
-	"messenger.canComment":           {ko: "댓글", en: "can comment"},
-	"messenger.canEdit":              {ko: "편집", en: "can edit"},
-	"messenger.owns":                 {ko: "소유", en: "owner"},
-	"messenger.items":                {ko: "항목 {count}개", en: "{count} items", one: "{count} item"},
-	"messenger.comeAsMembers":        {ko: "멤버가 되어 모든 공개 채널을 읽을 수 있습니다.", en: "They become members, who can read every public channel."},
-	"messenger.anyoneJoins":          {ko: "이 링크를 받은 사람은 누구나 멤버로 들어올 수 있습니다.", en: "Anyone with this link can join as a member."},
-	"messenger.runsAsYou":            {ko: "이제부터 이 워크플로의 단계가 회원님의 이름으로 실행됩니다.", en: "From then on its steps run in your name."},
-	"messenger.onlyOwnerShares":      {ko: "공유할 수 있는 사람: 소유자만", en: "Who can share it: only its owner"},
-	"messenger.editorsShare":         {ko: "공유할 수 있는 사람: 편집할 수 있는 모두", en: "Who can share it: everyone who can edit it"},
-	"messenger.keepsAsWorkspace":     {ko: "워크스페이스 설정 사용", en: "The workspace’s setting"},
-	"messenger.keepsAll":             {ko: "모든 메시지 보관", en: "Keep all messages"},
-	"messenger.deletedAfter":         {ko: "{count}일 후 메시지 삭제", en: "Messages deleted after {count} days", one: "Messages deleted after {count} day"},
-	"pages.deletesPage":              {ko: "페이지 영구 삭제", en: "Delete a page forever"},
-	"pages.changesPageShares":        {ko: "페이지 공유 권한 바꾸기", en: "Change who the page is shared with"},
-	"pages.deletesProperty":          {ko: "속성 영구 삭제", en: "Permanently delete a property"},
-	"pages.changesSharing":           {ko: "페이지 공유·게시 바꾸기", en: "Change the page’s sharing or publishing"},
-	"pages.movesPage":                {ko: "페이지 옮기기", en: "Move a page"},
-	"pages.movesItem":                {ko: "데이터베이스 항목 옮기기", en: "Move a database item"},
-	"pages.movesBlocks":              {ko: "블록 옮기기", en: "Move blocks"},
-	"pages.movesDatabase":            {ko: "데이터베이스 옮기기", en: "Move a database"},
-	"pages.makesGuestLink":           {ko: "게스트 초대 링크 만들기", en: "Make a guest invite link"},
-	"pages.changesInheritedShares":   {ko: "상위 페이지에서 이어받은 공유 설정 바꾸기", en: "Change the share settings the page inherits from its parent"},
-	"pages.leavesPage":               {ko: "페이지에서 나가기", en: "Leave the page"},
-	"pages.asksForGuest":             {ko: "게스트 초대 요청하기", en: "Ask for a guest to be invited"},
-	"pages.makesTeamspaceOfPage":     {ko: "페이지를 팀스페이스로 바꾸기", en: "Turn the page into a teamspace"},
-	"pages.movesToWorkspace":         {ko: "다른 워크스페이스로 옮기기", en: "Move to another workspace"},
-	"pages.asksForMember":            {ko: "멤버 추가 요청하기", en: "Ask for a member to be added"},
-	"pages.changesTeamspaceLink":     {ko: "팀스페이스 초대 링크 바꾸기", en: "Change the teamspace’s invite link"},
-	"pages.changesTeamspace":         {ko: "팀스페이스 바꾸기", en: "Change a teamspace"},
-	"pages.changesPageRules":         {ko: "페이지별 사용 권한 바꾸기", en: "Change the page-level access"},
-	"pages.cleansUpFiles":            {ko: "워크스페이스 파일 정리", en: "Clean up the workspace’s files"},
-	"pages.emptiesTrash":             {ko: "휴지통 비우기", en: "Empty the trash"},
-	"pages.deletesDeletedPage":       {ko: "영구 삭제한 페이지 바로 지우기", en: "Delete a deleted page right away"},
-	"pages.changesWebSharing":        {ko: "웹에 게시·게시 취소", en: "Publish to the web or unpublish"},
-	"pages.makesShareLink":           {ko: "공유 링크 새로 만들기", en: "Make a new share link"},
-	"pages.publishesSite":            {ko: "사이트 게시하기", en: "Publish a site"},
-	"pages.unpublishesSite":          {ko: "사이트 게시 취소", en: "Unpublish a site"},
-	"pages.sharesPage":               {ko: "페이지 공유하기", en: "Share the page"},
-	"pages.changesAccess":            {ko: "공유 권한 바꾸기", en: "Change someone’s access"},
-	"pages.removesAccess":            {ko: "공유에서 제거", en: "Remove someone’s access"},
-	"pages.sharesToWeb":              {ko: "웹에 공개", en: "Share to web"},
-	"pages.sharesToWebMore":          {ko: "링크가 있는 누구나 이 페이지와 하위 페이지를 볼 수 있게 됩니다.", en: "Anyone with the link can then view this page and the pages under it."},
-	"pages.stopsWebSharing":          {ko: "웹 공개 끄기", en: "Stop sharing to web"},
-	"pages.stopsWebSharingMore":      {ko: "웹 링크로 보던 사람은 더 볼 수 없게 됩니다.", en: "People who viewed it by its web link no longer can."},
-	"pages.teamspace.create":         {ko: "팀스페이스 만들기", en: "Make a teamspace"},
-	"pages.teamspace.delete":         {ko: "팀스페이스 삭제", en: "Delete a teamspace"},
-	"pages.teamspace.archive":        {ko: "팀스페이스 보관", en: "Archive a teamspace"},
-	"pages.teamspace.restore":        {ko: "팀스페이스 복원", en: "Restore a teamspace"},
-	"pages.teamspace.addMember":      {ko: "팀스페이스에 사람 추가", en: "Add someone to a teamspace"},
-	"pages.teamspace.updateMember":   {ko: "팀스페이스 멤버의 권한 바꾸기", en: "Change a teamspace member’s access"},
-	"pages.teamspace.removeMember":   {ko: "팀스페이스에서 제거", en: "Remove someone from a teamspace"},
-	"pages.teamspace.join":           {ko: "팀스페이스 참가", en: "Join a teamspace"},
-	"pages.teamspace.leave":          {ko: "팀스페이스에서 나가기", en: "Leave a teamspace"},
-	"pages.teamspace.request":        {ko: "팀스페이스 참가 요청", en: "Ask to join a teamspace"},
-	"pages.teamspace.respond":        {ko: "팀스페이스 참가 요청에 답하기", en: "Answer a request to join a teamspace"},
-	"pages.teamspace.updateSettings": {ko: "팀스페이스 설정 바꾸기", en: "Change a teamspace’s settings"},
-	"pages.teamspace.setDefault":     {ko: "기본 팀스페이스 바꾸기", en: "Change the default teamspace"},
-	"pages.teamspace.setDefaults":    {ko: "기본 팀스페이스 바꾸기", en: "Change the default teamspaces"},
-	"pages.effect.delete":            {ko: "영구히 지워져 휴지통에서도 다시 살릴 수 없습니다.", en: "It is deleted for good and can’t be brought back from the trash."},
-	"pages.effect.sharing":           {ko: "누가 보고 바꿀 수 있는지가 달라집니다.", en: "It changes who can see or change it."},
-	"pages.effect.members":           {ko: "워크스페이스에 누가 있고 무엇을 할 수 있는지가 달라집니다.", en: "It changes who is in the workspace and what they can do."},
-	"pages.effect.changedBack":       {ko: "나중에 다시 바꿔 되돌릴 수 있습니다.", en: "It can be changed back later."},
-	"pages.effect.leave":             {ko: "이 페이지에서 빠져 더는 열 수 없고, 다시 열려면 누군가 다시 공유해야 합니다.", en: "You leave the page and can’t open it anymore; someone has to share it again for you to open it."},
-	"pages.movedOntoWeb":             {ko: "옮기면 웹에 공개됩니다: ‘{page}’의 웹 링크가 있는 누구나 이 페이지를 볼 수 있습니다.", en: "Moved there, it is on the web: anyone with the web link of “{page}” can open it."},
-	"pages.movedToOutsiders":         {ko: "옮기면 워크스페이스 밖의 {people}이(가) 이 페이지를 볼 수 있게 됩니다.", en: "Moved there, people outside the workspace can open it: {people}."},
-	"pages.untitled":                 {ko: "제목 없음", en: "Untitled"},
-	"pages.field.access":             {ko: "권한", en: "Access"},
-	"pages.field.kind":               {ko: "대상 종류", en: "Kind"},
-	"pages.field.who":                {ko: "대상", en: "Who"},
-	"pages.field.person":             {ko: "사람", en: "Person"},
-	"pages.field.people":             {ko: "사람", en: "People"},
-	"pages.field.email":              {ko: "이메일", en: "Email"},
-	"pages.field.emails":             {ko: "이메일", en: "Emails"},
-	"pages.field.on":                 {ko: "켜기", en: "On"},
-	"pages.field.ends":               {ko: "끝나는 때", en: "Ends"},
-	"pages.daysAfter":                {ko: "만든 날부터 {count}일 뒤", en: "{count} days after it’s made", one: "{count} day after it’s made"},
-	"pages.field.database":           {ko: "데이터베이스", en: "Database"},
-	"pages.field.property":           {ko: "속성", en: "Property"},
-	"pages.field.page":               {ko: "페이지", en: "Page"},
-	"pages.field.pages":              {ko: "페이지", en: "Pages"},
-	"pages.field.navigationPages":    {ko: "탐색 페이지", en: "Navigation pages"},
-	"pages.field.moveUnder":          {ko: "옮길 곳", en: "Move under"},
-	"pages.field.moveInto":           {ko: "옮길 데이터베이스", en: "Move into"},
-	"pages.field.moveTo":             {ko: "옮길 곳", en: "Move to"},
-	"pages.field.name":               {ko: "이름", en: "Name"},
-	"pages.field.whoCanJoin":         {ko: "들어올 수 있는 사람", en: "Who can join"},
-	"pages.field.group":              {ko: "그룹", en: "Group"},
-	"pages.field.address":            {ko: "주소", en: "Address"},
-	"pages.field.title":              {ko: "제목", en: "Title"},
-	"pages.field.inviteMessage":      {ko: "초대 메시지", en: "Invitation message"},
-	"pages.field.workspace":          {ko: "워크스페이스", en: "Workspace"},
-	"pages.field.workspaces":         {ko: "워크스페이스", en: "Workspaces"},
-	"pages.join.open":                {ko: "공개", en: "Open"},
-	"pages.join.closed":              {ko: "초대 전용", en: "Closed"},
-	"pages.join.private":             {ko: "비공개", en: "Private"},
-	"pages.role.fullAccess":          {ko: "전체 허용", en: "Full access"},
-	"pages.role.edit":                {ko: "편집 허용", en: "Can edit"},
-	"pages.role.comment":             {ko: "댓글 허용", en: "Can comment"},
-	"pages.role.view":                {ko: "읽기 허용", en: "Can view"},
-	"pages.role.contentEdit":         {ko: "내용 편집 허용", en: "Can edit content"},
-	"pages.role.owner":               {ko: "워크스페이스 소유자", en: "Workspace owner"},
-	"pages.role.member":              {ko: "멤버", en: "Member"},
-	"pages.role.guest":               {ko: "게스트", en: "Guest"},
-	"pages.kind.person":              {ko: "사람", en: "Person"},
-	"pages.kind.email":               {ko: "이메일", en: "Email"},
-	"pages.kind.group":               {ko: "그룹", en: "Group"},
-	"pages.kind.connection":          {ko: "연결", en: "Connection"},
-	"pages.kind.workspace":           {ko: "워크스페이스 전체", en: "Everyone in the workspace"},
-	"card.invites":                   {ko: "{who} 님이 {email}을(를) {workspace}에 초대하도록 요청했습니다.", en: "{who} asked to invite {email} to {workspace}."},
-	"card.inviteAs":                  {ko: "초대할 역할", en: "Invite as"},
-	"card.member":                    {ko: "멤버", en: "Member"},
-	"card.guest":                     {ko: "게스트", en: "Guest"},
-	"card.singleChannelGuest":        {ko: "단일 채널 게스트", en: "Single-channel guest"},
-	"card.channels":                  {ko: "채널", en: "Channels"},
-	"card.privateChannel":            {ko: "비공개 채널", en: "a private channel"},
-	"card.approve":                   {ko: "승인", en: "Approve"},
-	"card.deny":                      {ko: "거부", en: "Deny"},
-	"card.asksAccess":                {ko: "{who}님이 {title}에 대한 액세스를 요청했습니다.", en: "{who} requested access to {title}."},
-	"card.asksEdit":                  {ko: "{who}님이 {title}에 대한 편집 액세스를 요청했습니다.", en: "{who} requested edit access to {title}."},
-	"card.asksComment":               {ko: "{who}님이 {title}에 대한 코멘트 액세스를 요청했습니다.", en: "{who} requested comment access to {title}."},
-	"card.someone":                   {ko: "누군가", en: "Someone"},
-	"card.untitled":                  {ko: "제목 없음", en: "Untitled"},
-	"card.askedFor":                  {ko: "요청한 권한", en: "Asked for"},
-	"card.canView":                   {ko: "볼 수 있음", en: "Can view"},
-	"card.canComment":                {ko: "댓글 가능", en: "Can comment"},
-	"card.canEdit":                   {ko: "편집 가능", en: "Can edit"},
-	"card.grants":                    {ko: "액세스 권한 부여", en: "Grant access"},
-	"card.grantsView":                {ko: "보기 권한 부여", en: "Grant view access"},
-	"card.grantsEdit":                {ko: "편집 권한 부여", en: "Grant edit access"},
-	"card.grantsComment":             {ko: "코멘트 권한 부여", en: "Grant comment access"},
-	"card.declines":                  {ko: "거부", en: "Decline"},
-	"card.ignores":                   {ko: "무시", en: "Ignore"},
-	"card.opens":                     {ko: "열기", en: "Open"},
-	"card.inviteApproved":            {ko: "{who} 님이 {email} 초대 요청을 승인했습니다.", en: "{who} approved the request to invite {email}."},
-	"card.inviteDenied":              {ko: "{who} 님이 {email} 초대 요청을 거부했습니다.", en: "{who} denied the request to invite {email}."},
-	"card.givenAccess":               {ko: "{who}님이 {title}에 대한 액세스 요청을 승인했습니다.", en: "{who} approved your request for access to {title}."},
-	"card.givenEdit":                 {ko: "{who}님이 {title}에 대한 편집 액세스 요청을 승인했습니다.", en: "{who} approved your request for edit access to {title}."},
-	"card.givenComment":              {ko: "{who}님이 {title}에 대한 코멘트 액세스 요청을 승인했습니다.", en: "{who} approved your request for comment access to {title}."},
-	"card.deniedAccess":              {ko: "{who}님이 액세스 요청을 거부했습니다.", en: "{who} declined your request for access."},
+	"inQuotes":                        {ko: "‘{name}’", en: "‘{name}’"},
+	"nameless":                        {ko: "이름 없음", en: "No name"},
+	"andMore":                         {ko: "{things} 외 {count}개", en: "{things} and {count} more"},
+	"request":                         {ko: "{service}에서 이 요청을 합니다", en: "Make this request in {service}"},
+	"service.pages":                   {ko: "페이지", en: "Pages"},
+	"service.messenger":               {ko: "메신저", en: "Messenger"},
+	"service.drive":                   {ko: "드라이브", en: "Drive"},
+	"service.office":                  {ko: "오피스", en: "Office"},
+	"yes":                             {ko: "예", en: "Yes"},
+	"no":                              {ko: "아니요", en: "No"},
+	"nothing":                         {ko: "없음", en: "None"},
+	"hidden":                          {ko: "(가려 둠)", en: "(hidden)"},
+	"drive.opens":                     {ko: "더 많은 사람에게 열기", en: "Open to more people"},
+	"drive.movesOpen":                 {ko: "더 많은 사람이 보는 폴더로 이동", en: "Move to a folder more people see"},
+	"drive.movesTo":                   {ko: "이동할 폴더: ‘{folder}’", en: "To the folder ‘{folder}’"},
+	"drive.comesToBe":                 {ko: "{who} — {role}로 열 수 있게 됩니다", en: "{who} can then open it ({role})"},
+	"drive.deletes":                   {ko: "영구 삭제", en: "Delete forever"},
+	"drive.deletesInside":             {ko: "폴더에 든 항목도 모두 삭제됩니다.", en: "Everything in the folder is deleted too."},
+	"drive.emptiesTrash":              {ko: "휴지통 비우기", en: "Empty trash"},
+	"drive.emptiesTrashMore":          {ko: "휴지통에 있는 항목이 모두 영구 삭제됩니다.", en: "Everything in the trash is deleted forever."},
+	"drive.deletesVersion":            {ko: "이전 버전 영구 삭제", en: "Delete an earlier version forever"},
+	"drive.publishes":                 {ko: "웹에 게시", en: "Publish to the web"},
+	"drive.publishedOutside":          {ko: "링크가 있는 사람은 로그인하지 않고 읽을 수 있습니다.", en: "Anyone with the link can read it without logging in."},
+	"drive.publishedInside":           {ko: "조직의 사용자가 링크로 읽을 수 있습니다.", en: "The organization’s people can read it with the link."},
+	"drive.shares":                    {ko: "공유", en: "Share"},
+	"drive.givesAway":                 {ko: "소유권 이전", en: "Transfer ownership"},
+	"drive.changesShare":              {ko: "공유 권한 변경", en: "Change who can do what"},
+	"drive.endsShare":                 {ko: "공유 중지", en: "Stop sharing"},
+	"drive.endsWithin":                {ko: "이 드라이브에서 따로 공유받은 항목도 닫힙니다: {number}개", en: "Items in this drive shared with them on their own close to them too: {number}"},
+	"drive.staysFromAbove":            {ko: "상위 폴더나 공유 드라이브에서 받은 권한은 그대로 남습니다: {role}", en: "The access a folder above or the shared drive gives stays: {role}"},
+	"drive.staysByGroup":              {ko: "그룹으로 받은 이 드라이브의 권한은 그대로 남습니다: {role}", en: "The access a group of theirs has to this drive stays: {role}"},
+	"drive.staysOnItems":              {ko: "그룹이나 링크로 공유된 이 드라이브의 항목은 계속 열 수 있습니다", en: "Items of this drive shared with a group of theirs or by a link still open to them"},
+	"drive.outside":                   {ko: "조직 외부 사용자입니다.", en: "They are outside the organization."},
+	"drive.told":                      {ko: "알림 이메일을 보냅니다.", en: "They get an email about it."},
+	"drive.label.message":             {ko: "메시지", en: "Message"},
+	"drive.label.subject":             {ko: "제목", en: "Subject"},
+	"drive.label.to":                  {ko: "받는사람", en: "To"},
+	"drive.label.signer":              {ko: "서명자", en: "Signer"},
+	"drive.label.newName":             {ko: "새 이름", en: "New name"},
+	"drive.invites":                   {ko: "초대 링크 만들기", en: "Make an invitation link"},
+	"drive.asksAccess":                {ko: "액세스 권한 요청", en: "Request access"},
+	"drive.asksAccessMore":            {ko: "소유자에게 요청이 전달됩니다.", en: "The request goes to the owner."},
+	"drive.refusesAccess":             {ko: "액세스 요청 거부", en: "Deny a request for access"},
+	"drive.approval.answer":           {ko: "승인 요청에 응답", en: "Answer an approval request"},
+	"drive.approval.approve":          {ko: "승인", en: "Approve"},
+	"drive.approval.decline":          {ko: "승인 거부", en: "Decline"},
+	"drive.approval.cancel":           {ko: "승인 요청 취소", en: "Cancel an approval request"},
+	"drive.approval.comment":          {ko: "승인 요청에 댓글 달기", en: "Comment on an approval request"},
+	"drive.approval.reassign":         {ko: "승인자 변경", en: "Change the approvers"},
+	"drive.writes":                    {ko: "이메일 보내기", en: "Send an email"},
+	"drive.asksToSign":                {ko: "전자 서명 요청", en: "Request signatures"},
+	"drive.cancelsSignature":          {ko: "전자 서명 요청 취소", en: "Cancel a request for signatures"},
+	"drive.changesDrive":              {ko: "공유 드라이브 설정 변경", en: "Change a shared drive’s settings"},
+	"drive.deletesDrive":              {ko: "공유 드라이브 삭제", en: "Delete a shared drive"},
+	"drive.deletesDriveMore":          {ko: "멤버가 더 이상 열 수 없습니다.", en: "Its members can no longer open it."},
+	"drive.theme":                     {ko: "테마를 바꿉니다.", en: "Its theme changes."},
+	"drive.on":                        {ko: "사용", en: "On"},
+	"drive.off":                       {ko: "사용 중지", en: "Off"},
+	"drive.rule.domainOnly":           {ko: "조직 외부 사용자 제한", en: "Only people of the organization"},
+	"drive.rule.membersOnly":          {ko: "멤버가 아닌 사용자 제한", en: "Only members"},
+	"drive.rule.foldersManagers":      {ko: "관리자만 폴더 공유", en: "Only managers share folders"},
+	"drive.rule.readersDontCopy":      {ko: "뷰어와 댓글 작성자의 다운로드·인쇄·복사 제한", en: "Viewers and commenters can’t download, print or copy"},
+	"drive.rule.writersDontCopy":      {ko: "편집자의 다운로드·인쇄·복사 제한", en: "Editors can’t download, print or copy"},
+	"drive.givesTemplate":             {ko: "조직 템플릿으로 제출", en: "Submit an organization template"},
+	"drive.changesTemplate":           {ko: "조직 템플릿 변경", en: "Change an organization template"},
+	"drive.endsTemplate":              {ko: "조직 템플릿에서 삭제", en: "Remove an organization template"},
+	"drive.rewinds":                   {ko: "내가 바꾼 파일과 다른 사람이 바꾼 내 파일을 모두 지난 시점으로 복원", en: "Take every file you changed, and yours that others changed, back to an earlier time"},
+	"drive.rewindsMore":               {ko: "복원할 시점: {time}", en: "Back to {time}"},
+	"drive.rewindsOthers":             {ko: "내가 편집자로서 바꾼 다른 사람의 파일도 함께 돌아가고, 그 뒤에 다른 사람이 바꾼 내용도 취소됩니다.", en: "Others’ files you changed as an editor go back too, and what others changed in them since is undone."},
+	"drive.takesOut":                  {ko: "내 드라이브 전체 내보내기", en: "Export all of My Drive"},
+	"drive.takesOutMore":              {ko: "내 드라이브의 모든 파일이 하나로 묶여 앱에 전달됩니다.", en: "Every file of My Drive goes to the app in one archive."},
+	"drive.anyone":                    {ko: "링크가 있는 모든 사용자", en: "Anyone with the link"},
+	"drive.organization":              {ko: "조직의 모든 사용자", en: "Everyone in the organization"},
+	"drive.group":                     {ko: "그룹 {name}", en: "Group {name}"},
+	"drive.role.reader":               {ko: "뷰어", en: "Viewer"},
+	"drive.role.commenter":            {ko: "댓글 작성자", en: "Commenter"},
+	"drive.role.writer":               {ko: "편집자", en: "Editor"},
+	"drive.role.contributor":          {ko: "참여자", en: "Contributor"},
+	"drive.role.fileOrganizer":        {ko: "콘텐츠 관리자", en: "Content manager"},
+	"drive.role.organizer":            {ko: "관리자", en: "Manager"},
+	"drive.role.owner":                {ko: "소유자", en: "Owner"},
+	"messenger.writesInYourName":      {ko: "이 앱은 당신 이름으로 글을 씁니다. 게스트나 이은 Slack이 있는 채널도 포함됩니다", en: "This app writes in your name, in channels with guests or a linked Slack too"},
+	"invitations.showYourAddress":     {ko: "초대를 받은 사람은 당신의 이름과 메일 주소를 보고, 답은 당신의 메일로 갑니다", en: "Whoever it invites sees your name and mail address, and their answers come to your mail"},
+	"messenger.deletesMessage":        {ko: "메시지 삭제", en: "Delete a message"},
+	"messenger.archivesChannel":       {ko: "채널 보관", en: "Archive a channel"},
+	"messenger.unarchivesChannel":     {ko: "채널 보관 취소", en: "Bring back an archived channel"},
+	"messenger.renamesChannel":        {ko: "채널 이름 바꾸기", en: "Rename a channel"},
+	"messenger.addsToChannel":         {ko: "채널에 사용자 추가", en: "Add people to a channel"},
+	"messenger.setsHistory":           {ko: "메시지 내역 바꾸기", en: "Change how long messages are kept"},
+	"messenger.makesGroupPrivate":     {ko: "그룹 대화를 비공개 채널로 바꾸기", en: "Make a group conversation a private channel"},
+	"messenger.removesFromChannel":    {ko: "채널에서 사람 빼기", en: "Remove someone from a channel"},
+	"messenger.sharesCanvas":          {ko: "캔버스 공유", en: "Share a canvas"},
+	"messenger.endsCanvasShare":       {ko: "캔버스 공유 취소", en: "Stop sharing a canvas"},
+	"messenger.deletesCanvas":         {ko: "캔버스 영구 삭제", en: "Delete a canvas for good"},
+	"messenger.sharesList":            {ko: "리스트 공유", en: "Share a list"},
+	"messenger.sharesLink":            {ko: "링크로 붙인 항목 공유", en: "Share the item a link opens"},
+	"messenger.endsListShare":         {ko: "리스트 공유 취소", en: "Stop sharing a list"},
+	"messenger.deletesList":           {ko: "리스트 영구 삭제", en: "Delete a list for good"},
+	"messenger.deletesListItem":       {ko: "리스트 항목 삭제", en: "Delete an item of a list"},
+	"messenger.deletesListItems":      {ko: "리스트 항목 삭제", en: "Delete items of a list"},
+	"messenger.deletesFile":           {ko: "파일 영구 삭제", en: "Delete a file for good"},
+	"messenger.opensFile":             {ko: "링크가 있는 누구나 파일을 보게 하기", en: "Let anyone with the link see a file"},
+	"messenger.limitsSharing":         {ko: "캔버스나 리스트를 공유할 수 있는 사람 바꾸기", en: "Change who can share a canvas or a list"},
+	"messenger.deletesComment":        {ko: "댓글 삭제", en: "Delete a comment"},
+	"messenger.addsEmoji":             {ko: "사용자 지정 이모티콘 추가", en: "Add a custom emoji"},
+	"messenger.deletesEmoji":          {ko: "사용자 지정 이모티콘 제거", en: "Delete a custom emoji"},
+	"messenger.makesGroup":            {ko: "사용자 그룹 만들기", en: "Make a user group"},
+	"messenger.changesGroup":          {ko: "사용자 그룹 바꾸기", en: "Change a user group"},
+	"messenger.turnsGroupOff":         {ko: "사용자 그룹 끄기", en: "Turn off a user group"},
+	"messenger.turnsGroupOn":          {ko: "사용자 그룹 켜기", en: "Turn on a user group"},
+	"messenger.setsGroupMembers":      {ko: "사용자 그룹의 멤버 바꾸기", en: "Change who is in a user group"},
+	"messenger.deletesPhoto":          {ko: "프로필 사진 삭제", en: "Delete your profile photo"},
+	"messenger.invites":               {ko: "워크스페이스에 초대", en: "Invite people to the workspace"},
+	"messenger.inviteLink":            {ko: "워크스페이스 초대 링크 받기", en: "Get the workspace’s invitation link"},
+	"messenger.sendsInvitationAgain":  {ko: "초대 다시 보내기", en: "Send an invitation again"},
+	"messenger.extendsInvitation":     {ko: "초대 연장", en: "Extend an invitation"},
+	"messenger.revokesInvitation":     {ko: "초대 취소", en: "Take an invitation back"},
+	"messenger.revokesInvitations":    {ko: "보류 중인 초대 모두 삭제", en: "Revoke every pending invitation"},
+	"messenger.deletesWorkflow":       {ko: "워크플로 삭제", en: "Delete a workflow"},
+	"messenger.publishesWorkflow":     {ko: "워크플로 게시", en: "Publish a workflow"},
+	"messenger.unpublishesWorkflow":   {ko: "워크플로 게시 취소", en: "Unpublish a workflow"},
+	"messenger.directMessages":        {ko: "{people} 님과의 다이렉트 메시지", en: "your direct messages with {people}"},
+	"messenger.writtenBy":             {ko: "{who} 님이 쓴 메시지입니다.", en: "Written by {who}."},
+	"messenger.readsEarlier":          {ko: "이 채널의 지난 메시지도 읽을 수 있게 됩니다.", en: "They can then read the channel’s earlier messages too."},
+	"messenger.label.newName":         {ko: "새 이름", en: "New name"},
+	"messenger.label.added":           {ko: "추가할 사람", en: "People to add"},
+	"messenger.label.removed":         {ko: "뺄 사람", en: "Who is removed"},
+	"messenger.label.who":             {ko: "누구", en: "Who"},
+	"messenger.label.canDo":           {ko: "할 수 있게 되는 일", en: "What they can do"},
+	"messenger.label.conversation":    {ko: "대화", en: "Conversation"},
+	"messenger.label.members":         {ko: "멤버", en: "Members"},
+	"messenger.label.invited":         {ko: "초대할 주소", en: "Invited"},
+	"messenger.label.guestsOf":        {ko: "게스트로 이 채널만 봅니다", en: "As guests of these channels alone"},
+	"messenger.label.postsIn":         {ko: "이 워크플로가 글을 올릴 수 있게 되는 채널", en: "Channels it becomes allowed to post in"},
+	"messenger.canView":               {ko: "보기", en: "can view"},
+	"messenger.canCommentCanvas":      {ko: "코멘트", en: "can comment"},
+	"messenger.canComment":            {ko: "댓글", en: "can comment"},
+	"messenger.canEdit":               {ko: "편집", en: "can edit"},
+	"messenger.owns":                  {ko: "소유", en: "own it"},
+	"messenger.items":                 {ko: "항목 {count}개", en: "{count} items", one: "{count} item"},
+	"messenger.comeAsMembers":         {ko: "멤버가 되어 모든 공개 채널을 읽을 수 있습니다.", en: "They become members, who can read every public channel."},
+	"messenger.administratorsDecide":  {ko: "관리자가 승인하면 들어올 수 있습니다.", en: "They can come in once an administrator approves."},
+	"messenger.anyoneJoins":           {ko: "이 링크를 받은 사람은 누구나 멤버로 들어올 수 있습니다.", en: "Anyone with this link can join as a member."},
+	"messenger.runsAsYou":             {ko: "이제부터 이 워크플로의 단계가 회원님의 이름으로 실행됩니다.", en: "From then on its steps run in your name."},
+	"messenger.onlyOwnerShares":       {ko: "공유할 수 있는 사람: 소유자만", en: "Who can share it: only its owner"},
+	"messenger.editorsShare":          {ko: "공유할 수 있는 사람: 편집할 수 있는 모두", en: "Who can share it: everyone who can edit it"},
+	"messenger.keepsAsWorkspace":      {ko: "워크스페이스 설정 사용", en: "The workspace’s setting"},
+	"messenger.keepsAll":              {ko: "모든 메시지 보관", en: "Keep all messages"},
+	"messenger.deletedAfter":          {ko: "{count}일 후 메시지 삭제", en: "Messages deleted after {count} days", one: "Messages deleted after {count} day"},
+	"pages.deletesPage":               {ko: "페이지 영구 삭제", en: "Delete a page forever"},
+	"pages.changesPageShares":         {ko: "페이지 공유 권한 바꾸기", en: "Change who the page is shared with"},
+	"pages.deletesProperty":           {ko: "속성 영구 삭제", en: "Permanently delete a property"},
+	"pages.changesSharing":            {ko: "페이지 공유·게시 바꾸기", en: "Change the page’s sharing or publishing"},
+	"pages.movesPage":                 {ko: "페이지 옮기기", en: "Move a page"},
+	"pages.movesItem":                 {ko: "데이터베이스 항목 옮기기", en: "Move a database item"},
+	"pages.movesBlocks":               {ko: "블록 옮기기", en: "Move blocks"},
+	"pages.movesDatabase":             {ko: "데이터베이스 옮기기", en: "Move a database"},
+	"pages.makesGuestLink":            {ko: "게스트 초대 링크 만들기", en: "Make a guest invite link"},
+	"pages.changesInheritedShares":    {ko: "상위 페이지에서 이어받은 공유 설정 바꾸기", en: "Change the share settings the page inherits from its parent"},
+	"pages.leavesPage":                {ko: "페이지에서 나가기", en: "Leave the page"},
+	"pages.asksForGuest":              {ko: "게스트 초대 요청하기", en: "Ask for a guest to be invited"},
+	"pages.makesTeamspaceOfPage":      {ko: "페이지를 팀스페이스로 바꾸기", en: "Turn the page into a teamspace"},
+	"pages.movesToWorkspace":          {ko: "다른 워크스페이스로 옮기기", en: "Move to another workspace"},
+	"pages.asksForMember":             {ko: "멤버 추가 요청하기", en: "Ask for a member to be added"},
+	"pages.changesTeamspaceLink":      {ko: "팀스페이스 초대 링크 바꾸기", en: "Change the teamspace’s invite link"},
+	"pages.changesTeamspace":          {ko: "팀스페이스 바꾸기", en: "Change a teamspace"},
+	"pages.changesPageRules":          {ko: "페이지별 사용 권한 바꾸기", en: "Change the page-level access"},
+	"pages.cleansUpFiles":             {ko: "워크스페이스에서 올리다 만 파일 삭제", en: "Delete uploads the workspace never finished"},
+	"pages.emptiesTrash":              {ko: "휴지통 비우기", en: "Empty the trash"},
+	"pages.deletesDeletedPage":        {ko: "영구 삭제한 페이지 바로 지우기", en: "Delete a deleted page right away"},
+	"pages.changesWebSharing":         {ko: "웹에 게시·게시 취소", en: "Publish to the web or unpublish"},
+	"pages.makesShareLink":            {ko: "공유 링크 새로 만들기", en: "Make a new share link"},
+	"pages.publishesSite":             {ko: "사이트 게시하기", en: "Publish a site"},
+	"pages.unpublishesSite":           {ko: "사이트 게시 취소", en: "Unpublish a site"},
+	"pages.sharesPage":                {ko: "페이지 공유하기", en: "Share the page"},
+	"pages.sharesDatabase":            {ko: "데이터베이스 공유하기", en: "Share the database"},
+	"pages.changesAccess":             {ko: "공유 권한 바꾸기", en: "Change someone’s access"},
+	"pages.removesAccess":             {ko: "공유에서 제거", en: "Remove someone’s access"},
+	"pages.sharesToWeb":               {ko: "웹에 공개", en: "Share to web"},
+	"pages.sharesToWebMore":           {ko: "링크가 있는 누구나 이 페이지와 하위 페이지를 볼 수 있게 됩니다.", en: "Anyone with the link can then view this page and the pages under it."},
+	"pages.sharesDatabaseToWebMore":   {ko: "링크가 있는 누구나 이 데이터베이스를 볼 수 있게 됩니다.", en: "Anyone with the link can then view this database."},
+	"pages.stopsWebSharing":           {ko: "웹 공개 끄기", en: "Stop sharing to web"},
+	"pages.stopsWebSharingMore":       {ko: "웹 링크로 보던 사람은 더 볼 수 없게 됩니다.", en: "People who viewed it by its web link no longer can."},
+	"pages.teamspace.create":          {ko: "팀스페이스 만들기", en: "Make a teamspace"},
+	"pages.teamspace.delete":          {ko: "팀스페이스 삭제", en: "Delete a teamspace"},
+	"pages.teamspace.archive":         {ko: "팀스페이스 보관", en: "Archive a teamspace"},
+	"pages.teamspace.restore":         {ko: "팀스페이스 복원", en: "Restore a teamspace"},
+	"pages.teamspace.addMember":       {ko: "팀스페이스에 사람 추가", en: "Add someone to a teamspace"},
+	"pages.teamspace.updateMember":    {ko: "팀스페이스 멤버의 권한 바꾸기", en: "Change a teamspace member’s access"},
+	"pages.teamspace.removeMember":    {ko: "팀스페이스에서 제거", en: "Remove someone from a teamspace"},
+	"pages.teamspace.join":            {ko: "팀스페이스 참가", en: "Join a teamspace"},
+	"pages.teamspace.leave":           {ko: "팀스페이스에서 나가기", en: "Leave a teamspace"},
+	"pages.teamspace.request":         {ko: "팀스페이스 참가 요청", en: "Ask to join a teamspace"},
+	"pages.teamspace.respond":         {ko: "팀스페이스 참가 요청에 답하기", en: "Answer a request to join a teamspace"},
+	"pages.teamspace.updateSettings":  {ko: "팀스페이스 설정 바꾸기", en: "Change a teamspace’s settings"},
+	"pages.teamspace.setDefault":      {ko: "기본 팀스페이스 바꾸기", en: "Change the default teamspace"},
+	"pages.teamspace.setDefaults":     {ko: "기본 팀스페이스 바꾸기", en: "Change the default teamspaces"},
+	"pages.effect.delete":             {ko: "영구히 지워져 휴지통에서도 다시 살릴 수 없습니다.", en: "It is deleted for good and can’t be brought back from the trash."},
+	"pages.effect.sharing":            {ko: "누가 보고 바꿀 수 있는지가 달라집니다.", en: "It changes who can see or change it."},
+	"pages.effect.members":            {ko: "워크스페이스에 누가 있고 무엇을 할 수 있는지가 달라집니다.", en: "It changes who is in the workspace and what they can do."},
+	"pages.effect.changedBack":        {ko: "나중에 다시 바꿔 되돌릴 수 있습니다.", en: "It can be changed back later."},
+	"pages.effect.leave":              {ko: "이 페이지에서 빠져 더는 열 수 없고, 다시 열려면 누군가 다시 공유해야 합니다.", en: "You leave the page and can’t open it anymore; someone has to share it again for you to open it."},
+	"pages.movedOntoWeb":              {ko: "옮기면 웹에 공개됩니다: ‘{page}’의 웹 링크가 있는 누구나 이 페이지를 볼 수 있습니다.", en: "Moved there, it is on the web: anyone with the web link of “{page}” can open it."},
+	"pages.movedToOutsiders":          {ko: "옮기면 워크스페이스 밖의 {people}이(가) 이 페이지를 볼 수 있게 됩니다.", en: "Moved there, people outside the workspace can open it: {people}."},
+	"pages.untitled":                  {ko: "제목 없음", en: "Untitled"},
+	"pages.field.access":              {ko: "권한", en: "Access"},
+	"pages.field.kind":                {ko: "대상 종류", en: "Kind"},
+	"pages.field.who":                 {ko: "대상", en: "Who"},
+	"pages.field.person":              {ko: "사람", en: "Person"},
+	"pages.field.people":              {ko: "사람", en: "People"},
+	"pages.field.email":               {ko: "이메일", en: "Email"},
+	"pages.field.emails":              {ko: "이메일", en: "Emails"},
+	"pages.field.on":                  {ko: "켜기", en: "On"},
+	"pages.field.ends":                {ko: "끝나는 때", en: "Ends"},
+	"pages.daysAfter":                 {ko: "만든 날부터 {count}일 뒤", en: "{count} days after it’s made", one: "{count} day after it’s made"},
+	"pages.field.database":            {ko: "데이터베이스", en: "Database"},
+	"pages.field.property":            {ko: "속성", en: "Property"},
+	"pages.field.page":                {ko: "페이지", en: "Page"},
+	"pages.field.pages":               {ko: "페이지", en: "Pages"},
+	"pages.field.navigationPages":     {ko: "탐색 페이지", en: "Navigation pages"},
+	"pages.field.moveUnder":           {ko: "옮길 곳", en: "Move under"},
+	"pages.field.moveInto":            {ko: "옮길 데이터베이스", en: "Move into"},
+	"pages.field.moveTo":              {ko: "옮길 곳", en: "Move to"},
+	"pages.field.name":                {ko: "이름", en: "Name"},
+	"pages.field.whoCanJoin":          {ko: "들어올 수 있는 사람", en: "Who can join"},
+	"pages.field.defaultTeamspaces":   {ko: "기본 팀스페이스", en: "Default teamspaces"},
+	"pages.field.newDefaultTeamspace": {ko: "새 기본 팀스페이스", en: "New default teamspace"},
+	"pages.field.group":               {ko: "그룹", en: "Group"},
+	"pages.field.address":             {ko: "주소", en: "Address"},
+	"pages.field.title":               {ko: "제목", en: "Title"},
+	"pages.field.inviteMessage":       {ko: "초대 메시지", en: "Invitation message"},
+	"pages.field.workspace":           {ko: "워크스페이스", en: "Workspace"},
+	"pages.field.workspaces":          {ko: "워크스페이스", en: "Workspaces"},
+	"pages.join.open":                 {ko: "공개", en: "Open"},
+	"pages.join.closed":               {ko: "초대 전용", en: "Closed"},
+	"pages.join.private":              {ko: "비공개", en: "Private"},
+	"pages.role.fullAccess":           {ko: "전체 허용", en: "Full access"},
+	"pages.role.edit":                 {ko: "편집 허용", en: "Can edit"},
+	"pages.role.comment":              {ko: "댓글 허용", en: "Can comment"},
+	"pages.role.view":                 {ko: "읽기 허용", en: "Can view"},
+	"pages.role.contentEdit":          {ko: "내용 편집 허용", en: "Can edit content"},
+	"pages.role.owner":                {ko: "워크스페이스 소유자", en: "Workspace owner"},
+	"pages.role.member":               {ko: "멤버", en: "Member"},
+	"pages.role.guest":                {ko: "게스트", en: "Guest"},
+	"pages.kind.person":               {ko: "사람", en: "Person"},
+	"pages.kind.email":                {ko: "이메일", en: "Email"},
+	"pages.kind.group":                {ko: "그룹", en: "Group"},
+	"pages.kind.connection":           {ko: "연결", en: "Connection"},
+	"pages.kind.workspace":            {ko: "워크스페이스 전체", en: "Everyone in the workspace"},
+	"card.invites":                    {ko: "{who} 님이 {email}을(를) {workspace}에 초대하도록 요청했습니다.", en: "{who} asked to invite {email} to {workspace}."},
+	"card.asksToJoin":                 {ko: "{who} 님이 {workspace}에 참여를 요청했습니다.", en: "{who} asked to join {workspace}."},
+	"card.inviteAs":                   {ko: "초대할 역할", en: "Invite as"},
+	"card.member":                     {ko: "멤버", en: "Member"},
+	"card.guest":                      {ko: "게스트", en: "Guest"},
+	"card.singleChannelGuest":         {ko: "단일 채널 게스트", en: "Single-channel guest"},
+	"card.channels":                   {ko: "채널", en: "Channels"},
+	"card.privateChannel":             {ko: "비공개 채널", en: "a private channel"},
+	"card.approve":                    {ko: "승인", en: "Approve"},
+	"card.deny":                       {ko: "거부", en: "Deny"},
+	"card.asksAccess":                 {ko: "{who}님이 {title}에 대한 액세스를 요청했습니다.", en: "{who} requested access to {title}."},
+	"card.asksEdit":                   {ko: "{who}님이 {title}에 대한 편집 액세스를 요청했습니다.", en: "{who} requested edit access to {title}."},
+	"card.asksComment":                {ko: "{who}님이 {title}에 대한 코멘트 액세스를 요청했습니다.", en: "{who} requested comment access to {title}."},
+	"card.someone":                    {ko: "누군가", en: "Someone"},
+	"card.untitled":                   {ko: "제목 없음", en: "Untitled"},
+	"card.askedFor":                   {ko: "요청한 권한", en: "Asked for"},
+	"card.canView":                    {ko: "볼 수 있음", en: "Can view"},
+	"card.canComment":                 {ko: "댓글 가능", en: "Can comment"},
+	"card.canEdit":                    {ko: "편집 가능", en: "Can edit"},
+	"card.grants":                     {ko: "액세스 권한 부여", en: "Grant access"},
+	"card.grantsView":                 {ko: "보기 권한 부여", en: "Grant view access"},
+	"card.grantsEdit":                 {ko: "편집 권한 부여", en: "Grant edit access"},
+	"card.grantsComment":              {ko: "코멘트 권한 부여", en: "Grant comment access"},
+	"card.declines":                   {ko: "거부", en: "Decline"},
+	"card.ignores":                    {ko: "무시", en: "Ignore"},
+	"card.opens":                      {ko: "열기", en: "Open"},
+	"card.inviteApproved":             {ko: "{who} 님이 {email} 초대 요청을 승인했습니다.", en: "{who} approved the request to invite {email}."},
+	"card.inviteDenied":               {ko: "{who} 님이 {email} 초대 요청을 거부했습니다.", en: "{who} denied the request to invite {email}."},
+	"card.joinApproved":               {ko: "{who} 님이 {workspace} 참여 요청을 승인했습니다.", en: "{who} approved your request to join {workspace}."},
+	"card.joinDenied":                 {ko: "{who} 님이 {workspace} 참여 요청을 거부했습니다.", en: "{who} denied your request to join {workspace}."},
+	"card.sharesChannel":              {ko: "{who} 님이 {channel}에 다른 조직의 {name} 님을 초대하도록 요청했습니다.", en: "{who} asked to invite {name} from another organization to {channel}."},
+	"card.tookChannel":                {ko: "{organization}의 {name} 님이 {channel} 초대를 수락하고 승인을 기다립니다.", en: "{name} from {organization} accepted an invitation to {channel} and is waiting for approval."},
+	"card.invitedBy":                  {ko: "초대한 사람", en: "Invited by"},
+	"card.mayDo":                      {ko: "채널 권한", en: "Channel permissions"},
+	"card.postsAndInvites":            {ko: "메시지 작성과 초대", en: "Post and invite"},
+	"card.postsOnly":                  {ko: "포스트만 가능", en: "Only post"},
+	"card.asksApp":                    {ko: "{who} 님이 {workspace}에 {app} 앱 설치를 요청했습니다.", en: "{who} asked to install {app} in {workspace}."},
+	"card.appApproved":                {ko: "{who} 님이 {app} 앱 설치 요청을 승인했습니다. 이제 {workspace}에 설치할 수 있습니다.", en: "{who} approved your request to install {app}. You can install it in {workspace} now."},
+	"card.appRestricted":              {ko: "{who} 님이 {app} 앱을 제한했습니다. {workspace}에는 설치할 수 없습니다.", en: "{who} restricted {app}. It can’t be installed in {workspace}."},
+	"card.restricts":                  {ko: "제한", en: "Restrict"},
+	"card.noLongerWaits":              {ko: "더는 승인을 기다리지 않습니다.", en: "This is no longer waiting for approval."},
+	"card.shareApproved":              {ko: "{who} 님이 {channel}에 {name} 님을 초대하는 것을 승인했습니다.", en: "{who} approved inviting {name} to {channel}."},
+	"card.shareDenied":                {ko: "{who} 님이 {channel}에 {name} 님을 초대하는 것을 거부했습니다.", en: "{who} denied inviting {name} to {channel}."},
+	"card.channelOpened":              {ko: "{organization}에서 승인했습니다. 이제 {channel}에서 함께 대화할 수 있습니다.", en: "{organization} approved it. You can now talk together in {channel}."},
+	"card.channelClosed":              {ko: "{organization}에서 {channel} 참여를 승인하지 않았습니다.", en: "{organization} didn’t approve joining {channel}."},
+	"card.givenAccess":                {ko: "{who}님이 {title}에 대한 액세스 요청을 승인했습니다.", en: "{who} approved your request for access to {title}."},
+	"card.givenEdit":                  {ko: "{who}님이 {title}에 대한 편집 액세스 요청을 승인했습니다.", en: "{who} approved your request for edit access to {title}."},
+	"card.givenComment":               {ko: "{who}님이 {title}에 대한 코멘트 액세스 요청을 승인했습니다.", en: "{who} approved your request for comment access to {title}."},
+	"card.deniedAccess":               {ko: "{who}님이 액세스 요청을 거부했습니다.", en: "{who} declined your request for access."},
+	"card.unsentMessage":              {ko: "{place}에 예약한 메시지를 보내지 못했습니다.", en: "Your message scheduled for {place} couldn’t be sent."},
+	"card.unsentReply":                {ko: "{place}의 스레드에 예약한 답글을 보내지 못했습니다.", en: "Your reply scheduled in a thread in {place} couldn’t be sent."},
+	"card.unsentTo":                   {ko: "{people}님에게 예약한 메시지를 보내지 못했습니다.", en: "Your message scheduled for {people} couldn’t be sent."},
+	"card.unsentReminder":             {ko: "{place}에 예약한 리마인더를 보내지 못했습니다.", en: "Your reminder scheduled for {place} couldn’t be sent."},
+	"card.unsentReminderTo":           {ko: "{people}님과의 대화에 예약한 리마인더를 보내지 못했습니다.", en: "Your reminder scheduled for the conversation with {people} couldn’t be sent."},
+	"card.unsentComment":              {ko: "{title}에 예약한 코멘트를 남기지 못했습니다.", en: "Your comment scheduled on {title} couldn’t be added."},
+	"card.someChannel":                {ko: "채널", en: "a channel"},
+	"card.deletedChannel":             {ko: "삭제된 채널", en: "a deleted channel"},
+	"card.whyArchived":                {ko: "채널이 보관되었습니다.", en: "The channel was archived."},
+	"card.whyDeleted":                 {ko: "채널이 삭제되었습니다.", en: "The channel was deleted."},
+	"card.whyLeft":                    {ko: "지금은 이 채널의 멤버가 아닙니다.", en: "You’re no longer a member of the channel."},
+	"card.whyMayNotPost":              {ko: "이 채널에 글을 쓸 권한이 없습니다.", en: "You don’t have permission to post in the channel."},
+	"card.whyMayNotReply":             {ko: "이 채널의 스레드에 답글을 쓸 권한이 없습니다.", en: "You don’t have permission to reply to threads in the channel."},
+	"card.whyThreadGone":              {ko: "스레드가 삭제되었습니다.", en: "The thread was deleted."},
+	"card.whyServerAway":              {ko: "다른 조직의 서버에 한 시간 동안 연결할 수 없었습니다.", en: "The other organization’s server couldn’t be reached for an hour."},
+	"card.whyCaught":                  {ko: "조직의 데이터 손실 방지 규칙에 걸리는 내용이 있습니다.", en: "It has something your organization’s data loss prevention rules look for."},
+	"card.whyShut":                    {ko: "지금은 이 대화에 글을 쓸 수 없습니다.", en: "You can’t write in this conversation now."},
+	"card.whyMayNotComment":           {ko: "지금은 여기에 코멘트를 남길 수 없습니다.", en: "You can’t comment there now."},
+	"card.keptAsDraft":                {ko: "메시지는 초안에 있습니다.", en: "The message is in your drafts."},
+	"card.keptAfterDraft":             {ko: "메시지는 그 대화에 쓰던 초안 뒤에 붙었습니다.", en: "The message was added after the draft you had in that conversation."},
+	"card.keptScheduled":              {ko: "코멘트는 예약됨에 남아 있습니다.", en: "The comment is still in Scheduled."},
+	"card.opensDrafts":                {ko: "초안 보기", en: "View drafts"},
+	"card.opensScheduled":             {ko: "예약됨 보기", en: "View scheduled"},
 }
 
 // The lines with nothing in them to fill.
@@ -347,10 +396,12 @@ var (
 	DriveRoleReader               = Line{Means: "drive.role.reader"}
 	DriveRoleCommenter            = Line{Means: "drive.role.commenter"}
 	DriveRoleWriter               = Line{Means: "drive.role.writer"}
+	DriveRoleContributor          = Line{Means: "drive.role.contributor"}
 	DriveRoleFileOrganizer        = Line{Means: "drive.role.fileOrganizer"}
 	DriveRoleOrganizer            = Line{Means: "drive.role.organizer"}
 	DriveRoleOwner                = Line{Means: "drive.role.owner"}
 	MessengerWritesInYourName     = Line{Means: "messenger.writesInYourName"}
+	InvitationsShowYourAddress    = Line{Means: "invitations.showYourAddress"}
 	MessengerDeletesMessage       = Line{Means: "messenger.deletesMessage"}
 	MessengerArchivesChannel      = Line{Means: "messenger.archivesChannel"}
 	MessengerUnarchivesChannel    = Line{Means: "messenger.unarchivesChannel"}
@@ -399,12 +450,14 @@ var (
 	MessengerLabelMembers         = Line{Means: "messenger.label.members"}
 	MessengerLabelInvited         = Line{Means: "messenger.label.invited"}
 	MessengerLabelGuestsOf        = Line{Means: "messenger.label.guestsOf"}
+	MessengerLabelPostsIn         = Line{Means: "messenger.label.postsIn"}
 	MessengerCanView              = Line{Means: "messenger.canView"}
 	MessengerCanCommentCanvas     = Line{Means: "messenger.canCommentCanvas"}
 	MessengerCanComment           = Line{Means: "messenger.canComment"}
 	MessengerCanEdit              = Line{Means: "messenger.canEdit"}
 	MessengerOwns                 = Line{Means: "messenger.owns"}
 	MessengerComeAsMembers        = Line{Means: "messenger.comeAsMembers"}
+	MessengerAdministratorsDecide = Line{Means: "messenger.administratorsDecide"}
 	MessengerAnyoneJoins          = Line{Means: "messenger.anyoneJoins"}
 	MessengerRunsAsYou            = Line{Means: "messenger.runsAsYou"}
 	MessengerOnlyOwnerShares      = Line{Means: "messenger.onlyOwnerShares"}
@@ -437,10 +490,12 @@ var (
 	PagesPublishesSite            = Line{Means: "pages.publishesSite"}
 	PagesUnpublishesSite          = Line{Means: "pages.unpublishesSite"}
 	PagesSharesPage               = Line{Means: "pages.sharesPage"}
+	PagesSharesDatabase           = Line{Means: "pages.sharesDatabase"}
 	PagesChangesAccess            = Line{Means: "pages.changesAccess"}
 	PagesRemovesAccess            = Line{Means: "pages.removesAccess"}
 	PagesSharesToWeb              = Line{Means: "pages.sharesToWeb"}
 	PagesSharesToWebMore          = Line{Means: "pages.sharesToWebMore"}
+	PagesSharesDatabaseToWebMore  = Line{Means: "pages.sharesDatabaseToWebMore"}
 	PagesStopsWebSharing          = Line{Means: "pages.stopsWebSharing"}
 	PagesStopsWebSharingMore      = Line{Means: "pages.stopsWebSharingMore"}
 	PagesTeamspaceCreate          = Line{Means: "pages.teamspace.create"}
@@ -482,6 +537,8 @@ var (
 	PagesFieldMoveTo              = Line{Means: "pages.field.moveTo"}
 	PagesFieldName                = Line{Means: "pages.field.name"}
 	PagesFieldWhoCanJoin          = Line{Means: "pages.field.whoCanJoin"}
+	PagesFieldDefaultTeamspaces   = Line{Means: "pages.field.defaultTeamspaces"}
+	PagesFieldNewDefaultTeamspace = Line{Means: "pages.field.newDefaultTeamspace"}
 	PagesFieldGroup               = Line{Means: "pages.field.group"}
 	PagesFieldAddress             = Line{Means: "pages.field.address"}
 	PagesFieldTitle               = Line{Means: "pages.field.title"}
@@ -525,6 +582,29 @@ var (
 	CardDeclines                  = Line{Means: "card.declines"}
 	CardIgnores                   = Line{Means: "card.ignores"}
 	CardOpens                     = Line{Means: "card.opens"}
+	CardInvitedBy                 = Line{Means: "card.invitedBy"}
+	CardMayDo                     = Line{Means: "card.mayDo"}
+	CardPostsAndInvites           = Line{Means: "card.postsAndInvites"}
+	CardPostsOnly                 = Line{Means: "card.postsOnly"}
+	CardRestricts                 = Line{Means: "card.restricts"}
+	CardNoLongerWaits             = Line{Means: "card.noLongerWaits"}
+	CardSomeChannel               = Line{Means: "card.someChannel"}
+	CardDeletedChannel            = Line{Means: "card.deletedChannel"}
+	CardWhyArchived               = Line{Means: "card.whyArchived"}
+	CardWhyDeleted                = Line{Means: "card.whyDeleted"}
+	CardWhyLeft                   = Line{Means: "card.whyLeft"}
+	CardWhyMayNotPost             = Line{Means: "card.whyMayNotPost"}
+	CardWhyMayNotReply            = Line{Means: "card.whyMayNotReply"}
+	CardWhyThreadGone             = Line{Means: "card.whyThreadGone"}
+	CardWhyServerAway             = Line{Means: "card.whyServerAway"}
+	CardWhyCaught                 = Line{Means: "card.whyCaught"}
+	CardWhyShut                   = Line{Means: "card.whyShut"}
+	CardWhyMayNotComment          = Line{Means: "card.whyMayNotComment"}
+	CardKeptAsDraft               = Line{Means: "card.keptAsDraft"}
+	CardKeptAfterDraft            = Line{Means: "card.keptAfterDraft"}
+	CardKeptScheduled             = Line{Means: "card.keptScheduled"}
+	CardOpensDrafts               = Line{Means: "card.opensDrafts"}
+	CardOpensScheduled            = Line{Means: "card.opensScheduled"}
 )
 
 // InQuotes says "‘{name}’".
@@ -617,6 +697,11 @@ func CardInvites(email Value, who Value, workspace Value) Line {
 	return Line{Means: "card.invites", Of: map[string]Value{"email": email, "who": who, "workspace": workspace}}
 }
 
+// CardAsksToJoin says "{who} asked to join {workspace}.".
+func CardAsksToJoin(who Value, workspace Value) Line {
+	return Line{Means: "card.asksToJoin", Of: map[string]Value{"who": who, "workspace": workspace}}
+}
+
 // CardAsksAccess says "{who} requested access to {title}.".
 func CardAsksAccess(title Value, who Value) Line {
 	return Line{Means: "card.asksAccess", Of: map[string]Value{"title": title, "who": who}}
@@ -642,6 +727,61 @@ func CardInviteDenied(email Value, who Value) Line {
 	return Line{Means: "card.inviteDenied", Of: map[string]Value{"email": email, "who": who}}
 }
 
+// CardJoinApproved says "{who} approved your request to join {workspace}.".
+func CardJoinApproved(who Value, workspace Value) Line {
+	return Line{Means: "card.joinApproved", Of: map[string]Value{"who": who, "workspace": workspace}}
+}
+
+// CardJoinDenied says "{who} denied your request to join {workspace}.".
+func CardJoinDenied(who Value, workspace Value) Line {
+	return Line{Means: "card.joinDenied", Of: map[string]Value{"who": who, "workspace": workspace}}
+}
+
+// CardSharesChannel says "{who} asked to invite {name} from another organization to {channel}.".
+func CardSharesChannel(channel Value, name Value, who Value) Line {
+	return Line{Means: "card.sharesChannel", Of: map[string]Value{"channel": channel, "name": name, "who": who}}
+}
+
+// CardTookChannel says "{name} from {organization} accepted an invitation to {channel} and is waiting for approval.".
+func CardTookChannel(channel Value, name Value, organization Value) Line {
+	return Line{Means: "card.tookChannel", Of: map[string]Value{"channel": channel, "name": name, "organization": organization}}
+}
+
+// CardAsksApp says "{who} asked to install {app} in {workspace}.".
+func CardAsksApp(app Value, who Value, workspace Value) Line {
+	return Line{Means: "card.asksApp", Of: map[string]Value{"app": app, "who": who, "workspace": workspace}}
+}
+
+// CardAppApproved says "{who} approved your request to install {app}. You can install it in {workspace} now.".
+func CardAppApproved(app Value, who Value, workspace Value) Line {
+	return Line{Means: "card.appApproved", Of: map[string]Value{"app": app, "who": who, "workspace": workspace}}
+}
+
+// CardAppRestricted says "{who} restricted {app}. It can’t be installed in {workspace}.".
+func CardAppRestricted(app Value, who Value, workspace Value) Line {
+	return Line{Means: "card.appRestricted", Of: map[string]Value{"app": app, "who": who, "workspace": workspace}}
+}
+
+// CardShareApproved says "{who} approved inviting {name} to {channel}.".
+func CardShareApproved(channel Value, name Value, who Value) Line {
+	return Line{Means: "card.shareApproved", Of: map[string]Value{"channel": channel, "name": name, "who": who}}
+}
+
+// CardShareDenied says "{who} denied inviting {name} to {channel}.".
+func CardShareDenied(channel Value, name Value, who Value) Line {
+	return Line{Means: "card.shareDenied", Of: map[string]Value{"channel": channel, "name": name, "who": who}}
+}
+
+// CardChannelOpened says "{organization} approved it. You can now talk together in {channel}.".
+func CardChannelOpened(channel Value, organization Value) Line {
+	return Line{Means: "card.channelOpened", Of: map[string]Value{"channel": channel, "organization": organization}}
+}
+
+// CardChannelClosed says "{organization} didn’t approve joining {channel}.".
+func CardChannelClosed(channel Value, organization Value) Line {
+	return Line{Means: "card.channelClosed", Of: map[string]Value{"channel": channel, "organization": organization}}
+}
+
 // CardGivenAccess says "{who} approved your request for access to {title}.".
 func CardGivenAccess(title Value, who Value) Line {
 	return Line{Means: "card.givenAccess", Of: map[string]Value{"title": title, "who": who}}
@@ -660,4 +800,34 @@ func CardGivenComment(title Value, who Value) Line {
 // CardDeniedAccess says "{who} declined your request for access.".
 func CardDeniedAccess(who Value) Line {
 	return Line{Means: "card.deniedAccess", Of: map[string]Value{"who": who}}
+}
+
+// CardUnsentMessage says "Your message scheduled for {place} couldn’t be sent.".
+func CardUnsentMessage(place Value) Line {
+	return Line{Means: "card.unsentMessage", Of: map[string]Value{"place": place}}
+}
+
+// CardUnsentReply says "Your reply scheduled in a thread in {place} couldn’t be sent.".
+func CardUnsentReply(place Value) Line {
+	return Line{Means: "card.unsentReply", Of: map[string]Value{"place": place}}
+}
+
+// CardUnsentTo says "Your message scheduled for {people} couldn’t be sent.".
+func CardUnsentTo(people Value) Line {
+	return Line{Means: "card.unsentTo", Of: map[string]Value{"people": people}}
+}
+
+// CardUnsentReminder says "Your reminder scheduled for {place} couldn’t be sent.".
+func CardUnsentReminder(place Value) Line {
+	return Line{Means: "card.unsentReminder", Of: map[string]Value{"place": place}}
+}
+
+// CardUnsentReminderTo says "Your reminder scheduled for the conversation with {people} couldn’t be sent.".
+func CardUnsentReminderTo(people Value) Line {
+	return Line{Means: "card.unsentReminderTo", Of: map[string]Value{"people": people}}
+}
+
+// CardUnsentComment says "Your comment scheduled on {title} couldn’t be added.".
+func CardUnsentComment(title Value) Line {
+	return Line{Means: "card.unsentComment", Of: map[string]Value{"title": title}}
 }

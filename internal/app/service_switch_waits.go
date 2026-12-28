@@ -3,7 +3,9 @@ package app
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
+	"sync"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -15,23 +17,28 @@ import (
 // server's accounts: its file is closed. What it would have been told waits
 // in data.db instead (serviceAccountWaitsTable) — an account's name or
 // address changed, an account deleted, with the name and photo it showed —
-// and the service is told it in order once a start has it on again, before
-// it hears of anything newer from the same account, as it would have been
-// told then. A deletion goes ahead meanwhile: the service, whose file isn't
-// open, can't be asked whether it keeps the person (Departure.Keep), and
-// whatever they own there stays theirs, under the name they left with.
+// and the service is told it in order, before it answers anyone and before it
+// hears of anything newer: as it is turned on while the server serves
+// (service_turn_on.go), or once a start has it on again (service_catching_up.go). Whether it keeps an account from being deleted is
+// asked of its file as it lies (service_account_deletion_off.go).
 
 const (
 	serviceWaitChanged  = "changed"
 	serviceWaitDeparted = "departed"
 )
 
-// offServicesHearing are the mounted services off at this start that would
-// be told of an account's kind of event.
-func offServicesHearing(kind string) []Service {
+// serviceAccountNews holds an account's event and a service's coming on
+// apart: whoever has an event for the services reads who is on, and keeps it
+// for those off, in one hold of it, so a service that comes on is either told
+// the event itself or finds it among what waited.
+var serviceAccountNews sync.RWMutex
+
+// offServicesHearing are the mounted services off now, or yet to hear what
+// waited for them, that would be told of an account's kind of event.
+func offServicesHearing(app core.App, kind string) []Service {
 	hearing := []Service{}
 	for _, service := range mountedServices {
-		if ServiceOn(service.Name) {
+		if hearsNow(app, service.Name) {
 			continue
 		}
 		if kind == serviceWaitChanged && service.AccountChanged != nil || kind == serviceWaitDeparted && service.Departure.Leave != nil {
@@ -55,7 +62,7 @@ func keepServiceWait(app core.App, service, kind, userID, name, photoType string
 
 // waitAccountChanged keeps an account's change for the services off now.
 func waitAccountChanged(app core.App, userID string) {
-	for _, service := range offServicesHearing(serviceWaitChanged) {
+	for _, service := range offServicesHearing(app, serviceWaitChanged) {
 		if err := keepServiceWait(app, service.Name, serviceWaitChanged, userID, "", "", nil); err != nil {
 			app.Logger().Warn("leafen: a service that is off won't hear of an account's new name or address",
 				"service", service.Name, "error", err)
@@ -67,7 +74,7 @@ func waitAccountChanged(app core.App, userID string) {
 // shows now, for the services off now; an error holds the deletion's last
 // step, which runs again.
 func waitAccountLeaves(ctx context.Context, app core.App, departed account.Departed) error {
-	hearing := offServicesHearing(serviceWaitDeparted)
+	hearing := offServicesHearing(app, serviceWaitDeparted)
 	if len(hearing) == 0 {
 		return nil
 	}
@@ -102,33 +109,44 @@ type serviceWait struct {
 	Name      string `db:"name"`
 	PhotoType string `db:"photo_type"`
 	Photo     []byte `db:"photo"`
+	At        int64  `db:"created_at"`
 }
 
-// tellServicesWhatWaited tells each service on what happened to accounts
-// while it was off, in order, letting go of each line once told; a service
-// that fails is told the rest at the next start.
-func tellServicesWhatWaited(ctx context.Context, app core.App) {
-	for _, service := range services {
-		if service.AccountChanged == nil && service.Departure.Leave == nil {
-			continue
-		}
+// serviceWaitsAtOnce is how many lines are read, told and let go of together.
+const serviceWaitsAtOnce = 100
+
+// tellServiceWaits tells a service all that waited for it, in order, letting
+// go of what it was told; what a failure or the server's stop leaves told but
+// kept is told again, to the same effect.
+func tellServiceWaits(ctx context.Context, app core.App, service Service) error {
+	if !hearsOfAccounts(service) {
+		return nil
+	}
+	for {
 		waits := []serviceWait{}
-		if err := app.DB().NewQuery(`SELECT [[id]], [[user_id]], [[kind]], [[name]], [[photo_type]], [[photo]]
-			FROM {{` + serviceAccountWaitsTable + `}} WHERE [[service]] = {:service} ORDER BY [[created_at]], [[id]]`).
-			WithContext(ctx).Bind(dbx.Params{"service": service.Name}).All(&waits); err != nil {
-			app.Logger().Warn("leafen: what happened to accounts while a service was off couldn't be read", "service", service.Name, "error", err)
-			continue
+		if err := app.DB().NewQuery(`SELECT [[id]], [[user_id]], [[kind]], [[name]], [[photo_type]], [[photo]], [[created_at]]
+			FROM {{` + serviceAccountWaitsTable + `}} WHERE [[service]] = {:service} ORDER BY [[created_at]], [[id]] LIMIT {:most}`).
+			WithContext(ctx).Bind(dbx.Params{"service": service.Name, "most": serviceWaitsAtOnce}).All(&waits); err != nil {
+			return err
 		}
+		if len(waits) == 0 {
+			return nil
+		}
+		told, last, failure := []any{}, int64(0), error(nil)
 		for _, wait := range waits {
-			if err := tellServiceWait(ctx, service, wait); err != nil {
-				app.Logger().Warn("leafen: a service on again wasn't told what happened to an account while it was off; the next start tells it",
-					"service", service.Name, "error", err)
+			if failure = tellServiceWait(ctx, service, wait); failure != nil {
 				break
 			}
-			if _, err := app.DB().NewQuery(`DELETE FROM {{` + serviceAccountWaitsTable + `}} WHERE [[id]] = {:id}`).
-				WithContext(ctx).Bind(dbx.Params{"id": wait.ID}).Execute(); err != nil {
-				break
-			}
+			told, last = append(told, wait.ID), wait.At
+		}
+		if len(told) > 0 {
+			// One the same account's newer event took the place of meanwhile is yet to be told.
+			_, err := app.DB().Delete(serviceAccountWaitsTable, dbx.And(dbx.In("id", told...),
+				dbx.NewExp("[[created_at]] <= {:last}", dbx.Params{"last": last}))).WithContext(ctx).Execute()
+			failure = errors.Join(failure, err)
+		}
+		if failure != nil {
+			return failure
 		}
 	}
 }

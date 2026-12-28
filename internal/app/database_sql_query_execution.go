@@ -300,7 +300,7 @@ func disambiguateDatabaseSQLResultColumns(columns []string) []string {
 	counts := map[string]int{}
 	result := make([]string, len(columns))
 	for index, column := range columns {
-		name := strings.TrimSpace(column)
+		name := writtenPropertyName(column)
 		if name == "" {
 			name = fmt.Sprintf("column_%d", index+1)
 		}

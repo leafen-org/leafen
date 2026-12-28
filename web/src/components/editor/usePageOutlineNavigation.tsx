@@ -1,20 +1,23 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useCollaborativeText } from "@/collaboration";
-import { motionSafeScrollBehavior } from "@/lib/motion";
 import { blockAnchorId } from "./blockHandleModel";
 import { ownWords } from "@/lib/textDirection";
 import { blockItemText } from "./blockItemLabels";
+import { blocksReaching, followOutlinePage, outlineScope } from "./outlineFollow";
+import { scrollToLinkedBlock } from "./useBlockAnchorScroll";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { pageOutlineHeadings, type PageOutlineHeading } from "./pageOutlineModel";
+
+/** How far down the page's scroll area a heading is taken for the one read. */
+const READ_SHARE = 0.25;
 
 /**
  * The page's headings and the one read now, followed as the page scrolls and
  * changes once there are at least `followFrom` of them (the floating outline
  * shows none for fewer than two). Where they stand is read after the frame is
- * drawn, the page laid out by then: read as the frame began, it laid out
- * every line changed since the last frame first — the tab taking another
- * tab's 10,000 pasted lines did so for this alone at each change, in a page
- * with no headings at all.
+ * drawn (followOutlinePage): read as the frame began, the tab taking another
+ * tab's 10,000 pasted lines laid them out for this alone at each change, in a
+ * page with no headings at all.
  */
 export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host: RefObject<HTMLElement | null>, followFrom = 1) {
   const headings = useMemo(() => pageOutlineHeadings(adapter.graph.blocks), [adapter.graph.blocks]);
@@ -34,23 +37,18 @@ export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host
   const [active, setActive] = useState<OutlineActive>(NONE_READ);
   const flashTimer = useRef<number | undefined>(undefined);
   const target = useCallback((id: string) => {
-    const scope = host.current?.closest("[data-page-scroll]") ?? document;
+    const scope = outlineScope(host) ?? document;
     return scope.querySelector<HTMLElement>(`#${CSS.escape(blockAnchorId(id))}`);
   }, [host]);
   useEffect(() => {
     if (headings.length < followFrom) return;
-    let frame = 0, drawn = 0;
-    const update = () => {
-      if (frame || drawn) return;
-      frame = window.requestAnimationFrame(() => { frame = 0; drawn = window.setTimeout(read); });
-    };
+    const scope = outlineScope(host);
     const read = () => {
-      drawn = 0;
-      // A heading is the one read once its block's top has come up to
-      // halfway between the top of the page's scroll area and the foot of
-      // the window, every heading level alike (at 383.5 in a page whose area
-      // starts at 44, at 419.5 in a center peek's whose area starts at 116, in
-      // a 723-high window).
+      // A heading is the one read once its block's top has come up to a
+      // quarter of the way down the page's scroll area, every heading level
+      // alike (at 213.75 in a page whose area runs from 44 to 723), the first
+      // until any has: at the page's top that is the first one, not one or
+      // two on.
       // The first heading in reading order whose top is still under it ends
       // the ones read; the one before that is read now. The page's blocks
       // holding them are halved for the last whose top has come up to the
@@ -58,19 +56,10 @@ export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host
       // it — and only that one's headings are read in order: going through
       // them all from the first, each scroll near the foot of a page of
       // 30,000 headings read where every one stood.
-      const scope = host.current?.closest("[data-page-scroll]");
-      const line = ((scope?.getBoundingClientRect().top ?? 0) + window.innerHeight) / 2;
+      const area = scope?.getBoundingClientRect() ?? { top: 0, height: window.innerHeight };
+      const line = area.top + area.height * READ_SHARE;
       const topOf = (id: string) => target(id)?.getBoundingClientRect().top;
-      let low = 0, high = runs.length;
-      while (low < high) {
-        const middle = (low + high) >> 1;
-        // A block not drawn (yet) is passed over, as its headings are.
-        let at = middle;
-        let top = topOf(runs[at].top);
-        while (top === undefined && ++at < high) top = topOf(runs[at].top);
-        if (top !== undefined && top <= line) low = at + 1; else high = middle;
-      }
-      const run = runs[low - 1];
+      const run = runs[blocksReaching(line, runs.length, (index) => topOf(runs[index].top)) - 1];
       let at = Math.max(0, (run?.from ?? 0) - 1);
       for (let index = run?.from ?? 0; run && index < run.to; index += 1) {
         const top = topOf(headings[index].block.id);
@@ -80,20 +69,16 @@ export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host
       const id = headings[at]?.block.id ?? null;
       setActive((current) => current.id === id && current.index === at ? current : { id, index: id === null ? -1 : at });
     };
-    update();
-    window.addEventListener("scroll", update, {passive:true,capture:true}); window.addEventListener("resize",update);
-    return () => {
-      window.cancelAnimationFrame(frame); window.clearTimeout(drawn);
-      window.removeEventListener("scroll",update,{capture:true}); window.removeEventListener("resize",update);
-    };
-  }, [headings, runs, target]);
+    return followOutlinePage(scope, read).stop;
+  }, [headings, runs, target, host, followFrom]);
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
   // The same at each draw, so the links drawn once for the headings stay as they are.
   const jump = useCallback((id: string, event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     const element = target(id); if (!element) return;
     if (window.location.hash !== `#${blockAnchorId(id)}`) window.history.pushState(null,"",`#${blockAnchorId(id)}`);
-    element.scrollIntoView({behavior:motionSafeScrollBehavior(),block:"center",inline:"nearest"});
+    // Where a link on the page to it would go: over the line it is taken for the one read by, so it lights.
+    scrollToLinkedBlock(element);
     element.dataset.commentFlash = "true"; window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => delete element.dataset.commentFlash,1400);
   }, [target]);

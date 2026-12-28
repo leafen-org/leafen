@@ -2,6 +2,7 @@ import type { GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { tableGrouper, tableGroupsOf } from "@/components/database/tableGrouping";
 import { boardGroupPropertyId } from "@/components/database/viewLayoutDefaults";
 import { projectRows } from "@/components/database/viewRowProjection";
+import { valueAsRead } from "@/components/database/valueAsRead";
 import type { MyTasksDropGroup } from "./myTasksViewOrder";
 
 /** The tasks a "내 작업" view moved or made (`ids`) and the values the move gives them (`values`, by task: another group's). */
@@ -31,7 +32,7 @@ export function myTasksDropGroup({ view, properties, rows, placing, currentUserI
   const property = typeof groupBy === "string" ? properties.find(({ id }) => id === groupBy) : undefined;
   if (!property) return new Set([...shown.map(({ id }) => id), ...moved]);
   const groupsOf = tableGroupsOf(property, tableGrouper(property, { config: view.config as Record<string, unknown>, currentUserId }));
-  const keysOf = (row: GraphRow) => groupsOf(row.values[property.id]?.value ?? null).map(({ key }) => key);
+  const keysOf = (row: GraphRow) => groupsOf(valueAsRead(row, property, row.values[property.id]?.value) ?? null).map(({ key }) => key);
   const dropped = new Set(shown.filter(({ id }) => moved.has(id)).flatMap(keysOf));
   return new Set([...shown.filter((row) => keysOf(row).some((key) => dropped.has(key))).map(({ id }) => id), ...moved]);
 }

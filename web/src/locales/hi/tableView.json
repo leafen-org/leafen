@@ -10,6 +10,7 @@
   "editProperty": "प्रॉपर्टी संपादित करें",
   "verified": "सत्यापित",
   "verifiedUntil": "{{date}} तक मान्य",
+  "verificationExpiredAgo": "{{ago}} समाप्त",
   "verifiedForTip": "<name>{{name}}</name> द्वारा {{start}} से {{end}} तक ({{time}}) सत्यापित",
   "verifiedOnTip": "<name>{{name}}</name> द्वारा {{date}} को सत्यापित",
   "verificationFilterVerified": "सत्यापित",

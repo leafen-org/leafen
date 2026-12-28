@@ -54,6 +54,7 @@ type accountDeletionPersonTable struct {
 // accountDeletionInventory names each table that keeps rows by person and
 // has no workspace key; accountDeletionWorkspaceInventory those with one.
 var accountDeletionInventory = []accountDeletionPersonTable{
+	{Table: accountBelongingsTable, Key: "user_id", Disposition: accountDeletionAccountRecord},
 	{Table: "leafen_account_device_codes", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_account_display_preferences", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_account_email_challenges", Key: "user_id", Disposition: accountDeletionCleared},
@@ -134,6 +135,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_organization_memberships", Key: "user", Disposition: accountDeletionCleared},
 	{Table: "leafen_managed_user_suspensions", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_organizations", Key: "owner", Disposition: accountDeletionTransferred},
+	{Table: organizationStartersTable, Key: "user_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_page_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_passkey_registrations", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_passkeys", Key: "user_id", Disposition: accountDeletionCleared},
@@ -206,6 +208,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_page_permissions", Key: "principal_id"},
 	{Table: "leafen_page_rule_closings", Key: "person_id"},
 	{Table: "leafen_workspace_left_members", Key: "user_id"},
+	{Table: workspaceLetInTable, Key: "user_id"},
 	{Table: "leafen_database_shares", Key: "principal_id"},
 	{Table: "leafen_page_favorites", Key: "principal_id"},
 	{Table: "leafen_mcp_device_connections", Key: "owner_id"},

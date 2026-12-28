@@ -330,17 +330,19 @@ type databaseTemplatePageMemoKey struct{ pageID string }
 func authorizeDatabaseTemplateBody(
 	app core.App, principalID, templateID string, minimum pageAccessRole,
 ) (pageAuthorization, error) {
-	return authorizeDatabaseTemplateBodyBy(app, templateID, minimum, func(containerID string) (pageAuthorization, error) {
+	return authorizeDatabaseTemplateBodyBy(app, templateID, minimum, func(app core.App, containerID string) (pageAuthorization, error) {
 		return authorizePageHolding(app, principalID, containerID, minimum)
 	})
 }
 
 // authorizeDatabaseTemplateBodyBy is authorizeDatabaseTemplateBody with the
 // role on its database's page decided by container: a person's or the
-// system's (system_job_access.go).
+// system's (system_job_access.go). A way back holding a database of that page
+// alone holds its own templates with it and leaves another's open, as it does
+// their items (heldAbove).
 func authorizeDatabaseTemplateBodyBy(
 	app core.App, templateID string, minimum pageAccessRole,
-	container func(containerID string) (pageAuthorization, error),
+	container func(app core.App, containerID string) (pageAuthorization, error),
 ) (pageAuthorization, error) {
 	page, err := app.FindRecordById(pagesCollection, templateID)
 	// One in its 30 days after a deletion for good (database_template_hold.go),
@@ -367,7 +369,9 @@ func authorizeDatabaseTemplateBodyBy(
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	above, err := container(template.PageID)
+	above, err := decidedBesideHeldDatabase(app, template.PageID, func(app core.App) (pageAuthorization, error) {
+		return container(app, template.PageID)
+	})
 	if err != nil {
 		return pageAuthorization{}, err
 	}
@@ -381,5 +385,10 @@ func authorizeDatabaseTemplateBodyBy(
 			return pageAuthorization{}, pageInTrashError()
 		}
 	}
-	return pageAuthorization{Workspace: above.Workspace, Page: page, AccessRole: above.AccessRole}, nil
+	held, err := heldAbove(app, page)
+	if err != nil {
+		return pageAuthorization{}, err
+	}
+	authorization := pageAuthorization{Workspace: above.Workspace, Page: page, AccessRole: above.apartFromHold().AccessRole}
+	return decisionUnderHold(app, held, minimum, authorization, nil)
 }

@@ -29,7 +29,9 @@
 // too, and sent again where the account didn't take it.
 import { useEffect } from "react";
 import { loadSession } from "./authSessionStore";
+import { makeRoom, sayRoom } from "./cardRoom";
 import { closeMark } from "./closeMark";
+import { standCard } from "./languageKnown";
 import { fetchSignedIn } from "./signedInRequests";
 import { languageRead, wordsFrom } from "./sharedWords";
 import "./earlyAccess.css";
@@ -47,14 +49,18 @@ export function earlyAccessMark(language?: string): string {
   return wordsIn(languageRead(language))("mark");
 }
 
+/** That a service is in early access, in one line, where it is turned on: "Early access · Messenger is still early in its development." */
+export function earlyAccessLine(service: EarlyAccessService, language?: string): string {
+  const say = wordsIn(languageRead(language));
+  return `${say("mark")} · ${say(`about.${service}`)}`;
+}
+
 /**
  * For a service's name's place: the first time the person opens the
  * service, the card, until they close it; nothing beside the name.
  */
-export function EarlyAccess({ service, language }: { service: EarlyAccessService; language?: string }) {
-  const shown = languageRead(language);
+export function EarlyAccess({ service }: { service: EarlyAccessService }) {
   useEffect(() => holdCard(service), [service]);
-  useEffect(() => sayCardIn(service, shown), [service, shown]);
   return null;
 }
 
@@ -173,8 +179,8 @@ export function closeFirstTimeWindow(name: FirstTimeWindow): void {
   void closeOnAccount(name);
 }
 
-/** A service's card on this page: the screens showing the service's name now, the language it speaks, and the card once drawn. */
-type Offer = { holders: number; language: string; controller: AbortController; card: HTMLElement | null };
+/** A service's card on this page: the screens showing the service's name now, and the way to take the card away once it stands. */
+type Offer = { holders: number; controller: AbortController; takeAway: (() => void) | null };
 const offers = new Map<EarlyAccessService, Offer>();
 
 /**
@@ -193,23 +199,11 @@ function holdCard(service: EarlyAccessService): () => void {
     setTimeout(() => {
       if (offers.get(service) !== offer || offer.holders > 0) return;
       offer.controller.abort();
-      offer.card?.remove();
+      offer.takeAway?.();
       offers.delete(service);
       sayRoom();
     });
   };
-}
-
-/** Has the service's card speak a language, as its screens do now. */
-function sayCardIn(service: EarlyAccessService, language: string): void {
-  const offer = offers.get(service);
-  if (!offer || offer.language === language) return;
-  offer.language = language;
-  if (!offer.card) return;
-  const card = drawCard(service, language, () => closeCard(service));
-  offer.card.replaceWith(card);
-  offer.card = card;
-  makeRoom(card);
 }
 
 /**
@@ -220,7 +214,7 @@ function sayCardIn(service: EarlyAccessService, language: string): void {
  * while the account doesn't take it, it shows no more here.
  */
 function offerCard(service: EarlyAccessService): void {
-  const offer: Offer = { holders: 1, language: languageRead(), controller: new AbortController(), card: null };
+  const offer: Offer = { holders: 1, controller: new AbortController(), takeAway: null };
   offers.set(service, offer);
   const userId = loadSession()?.user.id;
   if (!userId) return;
@@ -235,9 +229,7 @@ function offerCard(service: EarlyAccessService): void {
     }
     forgetClosedHere(userId, service);
     if (closed.includes(service)) return;
-    offer.card = drawCard(service, offer.language, () => closeCard(service));
-    document.body.append(offer.card);
-    makeRoom(offer.card);
+    offer.takeAway = standCard((language) => drawCard(service, language, () => closeCard(service)), makeRoom);
   })();
 }
 
@@ -247,8 +239,8 @@ function offerCard(service: EarlyAccessService): void {
  */
 function closeCard(service: EarlyAccessService): void {
   const offer = offers.get(service);
-  offer?.card?.remove();
-  if (offer) offer.card = null;
+  offer?.takeAway?.();
+  if (offer) offer.takeAway = null;
   sayRoom();
   const userId = loadSession()?.user.id;
   if (!userId) return;
@@ -256,31 +248,6 @@ function closeCard(service: EarlyAccessService): void {
   void closeOnAccount(service).then((closed) => {
     if (closed?.includes(service)) forgetClosedHere(userId, service);
   });
-}
-
-// The room the card takes at the bottom of the window, its height and the
-// gap under it, a phone's bottom edge beside (earlyAccess.css), which a service's lists leave below their
-// last line where the card stands over them, so it covers none: what the
-// page's --leafen-early-access-room says while a card shows.
-const roomTaken = new Map<HTMLElement, number>();
-const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((seen) => {
-  for (const one of seen) if (one.target instanceof HTMLElement) roomTaken.set(one.target, one.target.offsetHeight);
-  sayRoom();
-});
-
-function sayRoom(): void {
-  for (const card of roomTaken.keys()) if (!card.isConnected) (roomTaken.delete(card), sizes?.unobserve(card));
-  const most = Math.max(0, ...roomTaken.values());
-  // Its gap under it, a phone's bottom edge beside, as the card stands (earlyAccess.css).
-  if (most > 0) document.documentElement.style.setProperty("--leafen-early-access-room", `calc(${most + 16}px + env(safe-area-inset-bottom, 0px))`);
-  else document.documentElement.style.removeProperty("--leafen-early-access-room");
-}
-
-/** Has the page leave room for a card just drawn, as long as it shows (the signed-in card's too, signedInByLink.ts). */
-export function makeRoom(card: HTMLElement): void {
-  roomTaken.set(card, card.offsetHeight);
-  sizes?.observe(card);
-  sayRoom();
 }
 
 let cards = 0;

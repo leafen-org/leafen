@@ -232,6 +232,12 @@ func settleCommentNotificationDeliveryIn(
 	// it still @mentions.
 	if delivery.UserID != delivery.ActorID && (delivery.SourceKind == "comment" || delivery.SourceKind == "block") {
 		authErr := authorizeNotificationSubject(access, delivery.UserID, delivery.PageID, delivery.Target)
+		if authErr == nil && delivery.SourceKind == "comment" {
+			// One on a value they don't see is not theirs to hear of (comment_closed_values.go).
+			if authErr = refuseClosedComment(txApp, delivery.UserID, delivery.SourceID); errors.Is(authErr, errCommentNotFound) {
+				authErr = permissionDenied()
+			}
+		}
 		current, personal := true, true
 		if authErr == nil && delivery.SourceKind == "block" {
 			current, err = pagePersonMentionCurrent(ctx, txApp, delivery.PageID, delivery.SourceID, delivery.UserID)

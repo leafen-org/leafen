@@ -209,9 +209,10 @@
   gap: 0;
 }
 
-/* Measured for its place at the height it will have (TYPE_MENU_MAX_HEIGHT). */
+/* Measured for its place at the height it will have (TYPE_MENU_MAX_HEIGHT); its rows scroll inside it (EdgeFadeRows). */
 .submenu[data-submenu="type"] {
   max-height: 470px;
+  padding: 0;
 }
 
 /* A name another property has, said in red under the head's icon and name:

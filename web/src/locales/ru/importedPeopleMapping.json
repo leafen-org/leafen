@@ -17,7 +17,7 @@
   "usageMentions_few": "{{count}} упоминания",
   "usageMentions_many": "{{count}} упоминаний",
   "usageMentions_other": "{{count}} упоминания",
-  "usageRecords": "на страницах, в комментариях или реакциях этого человека",
+  "usageRecords": "создание страниц, комментариев или реакций",
   "place": "на странице «{{title}}»",
   "apply": "Сопоставить",
   "applying": "Сопоставление…",

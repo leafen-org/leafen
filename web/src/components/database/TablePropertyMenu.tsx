@@ -21,19 +21,16 @@ import { DatabaseButtonActionsEditor } from "./DatabaseButtonActionsEditor";
 import { usePropertyTypeChangeConfirm } from "./PropertyTypeChangeConfirm";
 import { PropertyAppEditorChoice, usePropertyAppEditors } from "./PropertyAppEditorChoice";
 import { PropertyTypeConfig, propertyTypeHasConfig } from "./PropertyTypeConfig";
-import { configWithDescription, propertyDescription } from "./propertyDescription";
-import { propertyNameTaken, TablePropertyMenuHead, type TablePropertyHeadChange } from "./TablePropertyMenuHead";
+import { propertyNameTaken, TablePropertyMenuHead } from "./TablePropertyMenuHead";
+import { usePropertyHeadChange } from "./propertyHeadChange";
 import { TablePropertyPhoneSheet } from "./TablePropertyPhoneSheet";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import { PropertyTypeMenu } from "./PropertyTypeChoices";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { isMenuMoveKey, isTextField } from "@/lib/menuKeyboard";
 import { duplicatedProperty, presentationProperty, propertyAfterTypeChange } from "./propertyEditModel";
-import {
-  RelationPropertyCreationDialog,
-  type RelationPropertyCreationContext,
-  type RelationPropertyCreationSnapshot,
-} from "./RelationPropertyCreationDialog";
+import type { RelationPropertyCreationContext, RelationPropertyCreationSnapshot } from "./RelationPropertyCreationDialog";
+import { typeAsksDatabase } from "./usePropertyTypeChoice";
 import type { FormulaBounds } from "./formulaBudget";
 import { canDuplicateProperty } from "./rowPropertiesModel";
 import { offeredGroupProperty, sortableProperty } from "./arrangeChoices";
@@ -68,8 +65,10 @@ import { confirmPropertyDeletion } from "./confirmPropertyDeletion";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { inlineEndKey, inlineStartKey } from "@/lib/readingDirection";
 import { plainTitleOf } from "@/lib/closedMentions";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
+import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
 import { Backdrop } from "@/lib/overlayLayer";
+import { EdgeFadeRows } from "@/components/EdgeFadeRows";
 
 export type TableRelationCreation = {
   context: RelationPropertyCreationContext;
@@ -97,7 +96,6 @@ type TablePropertyMenuProps = {
   propertiesByDataSourceId?: Record<string, DbProperty[]>;
   property: GraphProperty;
   properties: readonly GraphProperty[];
-  relationCreation?: TableRelationCreation;
   snapshotIdentity: string;
   workspaceId: string;
   onClose(): void;
@@ -107,6 +105,8 @@ type TablePropertyMenuProps = {
   onFilter?(): void;
   /** Gives way to a new property's name and type, left or right of the column. */
   onInsert(side: "left" | "right"): void;
+  /** Gives way to the databases a column turned into a relation is asked, the column as it is until one is picked. */
+  onTurnIntoRelation?(): void;
   onUpdate(property: GraphProperty): void;
   onViewConfig(config: Record<string, unknown>): void;
 };
@@ -138,7 +138,6 @@ export function TablePropertyMenu({
   propertiesByDataSourceId,
   property,
   properties,
-  relationCreation,
   snapshotIdentity,
   workspaceId,
   onClose,
@@ -146,6 +145,7 @@ export function TablePropertyMenu({
   onDuplicate,
   onFilter,
   onInsert,
+  onTurnIntoRelation,
   onUpdate,
   onViewConfig,
 }: TablePropertyMenuProps) {
@@ -192,9 +192,6 @@ export function TablePropertyMenu({
   } : null, [submenu], undefined, { kind: "submenu", restoreFocus: false, closesHost: false, onEscape: () => closeSide() });
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  // A property turned into a relation here picks the database it relates
-  // to; a relation's menu opens as any other's.
-  const [relationTarget, setRelationTarget] = useState(false);
   // Type changes share the row page's guard: a change the server can't make
   // or one that ends a two-way relation asks first.
   const { confirmPropertyTypeChange, typeChangeConfirmDialog } = usePropertyTypeChangeConfirm();
@@ -202,15 +199,13 @@ export function TablePropertyMenu({
     () => properties.map(presentationProperty),
     [properties],
   );
-  // The name takes focus as the menu opens, the caret after it, no row lit; the menus of the title and the ID, the
-  // two whose type can't change, open with the name unfocused, the menu itself holding the focus for its arrows and
-  // Escape, so a letter typed there goes nowhere. A phone's sheet leaves its name unfocused, so no keyboard
-  // comes up over its rows.
+  // The name takes focus as the menu opens, every column's, the caret after it, no row lit; a menu without a name to
+  // change, a reader's, holds the focus itself for its arrows and Escape. A phone's sheet leaves its name unfocused, so no keyboard comes up
+  // over its rows.
   useEffect(() => {
     const input = nameRef.current;
     if (phone) return;
-    if (property.type === "title" || property.type === "unique_id") { menuRef.current?.focus({ preventScroll: true }); return; }
-    if (!input) { menuRef.current?.focus({ preventScroll: true }); return; }
+    if (!input || input.disabled) { menuRef.current?.focus({ preventScroll: true }); return; }
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
   }, [property.id]);
@@ -299,28 +294,21 @@ export function TablePropertyMenu({
   const typeRow = !fixed && !fixedType && !taskRole && !propertyTypeKept(property) && property.config.rollupLocked !== true;
   const editable = !fixed && (property.type === "button" || propertyTypeHasConfig(property.type)
     || appEditors.editors.length > 0 || Boolean(appEditors.current));
-  // The name and description go in one change, so neither undoes the other.
-  const sent = useRef({ name: property.name, description: propertyDescription(property) });
-  function changeHead(change: TablePropertyHeadChange) {
-    let next = property;
-    const name = change.name?.trim();
-    if (name && name !== property.name && name !== sent.current.name) {
-      sent.current.name = name;
-      next = { ...next, name };
-    }
-    const description = change.description?.trim();
-    if (description !== undefined && description !== propertyDescription(property) && description !== sent.current.description) {
-      sent.current.description = description;
-      next = { ...next, config: configWithDescription(next.config, description) };
-    }
-    if (next !== property) onUpdate(next);
-  }
+  const changeHead = usePropertyHeadChange(property, onUpdate);
   // What its fields hold goes with a column made beside it, a name another property has left out (propertyNameTaken).
   function keepHead() {
     changeHead({ name: propertyNameTaken(nameRef.current?.value, property, properties) ? undefined : nameRef.current?.value, description: descriptionRef.current?.value });
   }
   // Closing the menu leaves its fields, which keep what was typed, under the change it was kept on the device as (useTypedName).
   function close() { onClose(); }
+  // A relation gives way to its databases first; any other type is taken at once, and the menu closes.
+  function chooseType(type: DbProperty["type"], closeAsker?: () => void) {
+    confirmPropertyTypeChange(presentation, type, () => {
+      if (onTurnIntoRelation && typeAsksDatabase(property, type)) { onTurnIntoRelation(); return; }
+      onUpdate(propertyAfterTypeChange(property, type, dataSource.id));
+      close();
+    }, closeAsker);
+  }
   const wrapped = tableColumnWrapped(config, property.id);
   const statusCheckbox = tableStatusCheckboxIds(config).has(property.id);
   const grouped = config.groupBy === property.id;
@@ -360,7 +348,7 @@ export function TablePropertyMenu({
   // Escape closes a side menu, then the menu; a field or picker inside that
   // handles Escape itself keeps it.
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (!fieldEscape(event) || event.defaultPrevented) return;
     event.preventDefault();
     event.stopPropagation();
     if (submenu) closeSide();
@@ -438,7 +426,8 @@ export function TablePropertyMenu({
     // A relation can't be duplicated and its menu leaves the row out.
     ...when(!title && !fixed && canDuplicateProperty(presentation), { key: "duplicate", icon: <Copy size="regular" aria-hidden="true" />, label: t("duplicateProperty"),
         disabled: readOnly || fixedType, run: duplicate }),
-    ...when(!title && !fixed, { key: "delete", icon: taskRole ? <LockIcon size="regular" aria-hidden="true" /> : <Trash size="regular" aria-hidden="true" />, label: t("deleteProperty"), danger: !taskRole, disabled: readOnly || taskRole,
+    ...when(!title && !fixed, { key: "delete", icon: taskRole ? <LockIcon size="regular" aria-hidden="true" /> : <Trash size="regular" aria-hidden="true" />, label: t("deleteProperty"), danger: !taskRole,
+        disabled: readOnly || taskRole || deletedWithVerification(property.id, properties),
         tip: taskRole ? t("databaseView:taskPropertyRequired") : undefined,
         // The menu closes and the window asks.
         run: () => {
@@ -475,7 +464,7 @@ export function TablePropertyMenu({
     const focused = list.state.selectionManager.focusedKey;
     const opens = focused === null ? undefined : rows.find((row) => row.key === focused && !row.disabled)?.opens;
     const item = opens ? listRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(focused))}"]`) : null;
-    // The title column's menu holds the keys itself, its name unfocused.
+    // The menu holds the keys itself once a side menu closed, its name unfocused (lightRow).
     const owner = event.target === nameRef.current || event.target === event.currentTarget;
     if (event.key === inlineEndKey(event.currentTarget) && owner && opens && item && !imeComposing(event)) {
       event.preventDefault(); event.stopPropagation(); open(opens, item, true); return;
@@ -508,14 +497,8 @@ export function TablePropertyMenu({
         {/* The same types, names and new-type defaults as the row page's
             property menu. */}
         {submenu.kind === "type" && (
-          <PropertyTypeMenu property={property} label={label} focusOnOpen={submenu.keyboard}
-            onChoose={(type) => confirmPropertyTypeChange(presentation, type, () => {
-              onUpdate(propertyAfterTypeChange(property, type, dataSource.id));
-              // A relation asks next which database; any other type closes the
-              // menu.
-              if (type === "relation" && property.type !== "relation") setRelationTarget(true);
-              else close();
-            }, close)} />
+            <EdgeFadeRows><PropertyTypeMenu property={property} label={label} focusOnOpen={submenu.keyboard}
+              onChoose={(type) => chooseType(type, close)} /></EdgeFadeRows>
         )}
         {submenu.kind === "sort" && (
           <TableSortSideMenu label={label} focusOnOpen={submenu.keyboard} ascending={t(ascending)} descending={t(descending)}
@@ -535,16 +518,6 @@ export function TablePropertyMenu({
       </TablePropertySide>
     );
   }
-  const relationDialog = relationCreation && relationTarget && property.type === "relation" ? (
-    <RelationPropertyCreationDialog
-      context={relationCreation.context}
-      databaseId={dataSource.id}
-      existingProperty={property}
-      snapshot={relationCreation.snapshot}
-      onCancel={close}
-      onCreated={close}
-    />
-  ) : null;
   if (phone && !settingsOnly) {
     return createPortal(
       <SheetLayer>
@@ -560,14 +533,9 @@ export function TablePropertyMenu({
             onPick: (next) => view(tableConfigAfterCalculation(config, property.id, next)) }}
           status={{ title: t("statusShowAs"), checkbox: statusCheckbox, choices: { checkbox: t("statusShowAsCheckbox"), select: t("statusShowAsSelect") },
             onPick: (checkbox) => view(tableConfigAfterStatusDisplay(config, property.id, checkbox, properties)) }}
-          onType={(type) => confirmPropertyTypeChange(presentation, type, () => {
-            onUpdate(propertyAfterTypeChange(property, type, dataSource.id));
-            if (type === "relation" && property.type !== "relation") setRelationTarget(true);
-            else close();
-          })}
+          onType={(type) => chooseType(type)}
           onClose={close} />
         {typeChangeConfirmDialog}{buttonWindow}
-        {relationDialog}
       </SheetLayer>,
       document.body,
     );
@@ -628,7 +596,6 @@ export function TablePropertyMenu({
       </div>
       {side}{buttonWindow}
       {typeChangeConfirmDialog}
-      {relationDialog}
     </>,
     document.body,
   );

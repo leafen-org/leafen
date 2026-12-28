@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Dette arbeidsområdet administreres av en app. De som kan bruke appen, ser denne siden, og organisasjonens eier eller IT-administrator bestemmer hvem det er.",
   "noAccessOpenApp": "Åpne utvidelsen",
   "noAccessOpenPlatform": "Åpne appen",
+  "noAccessUnproven": "<name>{{account}}</name> er ikke bekreftet som din ennå, så en invitasjon til den adressen åpner ingen sider for deg. Kom inn via invitasjonslenken du har fått, eller be den som delte siden, om å dele den med deg personlig.",
   "noAccessAccount": "Logget inn som <name>{{account}}</name>",
   "noAccessAddAccount": "Legg til en annen konto",
   "requestAccess": "Be om tilgang",

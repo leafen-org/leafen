@@ -240,7 +240,7 @@ func oidcTrialAnswer(app core.App, connection storedOIDCProvider, claims authPro
 		if holderID == "" {
 			result.Outcome = oidcTrialNew
 			// Whether a service's own invitation waits isn't asked for a trial: the login asks.
-			if err := authorizeProviderNewcomer(app, &connection, claims, onDomain, serviceInvitationsAsked{}); err != nil {
+			if _, err := authorizeProviderNewcomer(app, &connection, claims, onDomain, serviceInvitationsAsked{}); err != nil {
 				return refused(err)
 			}
 			return result, nil

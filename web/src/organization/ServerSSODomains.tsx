@@ -35,7 +35,7 @@ export function ServerSSODomains({ session, snapshot, busy, run }: {
   };
   return (
     // The part is named apart from its first row, "인증된 도메인", as 신원's domains are.
-    <section className={styles.section} role="region" aria-label={t("identityDomainsTitle")} data-server-sso-domains>
+    <section className={styles.section} role="region" aria-label={t("identityDomainsTitle")} data-server-sso-domains data-settings-part="domains">
       <div className={styles.sectionTitle}>{t("identityDomainsTitle")}</div>
       <WorkspaceOrganizationDomains domains={rows} canManage={snapshot.administrator} disabled={busy.startsWith("domain:")}
         connection={{ title: t("serverSSO.domainsConnectionColumn"), of: (row) => names.get(row.connectionId) ?? t("serverSSO.domainNoConnection") }}

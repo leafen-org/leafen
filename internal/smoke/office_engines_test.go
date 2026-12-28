@@ -17,7 +17,8 @@ import (
 
 // TestOfficeEditorsAreTheOffices holds Leafen to its promise that the
 // office's editors are the office's own and that an update keeps what
-// people made. On a new server the office opens a page's Word, Excel,
+// people made. On a new server, once its administrator turned it on, the
+// office opens a page's Word, Excel,
 // PowerPoint and Hangul files (GET /file-openers), starts a page's new
 // Word document, and none of its editors is among the server's apps, to
 // remove or turn off. Then the same folder is made as a server before
@@ -37,6 +38,7 @@ func TestOfficeEditorsAreTheOffices(t *testing.T) {
 	site := startAccessSite(t, program(t))
 	owner := site.claimFirstAdministrator(t, "Owner Person", "")
 	workspace := site.firstWorkspace(t, owner)
+	site.turnOnService(t, owner, "office")
 	officeOpensItsFiles(t, site, owner)
 	var made struct {
 		Document struct {

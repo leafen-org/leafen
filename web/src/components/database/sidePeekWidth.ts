@@ -1,5 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 import { deviceValue, storeDeviceValue } from "@/lib/browserStorage";
+import { scrollbarRoom } from "@/lib/scrollbarRoom";
 import { widthHandleValues } from "@/lib/widthHandleValues";
 
 /**
@@ -82,20 +83,6 @@ function noWindowResize() {
   return () => {};
 }
 
-// The room the platform's scrollbar takes beside a page, read once: none
-// where scrollbars are laid over the page.
-let platformScrollbar: number | undefined;
-function platformScrollbarWidth() {
-  if (platformScrollbar !== undefined) return platformScrollbar;
-  const probe = document.createElement("div");
-  probe.className = "nscroll";
-  probe.style.cssText = "position: absolute; inset-block-start: -200px; inline-size: 100px; block-size: 100px; overflow-y: scroll; visibility: hidden";
-  document.body.append(probe);
-  platformScrollbar = Math.max(0, probe.offsetWidth - probe.clientWidth);
-  probe.remove();
-  return platformScrollbar;
-}
-
 /**
  * Keeps the platform's scrollbar width on a center peek's panel
  * (`--center-peek-scrollbar`), so the window is 960px wide and the room a
@@ -107,7 +94,7 @@ export function useCenterPeekScrollbar(panelRef: RefObject<HTMLElement | null>, 
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!center || !panel) return undefined;
-    panel.style.setProperty("--center-peek-scrollbar", `${platformScrollbarWidth()}px`);
+    panel.style.setProperty("--center-peek-scrollbar", `${scrollbarRoom()}px`);
     return () => { panel.style.removeProperty("--center-peek-scrollbar"); };
   }, [panelRef, center]);
 }

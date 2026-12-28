@@ -74,6 +74,17 @@ function runtimeZones() {
   return [...Intl.supportedValuesOf('timeZone').filter((zone) => !zone.includes('.') && !zone.includes(':')), 'UTC']
 }
 
+// Places CLDR names wrongly in a language, as that language writes them: in
+// Korean Vancouver is misspelled, Petersburg is given Pittsburgh's name, and
+// the town of Center, North Dakota, is "the middle".
+const CORRECTED = {
+  ko: {
+    'America/Indiana/Petersburg': '인디애나주, 피터즈버그',
+    'America/North_Dakota/Center': '노스다코타주, 센터',
+    'America/Vancouver': '밴쿠버',
+  },
+}
+
 function leafenLanguages() {
   return readdirSync(localesRoot)
     .filter((name) => name.endsWith('.ts') && statSync(resolve(localesRoot, name)).isFile())
@@ -188,6 +199,7 @@ function tables(root) {
       for (const [part, value] of Object.entries(found.utc)) if (value) utc[part] = value
     }
     merged.UTC = utcName(language, utc)
+    Object.assign(merged, CORRECTED[language])
     const cities = Object.fromEntries(Object.keys(merged).sort().map((zone) => [zone, merged[zone]]))
     result[language] = stableJSON({ notice: NOTICE, cities })
   }

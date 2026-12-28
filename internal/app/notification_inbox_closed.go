@@ -20,7 +20,7 @@ func splitNotificationInboxRows(
 ) (kept, closed []storedNotificationInboxRecord, err error) {
 	notices := make([]notificationSubjectRef, 0, len(rows))
 	for _, row := range rows {
-		notices = append(notices, notificationSubjectRef{PageID: row.PageID, Target: row.Target})
+		notices = append(notices, notificationSubjectRef{ID: row.ID, PageID: row.PageID, Target: row.Target})
 	}
 	shown, err := shownNotificationSubjects(app, principalID, workspaceID, notices)
 	if err != nil {

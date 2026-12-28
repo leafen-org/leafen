@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { clipboardEvent } from "../../../../shared-web/src/clipboardEvent";
 import { EDITOR_CLIPBOARD_BOUNDS } from "@/components/editor/editorClipboardPolicy";
 import { LEAFEN_BLOCKS_MIME, readTextWithMime } from "@/lib/clipboard";
 import { choiceOut } from "./viewChoiceSteps";
@@ -8,8 +9,9 @@ import { choiceOut } from "./viewChoiceSteps";
  * the database's block, chosen there, the items let go. The page takes the
  * choice on the database's block (choiceOut) and is handed the paste once it
  * has it, as a paste on chosen blocks goes after them
- * (useBlockSelectionKeys). Only Leafen's own blocks; a full-page database's
- * view, which no page holds, takes none.
+ * (useBlockSelectionKeys). Only Leafen's own blocks; a database that is its
+ * page's takes no choice there, and that page takes the paste itself
+ * (databasePagePaste.ts).
  */
 export function useViewChoicePaste(root: RefObject<HTMLElement | null>, chosen: boolean, letGo: () => void) {
   const release = useRef(letGo);
@@ -28,7 +30,7 @@ export function useViewChoicePaste(root: RefObject<HTMLElement | null>, chosen: 
       for (const type of data.types) if (type !== "Files") handed.setData(type, data.getData(type));
       release.current();
       // Once the page holds the database's block chosen.
-      window.setTimeout(() => document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: handed, bubbles: true, cancelable: true })));
+      window.setTimeout(() => document.dispatchEvent(clipboardEvent("paste", handed)));
     };
     document.addEventListener("paste", paste, true);
     return () => document.removeEventListener("paste", paste, true);

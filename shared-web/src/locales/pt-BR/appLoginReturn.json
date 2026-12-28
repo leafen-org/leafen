@@ -1,0 +1,18 @@
+{
+  "title": "Conectar a este servidor?",
+  "body": "Este servidor poderá usar a conta em que você acabou de fazer login.",
+  "help": "Conecte somente se você iniciou este login naquele servidor, no app do Leafen neste computador. Se não foi você, selecione Cancelar. O Leafen não perguntará sobre este servidor novamente neste computador.",
+  "connect": "Conectar",
+  "cancel": "Cancelar",
+  "doneTitle": "Você pode voltar ao Leafen",
+  "doneBody": "Conta {account} conectada a {app}.",
+  "doneUnnamed": "Sua conta foi conectada a {app}.",
+  "doneServer": "Servidor: {server}",
+  "heldTitle": "Volte ao Leafen para escolher uma conta",
+  "heldBody": "Você fez login como {account}, mas {app} está usando outra conta. Escolha no Leafen qual será usada.",
+  "heldUnnamed": "Você fez login em uma conta diferente da que está conectada a {app}. Escolha no Leafen qual será usada.",
+  "failedTitle": "Não conectado",
+  "failedBody": "Volte ao Leafen para ver o motivo.",
+  "canceledTitle": "Cancelado",
+  "canceledBody": "Nada de novo foi conectado. Você pode fechar esta página."
+}

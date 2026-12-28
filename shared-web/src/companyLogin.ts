@@ -16,6 +16,7 @@ import { inAppWindow, windowTakesLogins } from "./appWindow";
 import { randomUUID } from "./browserCrypto";
 import { isPackagedClient } from "./packagedOrigins";
 import { signInWindowEnded, type SignInWord } from "./signInWindow";
+import { openTabAhead, sendTabOn } from "./tabAhead";
 import { holdsTab } from "./tabRest";
 
 /** What a company's login gone through again gives the request it was asked for. */
@@ -38,7 +39,7 @@ export function companyLoginRoad(): "window" | "app" | "none" {
 
 /** The window the login goes on in, opened while the press still counts; null where the browser keeps it from opening. */
 export function openCompanyLoginWindow(): Window | null {
-  return window.open("about:blank", "leafen-company-login", "popup,width=520,height=720");
+  return openTabAhead("leafen-company-login", "popup,width=520,height=720");
 }
 
 /**
@@ -59,7 +60,7 @@ export function goThroughCompanyLogin(popup: Window, begin: () => Promise<Accoun
         return true;
       };
       const answer = () => resolve({ ssoTicket: begun.ticket, ssoCode: code });
-      popup.location.href = begun.start;
+      sendTabOn(popup, begun.start);
       await signInWindowEnded(popup, { matches, late: answer });
       if (signal.aborted) return;
       if (code) answer();
@@ -71,7 +72,7 @@ export function goThroughCompanyLogin(popup: Window, begin: () => Promise<Accoun
   });
 }
 
-const TAB_LOGIN_MARK = "data-leafen-tab-login", TAB_LOGIN_EVENT = "leafen:tab-login";
+export const TAB_LOGIN_MARK = "data-leafen-tab-login", TAB_LOGIN_EVENT = "leafen:tab-login";
 type TabLoginAnswer = { ask?: string; code?: string; verifier?: string };
 
 /**

@@ -7,8 +7,10 @@ import {
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blocksById } from "./blockOccurrences";
+import { editorDescendantIds } from "./editorBlockIndex";
 import { forgetOldestSteps, putStep as put, typedOn, type NativeInputCapture, type TextStackItem, type UndoStep as Action } from "./undoSteps";
 import { unwrittenFirstLine } from "./unwrittenFirstLine";
+import { holdsServerCopiedWords, stepServerCopiedWords } from "@/lib/serverCopiedWords";
 import { chosenNow, noteChoiceStepped } from "@/lib/steppedChoiceShift";
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
   type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
@@ -154,8 +156,8 @@ export function createNativeEditorUndoOwner<Selection>(
   function observeAdapter() {
     stopGraph(); stopFills();
     const adapter = getAdapter();
-    stopFills = adapter.observeFilledBlocks?.((blockId, type, content) => {
-      if (!disposed) remember(fillEditorHistory(history, blockId, type, content));
+    stopFills = adapter.observeFilledBlocks?.((blockId, kinds, content) => {
+      if (!disposed) remember(fillEditorHistory(history, blockId, kinds, content));
     }) ?? (() => {});
     history = snapshot.history;
     remember(remoteGraphRebase(history, adapter.graph));
@@ -254,7 +256,8 @@ export function createNativeEditorUndoOwner<Selection>(
     const action = undo.at(-1), graph = getAdapter().graph;
     if (!canWrite() || action?.commandId !== key || action.graph || redo.length || !ids.length
       || !ids.every((id) => blocksById(graph.blocks).has(id))) return false;
-    const made = new Set(ids);
+    // With what they hold, whose blocks left out would keep them on the page as a peer's.
+    const made = editorDescendantIds(graph, ids);
     remember(recordEditorHistory({ ...history, present: { ...graph, blocks: graph.blocks.filter((block) => !made.has(block.id)) } }, graph, 200, false));
     action.graph = true;
     for (const id of ids) commandBlocks.set(id, action);
@@ -392,11 +395,12 @@ export function createNativeEditorUndoOwner<Selection>(
       stepTexts();
       if (action.graph) {
         // After text Undo, surviving text on a locally created block belongs
-        // to a peer and keeps that block visible.
+        // to a peer and keeps that block visible, but for what the server copied with it.
         const retained = new Set(adapter.graph.blocks.filter(block => graphTextBlockTypes.includes(block.type as never)
-          && document.getText(`block:${block.id}`).length).map(block => block.id));
+          && document.getText(`block:${block.id}`).length && !holdsServerCopiedWords(document, block.id)).map(block => block.id));
         remember(forward ? redoEditorHistory(current) : undoEditorHistory(current, retained));
         adapter.restoreGraph(history.present, history.publication);
+        stepServerCopiedWords(document, history.present.blocks);
       }
       action.metadataStep?.(forward);
       source.pop();
@@ -439,7 +443,7 @@ export function createNativeEditorUndoOwner<Selection>(
     holds: (key) => undo.some((action) => action.commandId === key), back: () => { (replay ?? step)(false); }, undoable: (forward) => forward ? redo.length > 0 : undo.length > (firstLine.holds() ? 1 : 0),
     lastAt: (forward) => (forward ? redo.at(-1) : undo.at(firstLine.holds() ? -2 : -1))?.at,
     joinNext: (step, within, takes) => withNext(step, within, takes), latestStep: () => undo.at(-1) ?? null,
-    follow: (action, change) => follow(action as Action<Selection>, change),
+    follow: (action, change) => follow(action as Action<Selection>, change), adapter: getAdapter,
     begun: () => pressed.length ? new Promise<void>((go) => { waiting.push(go); }) : Promise.resolve() };
   function dispose() {
     disposed = true; stopGraph(); stopFills(); detach(); document.off("destroy", dispose); pressed.length = 0; letWaitingGo();
@@ -472,7 +476,7 @@ export function createNativeEditorUndoOwner<Selection>(
         return;
       }
       if (ids.some((id) => keptOut.delete(id)) || !active) return;
-      const made = new Set(ids), graph = getAdapter().graph;
+      const graph = getAdapter().graph, made = editorDescendantIds(graph, ids);
       remember(recordEditorHistory({ ...history, present: { ...graph, blocks: graph.blocks.filter((block) => !made.has(block.id)) } }, graph, 200, active.graph));
       active.graph = true;
       push(active);

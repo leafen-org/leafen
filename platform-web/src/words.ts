@@ -6,9 +6,11 @@
 // drawn (readWords). A word names what fills it in braces: {app}, the app's
 // name.
 import { heldApart, readAsSaid } from "@leafen/shared-web/countedWords";
+import { resolveSupportedLanguage } from "@leafen/shared-web/languages";
 import { languageWritten, readWriting } from "@leafen/shared-web/languageWriting";
 import { readsFromRight } from "@leafen/shared-web/readingSides";
 import en from "./locales/en/platform.json";
+import { currentTheme } from "./theme";
 
 type Catalog = typeof en;
 export type Section = keyof Catalog;
@@ -18,10 +20,10 @@ const bundles = import.meta.glob<Words>(["./locales/*/platform.json", "!./locale
 const pathOf = (language: string) => `./locales/${language}/platform.json`;
 const catalogs: Record<string, Words> = { en };
 
-/** The language the frame has words in for one a person reads: its own, else its base language's, else English. */
+/** The language the frame has words in for one a person reads, or a guest's browser names ("zh-TW" is zh-Hant): Leafen's, else English. */
 function spoken(language: string): string {
-  const base = language.split("-")[0] ?? "";
-  return pathOf(language) in bundles ? language : pathOf(base) in bundles ? base : "en";
+  const read = resolveSupportedLanguage([language]);
+  return pathOf(read) in bundles ? read : "en";
 }
 
 /**
@@ -41,9 +43,12 @@ export async function readWords(language: string): Promise<void> {
   await writing;
 }
 
-/** What an app's screen is told of where it is, with how its language is written where this browser can't (internal/appframe language.go). */
+/**
+ * What an app's screen is told of where it is, whoever is at it: with the look it is drawn in now (theme.ts; a page's
+ * own in a place of a page), and with how its language is written where this browser can't (internal/appframe language.go).
+ */
 export function contextSaid(context: object | undefined): object {
-  return { leafen: "context", ...context, writing: languageWritten((context as { language?: string } | undefined)?.language ?? "en") };
+  return { leafen: "context", theme: currentTheme(), ...context, writing: languageWritten((context as { language?: string } | undefined)?.language ?? "en") };
 }
 
 /** A screen's words in a language, once they are read (readWords), each lacking one in English. */

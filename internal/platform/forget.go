@@ -33,10 +33,12 @@ var platformLetGoes = []platformLetGo{
 	{table: "platform_settings", column: "value", of: `''`, what: "who stopped getting an app's mails", again: "they stop them again from the next one", where: ` AND t.key = '` + settingMailKey + `'`},
 	{"app_secrets", "sealed", appNamed + ` || ' · ' || t.name`, "an app's secret", "enter it again in the app's secrets", false, ""},
 	{"person_credentials", "sealed", appNamed, "a person's credential for an app", "they enter it again in the app", false, ""},
+	{"hook_addresses", "sealed", appNamed + ` || ' · ' || t.name`, "a webhook address someone gave an app", "whoever added it enters it again in the app", false, ""},
 	{"oauth_tokens", "access", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false, ""},
 	{"oauth_tokens", "refresh", appNamed + ` || ' · ' || t.provider`, "a login to an external service through an app", "its person logs in again", false, ""},
 	{"hook_secrets", "sealed", appNamed + ` || ' · ' || t.key`, "an app's incoming webhook secret", "make a new secret on the app's page and give it to the sender", false, ""},
 	{"oauth_states", "verifier", `''`, "", "", true, ""},
+	{"oauth_held", "tokens", `''`, "", "", true, ""},
 }
 
 // unopened names platform.db's secrets that opens doesn't open, and with

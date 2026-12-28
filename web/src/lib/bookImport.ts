@@ -1,5 +1,7 @@
 import { ImportOutputBudget } from "./importOutputBudget";
 import { htmlReferenceHrefs, htmlToImportMarkdown } from "./importDocumentConverters";
+import { htmlLeftOuts } from "./importDocumentLeftOut";
+import type { ImportLeftOuts } from "./importLeftOut";
 import { isRelativeImportHref, missingFileReference, resolveArchivePath, type ImportAssetUploader, type ImportLeftOut, type ImportReference } from "./importReferences";
 import { listZipEntries } from "./zipArchiveReader";
 import { importParagraphText } from "./importMarkdownText";
@@ -54,7 +56,7 @@ export function opmlToImportMarkdown(text: string) {
 /** Converts an EPUB book's chapters, in reading order, into one page's
  * Markdown — every chapter, or FileImportTooLargeError once larger than
  * Leafen imports. */
-export async function epubToImportMarkdown(blob: Blob, uploadAsset?: ImportAssetUploader, leftOut?: ImportLeftOut) {
+export async function epubToImportMarkdown(blob: Blob, uploadAsset?: ImportAssetUploader, leftOut?: ImportLeftOut, left?: ImportLeftOuts) {
   const entries = await listZipEntries(blob);
   const read = async (name: string) => {
     const entry = entries.find((candidate) => candidate.name === name);
@@ -99,6 +101,7 @@ export async function epubToImportMarkdown(blob: Blob, uploadAsset?: ImportAsset
       references.set(href, reference ?? missingFileReference(name));
       if (!reference) leftOut?.add(name);
     }
+    if (left) htmlLeftOuts(html, references, left, { book: true });
     const markdown = htmlToImportMarkdown(html, references);
     budget.add(markdown.length + 2);
     if (markdown.trim()) parts.push(markdown);

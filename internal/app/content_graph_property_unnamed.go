@@ -1,6 +1,9 @@
 package app
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // graphPropertyNamed says whether a property of valueType must have a name:
 // every one but a database's title property, which may have none: one made
@@ -11,6 +14,18 @@ import "encoding/json"
 // 15,747 things).
 func graphPropertyNamed(valueType string) bool {
 	return valueType != graphValueTypeTitle
+}
+
+// writtenPropertyName is a property's name as it was given: the spaces at its
+// ends are the name's own, "Note" and "Note " two names, so a program that
+// made one writes, filters and sorts by the same words. One of spaces alone
+// is no name. A name typed on the screen, or read from a table's heading,
+// loses its ends' spaces there, before it comes here.
+func writtenPropertyName(name string) string {
+	if strings.TrimSpace(name) == "" {
+		return ""
+	}
+	return name
 }
 
 // notionDataSourceTitleRequest says whether a property a request makes is

@@ -14,6 +14,7 @@ import (
 
 var (
 	errDatabaseAutomationInvalid          = errors.New(errorCodeDatabaseAutomationInvalid)
+	errDatabaseAutomationPropertyHidden   = errors.New(errorCodeDatabaseAutomationPropertyHidden)
 	errDatabaseAutomationNotFound         = errors.New(errorCodeDatabaseAutomationNotFound)
 	errDatabaseAutomationUnsupported      = errors.New(errorCodeDatabaseAutomationUnsupported)
 	errDatabaseAutomationConflict         = errors.New(errorCodeDatabaseAutomationConflict)
@@ -91,7 +92,11 @@ func normalizeDatabaseAutomationDefinition(
 	if err := validateDatabaseAutomationSource(app, authorization, databaseID, input.Scope); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err
 	}
-	if err := databaseAutomationPropertyRefusal(app, databaseID, normalized); err != nil {
+	if err := databaseAutomationPropertyRefusal(app, authorization.Workspace.PrincipalID, databaseID, normalized); err != nil {
+		return normalizedDatabaseAutomationDefinition{}, err
+	}
+	// What it reads that whoever saves it doesn't see (database_automation_closed_values.go).
+	if err := databaseAutomationClosedRefusal(app, authorization.Workspace.PrincipalID, databaseID, normalized.Scope.ViewID, normalized.Trigger, normalized.ActionDocument); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err
 	}
 	// Values written out that a run would stop at (database_automation_value_refusals.go).

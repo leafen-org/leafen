@@ -19,12 +19,6 @@ import (
 	"strings"
 )
 
-// Languages are the languages Leafen speaks, by the codes its screens
-// name them (contracts/auth-wire.json's account languages).
-var Languages = []string{"ko", "en", "ja", "zh-Hans", "zh-Hant", "es", "fr", "de", "pt-BR", "pt-PT", "it", "nl", "sv", "da",
-	"nb", "fi", "pl", "cs", "sk", "hu", "ro", "el", "hr", "sr", "sl", "bg", "uk", "ru", "ar", "he", "fa", "ur", "hi", "bn", "ta", "te",
-	"mr", "gu", "kn", "pa", "ml", "ne", "si", "vi", "th", "id", "ms", "fil", "my", "km", "tr", "az", "kk", "uz", "sw", "am", "af", "ha"}
-
 // pluralForm ends a word's key that is one of its plural forms (count_one,
 // count_other): a language has the word when it has any of its forms.
 var pluralForm = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)

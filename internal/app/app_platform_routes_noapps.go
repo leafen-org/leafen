@@ -7,6 +7,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"leafen.org/leafen/internal/bugreport"
 )
 
 // A certified build leaves the app platform out: no app routes, no workers,
@@ -28,6 +29,9 @@ func startAppPlatformUpkeep(core.App) func(context.Context) error {
 }
 
 func registerMCPAppTools(*mcp.Server, core.App) {}
+
+// There are no page plugins for a report to be of.
+func bugReportPlugins(core.App, bugReportBy, bool) ([]bugreport.InstalledApp, error) { return nil, nil }
 
 // This build reads no catalogs, whose lists revoke a version.
 func appPackageRevoked(core.App, string) (bool, error) { return false, nil }

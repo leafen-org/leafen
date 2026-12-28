@@ -1,0 +1,56 @@
+/* What the accounts to choose for are, and what opens to one picked, over their rows. */
+.lead {
+  margin-block: 0 6px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 14px 2px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.head strong {
+  font-weight: 500;
+}
+
+.held {
+  margin-block-end: 18px;
+}
+
+.every {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* A row picks its account wherever it is pressed: its box, face and name in a line, on a narrow screen too. */
+:global([data-settings-content]) .row.row,
+.row.row {
+  grid-template-columns: auto 34px minmax(0, 1fr);
+}
+
+.fold {
+  margin-block-start: 12px;
+}
+
+.fold > summary {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.fold > p {
+  margin-block: 6px 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 12px;
+}

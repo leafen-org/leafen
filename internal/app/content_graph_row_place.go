@@ -31,17 +31,35 @@ import (
 // row the writer makes isn't marked so, and one marked as keeping its place
 // alone, unknown here, takes the place it carries.
 
-// resolveGraphWriterBases resolves the blocks' content, the properties and
-// the rows' places a change's writer saw against what is stored.
-func resolveGraphWriterBases(app core.App, doc *crdt.Doc, ownerID string, operations []graphOperation) ([]graphOperation, error) {
-	operations, err := resolveGraphBlockContentUpdates(doc, operations)
-	if err != nil {
-		return nil, err
+// resolveGraphWriterBases resolves the blocks' content, the properties, the
+// databases' names and descriptions (content_graph_source_words.go) and the rows' places a change's writer saw against what is stored, and a window's
+// table rows it still holds outside a table (content_graph_loose_table_rows_sent.go);
+// hooks.SentBlocks are the blocks as they were sent (content_graph_block_base_names.go).
+// It tells whether a block is kept otherwise than its writer holds it.
+func resolveGraphWriterBases(
+	app core.App, doc *crdt.Doc, ownerID, writerID, pageID string, asked []graphOperation, hooks *contentGraphMutationHooks,
+) (operations []graphOperation, merged bool, err error) {
+	if err := refuseGraphBasesNamingClosed(app, writerID, pageID, hooks.SentBlocks); err != nil {
+		return nil, false, err
+	}
+	if hooks.EnforcePageLock && !hooks.bringsBackStored() {
+		if asked, merged, err = readLooseTableRowsSent(app, doc, pageID, asked); err != nil {
+			return nil, false, err
+		}
+	}
+	if operations, err = resolveGraphBlockContentUpdates(doc, asked); err != nil {
+		return nil, false, err
 	}
 	if operations, err = mergeGraphPropertyBases(app, ownerID, operations); err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return keepGraphRowPlaces(app, ownerID, operations)
+	if operations, err = graphSourceWordsHeld(app, ownerID, writerID, pageID, operations); err != nil {
+		return nil, false, err
+	}
+	if operations, err = keepGraphRowPlaces(app, ownerID, operations); err != nil {
+		return nil, false, err
+	}
+	return operations, merged || graphBlockContentWasMerged(asked, operations), nil
 }
 
 // keepGraphRowPlaces gives each row written as keeping its place the place

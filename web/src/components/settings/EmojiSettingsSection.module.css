@@ -65,17 +65,28 @@
   font-size: 14px;
   font-weight: 500;
 }
-.table {
+.scroller {
   margin-top: 12px;
+  overflow-x: auto;
 }
-/* Columns as the rows' (picture 77.7, name 310.8, adder 194.2, date
-   155.4, "⋯" 38.9, 15 spare); its heads' words stand further in. */
+/* The rows share the table's columns (picture 77.7, name 310.8, adder 194.2,
+   date 155.4, "⋯" 38.9, 15 spare at least); its heads' words stand further
+   in. The date is as wide as its longest, a year never cut in a language of
+   longer dates; where the settings give less, the name and the adder give
+   way, down to 190 and the adder's head, past which the table scrolls
+   sideways. */
+.table {
+  display: grid;
+  grid-template-columns:
+    minmax(max-content, 77.7px) minmax(190px, 310.8px) minmax(max-content, 194.2px)
+    minmax(max-content, 155.4px) 38.9px minmax(15px, 1fr);
+}
 .head,
 .row {
   display: grid;
-  grid-template-columns: 77.7px 310.8px 194.2px 155.4px 38.9px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  padding-inline-end: 15px;
 }
 .head {
   height: 32px;
@@ -83,6 +94,7 @@
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
+  white-space: nowrap;
 }
 .head > *,
 .row > * {
@@ -93,6 +105,7 @@
   padding-inline-start: 5.5px;
 }
 .head > :nth-child(3) {
+  min-width: 100px;
   padding-inline-start: 11.5px;
 }
 .head > :nth-child(4) {
@@ -102,7 +115,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  white-space: nowrap;
 }
 .row {
   min-height: 47px;
@@ -127,6 +139,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The adder's name is cut in the column its head keeps. */
+.adder {
+  contain: inline-size;
 }
 .more {
   display: inline-flex;

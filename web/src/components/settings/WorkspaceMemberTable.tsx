@@ -16,6 +16,7 @@ import type { WorkspaceMemberDirectoryItem, WorkspaceMemberInvitation } from "@/
 import { workspaceMemberLabel, type WorkspaceMemberSort, type WorkspaceMemberSortKey } from "./workspaceMemberTableModel";
 import { WorkspaceMemberSortHead } from "./WorkspaceMemberSortHead";
 import { WorkspaceMemberRoleMenu, workspaceMemberRoleName, type WorkspaceMemberRole } from "./WorkspaceMemberRoleMenu";
+import { memberCountWords, WorkspaceMemberTableRoom } from "./WorkspaceMemberTableRoom";
 import { WorkspaceMemberPhoneList } from "./WorkspaceMemberPhoneList";
 import { WorkspaceMemberRemoveSheet } from "./WorkspaceMemberRemoveSheet";
 import type { WindowsReadFailure } from "./useReadWindows";
@@ -126,13 +127,12 @@ export function WorkspaceMemberTable({
 
   const memberships = (member: WorkspaceMemberDirectoryItem, kind: OpenMemberships["kind"]) => {
     const count = kind === "teamspaces" ? member.teamspaceCount ?? 0 : member.groupCount ?? 0;
-    // No teamspace reads "사용 권한 없음", no group "없음".
-    if (count === 0) return <span className={tableStyles.none}>{t(kind === "teamspaces" ? "memberTeamspaceNoAccess" : "memberMembershipNone")}</span>;
+    if (count === 0) return <span className={tableStyles.none}>{memberCountWords(t, kind, count)}</span>;
     const expanded = open?.userId === member.userId && open.kind === kind;
     return (
       <button type="button" className={tableStyles.countButton} aria-haspopup="menu" aria-expanded={expanded}
         onClick={(event) => { trigger.current = event.currentTarget; setFilter(""); setOpen(expanded ? null : { userId: member.userId, kind }); }}>
-        {t(kind === "teamspaces" ? "memberTeamspaceCount" : "memberGroupCount", { count })}
+        {memberCountWords(t, kind, count)}
         {/* A count that opens its list, its ⌄ as wide as its glyph. */}
         <SettingsChevron phone={false} />
       </button>
@@ -241,6 +241,7 @@ export function WorkspaceMemberTable({
     <WindowsReadNotice failure={failure} onRetry={onRetry} />
     <div className={tableStyles.scroller} aria-busy={pending || undefined}>
       <div role="table" className={`${tableStyles.table} ${tableStyles.members}`} aria-label={t("peopleTabMembers")}>
+        <WorkspaceMemberTableRoom t={t} members={sorted} invitations={invitations} roleOf={roleOf} />
         <div role="row" className={`${tableStyles.row} ${tableStyles.headRow}`}>
           {head("user", t("memberColumnUser"))}
           <div role="columnheader" className={tableStyles.headCell}><span className={tableStyles.headLabel}>{t("memberColumnTeamspaces")}</span></div>
@@ -263,8 +264,8 @@ export function WorkspaceMemberTable({
                   <span className={tableStyles.userSub}>{[member.app ? t("appAccountMember") : member.email || personDistinction(member.userId), isCurrent ? t("me") : ""].filter(Boolean).join(" · ")}</span>
                 </span>
               </div>
-              <div role="cell" className={tableStyles.cell}>{member.app ? null : memberships(member, "teamspaces")}</div>
-              <div role="cell" className={tableStyles.cell}>{member.app ? null : memberships(member, "groups")}</div>
+              <div role="cell" className={`${tableStyles.cell} ${tableStyles.countCell}`}>{member.app ? null : memberships(member, "teamspaces")}</div>
+              <div role="cell" className={`${tableStyles.cell} ${tableStyles.countCell}`}>{member.app ? null : memberships(member, "groups")}</div>
               <div role="cell" className={`${tableStyles.cell} ${tableStyles.roleCell}`}>{roleControl(member)}</div>
             </div>
           );
@@ -292,8 +293,7 @@ export function WorkspaceMemberTable({
             <div role="cell" className={`${tableStyles.cell} ${tableStyles.roleCell}`}>
               {/* The role the invitation brings (WorkspaceAddMembersRole), then its two actions as icons
                   named in their tips, so the row stays one line as the members' in every language and width. */}
-              <span className={`${tableStyles.role} ${tableStyles.invitationRole}`}>
-                {workspaceMemberRoleName(t, invitation.restricted ? "restricted" : "member")}</span>
+              <span className={tableStyles.role}>{workspaceMemberRoleName(t, invitation.restricted ? "restricted" : "member")}</span>
               {invitation.signupToken ? (
                 <IconTipButton label={t("inviteLinkCopy")} className={tableStyles.invitationAction} data-invitation-copy
                   onClick={() => void copyInvitationLink(invitation.signupToken ?? "")}>

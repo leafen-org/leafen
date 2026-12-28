@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Fájlként marad meg",
       "lossExcalidraw": "Excalidraw-rajzok",
       "lossExcalidrawWhy": "Fájlként marad meg",
+      "lossCellFiles": "Képek és fájlok a táblázatcellákban",
+      "lossCellFilesWhy": "Közvetlenül a táblázat után helyezve",
+      "lossTitleFiles": "Képek és fájlok a kiemelés címében",
+      "lossTitleFilesWhy": "A kiemelés belsejében, legfelül helyezve",
       "lossKept": "A Leafen által nem tárolt fájlok (SVG, HTML, üres fájlok)",
       "lossKeptWhy": "Nem kerül át"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Dokumentum megnyitása…",
+    "opening": "A szerkesztő megnyitása… Amit beírsz, az a megnyitás után bekerül.",
     "failed": "A dokumentumot nem sikerült megnyitni.",
     "none": "Kattints egy oldalon lévő HWP- vagy HWPX-fájlra, hogy itt megnyisd.",
     "page": "{{at}} / {{of}}. oldal",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Nem sikerült menteni a fájlt. Próbáld újra.",
     "printFailed": "Nem sikerült nyomtatni. Próbáld újra.",
     "downloadFailed": "Nem sikerült letölteni a fájlt. Próbáld újra.",
+    "linkNowhere": "Ez a link nem weboldalra vagy e-mail-címre mutat, ezért itt nem nyitható meg.",
     "savedAsHwpx": "Ezt a HWP-t nem lehetett teljes egészében visszaírni, ezért HWPX-ként mentettük.",
     "noEditor": "A szerkesztőt nem sikerült itt elindítani, ezért a dokumentum csak olvashatóként jelenik meg.",
     "touch": "Érintőképernyőn először csak olvasásra jelenik meg.",
@@ -403,7 +409,11 @@
       "open": "Megnyitás",
       "unknown": "Az így védett Hangul-fájlok itt még nem nyithatók meg. Távolítsd el a jelszót a Hancom Office-ban, mentsd a fájlt, és csatold újra.",
       "distribution": "Ezt a .hwpx fájlt terjesztésre mentették, ezért itt nem nyitható meg. Töltsd le, és nyisd meg a Hancom Office-ban.",
-      "short": "Ez a fájl csak olvasásra nyílt meg: a jelszava öt karakternél rövidebb, ezért nem menthető vele újra."
+      "short": "Ez a fájl csak olvasásra nyílt meg: a jelszava öt karakternél rövidebb, ezért nem menthető vele újra.",
+      "leftOff": "A fájl jelszó nélkül lesz mentve",
+      "leftOffWhat": "Ez a formátum nem zárolható jelszóval, ezért a mentett fájlt bárki megnyithatja, akihez eljut.",
+      "cancel": "Mégse",
+      "download": "Letöltés"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown-eszközök – Obsidian-tároló, illetve a Bear, Joplin, Craft, Roam és mások Markdown-exportjai"
     },
     "markdownPick": "Markdown-export (.zip) feltöltése",
-    "markdownLead": "Obsidian-tároló esetén tömörítsd ZIP-be a tároló mappáját, és válaszd ki. Más eszközökből exportáld a jegyzeteidet Markdown formátumban (Bear: Export Notes › Markdown vagy TextBundle; Joplin: Exportálás › MD; Craft: Export › Markdown; Roam: Export All › Markdown), majd tömörítsd ZIP-be a mappát, és válaszd ki.",
+    "markdownLead": "Obsidian-tároló esetén tömörítsd ZIP-be a tároló mappáját, és válaszd ki. Más eszközökből exportáld a jegyzeteidet Markdown formátumban (Bear: Export Notes → Markdown vagy TextBundle; Joplin: Exportálás → MD; Craft: Export → Markdown; Roam: Export All → Markdown), majd tömörítsd ZIP-be a mappát, és válaszd ki.",
     "markdownReading": "Jegyzetek olvasása… {{done}}/{{total}}",
     "markdownAgain": "Ezt az exportot korábban már áthelyezted ide: csak az kerül át, ami azóta változott.",
     "obsidianAgain": "Ezt a tárolót korábban már áthelyezted ide: csak az kerül át, ami azóta változott.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Szövegként marad meg, nem többes kiválasztásként"
     },
     "siyuanPick": "SiYuan-jegyzetfüzetek feltöltése (.zip)",
-    "siyuanLead": "Csomagold ZIP-be a munkaterület data mappáját (a SiYuan › Beállítások › Névjegy mutatja, hol van), vagy válaszd egy jegyzetfüzet Export › SiYuan .sy.zip menüpontját. Minden jegyzetfüzet egy oldallá válik, és a dokumentumai alatta lesznek.",
+    "siyuanLead": "Csomagold ZIP-be a munkaterület data mappáját (a SiYuan → Beállítások → Névjegy mutatja, hol van), vagy válaszd egy jegyzetfüzet Export → SiYuan .sy.zip menüpontját. Minden jegyzetfüzet egy oldallá válik, és a dokumentumai alatta lesznek.",
     "siyuanReading": "Dokumentumok olvasása… {{done}} / {{total}}",
     "siyuanAgain": "Ezeket a jegyzetfüzeteket korábban már áthelyezted ide: csak az kerül át, ami azóta változott.",
     "noSiyuan": "Ebben a ZIP-ben nincsenek SiYuan-dokumentumok (.sy).",
@@ -476,7 +486,7 @@
     "evernotePick": "Evernote-exportok feltöltése (.enex)",
     "evernoteChosen_one": "{{count}} fájl",
     "evernoteChosen_other": "{{count}} fájl",
-    "evernoteLead": "Az Evernote-ban: egy jegyzetfüzet ⋯ › Jegyzetfüzet exportálása… › ENEX. Egyszerre több jegyzetfüzet fájljait is kiválaszthatod, vagy egy ezeket tartalmazó ZIP-et. Minden jegyzetfüzetből egy adatbázis lesz.",
+    "evernoteLead": "Az Evernote-ban: egy jegyzetfüzet ⋯ → Jegyzetfüzet exportálása… → ENEX. Egyszerre több jegyzetfüzet fájljait is kiválaszthatod, vagy egy ezeket tartalmazó ZIP-et. Minden jegyzetfüzetből egy adatbázis lesz.",
     "evernoteReading": "Jegyzetek olvasása… {{done}}",
     "evernoteAgain": "Korábban már áthelyeztél ide az Evernote-ból: ezek a jegyzetfüzetek azt az áthelyezést folytatják.",
     "noEnex": "Ezek között nincs ENEX-fájl.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "A webhely tereinek olvasása…",
     "noSpaces": "Ez a fiók nem tud egyetlen teret sem olvasni a webhelyen.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Hozz létre API-tokent az id.atlassian.com › Biztonság › API-tokenek oldalon – egy Confluence olvasására jogosult, hatókörrel rendelkező token is megfelel. Az oldalak, azok fastruktúrája, a mellékletek és a megjegyzések is átkerülnek.",
+    "apiLead": "Hozz létre API-tokent az id.atlassian.com → Biztonság → API-tokenek oldalon – egy Confluence olvasására jogosult, hatókörrel rendelkező token is megfelel. Az oldalak, azok fastruktúrája, a mellékletek és a megjegyzések is átkerülnek.",
     "siteMissing": "Előbb írd be a webhely címét.",
     "authFailed": "A Confluence nem fogadta el az e-mail-címet és az API-tokent.",
     "siteFailed": "Nem sikerült elérni azt a Confluence-webhelyet.",
@@ -512,7 +522,7 @@
     "pick": "Confluence-export (.zip) feltöltése",
     "choose": "Fájl kiválasztása",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "A Confluence-ben: Tér beállításai › Tér exportálása › HTML. A blogbejegyzések és a megjegyzések nem szerepelnek abban az exportban.",
+    "confluenceLead": "A Confluence-ben: Tér beállításai → Tér exportálása → HTML. A blogbejegyzések és a megjegyzések nem szerepelnek abban az exportban.",
     "go": "Importálás",
     "reading_one": "Az export olvasása… {{done}}/{{count}} oldal",
     "reading_other": "Az export olvasása… {{done}}/{{count}} oldal",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Az export nem tartalmazta őket",
     "lossOutsideImage": "Más webhelyekről származó képek",
     "lossOutsideImageWhy": "Címükre mutató könyvjelzőként marad meg",
-    "lossCellBlocks": "Táblázatcellákban lévő képek, listák és kód",
-    "lossCellBlocksWhy": "A cellák csak a szövegüket őrzik meg",
+    "lossCellBlocks": "Listák, kód és táblázatok a táblázatcellákban",
+    "lossCellBlocksWhy": "A listák és a kód a cella szövegeként megőrizve, a táblázatok közvetlenül utána helyezve",
+    "lossCellFiles": "Képek és fájlok a táblázatcellákban",
+    "lossCellFilesWhy": "Közvetlenül a táblázat után helyezve",
+    "lossTitleFiles": "Képek és fájlok a kiemelés címében",
+    "lossTitleFilesWhy": "A kiemelés belsejében, legfelül helyezve",
     "lossOtherPage": "A téren kívüli oldalakra mutató linkek",
     "lossOtherPageWhy": "Szövegként marad meg",
     "lossResolvedComments": "Lezárt megjegyzések",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Dokumentum megnyitása…",
-    "opening": "A szerkesztő megnyitása… Addig csak olvasható.",
+    "opening": "A szerkesztő megnyitása… Amit beírsz, az a megnyitás után bekerül.",
     "failed": "A dokumentumot nem sikerült megnyitni.",
     "none": "Kattints egy oldalon lévő docx-, xlsx- vagy pptx-fájlra, hogy itt megnyisd.",
     "reading": "Csak olvasható",
@@ -663,6 +677,7 @@
     "downloadFailed": "Nem sikerült letölteni",
     "undo": "Visszavonás",
     "redo": "Újra",
+    "font": "Betűtípus",
     "openElsewhere": "Más fájlok a saját oldalukról nyílnak meg: ez az ablak az itt megnyitott fájlt szerkeszti.",
     "pressWhere": "A megnyomott hely nem található. Nyomj oda, ahová írni szeretnél.",
     "newElsewhere": "Az új dokumentumok a Leafen Könyvtár → Dokumentumok részében jönnek létre, az „Új dokumentum” gombbal: ez az ablak csak az itt megnyitott fájlt szerkeszti.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Ez a jelszó nem megfelelő. Próbáld újra.",
     "sealedPassword": "Jelszó",
     "sealedOpen": "Megnyitás",
-    "sealedUnknown": "Az így védett fájlok itt még nem nyithatók meg. Távolítsd el a jelszót a Wordben, az Excelben vagy a PowerPointban, mentsd a fájlt, és csatold újra."
+    "sealedUnknown": "Az így védett fájlok itt még nem nyithatók meg. Távolítsd el a jelszót a Wordben, az Excelben vagy a PowerPointban, mentsd a fájlt, és csatold újra.",
+    "sealedLeftOff": "A fájl jelszó nélkül lesz mentve",
+    "sealedLeftOffWhat": "Ez a formátum nem zárolható jelszóval, ezért a mentett fájlt bárki megnyithatja, akihez eljut.",
+    "sealedCancel": "Mégse",
+    "sealedDownload": "Letöltés",
+    "refuses": {
+      "other": "Ez itt nem hajtható végre.",
+      "protected": "Ez a munkalap védett, ezért nem módosítható.",
+      "workbook": "A fájl munkalapjai védettek, ezért nem adhatók hozzá, nem helyezhetők át és nem nevezhetők át.",
+      "array": "Nem módosíthatod a tömbképlet eredményének csak egy részét. A módosításához jelöld ki a teljes tömböt.",
+      "arrayInTable": "Egy táblázat nem tartalmazhat több cellát kitöltő tömbképletet.",
+      "name": "Ez nem érvényes név vagy cellahivatkozás.",
+      "nameTaken": "Ez a név már használatban van. Adj meg egy másikat.",
+      "cutSize": "A kivágott cellák és a beillesztés célterülete eltérő méretű. Jelölj ki egyetlen cellát vagy ugyanolyan méretű tartományt.",
+      "cutHidden": "Kivágott cellák nem illeszthetők be szűrővel elrejtett sorokba.",
+      "cutInside": "Kivágott sorok vagy oszlopok nem szúrhatók be önmagukba.",
+      "merged": "Ez csak akkor működik, ha az egyesített cellák mind azonos méretűek.",
+      "pushedOff": "Ez tartalommal rendelkező cellákat tolna a munkalap határán túlra.",
+      "tableShift": "Ez elmozdítaná egy táblázat celláit ezen a munkalapon.",
+      "several": "Ez több kijelölt tartomány esetén nem működik.",
+      "tooLarge": "A tartomány túl nagy a kitöltéshez.",
+      "longFormula": "A képlet túl hosszú.",
+      "unchecked": "Itt csak az angol helyesírást ellenőrizzük. A más nyelvű szövegeket nem ellenőriztük."
+    },
+    "unlike": {
+      "gone": "A mentés kihagyja, amit ez a szerkesztő nem támogat: {{things}}.",
+      "some": "Ez a fájl olyan funkciókat használ, amelyeket ez a szerkesztő nem támogat, ezért a mentés kihagyhat belőle valamit.",
+      "kept": "Ezek ebben a szerkesztőben nem működnek, de a fájlban maradnak: {{things}}.",
+      "things": {
+        "slicers": "szeletelők",
+        "timelines": "idővonalak",
+        "model": "az adatmodell és az adatkapcsolatok",
+        "formatting": "néhány feltételes formázás",
+        "pivots": "néhány kimutatástábla (az értékeik megmaradnak)",
+        "macros": "makrók",
+        "controls": "űrlapvezérlők és beágyazott objektumok",
+        "headerPictures": "képek az élőfejben és élőlábban",
+        "links": "más fájlokra mutató linkek",
+        "sheets": "néhány munkalap",
+        "charts": "néhány diagram",
+        "objects": "objektumok, például csoportosított alakzatok és SmartArt",
+        "formulas": "néhány képlet (az értékeik megmaradnak)",
+        "values": "azok a cellaértékek, amelyeket nem sikerült beolvasni",
+        "other": "egyéb funkciók"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Kapcsold be a Tailscale-t (ingyenes nyilvános cím) itt: Szerverfelügyelet → Hozzáférés kívülről. A Leafen https-címet kap, és ez a cím is arra változik.",
     "member": "Ha a szerver egyik rendszergazdája bekapcsolja a Szerverfelügyelet → Hozzáférés kívülről lehetőséget, a Leafen https-címet kap, és ez a cím is arra változik. Kérd meg rá.",
     "turnOn": "Külső hozzáférés bekapcsolása"
+  },
+  "typedAhead": {
+    "notYet": "A szerkesztő megnyitása… A megnyitás után beilleszthetsz.",
+    "where": "Nem egyértelmű, hová kerüljön: „{{words}}”. Nyomj oda, ahová szeretnéd, és bekerül.",
+    "field": "A szerkesztő megnyitása után beírandó szöveg"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "A fájl sérült, vagy nem PowerPoint-bemutató.",
       "hangul": "A fájl sérült, vagy nem Hangul-dokumentum."
     },
-    "next": "Töltsd le, és nyisd meg egy másik alkalmazással."
+    "next": "Töltsd le, és nyisd meg egy másik alkalmazással.",
+    "partly": "A fájl egy része sérült, ezért csak olvashatóként jelenik meg. Előfordulhat, hogy a sérült rész nem látszik."
   },
   "appFailure": {
     "codes": {

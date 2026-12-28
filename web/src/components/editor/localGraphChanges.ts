@@ -3,8 +3,13 @@ import { graphChangesCarried } from "./graphChangesCarried";
 
 type LocalGraphListener = (before: ContentGraph, after: ContentGraph, operations: readonly GraphOperation[]) => void;
 
-// By page document, the history its blocks' changes made here go to (nativeEditorUndoOwner).
+/** Hears what is written to blocks as no step of the history: the block, the kinds of block it holds for, and what was written. */
+export type BlockFillListener = (blockId: string, kinds: ReadonlySet<string>, content: Record<string, unknown>) => void;
+
+// By page document, the history its blocks' changes made here go to (nativeEditorUndoOwner),
+// and what hears those that are no step of it.
 const listeners = new WeakMap<object, LocalGraphListener>();
+const fillListeners = new WeakMap<object, BlockFillListener>();
 
 type LocalGraphStep = { before: ContentGraph; after: ContentGraph };
 // By page document, the last few of its changes made here, and how many there were.
@@ -46,5 +51,10 @@ export function localGraphChanges(document: object | null) {
       // A change a request of its own carries is no step of the history (graphChangesCarried.ts).
       if (step && !graphChangesCarried()) listeners.get(key)?.(before, after, operations);
     },
+    observeFills(listener: BlockFillListener) {
+      fillListeners.set(key, listener);
+      return () => { if (fillListeners.get(key) === listener) fillListeners.delete(key); };
+    },
+    tellFill: ((blockId, kinds, content) => fillListeners.get(key)?.(blockId, kinds, content)) as BlockFillListener,
   };
 }

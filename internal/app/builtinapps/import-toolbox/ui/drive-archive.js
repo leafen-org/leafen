@@ -37,7 +37,8 @@ export async function driveUnread(zip, names) {
 /**
  * The files the drive couldn't read as one of a bundle's losses: how many,
  * and their paths in the folder, as many as fit what a loss may say
- * (`more(names, count)` says how many more there are).
+ * (`more(names, count)` says how many more there are). When they don't all
+ * fit there, each is one of its places too, for the move's report to list.
  */
 export function unreadLoss(paths, { what, more }) {
   // What a bundle's loss may say of why (docs/bundle.md).
@@ -46,11 +47,13 @@ export function unreadLoss(paths, { what, more }) {
   const shown = paths.map((path) => (runes(path) > 120 ? `${[...path].slice(0, 119).join("")}…` : path));
   let why = "";
   let names = "";
+  let named = 0;
   for (let count = 1; count <= shown.length; count += 1) {
     names = count === 1 ? shown[0] : `${names}, ${shown[count - 1]}`;
     const line = count === shown.length ? names : more(names, shown.length - count);
     if (runes(line) > MOST) break;
     why = line;
+    named = count;
   }
-  return { what, why, count: paths.length };
+  return { what, why, count: paths.length, names: named < paths.length ? paths : [] };
 }

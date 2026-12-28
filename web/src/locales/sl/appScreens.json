@@ -343,6 +343,10 @@
       "lossCanvasWhy": "Ohranijo se kot datoteke",
       "lossExcalidraw": "Risbe Excalidraw",
       "lossExcalidrawWhy": "Ohranijo se kot datoteke",
+      "lossCellFiles": "Slike in datoteke v celicah tabele",
+      "lossCellFilesWhy": "Postavljeno takoj za tabelo",
+      "lossTitleFiles": "Slike in datoteke v naslovu poudarka",
+      "lossTitleFilesWhy": "Postavljeno na vrh poudarka",
       "lossKept": "Datoteke, ki jih Leafen ne ohrani (SVG, HTML, prazne datoteke)",
       "lossKeptWhy": "Se ne prenesejo"
     },
@@ -397,6 +401,7 @@
   },
   "hwp-viewer": {
     "loading": "Odpiranje dokumenta …",
+    "opening": "Odpiranje urejevalnika … Kar vnesete, se vpiše, ko bo odprt.",
     "failed": "Tega dokumenta ni bilo mogoče odpreti.",
     "none": "Kliknite datoteko HWP ali HWPX na strani, da jo odprete tukaj.",
     "page": "Stran {{at}} od {{of}}",
@@ -408,6 +413,7 @@
     "notSavedNotice": "Datoteke ni bilo mogoče shraniti. Poskusite znova.",
     "printFailed": "Tiskanje ni uspelo. Poskusite znova.",
     "downloadFailed": "Datoteke ni bilo mogoče prenesti. Poskusite znova.",
+    "linkNowhere": "Ta povezava ne vodi na spletno stran ali e-poštni naslov, zato je tukaj ni mogoče odpreti.",
     "savedAsHwpx": "Te datoteke HWP ni bilo mogoče v celoti zapisati nazaj, zato je bila shranjena kot HWPX.",
     "noEditor": "Urejevalnika tukaj ni bilo mogoče zagnati, zato je dokument prikazan samo za branje.",
     "touch": "Na zaslonu na dotik je najprej prikazan samo za branje.",
@@ -427,7 +433,11 @@
       "open": "Odpri",
       "unknown": "Datotek Hangul, zaščitenih na ta način, tukaj še ni mogoče odpreti. Odstranite geslo v programu Hancom Office, shranite datoteko in jo znova priložite.",
       "distribution": "Ta datoteka .hwpx je bila shranjena za distribucijo, zato je tukaj ni mogoče odpreti. Prenesite jo in jo odprite v programu Hancom Office.",
-      "short": "Ta datoteka je odprta samo za branje: z njenim geslom, ki ima manj kot pet znakov, je ni mogoče znova shraniti."
+      "short": "Ta datoteka je odprta samo za branje: z njenim geslom, ki ima manj kot pet znakov, je ni mogoče znova shraniti.",
+      "leftOff": "Datoteka bo shranjena brez gesla",
+      "leftOffWhat": "Te oblike zapisa ni mogoče zakleniti z geslom, zato lahko shranjeno datoteko odpre vsak, ki jo ima.",
+      "cancel": "Prekliči",
+      "download": "Prenesi"
     }
   },
   "import-toolbox": {
@@ -442,7 +452,7 @@
       "item4": "Orodja Markdown – trezor Obsidian ali izvozi Markdown iz orodij Bear, Joplin, Craft, Roam in drugih"
     },
     "markdownPick": "Naloži izvoz Markdown (.zip)",
-    "markdownLead": "Pri trezorju Obsidian stisnite mapo trezorja v ZIP in jo izberite. Iz drugih orodij izvozite zapiske v Markdown (Bear: Export Notes › Markdown ali TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), stisnite mapo v ZIP in jo izberite.",
+    "markdownLead": "Pri trezorju Obsidian stisnite mapo trezorja v ZIP in jo izberite. Iz drugih orodij izvozite zapiske v Markdown (Bear: Export Notes → Markdown ali TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), stisnite mapo v ZIP in jo izberite.",
     "markdownReading": "Branje zapiskov … {{done}} od {{total}}",
     "markdownAgain": "Ta izvoz je bil že prej uvožen: uvozi se samo, kar se je od takrat spremenilo.",
     "obsidianAgain": "Ta trezor ste sem že prej premaknili: uvozi se samo tisto, kar se je od takrat spremenilo.",
@@ -488,7 +498,7 @@
       "lossTagsWhy": "Ohranjeno kot besedilo, ne kot večkratna izbira"
     },
     "siyuanPick": "Naloži beležnice SiYuan (.zip)",
-    "siyuanLead": "Stisnite mapo data delovnega prostora v ZIP (kje je, pokaže SiYuan › Settings › About) ali pri beležnici izberite Export › SiYuan .sy.zip. Vsaka beležnica postane stran, pod njo pa so njeni dokumenti.",
+    "siyuanLead": "Stisnite mapo data delovnega prostora v ZIP (kje je, pokaže SiYuan → Settings → About) ali pri beležnici izberite Export → SiYuan .sy.zip. Vsaka beležnica postane stran, pod njo pa so njeni dokumenti.",
     "siyuanReading": "Branje dokumentov … {{done}} od {{total}}",
     "siyuanAgain": "Te beležnice so bile že prej prenesene sem: prenese se samo tisto, kar se je od takrat spremenilo.",
     "noSiyuan": "V tej datoteki ZIP ni dokumentov SiYuan (.sy).",
@@ -506,7 +516,7 @@
     "evernoteChosen_two": "{{count}} datoteki",
     "evernoteChosen_few": "{{count}} datoteke",
     "evernoteChosen_other": "{{count}} datotek",
-    "evernoteLead": "V Evernotu: ⋯ pri beležnici › Export notebook … › ENEX. Izberite datoteke več beležnic hkrati ali datoteko ZIP z njimi. Vsaka beležnica postane zbirka podatkov.",
+    "evernoteLead": "V Evernotu: ⋯ pri beležnici → Export notebook … → ENEX. Izberite datoteke več beležnic hkrati ali datoteko ZIP z njimi. Vsaka beležnica postane zbirka podatkov.",
     "evernoteReading": "Branje zapiskov … {{done}}",
     "evernoteAgain": "Te beležnice so bile že prej premaknjene iz Evernotea sem: nadaljujejo to selitev.",
     "noEnex": "Med njimi ni datotek ENEX.",
@@ -533,7 +543,7 @@
     "loadingSpaces": "Branje prostorov spletnega mesta …",
     "noSpaces": "Ta račun ne more brati nobenih prostorov na spletnem mestu.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Žeton API ustvarite na id.atlassian.com › Security › API tokens – zadostuje tudi žeton z omejenim obsegom, ki lahko bere Confluence. Prenesejo se strani, njihovo drevo, priloge in komentarji.",
+    "apiLead": "Žeton API ustvarite na id.atlassian.com → Security → API tokens – zadostuje tudi žeton z omejenim obsegom, ki lahko bere Confluence. Prenesejo se strani, njihovo drevo, priloge in komentarji.",
     "siteMissing": "Najprej vnesite naslov spletnega mesta.",
     "authFailed": "Confluence ni sprejel e-poštnega naslova in žetona API.",
     "siteFailed": "Ni bilo mogoče doseči spletnega mesta Confluence.",
@@ -544,7 +554,7 @@
     "pick": "Naloži izvoz Confluence (.zip)",
     "choose": "Izberi datoteko",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "V Confluencu: Space settings › Export space › HTML. Objave v blogu in komentarji niso vključeni v ta izvoz.",
+    "confluenceLead": "V Confluencu: Space settings → Export space → HTML. Objave v blogu in komentarji niso vključeni v ta izvoz.",
     "go": "Uvozi",
     "reading_one": "Branje izvoza … {{done}} od {{count}} strani",
     "reading_two": "Branje izvoza … {{done}} od {{count}} strani",
@@ -589,8 +599,12 @@
     "lossMissingFileWhy": "Izvoz jih ni vseboval",
     "lossOutsideImage": "Slike z drugih spletnih mest",
     "lossOutsideImageWhy": "Ohranjeno kot zaznamki do njihovega naslova",
-    "lossCellBlocks": "Slike, seznami in koda v celicah tabele",
-    "lossCellBlocksWhy": "V celicah ostane samo besedilo",
+    "lossCellBlocks": "Seznami, koda in tabele v celicah tabele",
+    "lossCellBlocksWhy": "Seznami in koda ostanejo kot besedilo celice, tabele pa se postavijo takoj za tabelo",
+    "lossCellFiles": "Slike in datoteke v celicah tabele",
+    "lossCellFilesWhy": "Postavljeno takoj za tabelo",
+    "lossTitleFiles": "Slike in datoteke v naslovu poudarka",
+    "lossTitleFilesWhy": "Postavljeno na vrh poudarka",
     "lossOtherPage": "Povezave do strani zunaj prostora",
     "lossOtherPageWhy": "Ohranjeno kot besedilo",
     "lossResolvedComments": "Rešeni komentarji",
@@ -692,7 +706,7 @@
   },
   "office-editor": {
     "loading": "Odpiranje dokumenta …",
-    "opening": "Odpiranje urejevalnika … Do takrat lahko samo berete.",
+    "opening": "Odpiranje urejevalnika … Kar vnesete, se vpiše, ko bo odprt.",
     "failed": "Tega dokumenta ni bilo mogoče odpreti.",
     "none": "Kliknite datoteko docx, xlsx ali pptx na strani, da jo odprete tukaj.",
     "reading": "Samo za branje",
@@ -711,6 +725,7 @@
     "downloadFailed": "Prenos ni uspel",
     "undo": "Razveljavi",
     "redo": "Ponovi",
+    "font": "Pisava",
     "openElsewhere": "Druge datoteke se odprejo na svojih straneh; to okno ureja datoteko, ki ste jo odprli tukaj.",
     "pressWhere": "Mesta, kjer ste pritisnili, ni bilo mogoče najti. Pritisnite tja, kamor želite pisati.",
     "newElsewhere": "Novi dokumenti nastanejo v Leafenovi knjižnici → Dokumenti z izbiro »Nov dokument«: to okno ureja datoteko, ki ste jo odprli tukaj.",
@@ -728,12 +743,62 @@
     "sealedWrong": "Geslo ni pravilno. Poskusite znova.",
     "sealedPassword": "Geslo",
     "sealedOpen": "Odpri",
-    "sealedUnknown": "Datotek, zaščitenih na ta način, tukaj še ni mogoče odpreti. Odstranite geslo v programu Word, Excel ali PowerPoint, shranite datoteko in jo znova priložite."
+    "sealedUnknown": "Datotek, zaščitenih na ta način, tukaj še ni mogoče odpreti. Odstranite geslo v programu Word, Excel ali PowerPoint, shranite datoteko in jo znova priložite.",
+    "sealedLeftOff": "Datoteka bo shranjena brez gesla",
+    "sealedLeftOffWhat": "Te oblike zapisa ni mogoče zakleniti z geslom, zato lahko shranjeno datoteko odpre vsak, ki jo ima.",
+    "sealedCancel": "Prekliči",
+    "sealedDownload": "Prenesi",
+    "refuses": {
+      "other": "Tega tu ni mogoče izvesti.",
+      "protected": "Ta list je zaščiten, zato ga ni mogoče spremeniti.",
+      "workbook": "Listi te datoteke so zaščiteni, zato jih ni mogoče dodati, premakniti ali preimenovati.",
+      "array": "Ne morete spremeniti dela rezultata matrične formule. Če ga želite spremeniti, izberite celotno matriko.",
+      "arrayInTable": "Tabela ne more vsebovati matrične formule, ki zapolni več celic.",
+      "name": "To ni veljavno ime ali naslov celice.",
+      "nameTaken": "To ime je že v uporabi. Vnesite drugo.",
+      "cutSize": "Izrezane celice in obseg, v katerega lepitate, so različno veliki. Izberite eno celico ali obseg enake velikosti.",
+      "cutHidden": "Izrezanih celic ni mogoče prilepiti v vrstice, skrite s filtrom.",
+      "cutInside": "Izrezanih vrstic ali stolpcev ni mogoče vstaviti znotraj njih samih.",
+      "merged": "To deluje samo, če so vse združene celice enako velike.",
+      "pushedOff": "S tem bi celice z vsebino potisnili s lista.",
+      "tableShift": "S tem bi premaknili celice tabele na tem listu.",
+      "several": "To ne deluje, če je izbranih več obsegov.",
+      "tooLarge": "Obseg je prevelik za zapolnitev.",
+      "longFormula": "Formula je predolga.",
+      "unchecked": "Tukaj se črkovanje preverja samo za angleščino. Besedilo v drugih jezikih ni bilo preverjeno."
+    },
+    "unlike": {
+      "gone": "Shranjevanje izpusti, česar ta urejevalnik ne podpira: {{things}}.",
+      "some": "Ta datoteka uporablja funkcije, ki jih ta urejevalnik ne podpira, zato lahko shranjevanje nekaj izpusti.",
+      "kept": "Ti v tem urejevalniku ne delujejo, ostanejo pa v datoteki: {{things}}.",
+      "things": {
+        "slicers": "rezalniki",
+        "timelines": "časovnice",
+        "model": "model podatkov in podatkovne povezave",
+        "formatting": "nekaj pogojnega oblikovanja",
+        "pivots": "nekatere vrtilne tabele (njihove vrednosti ostanejo)",
+        "macros": "makri",
+        "controls": "kontrolniki obrazca in vdelani predmeti",
+        "headerPictures": "slike v glavah in nogah",
+        "links": "povezave do drugih datotek",
+        "sheets": "nekateri listi",
+        "charts": "nekateri grafikoni",
+        "objects": "predmeti, kot so združene oblike in SmartArt",
+        "formulas": "nekatere formule (njihove vrednosti ostanejo)",
+        "values": "vrednosti celic, ki jih ni bilo mogoče prebrati",
+        "other": "druge funkcije"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Pod Upravljanje strežnika → Dostop od zunaj vklopite Tailscale (brezplačen javni naslov): Leafen dobi naslov https, ki zamenja tega.",
     "member": "Ko skrbnik strežnika pod Upravljanje strežnika → Dostop od zunaj vklopi dostop od zunaj, dobi Leafen naslov https, ki zamenja tega. Prosite ga, naj to stori.",
     "turnOn": "Vklopi dostop od zunaj"
+  },
+  "typedAhead": {
+    "notYet": "Odpiranje urejevalnika … Prilepite lahko, ko bo odprt.",
+    "where": "Ni jasno, kam naj se vpiše »{{words}}«. Pritisnite, kamor želite, in vpiše se tja.",
+    "field": "Kaj se vnese, ko je urejevalnik odprt"
   },
   "unopened": {
     "damaged": {
@@ -742,7 +807,8 @@
       "pptx": "Datoteka je poškodovana ali ni PowerPointova predstavitev.",
       "hangul": "Datoteka je poškodovana ali ni dokument Hangul."
     },
-    "next": "Prenesite jo in jo odprite z drugo aplikacijo."
+    "next": "Prenesite jo in jo odprite z drugo aplikacijo.",
+    "partly": "Del datoteke je poškodovan, zato je prikazana samo za branje. Poškodovani del se morda ne prikaže."
   },
   "appFailure": {
     "codes": {

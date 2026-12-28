@@ -24,45 +24,6 @@ import (
 // themselves that don't read. A storage error is none of these and is tried
 // again as before.
 
-// workspaceImportLeftOut is one such place: the page here it is on, what it
-// was and why it couldn't come in.
-type workspaceImportLeftOut struct {
-	PageID string `json:"pageId,omitempty"`
-	ID     string `json:"id,omitempty"`
-	What   string `json:"what"`
-	Why    string `json:"why,omitempty"`
-}
-
-// workspaceImportLeftOuts are an import's: the first ones, and how many.
-type workspaceImportLeftOuts struct {
-	Places []workspaceImportLeftOut `json:"places,omitempty"`
-	Count  int                      `json:"count,omitzero"`
-}
-
-const (
-	workspaceImportLeftOutKept     = 200
-	workspaceImportLeftOutWhyRunes = 300
-	workspaceImportLeftOutUnread   = "It names something the bundle doesn't hold, or doesn't fit the bundle's format"
-)
-
-// add notes places, one that a later pass meets again once.
-func (left *workspaceImportLeftOuts) add(places ...workspaceImportLeftOut) {
-	for _, place := range places {
-		if place.ID != "" && slices.ContainsFunc(left.Places, func(kept workspaceImportLeftOut) bool {
-			return kept.ID == place.ID && kept.What == place.What
-		}) {
-			continue
-		}
-		left.Count++
-		if why := []rune(place.Why); len(why) > workspaceImportLeftOutWhyRunes {
-			place.Why = string(why[:workspaceImportLeftOutWhyRunes])
-		}
-		if len(left.Places) < workspaceImportLeftOutKept {
-			left.Places = append(left.Places, place)
-		}
-	}
-}
-
 // workspaceImportGraphRefusal is why the content graph refused a change, ""
 // for an error that isn't a refusal of what the change holds.
 func workspaceImportGraphRefusal(err error) string {
@@ -428,68 +389,4 @@ func applyWorkspaceArchiveRowValuesApart(
 		}
 	}
 	return left, nil
-}
-
-// workspaceImportLeftOutSaidPlaces is how many of an import's left out places
-// its answer names; it counts them all.
-const workspaceImportLeftOutSaidPlaces = 20
-
-// workspaceImportLeftOutSaidOf is an import's left out places as its answer
-// says them once its pages are in, each with its page as its reader opens it;
-// nil for none.
-func workspaceImportLeftOutSaidOf(
-	app core.App, readerID, workspaceID string, left workspaceImportLeftOuts, status string,
-) (*workspaceImportLeftOutSaid, error) {
-	if left.Count == 0 || status != workspaceImportStatusCompleted {
-		return nil, nil
-	}
-	places := left.Places[:min(len(left.Places), workspaceImportLeftOutSaidPlaces)]
-	pageIDs := []string{}
-	for _, place := range places {
-		if place.PageID != "" && !slices.Contains(pageIDs, place.PageID) {
-			pageIDs = append(pageIDs, place.PageID)
-		}
-	}
-	pages, err := workspaceFilePages(app, readerID, workspaceID, pageIDs)
-	if err != nil {
-		return nil, err
-	}
-	titles := make(map[string]string, len(pages))
-	for _, page := range pages {
-		titles[page.ID] = page.Title
-	}
-	said := &workspaceImportLeftOutSaid{Count: left.Count, Places: make([]workspaceImportLeftOutPlace, 0, len(places))}
-	for _, place := range places {
-		one := workspaceImportLeftOutPlace{What: place.What, Why: place.Why}
-		if title, opens := titles[place.PageID]; opens {
-			one.PageID, one.PageTitle = place.PageID, title
-		}
-		said.Places = append(said.Places, one)
-	}
-	return said, nil
-}
-
-// workspaceImportLeftOutWarning says them in one line, for whoever reads the
-// answer without the screen.
-func workspaceImportLeftOutWarning(left *workspaceImportLeftOutSaid) string {
-	if left == nil {
-		return ""
-	}
-	places := make([]string, 0, len(left.Places))
-	for _, place := range left.Places {
-		said := place.What
-		if place.PageID != "" {
-			said = fmt.Sprintf("%s on %q", place.What, firstNonempty(place.PageTitle, place.PageID))
-		}
-		if place.Why != "" {
-			said += " (" + strings.TrimSuffix(place.Why, ".") + ")"
-		}
-		places = append(places, said)
-	}
-	more := ""
-	if left.Count > len(places) {
-		more = fmt.Sprintf("; and %d more", left.Count-len(places))
-	}
-	return fmt.Sprintf("%d place(s) didn't come in as they were, and are empty or in the nearest shape; everything else came in: %s%s.",
-		left.Count, strings.Join(places, "; "), more)
 }

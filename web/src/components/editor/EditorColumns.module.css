@@ -39,8 +39,7 @@
    color — #1c13011c light, #ffffeb1a dark — fading in over 200ms under the
    pointer and staying, unchanged, while dragged. It stands beside the column,
    placed by the gap's flex container (NativeTiptap .columns) for its height
-   and by its own place in flow for its side, the column's 6px room and the
-   gap before it. Drawn without a stacking level, the handles of the
+   and by its own place in flow for its side, the gap before the column. Drawn without a stacking level, the handles of the
    column's blocks, later in the page, stand over it. */
 .columnResize {
   position: absolute;
@@ -48,7 +47,7 @@
   bottom: -12px;
   box-sizing: border-box;
   width: 46px;
-  margin-inline-start: -52px;
+  margin-inline-start: -46px;
   padding: 0;
   cursor: col-resize;
   opacity: 0;
@@ -176,13 +175,6 @@
 }
 :global([data-phone="true"]) .gutter[data-menu-open] > .gutterBtn {
   display: none;
-}
-/* A phone stacks the columns; a narrow desktop window keeps them side by
-   side, at 560px too. */
-:global([data-phone="true"]) .column {
-  width: 100%;
-  flex-grow: 0 !important;
-  flex-basis: auto !important;
 }
 /* Resizing is meaningless in the stacked single-column layout, a phone's
    or a narrow side peek's (NativeTiptap). */

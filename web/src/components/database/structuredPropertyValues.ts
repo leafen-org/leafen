@@ -2,6 +2,7 @@ import type {
   PlacePropertyValue,
   VerificationPropertyValue,
 } from "@/lib/types";
+import { timeAgo } from "@/lib/relativeTime";
 import { formatDate, formatShownTimestamp } from "./dateUtils";
 
 function recordValue(value: unknown): Record<string, unknown> | null {
@@ -80,16 +81,22 @@ export function unverifiedPropertyValue() {
   return { state: "unverified" as const };
 }
 
-export function verificationPropertyValue(value: unknown): VerificationPropertyValue | null {
+/**
+ * A verification value as it stands at `now`: one whose end has come is
+ * expired, though it is kept as it was written. A version of a page reads it
+ * as written (`now` 0).
+ */
+export function verificationPropertyValue(value: unknown, now = Date.now()): VerificationPropertyValue | null {
   const record = recordValue(value);
   if (!record || !["verified", "unverified", "expired"].includes(String(record.state))) {
     return null;
   }
-  const state = record.state as VerificationPropertyValue["state"];
+  let state = record.state as VerificationPropertyValue["state"];
   const date = record.date === null || record.date === undefined
     ? record.date
     : recordValue(record.date);
   if (date && typeof date.start !== "string") return null;
+  if (state === "verified" && date && typeof date.end === "string" && Date.parse(date.end) <= now) state = "expired";
   return {
     state,
     ...(date !== undefined ? { date: date as VerificationPropertyValue["date"] } : {}),
@@ -100,9 +107,10 @@ export function verificationPropertyValue(value: unknown): VerificationPropertyV
 // An unverified page's verification is empty.
 export function verificationPropertySummary(
   value: unknown,
-  labels: { verified: string; expired: string; verifiedUntil?: (date: string) => string },
+  labels: { verified: string; expired: string; verifiedUntil?: (date: string) => string; expiredAgo?: (ago: string) => string },
+  now = Date.now(),
 ) {
-  const verification = verificationPropertyValue(value);
+  const verification = verificationPropertyValue(value, now);
   if (!verification || verification.state === "unverified") return "";
   const label = labels[verification.state];
   const end = verification.date && typeof verification.date === "object" ? verification.date.end : null;
@@ -117,6 +125,9 @@ export function verificationPropertySummary(
       return labels.verifiedUntil(formatDate(key));
     }
   }
+  // One that ran out says how long ago, "10일 전 만료됨".
+  const ago = verification.state === "expired" && end && labels.expiredAgo ? timeAgo(end) : "";
+  if (ago && labels.expiredAgo) return labels.expiredAgo(ago);
   const date = verification.date && typeof verification.date === "object"
     ? verification.date.end ?? verification.date.start
     : null;

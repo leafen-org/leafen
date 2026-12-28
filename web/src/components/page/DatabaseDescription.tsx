@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContentGraph, GraphBlock, GraphDataSource } from "@/contentGraph";
 import { InfoFillIcon } from "@/icons/leafen";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import headerStyles from "./PageHeader.module.css";
 import styles from "./DatabaseDescription.module.css";
@@ -20,20 +21,21 @@ export type DatabaseDescriptionSource = {
   generatedPageTitle?: string;
   /** A full-page linked database's, whose page shows the database's own name and icon. */
   linked?: boolean;
-  onChange?: (change: DatabaseDescriptionChange) => void;
+  /** `typedOn`: the words it was typed on, as its field says them (sourceWordsOver.ts); a name's too. */
+  onChange?: (change: DatabaseDescriptionChange, typedOn?: TitleValue) => void;
   /**
    * A full-page database named by its one source: its page's title is that
    * name, rich text, written to the source (the server titles the
    * page after it) — read so by whoever opens it, a web link's visitor too.
    */
   named?: boolean;
-  onNameChange?: (title: string, spans: TextSpan[]) => void | Promise<boolean>;
+  onNameChange?: (title: string, spans: TextSpan[], typedOn?: TitleValue) => void | Promise<boolean>;
   /**
    * A full-page database its page's title names — of several sources of its
    * own, or linked: that name's formatting, kept on its block, and how the
    * name is written there (database_page_name_spans.go).
    */
-  pageName?: { block: GraphBlock; spans?: TextSpan[]; onSpansChange?: (spans: TextSpan[]) => void | Promise<boolean> };
+  pageName?: { block: GraphBlock; spans?: TextSpan[]; onSpansChange?: (spans: TextSpan[], typedOn?: TitleValue) => void | Promise<boolean> };
   /**
    * A full-page database whose own sources are all in the trash heads itself
    * with the open view's source alone (useTrashedSourcesHead).
@@ -42,15 +44,15 @@ export type DatabaseDescriptionSource = {
     block: GraphBlock;
     views: readonly { id: string; dataSourceId: string }[];
     sources: GraphDataSource[];
-    rename?: (source: GraphDataSource, title: string, spans: TextSpan[]) => void;
+    rename?: (source: GraphDataSource, title: string, spans: TextSpan[], typedOn?: TitleValue) => void;
   };
 };
 
 /** How a database page's source is written: its description, and its name. */
 export type DatabasePageSourceWrites = {
-  changeDescription(source: GraphDataSource, change: DatabaseDescriptionChange): void;
-  changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"]): void | Promise<boolean>;
-  setPageNameSpans?(block: GraphBlock, spans: GraphDataSource["titleSpans"]): void | Promise<boolean>;
+  changeDescription(source: GraphDataSource, change: DatabaseDescriptionChange, typedOn?: TitleValue): void;
+  changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"], typedOn?: TitleValue): void | Promise<boolean>;
+  setPageNameSpans?(block: GraphBlock, spans: GraphDataSource["titleSpans"], typedOn?: TitleValue): void | Promise<boolean>;
 };
 
 /** What a database page shows of its database's description: its button over the title and its field under it. */
@@ -88,7 +90,7 @@ export function databasePageSource(
   }
   const top = block;
   const pageName = top && !named ? { block: top, spans: Array.isArray(top.content.pageTitleSpans) ? top.content.pageTitleSpans as TextSpan[] : undefined,
-    onSpansChange: writes?.setPageNameSpans ? (spans: TextSpan[]) => writes.setPageNameSpans?.(top, spans as GraphDataSource["titleSpans"]) : undefined } : undefined;
+    onSpansChange: writes?.setPageNameSpans ? (spans: TextSpan[], typedOn?: TitleValue) => writes.setPageNameSpans?.(top, spans as GraphDataSource["titleSpans"], typedOn) : undefined } : undefined;
   // A linked database whose source is closed to its reader — a member's, a
   // web link's visitor's — still heads its page as linked
   // (linkedDatabasePageHead.ts): a name given it its large title, its source's name and
@@ -101,11 +103,11 @@ export function databasePageSource(
   const trashedSources = top && ownIds.length > 1 && ownIds.every((id) => trashedIds.includes(id)) ? {
     block: top, views: inlineDatabaseViews(graph, top).views,
     sources: ownIds.flatMap((id) => graph.dataSources.filter((candidate) => candidate.id === id)),
-    rename: writes ? (named: GraphDataSource, title: string, spans: TextSpan[]) => writes.changeTitle(named, title, spans as GraphDataSource["titleSpans"]) : undefined,
+    rename: writes ? (named: GraphDataSource, title: string, spans: TextSpan[], typedOn?: TitleValue) => writes.changeTitle(named, title, spans as GraphDataSource["titleSpans"], typedOn) : undefined,
   } : undefined;
   return { source: own, generatedPageTitle, ...(linked ? { linked } : {}), ...(named ? { named } : {}),
-    onChange: writes ? (change) => writes.changeDescription(own, change) : undefined,
-    onNameChange: writes && named ? (title, spans) => writes.changeTitle(own, title, spans as GraphDataSource["titleSpans"]) : undefined,
+    onChange: writes ? (change, typedOn) => writes.changeDescription(own, change, typedOn) : undefined,
+    onNameChange: writes && named ? (title, spans, typedOn) => writes.changeTitle(own, title, spans as GraphDataSource["titleSpans"], typedOn) : undefined,
     ...(pageName ? { pageName } : {}), ...(trashedSources ? { trashedSources } : {}) };
 }
 
@@ -124,7 +126,7 @@ export function useTrashedSourcesHead(description: DatabaseDescriptionSource | u
   const rename = trashed.rename;
   return {
     title: source.title, spans: source.titleSpans as TextSpan[] | undefined, placeholder: untitledDataSourceTitle(trashed.sources.length),
-    onChange: rename ? (title: string, spans: TextSpan[] = []) => rename(source, title, spans) : undefined,
+    onChange: rename ? (title: string, spans: TextSpan[] = [], typedOn?: TitleValue) => rename(source, title, spans, typedOn) : undefined,
   };
 }
 
@@ -135,16 +137,13 @@ export function useTrashedSourcesHead(description: DatabaseDescriptionSource | u
 export function wikiPageSource(
   graph: ContentGraph,
   page: { id: string; isWiki?: boolean; wikiRootId?: string | null; wikiDataSourceId?: string | null },
-  onChange?: (source: GraphDataSource, change: DatabaseDescriptionChange) => void,
+  onChange?: (source: GraphDataSource, change: DatabaseDescriptionChange, typedOn?: TitleValue) => void,
 ): DatabaseDescriptionSource | undefined {
   if (!page.isWiki || page.wikiRootId !== page.id || !page.wikiDataSourceId) return undefined;
   const source = graph.dataSources.find((candidate) => candidate.id === page.wikiDataSourceId);
   if (!source) return undefined;
-  return { source, onChange: onChange ? (change) => onChange(source, change) : undefined };
+  return { source, onChange: onChange ? (change, typedOn) => onChange(source, change, typedOn) : undefined };
 }
-
-// Typing saves after this pause, and on leaving the field.
-const SAVE_DELAY_MS = 500;
 
 /**
  * A database's description: "설명 추가" over
@@ -159,23 +158,24 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
   readOnly: boolean;
   /** Its database's lock holds it for this reader. */
   locked?: boolean;
-  onChange?: (change: DatabaseDescriptionChange) => void;
+  onChange?: (change: DatabaseDescriptionChange, typedOn?: TitleValue) => void;
 }): DatabaseDescriptionParts {
   const { t } = useTranslation("pageHeader");
   const [adding, setAdding] = useState(false);
+  // Its field stays while the caret is in it, its words emptied there or by someone else.
+  const [writing, setWriting] = useState(false);
   const sourceId = source?.id ?? "";
   const text = source?.description ?? "";
   const hidden = source?.descriptionHidden === true;
-  const shown = Boolean(source) && !hidden && (text !== "" || adding && !locked);
+  const shown = Boolean(source) && !hidden && (text !== "" || (adding || writing) && !locked);
   const toggles = !readOnly && Boolean(onChange) && (!locked || text !== ""), editable = toggles && !locked;
 
-  useEffect(() => setAdding(false), [sourceId]);
-  const saveField = useRef<() => void>(() => {});
+  useEffect(() => { setAdding(false); setWriting(false); }, [sourceId]);
 
   function toggle() {
     if (shown) {
-      saveField.current();
       setAdding(false);
+      setWriting(false);
       onChange?.({ descriptionHidden: true });
       return;
     }
@@ -194,41 +194,30 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
   ) : null;
   const field = shown ? <DescriptionField key={sourceId} text={text} spans={source?.descriptionSpans as TextSpan[] | undefined} editable={editable} autoFocus={adding}
     label={t("databaseDescription")} placeholder={t("descriptionPlaceholder")}
-    onChange={onChange} saveField={saveField} /> : null;
+    onChange={onChange} onWriting={setWriting} /> : null;
   return { control, field, sheet: toggles && source ? { label, toggle } : undefined };
 }
 
 /**
- * The description's field: its text with formatting. Typing saves after a pause and on leaving it;
- * plain text takes the formatting away.
+ * The description's field: its text with formatting. Each key's words go as a
+ * database's name typed does — shown at once, saved once the typing pauses —
+ * with those they were typed on, and what another writes in it meanwhile
+ * comes into it as it is saved, the caret staying among its words; neither
+ * takes the other's away. Plain text takes the formatting away.
  */
-function DescriptionField(props: { text: string; spans: readonly TextSpan[] | undefined; editable: boolean; autoFocus: boolean;
-  label: string; placeholder: string; onChange?: (change: DatabaseDescriptionChange) => void; saveField: { current: () => void } }) {
-  const latest = useRef(props); latest.current = props;
-  const pending = useRef<{ value: string; spans?: TextSpan[] } | null>(null), timer = useRef<number | null>(null);
-  function save() {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-    const next = pending.current;
-    pending.current = null;
-    if (!next || !latest.current.editable) return;
-    latest.current.onChange?.({ description: next.value,
-      descriptionSpans: next.spans?.length ? next.spans as DatabaseDescriptionChange["descriptionSpans"] : undefined });
-  }
-  props.saveField.current = save;
-  useEffect(() => () => save(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!props.editable) {
-    return <RichTextCellEditor spans={props.spans} value={props.text} multiline readOnly ariaLabel={props.label} className={styles.field}
-      placeholder={props.placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="blur" onChange={() => {}} />;
+function DescriptionField({ text, spans, editable, autoFocus, label, placeholder, onChange, onWriting }: {
+  text: string; spans: readonly TextSpan[] | undefined; editable: boolean; autoFocus: boolean;
+  label: string; placeholder: string; onChange?: (change: DatabaseDescriptionChange, typedOn?: TitleValue) => void; onWriting: (writing: boolean) => void }) {
+  if (!editable) {
+    return <RichTextCellEditor spans={spans} value={text} multiline readOnly ariaLabel={label} className={styles.field}
+      placeholder={placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="blur" onChange={() => {}} />;
   }
   return (
-    <RichTextCellEditor spans={props.spans} value={props.text} multiline textCell pastedMarks autoFocus={props.autoFocus} ariaLabel={props.label}
-      className={styles.field} placeholder={props.placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="input"
-      onChange={(change) => {
-        pending.current = change;
-        if (timer.current !== null) window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(save, SAVE_DELAY_MS);
-      }}
-      onFinish={save} />
+    <RichTextCellEditor spans={spans} value={text} multiline textCell pastedMarks follows autoFocus={autoFocus} ariaLabel={label}
+      className={styles.field} placeholder={placeholder} dataAttributes={{ "data-database-description": "" }} commitOn="input"
+      onChange={(next) => onChange?.({ description: next.value,
+        descriptionSpans: next.spans?.length ? next.spans as DatabaseDescriptionChange["descriptionSpans"] : undefined },
+        next.typedOn && { title: next.typedOn.value, spans: next.typedOn.spans })}
+      onFocus={() => onWriting(true)} onFinish={() => onWriting(false)} />
   );
 }

@@ -8,3 +8,7 @@
   gap: 12px;
   height: 72px;
 }
+/* A dragged row would land in the group: tinted, as a table's (DatabaseGroupDrop.module.css). */
+.emptyGroup[data-group-drop="into"] {
+  background: rgba(35, 131, 226, 0.07);
+}

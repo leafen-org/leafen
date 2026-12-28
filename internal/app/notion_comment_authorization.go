@@ -296,6 +296,9 @@ func authorizeNotionStoredCommentTarget(
 		return notionCommentTarget{}, errCommentNotFound
 	}
 	if row.TargetKind == commentTargetDatabaseRow {
+		if err := refuseClosedComment(app, identity.PrincipalID, row.ID); err != nil {
+			return notionCommentTarget{}, err
+		}
 		commentTarget, authority, err := authorizeDatabaseRowCommentTarget(
 			app, identity.PrincipalID, row.TargetID, requirement,
 		)

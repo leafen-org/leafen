@@ -29,6 +29,7 @@
     "pickDate": "Выбрать дату",
     "untilAction": "Подтвердить до этой даты",
     "verified": "Подтверждено",
+    "expired": "Срок подтверждения истёк",
     "someone": "кто-то",
     "verifiedUntil": "До {{date}}",
     "verifiedIndefinitelyTip": "Подтверждено: <name>{{name}}</name>, без срока действия",

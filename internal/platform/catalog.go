@@ -296,7 +296,7 @@ func (service *Service) installFromCatalog(response http.ResponseWriter, request
 // source is where a catalog's package came from, as the server fetched it:
 // reviewed where the catalog is Leafen's own list, whatever a request says.
 func (asked catalogAsked) source(got account.CatalogPackage) source {
-	return source{Kind: sourceCatalog, Catalog: asked.Catalog, CatalogName: got.Catalog, Reviewed: got.Official}
+	return source{Kind: sourceCatalog, Catalog: asked.Catalog, CatalogName: got.Catalog, Repo: got.Repo, Reviewed: got.Official}
 }
 
 // AppsInstalled are the installed apps by their manifest id, at their

@@ -53,6 +53,9 @@ type leafenMCPRemoteAccessOutput struct {
 	AddressCertificate string           `json:"addressCertificate,omitempty"`
 	AddressForwardPort int              `json:"addressForwardPort,omitzero"`
 	AddressPortHeld    *addressPortHeld `json:"addressPortHeld,omitempty"`
+	// How live connections go at the address: by WebSockets, by plain requests
+	// where a proxy stops those, or not at all (server_address_live.go).
+	LiveConnections *serverLiveConnections `json:"liveConnections,omitempty"`
 	// own_domain: the values the DNS record and the port forward take.
 	OwnDomain    *ownDomainFacts `json:"ownDomain,omitempty"`
 	Instructions string          `json:"instructions"`
@@ -94,14 +97,20 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 	if input.Action == "own_domain" {
 		return leafenMCPOwnDomain(ctx, app, input)
 	}
-	status := serverTunnelOf(app).status(settings)
+	tunnel := serverTunnelOf(app)
+	status := tunnel.status(settings)
+	if status.liveToLookAt() {
+		tunnel.lookAtLiveConnections(ctx, status.LiveConnections.Address)
+		status = tunnel.status(settings)
+	}
 	if status.Mode == serverTunnelTailscale {
 		return nil, tailscaleMCPOutput(status), nil
 	}
 	output := leafenMCPRemoteAccessOutput{Mode: status.Mode, State: status.State, Stage: status.Stage, Address: status.URL, AddressCheck: status.AddressCheck,
 		ReachedFrom: status.ReachedFrom, Failure: status.Failure, FailureKind: status.FailureKind, Since: status.Since,
 		AddressCertificate: status.AddressCertificate, AddressForwardPort: status.AddressForwardPort, AddressPortHeld: status.AddressPortHeld,
-		Instructions: "Remote access is set in " + mcpScreen(mcpCallScreenLanguage(ctx, app), "serverAdmin", "serverRemoteAccess") + "."}
+		LiveConnections: status.LiveConnections,
+		Instructions:    "Remote access is set in " + mcpScreen(mcpCallScreenLanguage(ctx, app), "serverAdmin", "serverRemoteAccess") + "."}
 	if down := remoteAccessDownLine(status); down != "" {
 		output.Instructions = down + " " + output.Instructions
 	}
@@ -116,7 +125,7 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 		}
 		output.Instructions = quickTunnelAddressNote(way) + " " + output.Instructions
 	}
-	output.Instructions = withOwnDomainDiagnosis(ctx, app, status, settings, output.Instructions)
+	output.Instructions = withLiveConnectionsNote(withOwnDomainDiagnosis(ctx, app, status, settings, output.Instructions), status.LiveConnections)
 	// The address agents anywhere are given, as the screens show it.
 	published := configuredPublicOrigin()
 	if published == "" {
@@ -250,7 +259,8 @@ func leafenMCPSetAddress(ctx context.Context, app core.App, input leafenMCPRemot
 	output := leafenMCPRemoteAccessOutput{Mode: status.Mode, State: status.State, Stage: status.Stage, Address: settings.Address,
 		AddressCheck: status.AddressCheck, Failure: status.Failure, FailureKind: status.FailureKind,
 		AddressCertificate: status.AddressCertificate, AddressForwardPort: status.AddressForwardPort, AddressPortHeld: status.AddressPortHeld,
-		Instructions: "The address is the server's now; it opens from outside, as on their phone (Leafen shows a QR). Left to do: that to the person."}
+		LiveConnections: status.LiveConnections,
+		Instructions:    "The address is the server's now; it opens from outside, as on their phone (Leafen shows a QR). Left to do: that to the person."}
 	switch {
 	case status.FailureKind == tunnelFailurePortTaken:
 		output.Instructions = "The address is set, but the server didn't take its port: " + status.Failure + " It stays down until that is done."
@@ -265,9 +275,18 @@ func leafenMCPSetAddress(ctx context.Context, app core.App, input leafenMCPRemot
 		output.Instructions = "The address is set, but the server's check found a problem (" + status.AddressCheck.Problem +
 			"): see addressCheck, fix it with the person, and set it again."
 	}
-	output.Instructions = withOwnDomainDiagnosis(ctx, app, status, settings, output.Instructions)
+	output.Instructions = withLiveConnectionsNote(withOwnDomainDiagnosis(ctx, app, status, settings, output.Instructions), status.LiveConnections)
 	output.Instructions = withClaudeConnectorPortNote(output.Instructions, settings.Address)
 	return nil, output, nil
+}
+
+// withLiveConnectionsNote adds what a proxy in front of the address does to
+// live connections, where it stops them (server_address_live.go).
+func withLiveConnectionsNote(instructions string, known *serverLiveConnections) string {
+	if note := liveConnectionsNote(known); note != "" {
+		return instructions + " " + note
+	}
+	return instructions
 }
 
 // withOwnDomainDiagnosis adds to an answer about an address whose

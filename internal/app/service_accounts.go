@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,8 +26,7 @@ import (
 var errServiceAccountsAfter = errors.New("the page of accounts to go on from can't be read")
 
 func serviceAccounts(ctx context.Context, app core.App, wanted account.AccountsWanted) ([]account.Account, error) {
-	// App and integration accounts aren't people; one deleted, or going, is no one's.
-	filter := `[[state]].[[status]] NOT IN ('deleted', 'deleting') AND lower([[user]].[[email]]) NOT LIKE '%@` + integrationEmailHost + `'`
+	filter := personAccountSQL("[[user]]", "[[state]]")
 	params := dbx.Params{"limit": max(1, min(wanted.Most, account.MostAccounts))}
 	if wanted.After != "" {
 		email, id, ok := account.AfterAccount(wanted.After)
@@ -53,22 +53,21 @@ func serviceAccounts(ctx context.Context, app core.App, wanted account.AccountsW
 				AND [[group]].[[deleted_at]] = 0 AND ` + companyGroupMemberNowSQL("[[member]]", "[[group]]") + `
 			WHERE [[member]].[[user_id]] = [[user]].[[id]] AND [[member]].[[group_id]] IN (` + among("group", wanted.Groups) + `))`
 	}
-	if find := strings.ToLower(strings.TrimSpace(wanted.Find)); find != "" {
-		filter += ` AND (' ' || lower([[user]].[[name]]) LIKE {:word} ESCAPE '\' OR lower([[user]].[[email]]) LIKE {:start} ESCAPE '\'
-			OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = [[user]].[[id]]
-				AND lower([[address]].[[email]]) LIKE {:start} ESCAPE '\' AND ` + provenAccountEmailSQL("[[address]].") + `))`
-		params["word"], params["start"] = "% "+escapeAdministratorAccountSearch(find)+"%", escapeAdministratorAccountSearch(find)+"%"
+	if strings.TrimSpace(wanted.Find) != "" {
+		filter += ` AND ` + accountFoundSQL("[[user]]", wanted.Find, params)
+	}
+	if wanted.Off {
+		filter += ` AND NOT ` + accountMayActSQL("[[user]].[[id]]")
 	}
 	rows := []struct {
-		ID             string         `db:"id"`
 		Email          string         `db:"email"`
 		Proven         bool           `db:"proven"`
 		Name           string         `db:"name"`
 		Addresses      string         `db:"addresses"`
+		Vouched        string         `db:"vouched"`
 		Avatar         string         `db:"avatar"`
 		Created        types.DateTime `db:"created"`
 		MayAct         bool           `db:"may_act"`
-		Administrator  bool           `db:"administrator"`
 		Title          string         `db:"title"`
 		Department     string         `db:"department"`
 		Division       string         `db:"division"`
@@ -78,13 +77,14 @@ func serviceAccounts(ctx context.Context, app core.App, wanted account.AccountsW
 		Manager        string         `db:"manager"`
 		accountBelonging
 	}{}
-	err := app.DB().NewQuery(`SELECT [[user]].[[id]], [[user]].[[email]], (` + provenAccountEmailSQL("[[user]].") + `) AS [[proven]],
+	err := app.DB().NewQuery(`SELECT [[user]].[[email]], (` + provenAccountEmailSQL("[[user]].") + `) AS [[proven]],
 			[[user]].[[name]], [[user]].[[profile_avatar]] AS [[avatar]], [[user]].[[created]],
 			COALESCE((SELECT group_concat([[address]].[[email]], ' ') FROM {{leafen_account_emails}} [[address]]
 				WHERE [[address]].[[user_id]] = [[user]].[[id]] AND [[address]].[[email]] <> [[user]].[[email]]
 				AND ` + provenAccountEmailSQL("[[address]].") + `), '') AS [[addresses]],
+			COALESCE((SELECT group_concat([[address]].[[email]], ' ') FROM {{leafen_account_emails}} [[address]]
+				WHERE [[address]].[[user_id]] = [[user]].[[id]] AND ` + vouchedAccountEmailSQL("[[address]].") + `), '') AS [[vouched]],
 			` + accountMayActSQL("[[user]].[[id]]") + ` AS [[may_act]],
-			EXISTS (SELECT 1 FROM {{leafen_administrators}} [[admin]] WHERE [[admin]].[[user_id]] = [[user]].[[id]]) AS [[administrator]],
 			COALESCE([[person]].[[title]], '') AS [[title]], COALESCE([[person]].[[department]], '') AS [[department]],
 			COALESCE([[person]].[[division]], '') AS [[division]], COALESCE([[person]].[[organization]], '') AS [[organization]],
 			COALESCE([[person]].[[cost_center]], '') AS [[cost_center]], COALESCE([[person]].[[employee_number]], '') AS [[employee_number]],
@@ -100,20 +100,59 @@ func serviceAccounts(ctx context.Context, app core.App, wanted account.AccountsW
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]string, 0, len(rows))
+	people := make([]accountBelonging, 0, len(rows))
 	for _, row := range rows {
-		ids = append(ids, row.ID)
+		people = append(people, row.accountBelonging)
 	}
-	said := askServiceStandings(ctx, app, ids)
+	guests, err := guestsAmong(ctx, app, people, askServiceStandings)
+	if err != nil {
+		return nil, err
+	}
 	accounts := make([]account.Account, 0, len(rows))
 	for _, row := range rows {
 		accounts = append(accounts, account.Account{UserID: row.ID, Name: row.Name, Email: visibleAccountEmail(row.Email), Proven: row.Proven,
-			Addresses: strings.Fields(row.Addresses), Photo: accountPicturePath(row.Avatar), Suspended: !row.MayAct, Administrator: row.Administrator,
-			Guest: row.guest(row.Administrator, said, row.ID), Created: row.Created.Time().UTC().Truncate(time.Second),
+			Addresses: strings.Fields(row.Addresses), Vouched: strings.Fields(row.Vouched), Photo: accountPicturePath(row.Avatar), Suspended: !row.MayAct, Administrator: row.Administrator,
+			Guest: guests[row.ID], Created: row.Created.Time().UTC().Truncate(time.Second),
 			Place: account.Place{Title: row.Title, Department: row.Department, Division: row.Division, Organization: row.Organization,
 				CostCenter: row.CostCenter, EmployeeNumber: row.EmployeeNumber, Manager: row.Manager}})
 	}
 	return accounts, nil
+}
+
+// personAccountSQL is true of a person's account, by its row and its state's:
+// app and integration accounts aren't people, and one deleted, or going, is no
+// one's.
+func personAccountSQL(user, state string) string {
+	return state + `.[[status]] NOT IN ('deleted', 'deleting') AND lower(` + user + `.[[email]]) NOT LIKE '%@` + integrationEmailHost + `'`
+}
+
+// accountFoundSQL is true of an account found by the beginning of a word of
+// its name, or of an address of it; params takes what the words bind.
+func accountFoundSQL(user, words string, params dbx.Params) string {
+	find := escapeAdministratorAccountSearch(strings.ToLower(strings.TrimSpace(words)))
+	params["word"], params["start"] = "% "+find+"%", find+"%"
+	return `(' ' || lower(` + user + `.[[name]]) LIKE {:word} ESCAPE '\' OR lower(` + user + `.[[email]]) LIKE {:start} ESCAPE '\'
+		OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = ` + user + `.[[id]]
+			AND lower([[address]].[[email]]) LIKE {:start} ESCAPE '\' AND ` + provenAccountEmailSQL("[[address]].") + `))`
+}
+
+// guestsOfServer are those of some accounts who are guests of the server
+// (account.Account.Guest), as every service is told of each. The services are
+// asked, so it is read outside a write.
+func guestsOfServer(ctx context.Context, app core.App, userIDs []string) (map[string]bool, error) {
+	guests := map[string]bool{}
+	for some := range slices.Chunk(userIDs, account.MostAccounts) {
+		found, err := serviceAccounts(ctx, app, account.AccountsWanted{IDs: some, Most: len(some)})
+		if err != nil {
+			return nil, err
+		}
+		for _, one := range found {
+			if one.Guest {
+				guests[one.UserID] = true
+			}
+		}
+	}
+	return guests, nil
 }
 
 // accountPicturePath is where the picture an account shows answers, "" for

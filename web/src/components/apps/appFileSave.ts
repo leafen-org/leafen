@@ -2,6 +2,7 @@ import type { MutableRefObject } from "react";
 import { API_ROOT } from "@/apiTransport";
 import { serverPath } from "@/lib/serverOrigin";
 import { randomUUID, sha256Hex } from "@/lib/browserCrypto";
+import { namedSending } from "../../../../shared-web/src/signedInRequests";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { askServerForApp } from "./appAskServer";
 
@@ -15,7 +16,8 @@ async function uploadAppFileBytes(bearer: string, workspaceId: string, bytes: Ar
   Promise<{ id: string } | { code: string }> {
   const call = async <T>(path: string, init: RequestInit): Promise<{ status: number; body: T | null }> => {
     // Asked again while the server or a limit refuses it for now (appAskServer.ts).
-    const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${path}`), { ...init, headers: { authorization: `Bearer ${bearer}`, ...init.headers } }));
+    const named = namedSending({ ...init, headers: { authorization: `Bearer ${bearer}`, ...init.headers } });
+    const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${path}`), named));
     return { status: response.status, body: await response.json().catch(() => null) as T | null };
   };
   type Failure = { error?: { code?: string } };
@@ -77,6 +79,11 @@ export type AppFileSaveTarget = {
   /** The name a copy takes when that one is in use on the page, "{n}" for its number. */
   copyNameNumbered: string;
   choose: (found: AppFileConflict) => Promise<AppFileConflictChoice>;
+  /**
+   * The files a copy was asked for with whose answer never came: it may be there. Asked for once more it names them, and
+   * is that one copy (page_file_copy_again.go). The window empties it once the copy or a save is settled.
+   */
+  readonly copiesAsked: string[];
   /** The copy kept is the file in view from now on. */
   kept: (copy: AppFileCopy) => void;
   /** The save renamed the file in view. */
@@ -92,6 +99,16 @@ export type AppFileSaveTarget = {
   /** The app is no longer on the server for this screen, which stays: saving here has ended. */
   appGone: () => void;
 };
+
+/**
+ * The saves sent from this page whose answer never came, by the file each was to put in its place: the version it is
+ * there, and the place asked. One may have been taken all the same, and the next save then meets a newer version that
+ * is the person's own: it is saved over as the version it grew from, not asked about as someone else's.
+ */
+const unheard = new Map<string, { version: string; place: string }>();
+
+/** As many of the files a copy was asked for with as the server looks for: the first, and the last ones. */
+const COPIES_ASKED_NAMED = 32;
 
 /** A page's lock refusing a save, as the editor's changes are refused. */
 const PAGE_LOCKED = "LEAFEN_PAGE_LOCKED";
@@ -131,17 +148,21 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
   type Answer = { blockId?: string; version?: string; fileId?: string; name?: string; size?: number; error?: { code?: string };
     current?: AppFileConflict } | null;
   const send = async (path: string, method: string, body: Record<string, unknown>) => {
-    const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${appFilePlacePath(target)}/${path}`), {
+    const named = namedSending({
       method, headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
       body: JSON.stringify(service ? { ...body, service } : body),
-    }));
+    });
+    const response = await askServerForApp(() => fetch(serverPath(`${API_ROOT}${appFilePlacePath(target)}/${path}`), named));
     return { ok: response.ok, status: response.status, answer: await response.json().catch(() => null) as Answer };
   };
   // The page's lock is said as such, with where to unlock it; any other refusal leaves what was tried to save.
   const refused = (code: string) => (code === PAGE_LOCKED ? target.locked : target.notSaved)(edits);
   // The bytes kept as a copy right below the file opened, which is the file in view from then on.
   const keepCopy = async (found?: AppFileConflict) => {
-    const copied = await send("file-copy", "POST", { fileId: file.id, name: target.copyName, numberedName: target.copyNameNumbered });
+    const [first, ...since] = target.copiesAsked;
+    const earlier = first ? [first, ...since.slice(1 - COPIES_ASKED_NAMED)] : [];
+    target.copiesAsked.push(file.id);
+    const copied = await send("file-copy", "POST", { fileId: file.id, name: target.copyName, numberedName: target.copyNameNumbered, earlier });
     const kept = copied.answer;
     if (!copied.ok || !(kept?.blockId || target.propertyId && kept?.fileId) || !kept?.version) {
       const code = kept?.error?.code ?? `http_${copied.status}`;
@@ -149,16 +170,30 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
       else if (!found) target.notSaved(edits);
       return { ok: false, code, ...(found ? { conflict: found } : {}) };
     }
-    target.kept({ blockId: kept.blockId ?? "", fileId: kept.fileId ?? file.id, name: kept.name ?? target.copyName, size: kept.size ?? bytes.byteLength,
-      version: kept.version });
-    return { ok: true, version: kept.version, fileId: kept.fileId, copied: { blockId: kept.blockId ?? "", name: kept.name ?? target.copyName } };
+    // A copy made as it was asked for before, another file in it by now: the next save meets that as a newer version.
+    const version = kept.fileId && kept.fileId !== file.id ? `sha256:${await sha256Hex(bytes)}` : kept.version;
+    target.kept({ blockId: kept.blockId ?? "", fileId: kept.fileId ?? file.id, name: kept.name ?? target.copyName, size: kept.size ?? bytes.byteLength, version });
+    return { ok: true, version, fileId: kept.fileId, copied: { blockId: kept.blockId ?? "", name: kept.name ?? target.copyName } };
   };
   if (copy) return keepCopy();
   let base = target.baseVersion;
+  const opened = target.fileId;
+  const version = `sha256:${await sha256Hex(bytes)}`;
+  // A files property's file goes by its own ID, and once replaced has no newer version to name: it may be this save's,
+  // sent twice on its way, or an unheard one's, looked for by theirs, the last first.
+  const mine = target.propertyId
+    ? [...[...unheard].filter(([, sent]) => sent.place === appFilePlacePath(target)).map(([fileId, sent]) => ({ fileId, version: sent.version })), { fileId: file.id, version }]
+    : [];
   for (;;) {
+    const place = appFilePlacePath(target);
+    unheard.set(file.id, { version, place });
     const saved = await send("file", "PUT", { fileId: file.id, baseVersion: base });
-    const answer = saved.answer;
-    if (saved.ok) {
+    unheard.delete(file.id);
+    // Sent twice, its first answer lost: it is in its place already.
+    const there = !saved.ok && saved.answer?.current?.fileId === file.id;
+    const answer = there ? saved.answer?.current as Answer : saved.answer;
+    if (saved.ok || there) {
+      for (const [fileId, sent] of unheard) if (sent.place === place) unheard.delete(fileId);
       // The place may have drawn again meanwhile; its current target takes the version.
       for (const kept of [target, fileSave?.current]) {
         if (kept && answer?.version) kept.baseVersion = answer.version;
@@ -171,6 +206,17 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
       return { ok: true, version: answer?.version, fileId: answer?.fileId };
     }
     const code = answer?.error?.code ?? `http_${saved.status}`;
+    const met = code === "LEAFEN_FILE_VERSION_CONFLICT" ? answer?.current : undefined;
+    if (met && unheard.has(met.fileId)) {
+      base = met.version;
+      continue;
+    }
+    const next = code === "LEAFEN_FILE_VERSION_CONFLICT" && !met ? mine.pop() : undefined;
+    if (target.propertyId) target.fileId = next?.fileId ?? opened;
+    if (next) {
+      base = next.version;
+      continue;
+    }
     // A files property's file someone replaced or took out since has no newer version to name: the person may keep theirs as a copy.
     const found = answer?.current ?? (target.propertyId && code === "LEAFEN_FILE_VERSION_CONFLICT"
       ? { fileId: "", name: target.name, size: 0, version: "" } : undefined);

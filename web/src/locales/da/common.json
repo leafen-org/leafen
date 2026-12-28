@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · kun visning",
       "shared": "Delte data",
-      "kept": "Data, som pluginnet gemmer",
+      "kept": "Data, som pluginnet opbevarer",
       "mine": "{{name}} · mine data"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Prøv igen",
     "openLink": "Pluginnet vil åbne {{host}}, et websted uden for Leafen. Vil du åbne det?",
     "openLinkAction": "Åbn",
+    "openSignIn": "Pluginnet vil åbne et loginvindue for at forbinde en konto. Vil du åbne det?",
+    "openTab": "Pluginnet vil åbne en side i en ny fane. Vil du åbne den?",
     "by": "Af {{developer}}",
     "openWorkspace": "Åbn pluginnets arbejdsområde",
     "more": "Flere",

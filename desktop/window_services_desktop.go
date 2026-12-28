@@ -18,6 +18,7 @@ func windowServices() []application.Service {
 		application.NewService(&Tabs{}),
 		application.NewService(&QuickSearch{}),
 		application.NewService(&PageSending{}),
+		application.NewService(newAppLogins()),
 	}...)
 }
 

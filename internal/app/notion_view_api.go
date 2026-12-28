@@ -40,11 +40,9 @@ type notionViewLocation struct {
 	LastEditedBy  string `db:"last_edited_by"`
 }
 
-// notionViewLocationSelect reads the views the API knows: every tab but a
-// feed, which the official API has no type for; notionViewTabSelect reads
-// every tab, as a database keeps them.
-const notionViewLocationSelect = notionViewTabSelect + ` AND [[view]].[[type]] != 'feed'`
-
+// notionViewTabSelect reads the views of a workspace's databases, a feed's
+// too: the API lists one as any other and refuses to read or change it
+// (openNotionView).
 const notionViewTabSelect = `
 	SELECT [[view]].[[id]], [[view]].[[owner]], [[view]].[[workspace_id]], [[view]].[[page_id]],
 		[[view]].[[data_source_id]], [[view]].[[container_id]] AS [[own_container_id]],
@@ -128,12 +126,32 @@ func loadNotionViewLocation(app core.App, workspaceID, publicID string) (notionV
 		internalID = identity.InternalID
 	}
 	location := notionViewLocation{}
-	err = app.DB().NewQuery(notionViewLocationSelect + ` AND [[view]].[[id]] = {:id}`).
+	err = app.DB().NewQuery(notionViewTabSelect + ` AND [[view]].[[id]] = {:id}`).
 		Bind(dbx.Params{"workspaceId": workspaceID, "id": internalID}).One(&location)
 	if errors.Is(err, sql.ErrNoRows) {
 		return notionViewLocation{}, errDatabaseRowPageNotFound
 	}
 	return location, err
+}
+
+// openNotionView finds the view a request names, for the caller to read or
+// edit as requirement says. One of a type the API has none for is refused by
+// its type, to those who reach it alone: found nowhere, it read as one to
+// share with the connection.
+func openNotionView(
+	app core.App, identity notionOAuthBearerIdentity, publicID string, requirement permissionRequirement,
+) (notionViewLocation, error) {
+	location, err := loadNotionViewLocation(app, identity.WorkspaceID, publicID)
+	if err != nil {
+		return notionViewLocation{}, err
+	}
+	if _, err := authorizeNotionViewPages(app, identity, location.PageID, location.SourcePageID, requirement); err != nil {
+		return notionViewLocation{}, err
+	}
+	if _, supported := notionOfficialViewTypes[location.Type]; !supported {
+		return notionViewLocation{}, notionViewFilterInvalid("The API doesn't support this type of view: %s.", location.Type)
+	}
+	return location, nil
 }
 
 // notionViewScopeProperties loads the properties of a source that a view may
@@ -376,10 +394,7 @@ func serveNotionViewRetrieve(event *core.RequestEvent, publicID string) error {
 	if err != nil || !ok {
 		return err
 	}
-	location, err := loadNotionViewLocation(event.App, workspace.Identity.WorkspaceID, publicID)
-	if err == nil {
-		_, err = authorizeNotionViewPages(event.App, workspace.Identity, location.PageID, location.SourcePageID, permissionWorkspaceRead)
-	}
+	location, err := openNotionView(event.App, workspace.Identity, publicID, permissionWorkspaceRead)
 	if err != nil {
 		return notionViewReadError(event, err)
 	}
@@ -427,7 +442,7 @@ func serveNotionViewList(event *core.RequestEvent) error {
 		}
 	}
 	locations := []notionViewLocation{} // every one: a view closed to the caller takes no place of one open
-	if err := event.App.DB().NewQuery(notionViewLocationSelect + predicate + `
+	if err := event.App.DB().NewQuery(notionViewTabSelect + predicate + `
 		ORDER BY [[container]].[[id]], [[membership]].[[position]], [[view]].[[id]]
 	`).Bind(dbx.Params{"workspaceId": workspace.Identity.WorkspaceID, "scope": identity.InternalID}).All(&locations); err != nil {
 		return notionViewReadError(event, err)

@@ -5,6 +5,7 @@ import { RowPageBodyEditor } from "@/components/database/RowPageBodyEditor";
 import { DatabaseNamesAddressContext } from "@/components/database/databaseFullPageLink";
 import { RowsOpenInContext } from "@/components/database/databaseRowOpeners";
 import { useProductPages } from "@/components/product/productPagesContext";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { DotsHorizontal, TableIcon as TableViewIcon } from "@/icons/leafen";
 import { personValue, storePersonValue } from "@/lib/browserStorage";
@@ -128,7 +129,7 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
   const search = (value: string) => { setQuery(value); setCount(0); };
   return (
     <div ref={box} className={widgets.databasePicker} role="dialog" aria-label={t("databaseWidgetPick")}
-      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
+      onKeyDown={(event) => { if (fieldEscape(event)) { event.preventDefault(); onClose(); } }}>
       <span className={widgets.databasePickerSearch}>
         <input autoFocus={fieldFocusOnOpen()} value={query} placeholder={t("databaseWidgetSearch")} aria-label={t("databaseWidgetSearch")}
           onChange={(event) => search(event.currentTarget.value)} />

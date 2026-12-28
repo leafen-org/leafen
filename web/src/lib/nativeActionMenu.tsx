@@ -2,6 +2,7 @@ import { Children, createContext, Fragment, isValidElement, type AriaAttributes,
   type RefObject, useCallback, useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { CollectionRendererContext, DefaultCollectionRenderer, Header, Menu, MenuItem, MenuSection, MenuStateContext, SelectableCollectionContext,
   Separator, type CollectionRenderer, type Key, type MenuProps, type MenuItemProps, type MenuSectionProps } from "react-aria-components";
+import { setInteractionModality } from "react-aria";
 import type { TreeState } from "react-stately";
 import { createFocusManager } from "@react-aria/focus";
 import { matchesKeyboardShortcut, shortcutCompactLabel } from "./keyboardShortcuts";
@@ -12,7 +13,7 @@ import { forwardMenuItemKey } from "./nativeMenuVirtualFocus";
 import { escapeLeftPressedList, pointerKeptLead, useMenuInputLead } from "./menuInputLead";
 import { useFocusWhenLayerJoins } from "./popoverLayer";
 import { ariaScrollsNothing, useKeyWalkScroll } from "./menuKeyScroll";
-import { pointerStill } from "./pointerHover";
+import { pointerStill, wheeledOnto } from "./pointerHover";
 import { imeComposing } from "./fieldKeyBoundary";
 import { besideLightHeld } from "./besideListLeaving";
 import { arrivalHoldsLight } from "./submenuHoverHold";
@@ -267,7 +268,9 @@ export function NativeActionMenuItem({ children, onClick, disabled, type: _type,
   const stillEnter = (enter: PointerEventHandler<HTMLElement> | undefined): PointerEventHandler<HTMLElement> => (event) => {
     const manager = access?.state.current?.selectionManager, focused = manager?.isFocused, key = manager?.focusedKey;
     // Nor the row the pointer first comes onto in a list beside a row that came up lit elsewhere (arrivalHoldsLight).
-    const held = pointerStill(event) || arrivalHoldsLight(mounted.current);
+    // One the wheel brought there does, as in NativeMenuItem (wheeledOnto).
+    const arrived = arrivalHoldsLight(mounted.current), wheeled = wheeledOnto(event), held = !wheeled && (arrived || pointerStill(event));
+    if (wheeled) setInteractionModality("pointer");
     enter?.(event);
     if (!manager || !held || manager.focusedKey === key && manager.isFocused === focused) return;
     manager.setFocused(Boolean(focused)); manager.setFocusedKey(key ?? null);

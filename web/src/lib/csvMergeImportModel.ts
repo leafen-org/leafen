@@ -4,6 +4,7 @@ import type {
 } from "../workspaceImportWire.generated";
 import { defaultCSVNewDatabaseChoices, type CSVDateFormat, type CSVPreviewColumn } from "./csvImportModel";
 import { CSV_MERGE_OPTION_NAME_MAX } from "./csvOptionColumns";
+import { foldNfcText } from "@/shared/database/natural-order.mjs";
 
 /**
  * What a CSV column fills, as "CSV 열 설정" chooses it: "" leaves it out,
@@ -29,8 +30,10 @@ export const CSV_MERGE_NEW_TYPES = [
 export type CSVMergeNewType = (typeof CSV_MERGE_NEW_TYPES)[number];
 
 /**
- * What each column fills at first: the property named as its header; else,
- * while no header names the title property, the first column read as text
+ * What each column fills at first: the property of its header's very words
+ * ("Note " beside a "Note" is another), then one whose name reads the same,
+ * as the server pairs them (workspaceCSVMergeColumnsByHeader); else, while no
+ * header names the title property, the first column read as text
  * fills the title; else a new property of the type its rows read as, by the
  * rule a new database's columns take theirs (defaultCSVNewDatabaseChoices) —
  * merging into a database whose title is "이름", "Name,Count,Note" and
@@ -45,22 +48,23 @@ export function defaultCSVMergeChoices(
   records: readonly string[][] = [],
   sample: readonly string[][] = records,
 ): CSVMergeChoice[] {
-  const used = new Set<string>();
-  const named = headers.map((header) => {
-    const name = header.trim().toLocaleLowerCase();
-    const property = properties.find((candidate) => !used.has(candidate.id)
-      && candidate.name.trim().toLocaleLowerCase() === name);
-    if (property) used.add(property.id);
-    return property;
+  const used = new Set<string>(), named = headers.map((): WorkspaceCSVMergeTargetProperty | undefined => undefined);
+  const read = (name: string) => foldNfcText(name.trim());
+  for (const matches of [
+    (index: number, name: string) => name !== "" && records[0]?.[index]?.normalize("NFC") === name.normalize("NFC"),
+    (index: number, name: string) => read(headers[index]) === read(name),
+  ]) headers.forEach((_, index) => {
+    named[index] ??= properties.find((candidate) => !used.has(candidate.id) && matches(index, candidate.name));
+    if (named[index]) used.add(named[index].id);
   });
-  const read = defaultCSVNewDatabaseChoices(records, headers.length, CSV_MERGE_OPTION_NAME_MAX, sample);
+  const types = defaultCSVNewDatabaseChoices(records, headers.length, CSV_MERGE_OPTION_NAME_MAX, sample);
   const title = properties.find((property) => property.type === "title" && !used.has(property.id));
-  const asText = (index: number) => !read[index] || read[index] === "title" || read[index] === "rich_text";
+  const asText = (index: number) => !types[index] || types[index] === "title" || types[index] === "rich_text";
   const titled = title ? headers.findIndex((_, index) => !named[index] && asText(index)) : -1;
   return headers.map((_, index): CSVMergeChoice => {
     const property = named[index] ?? (index === titled ? title : undefined);
     if (property) return `property:${property.id}`;
-    const type = read[index];
+    const type = types[index];
     return type && !asText(index) && (CSV_MERGE_NEW_TYPES as readonly string[]).includes(type)
       ? `new:${type as CSVMergeNewType}` : "new:rich_text";
   });

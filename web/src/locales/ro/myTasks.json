@@ -8,7 +8,7 @@
   "taskSources": "Surse de sarcini",
   "newPersonalTaskDatabase": "Bază de date de sarcini nouă, privată",
   "missingTasks": "Nu îți vezi sarcinile?",
-  "missingTasksHelp": "Doar bazele de date de sarcini pot fi surse. În „Setări vizualizare” ale unei baze de date, alege Structură și sursă › Transformă în › „Transformă în bază de date de sarcini” și desemnează-te ca responsabil al sarcinii.",
+  "missingTasksHelp": "Doar bazele de date de sarcini pot fi surse. În „Setări vizualizare” ale unei baze de date, alege Structură și sursă → Transformă în → „Transformă în bază de date de sarcini” și desemnează-te ca responsabil al sarcinii.",
   "dueDate": "Data scadentă",
   "status": "Stare",
   "group": {

@@ -14,8 +14,10 @@ import type { Session } from "../../types";
 import { useProductPages } from "../product/productPagesContext";
 import { CsvLocationPicker } from "./CsvImportPlacePicker";
 import { ImportPlaceButton } from "./ImportPlaceButton";
+import { ImportEnded } from "./ImportLeftOutKinds";
 import { NotionFailureLine } from "./NotionFailureLine";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
+import { NotionImportNotGiven, NotionMigrationNotGiven, notionMigrationNotGiven } from "./NotionImportNotGiven";
 import { NotionMigrationFormatsLeft } from "./NotionMigrationFormatsLeft";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
 import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
@@ -125,13 +127,14 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
         {plan?.estimate ? <p data-notion-migration-estimate>{plan.estimate.say}</p> : null}
         {summary && plan ? (
           <>
+            <NotionMigrationNotGiven issues={notionMigrationNotGiven(plan.check?.agenda ?? summary.issues)} />
             <NotionMigrationPlanProblems agent problems={problems} summary={summary} />
             <button type="button" className={styles.planToggle} aria-expanded={showPlan} data-notion-migration-show-plan
               onClick={() => setShowPlan((shown) => !shown)}>
               <ChevronRight size="small" aria-hidden="true" />
               {t("importDialog:plan.show")}
             </button>
-            {showPlan ? <NotionMigrationPlanView migration={migration} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
+            {showPlan ? <NotionMigrationPlanView migration={migration} session={session} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
           </>
         ) : null}
         <NotionFailureLine text={error} />
@@ -155,6 +158,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
     const problems = notionMigrationPlanProblems(plan, draft.place);
     // A saved plan's check keeps what it brings.
     const agenda = plan.plan ? plan.check?.agenda ?? summary.issues : summary.issues;
+    const notGiven = notionMigrationNotGiven(agenda);
     return (
       <div className={styles.jobPanel} data-notion-migration-state="draft">
         {/* A plan the agent changed says so, in place of "as is". */}
@@ -191,10 +195,11 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
             setPicking(null);
           }} />
         ) : null}
-        {agenda.length ? (
+        <NotionMigrationNotGiven issues={notGiven} />
+        {agenda.length > notGiven.length ? (
           <div className={styles.omissionNotice} data-notion-migration-agenda>
             <strong>{t("importDialog:migration.cantMove")}</strong>
-            <NotionMigrationAgendaList issues={agenda} />
+            <NotionMigrationAgendaList issues={agenda.filter((issue) => !notGiven.includes(issue))} />
           </div>
         ) : null}
         <NotionMigrationPlanProblems agent={false} problems={problems} summary={summary} />
@@ -203,7 +208,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
           <ChevronRight size="small" aria-hidden="true" />
           {t("importDialog:plan.show")}
         </button>
-        {showPlan ? <NotionMigrationPlanView migration={migration} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
+        {showPlan ? <NotionMigrationPlanView migration={migration} session={session} summary={summary} state={plan} workspaceId={workspaceId} /> : null}
         <NotionFailureLine text={error} />
         {waiting}
       </div>
@@ -274,6 +279,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
         </>
       ) : null}
       {done && job ? <NotionMigrationMoved report={report} job={job} source={tool} /> : null}
+      {done ? <ImportEnded ended={migration.ended} tool={tool} /> : null}
       {/* A run again says what it made new, changed and left as it was. */}
       {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
       {done && report.commentsUnavailable && !tool ? <p>{t("importDialog:migration.commentsUnavailable")}</p> : null}
@@ -286,6 +292,8 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
       ) : null}
       {/* The agent checks and reports when the person tells it the run ended. */}
       {done && agent ? <p data-notion-agent-done>{t("importDialog:migration.agentDone")}</p> : null}
+      {/* What Notion didn't give the connection, before Notion is left. */}
+      {done && job ? <NotionImportNotGiven job={job} /> : null}
       {/* What comes after a move from Notion: a run again brings Notion's changes, or Notion is left read-only. */}
       {done && !tool ? <p data-notion-migration-after-done>{t("importDialog:migration.afterDone")}</p> : null}
       {done ? <NotionMigrationOmittedFiles migration={migration} session={session} workspaceId={workspaceId} /> : null}

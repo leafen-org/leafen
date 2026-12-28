@@ -1,5 +1,6 @@
 import type { SwitcherKeyIssued, SwitcherKeyIssueInput, SwitcherKeyList } from "@/authWire.generated";
 import type { Session } from "@/types";
+import { namedSending } from "../../../shared-web/src/signedInRequests";
 import { loadSession, otherSessions, renewOtherSession, renewSessionToken, sameSessionSignIn } from "./authSessionStore";
 import { isPackagedClient } from "./packagedClient";
 import { listProfiles, LOCAL_PROFILE_ID, serverProfileId, validListKey } from "./profileRegistry";
@@ -127,10 +128,10 @@ function signedIn(): Session[] {
 
 // A request of this server as one of the accounts here, its renewed token kept as the menu's own reads keep it.
 async function askAs(session: Session, path: string, init: RequestInit = {}): Promise<Response> {
-  const response = await fetch(new URL(`/api/leafen/v1${path}`, serverOrigin()), {
+  const response = await fetch(new URL(`/api/leafen/v1${path}`, serverOrigin()), namedSending({
     ...init, cache: "no-store", signal: AbortSignal.timeout(ASK_WAIT_MS),
     headers: { ...(init.body ? { "content-type": "application/json" } : {}), authorization: `Bearer ${session.token}` },
-  });
+  }));
   const renewed = response.headers.get("x-leafen-session-token");
   if (renewed) {
     if (sameSessionSignIn(loadSession(), session)) await renewSessionToken(session, renewed);

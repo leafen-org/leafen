@@ -66,6 +66,12 @@
     "exportsOff": "Eksportowanie jest wyłączone przez Twoją organizację lub przestrzeń zespołu tej strony.",
     "move": "Przeniesienie tej strony wymaga pełnego dostępu do niej.",
     "moveAbove": "Przeniesienie tej strony wymaga dostępu do edycji strony powyżej.",
+    "moveTeamspace": "Przeniesienie tej strony wymaga prawa do edycji jej przestrzeni zespołu.",
+    "moveSome": "Przeniesienie niektórych z nich wymaga wyższego poziomu dostępu: {{names}}",
+    "moveSomeMore_one": "Przeniesienie niektórych z nich wymaga wyższego poziomu dostępu: {{names}} i jeszcze {{count}}",
+    "moveSomeMore_few": "Przeniesienie niektórych z nich wymaga wyższego poziomu dostępu: {{names}} i jeszcze {{count}}",
+    "moveSomeMore_many": "Przeniesienie niektórych z nich wymaga wyższego poziomu dostępu: {{names}} i jeszcze {{count}}",
+    "moveSomeMore_other": "Przeniesienie niektórych z nich wymaga wyższego poziomu dostępu: {{names}} i jeszcze {{count}}",
     "trash": "Przeniesienie tej strony do kosza wymaga uprawnień do edycji strony nadrzędnej."
   },
   "customize": {

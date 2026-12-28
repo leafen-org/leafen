@@ -108,6 +108,9 @@
     "replyKeptInPageField": "Nel frattempo questa conversazione è stata eliminata altrove, quindi la risposta che stavi scrivendo è stata spostata nel campo “Aggiungi commento” della pagina.",
     "resolvedMeanwhile": "Nel frattempo, questa conversazione è già stata risolta altrove.",
     "reopenedMeanwhile": "Nel frattempo, questa conversazione è già stata riaperta altrove.",
+    "changedMeanwhile": "Questo commento è stato modificato altrove nel frattempo, quindi resta così com'è.",
+    "deletedStays": "Un commento eliminato non può essere ripristinato.",
+    "settlingStays": "La pagina o questa conversazione è cambiata nel frattempo, quindi non è stato possibile annullare l'operazione. La pagina non è cambiata.",
     "failed": "Impossibile modificare la conversazione. Riprova.",
     "suggestFailed": "Impossibile lasciare il suggerimento. Riprova.",
     "loadFailed": "Impossibile caricare i commenti. Riprova."

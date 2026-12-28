@@ -148,7 +148,7 @@ func replaceMCPPageFile(ctx context.Context, app core.App, input leafenMCPReplac
 		if _, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true, WorkspaceID: block.WorkspaceID}, permissionWorkspaceWrite); err != nil {
 			return nil, leafenMCPFileOutput{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
 		}
-		copied, blockID, err := insertPageFileCopy(ctx, app, authority.PrincipalID, block, record, "", "")
+		copied, blockID, err := insertPageFileCopy(ctx, app, authority.PrincipalID, block, record, pageFileCopyAsk{})
 		if refused, answer := mcpPageWrite(app, authority, block.PageID, err, false, mcpPageFileTarget); refused {
 			return nil, leafenMCPFileOutput{}, answer
 		}

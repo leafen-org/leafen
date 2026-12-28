@@ -1,8 +1,6 @@
 package app
 
 import (
-	"strings"
-
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -15,7 +13,7 @@ import (
 // says it ("메모" beside a text "메모" becomes "메모 1", the answer's
 // synced_property_name "메모 1").
 func databaseRelationPairNameAsMade(app core.App, ownerID, targetDataSourceID, pairID, asked string) (string, error) {
-	asked = strings.TrimSpace(asked)
+	asked = writtenPropertyName(asked)
 	names := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[name]] FROM {{leafen_database_properties}}

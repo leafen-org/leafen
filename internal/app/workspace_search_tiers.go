@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -130,9 +131,12 @@ func workspaceSearchInOrder(left, right workspaceSearchCandidate, tiered bool) b
 type workspaceSearchTiers struct {
 	app         core.App
 	workspaceID string
-	query       string
-	match       workspaceSearchMatch
-	titleOnly   bool
+	// reading is the search's reader's, as whom a page's path is read
+	// (workspace_search_path_reader.go).
+	reading   *workspaceSearchReading
+	query     string
+	match     workspaceSearchMatch
+	titleOnly bool
 	// apart is the body tier's pages whose words are apart, read once, and
 	// formApart the form body tier's.
 	apart     *workspaceSearchApartRead
@@ -141,9 +145,11 @@ type workspaceSearchTiers struct {
 	path *workspaceSearchPathRead
 	// joined is the pages holding the keywords' joined runs, read once.
 	joined *workspaceSearchJoinedRead
-	// rows is the index rows each of its terms holds, read once
-	// (workspace_search_row_sets.go): its own, or those of the call it is
-	// read in.
+	// less is the pages holding every keyword by the index that hold only some
+	// as the search's reader reads them (workspace_search_less_as_read.go).
+	less *workspaceSearchLessRead
+	// rows is the index rows each of its terms holds, read once for the call
+	// it is read in (workspace_search_row_sets.go).
 	rows *workspaceSearchRowSets
 	// tierRead is what the call has read of each tier read from the index's
 	// rows, and wholeRows whether it reads them whole from the start
@@ -160,13 +166,23 @@ type workspaceSearchApartRead struct {
 	pages []workspaceSearchApartPage
 }
 
-func newWorkspaceSearchTiers(app core.App, workspaceID, queryFolded string, match workspaceSearchMatch, titleOnly bool) workspaceSearchTiers {
-	return workspaceSearchTiers{
-		app: app, workspaceID: workspaceID, query: queryFolded, titleOnly: titleOnly,
+// newWorkspaceSearchTiers is a search's tiers for its reader, whose reading
+// asks them how pages found by their paths stand to them; sets is the rows of
+// the call it is read in.
+func newWorkspaceSearchTiers(
+	app core.App, reading *workspaceSearchReading, queryFolded string, match workspaceSearchMatch, titleOnly bool, sets *workspaceSearchRowSets,
+) workspaceSearchTiers {
+	tiers := workspaceSearchTiers{
+		app: app, workspaceID: reading.workspaceID, reading: reading, query: queryFolded, titleOnly: titleOnly,
 		match: match, apart: &workspaceSearchApartRead{}, formApart: &workspaceSearchApartRead{}, path: &workspaceSearchPathRead{},
-		joined: &workspaceSearchJoinedRead{}, rows: newWorkspaceSearchRowSets(app, workspaceID, match),
+		joined: &workspaceSearchJoinedRead{}, less: &workspaceSearchLessRead{}, rows: sets,
 		tierRead: map[int64]*workspaceSearchTierRead{},
 	}
+	// Keeping to titles, no path is read.
+	if !titleOnly {
+		reading.standings = tiers.pathStandings
+	}
+	return tiers
 }
 
 // after reads up to n matches after a position, in order, with the last
@@ -270,17 +286,24 @@ func workspaceSearchRowsTier(tier int64) bool {
 
 // completeOf is, for a tier read from the index's rows, the pages it leaves
 // to another: of the pages matching some keywords by their words, those whose
-// path holds the rest, found by their path (keeping to titles, which reads no
-// path, by their titles); of the title and body tiers, those holding the
-// joined runs, read before the others of their tier, returned besides for the
-// body tier to tell as its window comes (workspace_search_joined_held.go).
+// own words hold some for the index alone, not for the search's reader, and
+// those whose path holds the rest, found by their path — by time here, by
+// tiers as each stands to the reader (byPath) — or, keeping to titles, which
+// reads no path, by their titles; of the title and body tiers, those holding
+// the joined runs, read before the others of their tier, returned besides for
+// the body tier to tell as its window comes (workspace_search_joined_held.go).
 func (tiers workspaceSearchTiers) completeOf(tier int64) (map[string]bool, *workspaceSearchJoinedRead, error) {
 	if workspaceSearchSomeTier(tier) && !tiers.titleOnly {
 		path, err := tiers.pathMatches()
 		if err != nil {
 			return nil, nil, err
 		}
-		return path.complete, nil, nil
+		if tiers.reading.tiered {
+			return path.unread, nil, nil
+		}
+		left := maps.Clone(path.complete)
+		maps.Copy(left, path.unread)
+		return left, nil, nil
 	}
 	if (tier == workspaceSearchTierTitle || tier == workspaceSearchTierBody) && len(tiers.match.Joined) > 0 {
 		joined, err := tiers.joinedPages()
@@ -320,10 +343,16 @@ func (tiers workspaceSearchTiers) rowsParts(tier int64) (string, []string) {
 	return tiers.match.Loose, []string{titled}
 }
 
-// apartOf is a tier's pages whose words are apart, which stand among the
-// others of the tier by their rows (workspace_search_apart.go): the body
-// tier's and the form body tier's; their titles didn't match.
+// apartOf is a tier's pages its match doesn't hold, which stand among the
+// others of the tier by their rows: the body tier's and the form body tier's
+// whose words are apart (workspace_search_apart.go), whose titles didn't
+// match, and, in the tiers of the pages matching some, those holding every
+// keyword but as their reader reads them (lessAsRead), which a time sort
+// lists where they are.
 func (tiers workspaceSearchTiers) apartOf(tier int64) ([]workspaceSearchApartPage, error) {
+	if workspaceSearchSomeTier(tier) && tiers.reading.tiered && !tiers.titleOnly {
+		return tiers.lessAsRead(tier)
+	}
 	if tier != workspaceSearchTierBody && tier != workspaceSearchTierFormBody {
 		return nil, nil
 	}

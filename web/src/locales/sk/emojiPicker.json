@@ -102,6 +102,8 @@
       "hint": "Pridané emoji môže používať každý v pracovnom priestore",
       "upload": "Nahrať obrázok",
       "name": "Názov emoji",
+      "nameForm": "Veľké písmená a symboly sa nedajú použiť, okrem - a _.",
+      "nameTaken": "Tento názov už používa iné emoji.",
       "namePlaceholder": "veselý-malý-list",
       "cancel": "Zrušiť",
       "save": "Uložiť",

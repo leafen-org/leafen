@@ -4,22 +4,23 @@ import type { Session } from "@/types";
 // A person's own start screen as the server keeps it
 // (internal/app/account_start_screen.go): its places now, in their order,
 // with those they hid, the same on every device of theirs — and for the
-// server's administrator the app it offers to install.
+// server's administrator the services never on there.
 
 /** A place of the start screen: a service by its name, or "app:" and an installed app's slug. */
 export type StartScreenPlace = { id: string; name: string; hidden: boolean; unread?: number };
 
 /**
- * The app offered to the server's administrator, not installed yet
- * (internal/app/account_start_screen_featured.go): its id and the catalog it
- * installs from, its name by language, its version and its icon.
+ * A service never on here, offered to the server's administrator
+ * (internal/app/account_start_screen_offered.go): how many of the places
+ * shown stand before it, and the one that comes on with it where that is off
+ * too.
  */
-export type StartScreenFeatured = { app: string; catalog: string; name: Record<string, string>; version: string; iconUrl: string };
+export type StartScreenOffered = { id: string; name: string; at: number; needs?: string };
 
-export type StartScreenAnswer = { places: StartScreenPlace[]; featured?: StartScreenFeatured };
+export type StartScreenAnswer = { places: StartScreenPlace[]; offered?: StartScreenOffered[] };
 
-/** A change: the places in the order they are to show, places to hide, places to show again, the app offered set aside by its id. */
-export type StartScreenChange = { order?: readonly string[]; hide?: readonly string[]; show?: readonly string[]; setAside?: string };
+/** A change: the places in the order they are to show, places to hide, places to show again. */
+export type StartScreenChange = { order?: readonly string[]; hide?: readonly string[]; show?: readonly string[] };
 
 /** The start screen; `counted` false asks for its places alone, none counting what waits unread there. */
 export const readStartScreen = (session: Session, signal?: AbortSignal, counted = true) =>

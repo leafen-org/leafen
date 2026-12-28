@@ -68,7 +68,7 @@ documents. This guide links to them and does not repeat them.
 ### Messenger, drive, office and apps
 
 - [Messenger](messenger.md): channels, direct messages, threads, calls, canvases, workflows, and moving from Slack
-- [Drive](drive.md): files and folders, uploading, finding, sharing, shared drives and the trash
+- [Drive](drive.md): files and folders, uploading, finding, sharing, signatures, shared drives and the trash
 - [Word, Excel, PowerPoint and Hangul files](office.md): the drive's office homes, templates, editing and versions
 - [Apps](apps.md): adding apps to a server, who may use them, the sample app, and having an agent make one
 

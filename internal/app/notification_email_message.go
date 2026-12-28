@@ -189,6 +189,9 @@ func notificationEmailTitle(language string, item storedNotificationEmailItem) s
 
 // notificationEmailHeadline is a notice's headline in words.
 func notificationEmailHeadline(language string, item storedNotificationEmailItem, actor string) string {
+	if said, ok := noticeSaidOf(item.PreviewSpans); ok {
+		item.Title = said.titleIn(language, item.Title)
+	}
 	plain := notificationEmailTitle(language, item)
 	title := quotedEmailTitle(language, plain)
 	switch {

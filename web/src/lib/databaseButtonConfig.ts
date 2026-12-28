@@ -2,28 +2,44 @@ import type { GraphProperty } from "@/contentGraphWire.generated";
 import { buttonStepsRead } from "@/lib/automationStepsRead";
 import type { AutomationAction } from "@/lib/types";
 
+type ButtonLabelled = { name: string; config?: unknown };
+type ButtonLabelConfig = { buttonLabel?: unknown; buttonLabelGiven?: unknown; formerNames?: unknown };
+
 /**
- * The name a database button shows: the one given in its automation's head,
- * apart from the property's name (that head names the button, never the
- * column), and the property's own name until one is given.
+ * The name a button was given in its automation's head, apart from its
+ * property's, "" for none. One not marked as given (buttonLabelGiven) that
+ * says what its property is or was called was never given: each button once
+ * kept the name its property had as it was made. The server reads it the same
+ * way (database_button_label.go).
  */
-export function databaseButtonLabel(property: { name: string; config?: unknown }): string {
-  const label = (property.config as { buttonLabel?: unknown } | undefined)?.buttonLabel;
-  return typeof label === "string" && label.trim() ? label : property.name;
+function givenButtonLabel({ name, config }: ButtonLabelled): string {
+  const { buttonLabel, buttonLabelGiven, formerNames } = (config ?? {}) as ButtonLabelConfig;
+  if (typeof buttonLabel !== "string" || !buttonLabel.trim()) return "";
+  if (buttonLabelGiven !== true && (buttonLabel === name || (Array.isArray(formerNames) && formerNames.includes(buttonLabel)))) return "";
+  return buttonLabel;
 }
 
 /**
- * A property as saved with its button's name kept apart from its own, as the
- * server keeps it: one becoming a button takes the property's name then, and
- * a button renamed or saved without a name of its own keeps the one it showed,
- * so renaming the column leaves the words on its buttons.
+ * The name a database button shows: the one it was given in its automation's
+ * head (that head names the button, never the column), and until then its
+ * property's own as it is now, so a column renamed or copied takes its buttons
+ * with it.
  */
-export function withButtonLabelKept(next: GraphProperty, current: readonly GraphProperty[]): GraphProperty {
-  const own = (next.config as { buttonLabel?: unknown } | undefined)?.buttonLabel;
-  if (next.type !== "button" || (typeof own === "string" && own.trim())) return next;
-  const was = current.find(({ id }) => id === next.id);
-  const label = was?.type === "button" ? databaseButtonLabel(was) : next.name;
-  return label.trim() ? { ...next, config: { ...next.config, buttonLabel: label } } : next;
+export function databaseButtonLabel(property: ButtonLabelled): string {
+  return givenButtonLabel(property) || property.name;
+}
+
+/** A button's config given a name of its own. */
+export function buttonConfigNamed<Config extends object>(config: Config, label: string) {
+  return { ...config, buttonLabel: label, buttonLabelGiven: true };
+}
+
+/** A button's settings with the name it was given and no other, read as its property `was`, before a write renames it. */
+export function withButtonLabelSettled<Property extends ButtonLabelled & { type: string }>(next: Property, was: ButtonLabelled = next): Property {
+  const { buttonLabel, buttonLabelGiven, ...config } = (next.config ?? {}) as ButtonLabelConfig;
+  if (next.type !== "button" || (buttonLabel === undefined && buttonLabelGiven === undefined)) return next;
+  const label = givenButtonLabel(next) && (buttonLabelGiven === true || buttonLabel !== was.name) ? String(buttonLabel) : "";
+  return { ...next, config: label ? buttonConfigNamed(config, label) : config };
 }
 
 /** A database button's actions, as its config's document keeps them. */

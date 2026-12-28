@@ -15,7 +15,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -382,11 +381,7 @@ An app on the app platform's also takes --category, the list's category for it (
 				return err
 			}
 			release := manifest.Slug + "-" + manifest.Version + ".leafenapp"
-			languages := []string{}
-			for language := range manifest.Name {
-				languages = append(languages, language)
-			}
-			sort.Strings(languages)
+			languages, _ := appwords.SpokenBy(packagePaths(pkg.Files), manifest.Name)
 			tags := manifest.Tags
 			if tags == nil {
 				tags = []string{}

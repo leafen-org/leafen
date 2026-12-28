@@ -8,8 +8,8 @@ import (
 	"errors"
 
 	"leafen.org/leafen/internal/hostedjs"
-	"leafen.org/leafen/internal/messenger"
 	"leafen.org/leafen/internal/platformmount"
+	"leafen.org/leafen/leafen-messenger/messenger"
 )
 
 // useHosting hands the messenger the server's runner of the JavaScript it is

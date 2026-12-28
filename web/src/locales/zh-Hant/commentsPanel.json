@@ -104,6 +104,9 @@
     "replyKeptInPageField": "在此期間，此討論已在其他地方刪除，因此你正在撰寫的回覆已移至頁面的「新增留言」欄位。",
     "resolvedMeanwhile": "在此期間，此討論已經在其他地方解決。",
     "reopenedMeanwhile": "在此期間，此討論已經在其他地方重新開啟。",
+    "changedMeanwhile": "這則留言期間已在其他地方變更，因此維持原樣。",
+    "deletedStays": "已刪除的留言無法還原。",
+    "settlingStays": "頁面或這段討論期間已變更，因此無法復原這項操作。頁面沒有變更。",
     "failed": "無法變更討論，請重新嘗試。",
     "suggestFailed": "無法留下建議，請重新嘗試。",
     "loadFailed": "無法載入留言，請重新嘗試。"

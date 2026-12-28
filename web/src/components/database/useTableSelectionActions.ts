@@ -1,14 +1,16 @@
-import type { RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import { copyTextWithMime, LEAFEN_BLOCKS_MIME, LEAFEN_TABLE_ROWS_MIME } from "@/lib/clipboard";
 import { absolutePageUrl } from "@/lib/navigation";
 import type { usePageNames } from "@/lib/pageNames";
 import { inlineStartX } from "@/lib/readingDirection";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import type { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { graphViewFilterSeeds } from "./graphViewFilterSeeds";
-import { openRowMenuByKey } from "./rowMenuByKey";
+import { doRowMenuLineByKey, openRowMenuByKey, type RowMenuLine } from "./rowMenuByKey";
+import { notWrittenSince, useWaitingPastesWritten, writeKnowingNames } from "./pasteNamesAsked";
 import { rowPagesClipboard } from "./rowPagesClipboard";
 import { rowValuesLocked } from "./rowValuesLocked";
 import type { TablePaste } from "./tableCellPaste";
@@ -91,20 +93,22 @@ export function useTableSelectionActions({
       if (copies?.length && !scope.aborted) chooseRows(copies.slice(0, shownCount), lines);
     });
   }
-  // A value set from the selection bar goes to every selected row it may.
-  function setSelectedValue(property: GraphProperty, value: unknown, spans?: TextSpan[], typed?: boolean) {
+  // A value set from the selection bar goes to every selected row it may; one row's alone goes over what it was typed on.
+  function setSelectedValue(property: GraphProperty, value: unknown, spans?: TextSpan[], typed?: boolean, typedOn?: TitleValue | null) {
     const changes = selectedRowsWithValue(selectedList, property, value, spans);
-    if (changes.length) void mutate(`rows:selected:${property.id}`, (context) => operations.commitRows(changes, context, typed));
+    const on = selectedList.length === 1 ? typedOn : null;
+    if (changes.length) void mutate(`rows:selected:${property.id}`, (context) => operations.commitRows(changes, context, typed || Boolean(on), on));
   }
   // What a menu of them all takes: from their bar's "⋯", by ⌘/, or a right press on one of them.
   const selectedRowsMenu = () => ({ rowIds: selectedList.map((line) => line.id),
     titles: rowsPerLine(selectedList, selectedRows).map((line) => tableRowPage(line, snapshot.properties, snapshot.workspaceId).title),
     onDuplicate: duplicateSelected, onTrash: deleteSelected, onValue: setSelectedValue }) satisfies ChosenRows;
   useChosenRowsAnswered(rootRef, () => readOnly || selectedRows.size < 2 ? null : selectedRowsMenu());
+  const firstSelectedRow = () => [...rootRef.current?.querySelectorAll<HTMLElement>("[data-table-row-id]") ?? []]
+    .find((row) => selectedRows.has(row.dataset.tableLine ?? ""));
   function openSelectedMenuByKey() {
     const more = rootRef.current?.querySelector<HTMLElement>("[data-table-selection-more]");
-    const first = [...rootRef.current?.querySelectorAll<HTMLElement>("[data-table-row-id]") ?? []]
-      .find((row) => selectedRows.has(row.dataset.tableLine ?? ""));
+    const first = firstSelectedRow();
     // One row: its page item menu (rowMenuByKey.ts); one row on two lines is two.
     if (selectedRows.size === 1 && first) { openRowMenuByKey(() => operations.openRowContextMenuFromElement(selectedList[0].id, first, duplicateSelected)); return; }
     if (selectedRows.size < 2 || !first || !operations.openRowsContextMenuAt) { more?.click(); return; }
@@ -112,25 +116,43 @@ export function useTableSelectionActions({
     const cell = first.querySelector<HTMLElement>("[data-table-cell]")?.getBoundingClientRect() ?? row;
     operations.openRowsContextMenuAt({ ...selectedRowsMenu(), byKey: true }, { x: inlineStartX(cell, -8, first), y: row.bottom, top: row.top }, first);
   }
+  // One line of that menu, by its key with the menu shut (rowMenuLineKey): of the row, drawn or, to open it alone, not.
+  function doSelectedMenuLine(line: RowMenuLine) {
+    const first = firstSelectedRow() ?? (line === "new_tab" ? rootRef.current : null);
+    if (first) doRowMenuLineByKey(line, () => operations.openRowContextMenuFromElement(selectedList[0].id, first));
+  }
   // A paste's rows take its values in one step, a locked row keeping its own; its lines past them are new rows in the same step (tablePasteWrite.ts).
-  function paste(targetRows: readonly GraphRow[], columns: readonly GraphProperty[], pasted: TablePaste) {
+  function writePaste(targetRows: readonly GraphRow[], pasted: TablePaste, lines: readonly GraphRow["values"][]) {
     if (readOnly) return;
-    const lines = pastedLines(pasted, columns, snapshot.propertyValueContext?.pagesById ?? {});
-    const changes = targetRows.flatMap((row, offset) => rowValuesLocked(row) || !Object.keys(lines[offset] ?? {}).length ? [] : [{ ...row, values: { ...row.values, ...lines[offset] } }]);
+    const now = new Map(allRows.map((row) => [row.id, row]));
+    const changes = targetRows.flatMap((target, offset) => {
+      const row = now.get(target.id) ?? target, values = notWrittenSince(target, row, lines[offset] ?? {});
+      return rowValuesLocked(row) || !Object.keys(values).length ? [] : [{ ...row, values: { ...row.values, ...values } }];
+    });
     const rows = lines.length > targetRows.length && pasted.after && operations.pasteRows ? pastedRowsMade({ view: snapshot.view, groupProperty,
       filterSeeds: (omit) =>
         graphViewFilterSeeds(snapshot.properties, snapshot.view,
           { currentUserId: snapshot.currentUserId, currentPageId: snapshot.contextPageId, omitPropertyIds: omit },
           nativeBoardQueryBounds),
-      row: (id) => allRows.find((row) => row.id === id), shownIds: () => allRows.map(({ id }) => id) }, lines.slice(targetRows.length), pasted.after) : null;
+      row: (id) => now.get(id), shownIds: () => allRows.map(({ id }) => id) }, lines.slice(targetRows.length), pasted.after) : null;
     if (rows) void mutate(`row-paste:${snapshot.dataSource.id}`, async (context) => {
       const order = rows.order(await operations.pasteRows!(changes, rows.made, context));
       if (order) updateViewConfig({ rowOrder: order }, `row-order:${snapshot.view.id}`, false);
     });
     else if (changes.length) void mutate(`row-paste:${snapshot.dataSource.id}`, (context) => operations.commitRows(changes, context));
   }
+  useWaitingPastesWritten();
+  // One that asks who it names first is written on the rows as they are by then (pasteNamesAsked.ts).
+  const latest = useRef({ snapshot, writePaste });
+  latest.current = { snapshot, writePaste };
+  function paste(targetRows: readonly GraphRow[], columns: readonly GraphProperty[], pasted: TablePaste) {
+    if (readOnly) return;
+    writeKnowingNames(snapshot.propertyCellEnvironment,
+      (names) => pastedLines(pasted, columns, latest.current.snapshot.propertyValueContext?.pagesById ?? {}, names),
+      (lines) => latest.current.writePaste(targetRows, pasted, lines));
+  }
   return {
     copySelected, copyCells, deleteSelected, duplicateSelected, duplicateRowsSelectingCopies, setSelectedValue,
-    selectedRowsMenu, openSelectedMenuByKey, paste,
+    selectedRowsMenu, openSelectedMenuByKey, doSelectedMenuLine, paste,
   };
 }

@@ -440,8 +440,9 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
           onMouseEnter={() => setHoveredId(thread.id)} onMouseLeave={() => setHoveredId(null)}
           style={{ top: tops.get(thread.id) ?? 0, visibility: tops.has(thread.id) ? undefined : "hidden" }}>
           {openId === thread.id ? (
+            // For one who may only read its first comment can take the focus, the card having no reply field (goToDiscussion).
             <CommentThreadCard comment={thread} controller={controller} userId={session.user.id} canEditPage={canEditPage}
-              canComment={canComment} beside linkTarget={pageId} onStatus={onStatus} />
+              activeCommentId={canComment ? undefined : thread.id} activeQuiet canComment={canComment} beside linkTarget={pageId} onStatus={onStatus} />
           ) : collapsed(thread)}
         </div>
       ))}

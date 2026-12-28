@@ -25,6 +25,7 @@
     "pickDate": "Velg dato",
     "untilAction": "Bekreft til denne dagen",
     "verified": "Bekreftet",
+    "expired": "Bekreftelsen er utløpt",
     "someone": "noen",
     "verifiedUntil": "Til {{date}}",
     "verifiedIndefinitelyTip": "Bekreftet av <name>{{name}}</name> uten sluttdato",

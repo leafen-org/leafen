@@ -9,7 +9,7 @@ import { pageHref } from "@/lib/navigation";
 import type { Page, Session } from "@/types";
 import { ActivityTarget } from "./updates/ActivityTarget";
 import { authorLabel, commentAuthorFace, commentPropertyId, isReactionThread, renderCommentRichText, richTextSpans, threadQuote } from "./comments/commentModel";
-import { openComments } from "./comments/commentPanelEvents";
+import { goToDiscussion } from "./comments/discussionPlace";
 import { discussionLastAt } from "./comments/discussionListModel";
 import { useShownBlockText } from "./comments/shownBlockText";
 import { suggestionFacts } from "./comments/suggestionModel";
@@ -127,7 +127,7 @@ export function PageUpdateDiscussion({ entry, pageId, page, icon, meta, actorPro
           aria-haspopup={propertyId && row ? "dialog" : undefined} aria-expanded={propertyId && row ? Boolean(replyAt) : undefined}
           onClick={(event) => {
             if (propertyId && row) setReplyAt(event.currentTarget.getBoundingClientRect());
-            else openComments({ pageId, blockId: root.blockId ?? null, activeCommentId: root.id });
+            else goToDiscussion(pageId, root);
           }}>
           {t("updates.reply")}
         </button>

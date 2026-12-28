@@ -1,3 +1,4 @@
+import { workspaceExportErrorCodes } from "@/workspaceExportWire.generated";
 import { savesPdfFile } from "./desktopMenuCommands";
 import { drawPrintedEquations } from "./printExportEquations";
 import { drawPrintedMermaid } from "./printExportMermaid";
@@ -27,7 +28,7 @@ function exportSheet(paper: PrintPaperFormat): PrintedSheet {
   return { width, height, margin: 72 };
 }
 
-/** The largest printable document the browser reads into memory. */
+/** The largest printable document the browser reads into memory: one the server fills with pictures (printEmbeddedBytes) and the page's words. */
 const PRINT_DOCUMENT_MAX_BYTES = 96 * 1024 * 1024;
 
 export function clampPrintScale(value: number) {
@@ -50,13 +51,16 @@ export function printableExportHtml(html: string, paper: PrintPaperFormat, scale
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : `${style}${html}`;
 }
 
+/** Why a document past that isn't opened: no try again mends it, so its words say what does (pageExportFailure.ts). */
+function tooLargeToPrint() {
+  return Object.assign(new RangeError("The printable export is too large to open."), { code: workspaceExportErrorCodes.printTooLarge });
+}
+
 export async function readPrintableExport(response: Response) {
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > PRINT_DOCUMENT_MAX_BYTES) {
-    throw new RangeError("The printable export is too large to open.");
-  }
+  if (Number.isFinite(declared) && declared > PRINT_DOCUMENT_MAX_BYTES) throw tooLargeToPrint();
   const blob = await response.blob();
-  if (blob.size > PRINT_DOCUMENT_MAX_BYTES) throw new RangeError("The printable export is too large to open.");
+  if (blob.size > PRINT_DOCUMENT_MAX_BYTES) throw tooLargeToPrint();
   return blob.text();
 }
 

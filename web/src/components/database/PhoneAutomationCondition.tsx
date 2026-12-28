@@ -34,6 +34,7 @@ import { pageNamedTitle } from "../page/PageNamed";
 import relationStyles from "./AutomationRelationCondition.module.css";
 import { jointsBetween } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
+import { optionsFound } from "./optionSearch";
 
 export type TriggerConditionValue = { operator?: TriggerOperator; value?: unknown };
 const NAME = "\u0001", VALUES = "\u0002";
@@ -232,7 +233,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
   const searchRef = useRef<HTMLInputElement>(null);
   const choices = useTriggerConditionChoices(property, condition, onChange);
   const { kind, operator, items, chosen, all, checkbox, states } = choices;
-  const shown = items.filter((item) => item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = choices.pills ? optionsFound(items, query) : items.filter((item) => item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const status = property.type === "status" ? statusConditionChoices(property, condition) : null;
   const statusRow = (key: string, tick: "on" | "mixed" | "off", content: ReactNode, press: () => TriggerConditionValue,
     data: Record<string, string>, nested = false) => <label key={key} className={`${sheetStyles.row} ${styles.check}`} data-nested={nested || undefined}>

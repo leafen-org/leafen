@@ -76,19 +76,24 @@ func mayGiveFile(app core.App, giver fileGiver, fileID string) (bool, error) {
 	}
 	// Whoever changes a page may bring back what its history and block trash
 	// keep, a guest too (a member reads those already).
-	pageIDs := []string{}
-	if err := app.DB().NewQuery(`SELECT DISTINCT [[page_id]] FROM {{leafen_file_references}}
+	kept := []readableProductFileReference{}
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[owner_kind]], CASE WHEN [[owner_id]] = {:versions} THEN [[owner_id]] ELSE '' END AS [[owner_id]], [[page_id]]
+		FROM {{leafen_file_references}}
 		WHERE [[file_id]] = {:file} AND +[[workspace_id]] = {:workspace} AND [[owner_kind]] IN ({:history}, {:trash})`).
-		Bind(dbx.Params{"file": fileID, "workspace": giver.WorkspaceID,
+		Bind(dbx.Params{"file": fileID, "workspace": giver.WorkspaceID, "versions": pageHistoryNamedFilesOwner,
 			"history": productFileReferenceOwnerPageHistory, "trash": productFileReferenceOwnerBlockTrash}).
-		Column(&pageIDs); err != nil {
+		All(&kept); err != nil {
 		return false, err
 	}
-	for _, pageID := range pageIDs {
-		if _, err := authorizePageBody(app, giver.PrincipalID, pageID, permissionWorkspaceWrite); err == nil {
-			return true, nil
-		} else if !isPermissionDenied(err) {
+	sight := newDatabaseValueSight(app, giver.PrincipalID)
+	for _, reference := range kept {
+		if _, err := authorizePageBody(app, giver.PrincipalID, reference.PageID, permissionWorkspaceWrite); isPermissionDenied(err) {
+			continue
+		} else if err != nil {
 			return false, err
+		}
+		if shown, err := referencedFileShown(sight, reference.PageID, fileID, reference); err != nil || shown {
+			return shown, err
 		}
 	}
 	return releasedFileReadable(app, giver.PrincipalID, giver.WorkspaceID, fileID)
@@ -101,7 +106,8 @@ func mayGiveFile(app core.App, giver fileGiver, fileID string) (bool, error) {
 // databases' and templates' with it, never its database pages'. A template's
 // uploaded icon is referenced on its template page, not on the database's
 // page, so the templates' records are asked too. What its versions only name
-// it doesn't show.
+// it doesn't show, nor to the giver a value they don't see there
+// (product_file_closed_values.go).
 func placeHoldsFile(app core.App, giver fileGiver, fileID string) (bool, error) {
 	params := dbx.Params{"file": fileID, "workspace": giver.WorkspaceID, "page": giver.PageID, "row": giver.RowID,
 		"address":  productFilePresentationWithID(productFilePresentationPrefix, fileID),
@@ -120,13 +126,34 @@ func placeHoldsFile(app core.App, giver fileGiver, fileID string) (bool, error) 
 	if giver.RowID != "" {
 		kept = ` OR ` + databaseRowKeptFileSQL("{:file}", "{:workspace}", ` AND [[kept]].[[page_id]] = {:row}`)
 	}
+	// What a property's access rule may keep from the giver is asked apart.
+	ruled := `([[owner_kind]] IN ({:rowValue}, {:template}) OR [[owner_kind]] = {:history} AND [[owner_id]] = {:versions})`
+	params["history"], params["versions"] = productFileReferenceOwnerPageHistory, pageHistoryNamedFilesOwner
+	references := `FROM {{leafen_file_references}}
+			WHERE [[file_id]] = {:file} AND +[[workspace_id]] = {:workspace} AND [[owner_kind]] != {:named} AND (` + condition + `)`
 	held := 0
-	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_file_references}}
-			WHERE [[file_id]] = {:file} AND +[[workspace_id]] = {:workspace} AND [[owner_kind]] != {:named} AND (` + condition + `))
+	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 ` + references + ` AND NOT ` + ruled + `)
 		OR EXISTS (SELECT 1 FROM {{leafen_database_templates}}
 			WHERE [[page_id]] = {:page} AND [[icon]] IN ({:file}, {:address}))` + kept).
 		Bind(params).Row(&held)
-	return held == 1, err
+	if err != nil || held == 1 {
+		return held == 1, err
+	}
+	values := []readableProductFileReference{}
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[owner_kind]], [[owner_id]], [[page_id]], [[property_id]] ` + references + ` AND ` + ruled + `
+		ORDER BY [[owner_kind]], [[owner_id]], [[page_id]], [[property_id]]`).Bind(params).All(&values); err != nil {
+		return false, err
+	}
+	if giver.PrincipalID == "" {
+		return len(values) > 0, nil
+	}
+	sight := newDatabaseValueSight(app, giver.PrincipalID)
+	for _, reference := range values {
+		if shown, err := referencedFileShown(sight, reference.PageID, fileID, reference); err != nil || shown {
+			return shown, err
+		}
+	}
+	return false, nil
 }
 
 // checkGraphFileGives checks the files a content change's blocks, database

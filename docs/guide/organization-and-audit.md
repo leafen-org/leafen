@@ -160,11 +160,22 @@ them in its own way.
    part of the address before the @.
 5. **Company groups**: the groups the directory sent, the ones logins fill
    and the ones made here are lists of people, not permissions; each app uses
-   them its own way. The messenger connects them to its workspaces and channels
-   ([Messenger](messenger.md#company-groups)). Each says what fills it and when that last matched it, and
-   its menu's **Changes** shows who joined, who left, when and by what. The
-   server's **Audit log** keeps a line for each change too, with how many joined
-   and left. **Fill groups from logins** is for a company without SCIM
+   them its own way. A server needs no connection to have them: **Company
+   groups** at the end of the page are the server's own, which its
+   administrators make with **Make a group** and fill with any of its accounts
+   (**Choose people**: find them by name or email, or paste one email a line),
+   while a connection's hold only that connection's people. Someone with no
+   email, who came by a guest link, is found by name. A guest of the server on
+   a group opens what the drive shares with it, and stays a guest: the
+   messenger takes nobody but members into the workspaces the group is
+   connected to. The messenger connects groups to its workspaces and channels
+   ([Messenger](messenger.md#company-groups)). Deleting a group stops what is
+   shared with it; the people who joined messenger workspaces by it stay there,
+   so to take them out disconnect the workspaces in the messenger first. Each
+   says what fills it and when that last matched it, and its menu's **Changes**
+   shows who joined, who left, when and by what. The server's **Audit log**
+   keeps a line for each change too, with how many joined and left. **Fill
+   groups from logins** is for a company without SCIM
    ([below](#groups-from-logins)).
 6. **Managed people** are the accounts on a connection's verified domains:
    **Managed accounts** (`/server/managed`) lists them and does what is done
@@ -295,9 +306,14 @@ Settings → **Enterprise controls** (under **Admin**):
   comes along as `page_version` items, one for every minute that changed its
   words or name, with when and by whom. A search nothing matches says so and
   saves no file.
-- **Legal holds**: **Create legal hold** keeps what it holds from being deleted
-  for good when someone deletes it. Its pages are picked from this
-  organization's workspaces only. In the trash, a held page says the hold keeps
+- **Legal holds**: **Create legal hold** keeps pages and database items from
+  being deleted for good when someone deletes them: all of the organization's,
+  those of chosen workspaces, those chosen people made or edited, or chosen
+  pages with the pages and database items under them, while they are under
+  them: one moved elsewhere is no longer kept. Rows a linked view shows
+  are kept with the page holding their database, not with the page showing the
+  view. It doesn't stop edits, or deleting properties and comments. Its pages
+  are picked from this organization's workspaces only. In the trash, a held page says the hold keeps
   it to the workspace's owner and to the organization's compliance admins.
 - **Notion-compatible Admin API**: the legal hold, workspace export and managed
   user session operations of Notion's Admin API, at the address and with the
@@ -375,7 +391,7 @@ role.
   among the **Admin** items.
 - Single sign-on, verified domains, SCIM and company groups are the
   server's, on **Server admin** → **SSO connections**, one connection for each
-  company; **Identity** keeps their places, which lead there or say what the
+  company, with groups that need none beside them; **Identity** keeps their places, which lead there or say what the
   server's sign-in is, and the organization's own **Linked workspaces**.
 - Nobody outside your organization finds a member's name and photo by email.
 - An organization doesn't take over workspaces its people made outside it.

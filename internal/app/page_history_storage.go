@@ -252,6 +252,9 @@ func recordPageHistoryGraphMutation(
 			return err
 		}
 	}
+	if !activity.Maintenance {
+		activity.Rows.tellFollowers(app)
+	}
 	return applyPageHistoryGraphDeltas(
 		app, page.GetString("workspace"), pageID, version.VersionCursor, deltas,
 	)

@@ -319,6 +319,7 @@ var pageWorkspaceMoveTables = []pageWorkspaceMoveTable{
 	keptTable("leafen_workspace_invite_links", keptWorkspaceOwn),
 	keptTable("leafen_workspace_membership_notifications", keptWorkspaceOwn),
 	keptTable("leafen_workspace_left_members", keptWorkspaceOwn),
+	keptTable(workspaceLetInTable, keptWorkspaceOwn),
 	keptTable("leafen_workspace_memberships", keptWorkspaceOwn),
 	keptTable("leafen_workspace_move_in_slots", keptWorkspaceOwn),
 	keptTable("leafen_workspace_move_out_codes", keptWorkspaceOwn),

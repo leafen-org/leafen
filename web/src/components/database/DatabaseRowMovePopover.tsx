@@ -30,7 +30,7 @@ export type DatabaseRowMoveSubject = {
 /** Where a view's rows' pages are: their workspace and the page holding their data source. */
 export type DatabaseRowPlace = { workspaceId: string; containerPageId: string };
 
-type MovingRow = Pick<GraphRow, "id" | "dataSourceId" | "position" | "icon" | "iconType" | "createdAt" | "updatedAt" | "createdBy" | "lastEditedBy">;
+type MovingRow = Pick<GraphRow, "id" | "dataSourceId" | "position" | "icon" | "iconType" | "createdAt" | "madeAt" | "updatedAt" | "createdBy" | "lastEditedBy">;
 
 function rowMoveSubject(row: MovingRow, place: DatabaseRowPlace, title: string): DatabaseRowMoveSubject {
   return {
@@ -40,7 +40,7 @@ function rowMoveSubject(row: MovingRow, place: DatabaseRowPlace, title: string):
       id: row.id, workspaceId: place.workspaceId, teamspaceId: "", title, content: "", revision: 0, cursor: 0,
       parentId: place.containerPageId, position: 0, isLocked: false, inTrash: false,
       icon: row.icon ?? "", iconType: row.iconType || "none", cover: "", coverPosition: 50,
-      kind: "page", createdAt: row.createdAt ?? "", updatedAt: row.updatedAt ?? "", createdBy: row.createdBy ?? "", lastEditedBy: row.lastEditedBy ?? "",
+      kind: "page", createdAt: row.madeAt ?? row.createdAt ?? "", updatedAt: row.updatedAt ?? "", createdBy: row.createdBy ?? "", lastEditedBy: row.lastEditedBy ?? "",
     } as Page,
   };
 }

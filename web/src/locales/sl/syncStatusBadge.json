@@ -113,8 +113,9 @@
     "workspaceMoved": "Delovni prostor te strani se je preselil na drug strežnik, zato je tukaj ni mogoče urejati.",
     "workspaceSending": "Delovni prostor te strani se seli na drug strežnik, zato je tukaj ni mogoče urejati.",
     "workspaceMoving": "Ta stran se premika v drug delovni prostor, zato je za trenutek ni mogoče odpreti. Ko bo tam, jo bo spet mogoče odpreti.",
-    "movingBack": "To stran je zaenkrat mogoče samo brati, ker so bloki, premaknjeni med njo in drugo stranjo, obtičali na poti nazaj. Nič ni izgubljeno. Ko se vrnejo, jo boste lahko znova urejali; če se to približno en dan ne uredi, lahko skrbnik strežnika stran sprosti pod Upravljanje strežnika → Varnostne kopije.",
-    "workspaceMovingBack": "To stran je zaenkrat mogoče samo brati, ker je obtičala na poti nazaj iz drugega delovnega prostora. Nič ni izgubljeno. Ko se vrne, jo boste lahko znova urejali; če se to približno en dan ne uredi, jo lahko skrbnik strežnika sprosti pod Upravljanje strežnika → Varnostne kopije."
+    "movingBack": "To je zaenkrat mogoče samo brati, ker so se bloki ali zbirka podatkov, premaknjeni na drugo stran, zataknili pri vračanju. Nič ni izgubljeno. Ko se vrnejo, boste lahko znova urejali; če ostanejo zataknjeni približno en dan, jih lahko skrbnik strežnika sprosti pod Upravljanje strežnika → Varnostne kopije.",
+    "workspaceMovingBack": "To stran je zaenkrat mogoče samo brati, ker je obtičala na poti nazaj iz drugega delovnega prostora. Nič ni izgubljeno. Ko se vrne, jo boste lahko znova urejali; če se to približno en dan ne uredi, jo lahko skrbnik strežnika sprosti pod Upravljanje strežnika → Varnostne kopije.",
+    "databaseMovingBack": "Zbirka podatkov, ki se je premikala, se je zataknila pri vračanju, zato je zaenkrat ni mogoče spreminjati, te strani pa ni mogoče kot celote premakniti, podvojiti, deliti ali izbrisati. Nič ni izgubljeno, besedilo in druge zbirke podatkov pa lahko še vedno urejate. Če ostane zataknjena približno en dan, jo lahko skrbnik strežnika sprosti pod Upravljanje strežnika → Varnostne kopije."
   },
   "offlinePill": {
     "label": "Brez povezave",
@@ -127,6 +128,13 @@
     "retryHint": "Pritisnite za takojšnjo povezavo",
     "heldLabel": "Ni shranjeno",
     "heldHint": "Pritisnite za ponovni prikaz obvestila"
+  },
+  "liveLost": {
+    "label": "Ni žive povezave",
+    "tip": "Povezani ste s strežnikom, vendar se žive povezave ne odprejo. Kar vnesete na tej strani, se hrani v tej napravi in se pošlje, ko se ena odpre. Vaše omrežje ali posrednik pred strežnikom jih morda blokira.",
+    "tipReadOnly": "Povezani ste s strežnikom, vendar se žive povezave ne odprejo, zato se to, kar spremenijo drugi, ne pokaže takoj. Vaše omrežje ali posrednik pred strežnikom jih morda blokira.",
+    "notice": "Ni žive povezave · Kar vnesete na tej strani, se hrani v tej napravi in se pošlje, ko bo vzpostavljena",
+    "noticeReadOnly": "Ni žive povezave · Kar spremenijo drugi, se ne pokaže takoj"
   },
   "unsavedMark": {
     "saving": "Shranjevanje …",

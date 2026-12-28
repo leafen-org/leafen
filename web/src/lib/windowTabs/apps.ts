@@ -5,8 +5,9 @@ import { isSignInAddress, isSignUpAddress, servicePathOf } from "../../../../sha
 // screen the server keeps beside its apps, the pages' for any other. No app is named here, so one to come is told apart
 // the same way.
 
-// The server's screens beside its apps, which none of the apps' icons opens: its management page and the account's.
-const BESIDE_THE_APPS = /^\/(?:server|account)(?=\/|$)/u;
+// What the server has beside its apps, which none of the apps' icons opens: its management page, the account's, and a
+// file at its root, as the notices of the software it is made with.
+const BESIDE_THE_APPS = /^\/(?:(?:server|account)(?=\/|$)|[^/]+\.[a-z]+$)/u;
 
 const pathOf = (address: string) => new URL(address).pathname;
 const trimmed = (path: string) => (path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path);
@@ -29,5 +30,11 @@ export function shownAtHome(address: string): boolean {
     || (pathname.startsWith("/device/") && !searchParams.has("next"));
 }
 
-/** Whether an address is its app's own entrance, as its icon on the start screen opens it, and no place within it. */
-export const isEntrance = (address: string): boolean => trimmed(pathOf(address)) === trimmed(appOf(address));
+/**
+ * Whether an address is its app's own entrance, as its icon on the start screen opens it, and no place within it: one that
+ * asks for something there — a program's request to answer, a workspace to open — is a place.
+ */
+export function isEntrance(address: string): boolean {
+  const { search, hash } = new URL(address);
+  return !search && !hash && trimmed(pathOf(address)) === trimmed(appOf(address));
+}

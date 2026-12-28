@@ -23,8 +23,21 @@ type noticeNow struct {
 // connection (notification_connection_authors.go) and an automation's message
 // the database item it ran for (automationNoticeItemsNow), then as the reader reads
 // it (notification_reader_mentions.go). The rows are ones the reader may see
-// (visibleNotificationInboxRows) in workspaceID.
+// (visibleNotificationInboxRows) in workspaceID. One of Leafen's own goes with
+// what it says, for its screen to say in its language (noticesSaidNow).
 func notificationInboxItemsNow(app core.App, readerID, workspaceID string, items []notificationInboxRecord) {
+	noticesSaidNow(app, readerID, items)
+	changes, kept := make([]rowChangeNotice, len(items)), make([]string, len(items))
+	for index := range items {
+		kept[index] = string(items[index].PreviewSpans)
+		changes[index] = rowChangeNotice{ActivityKey: items[index].ActivityKey, Preview: &items[index].Preview, Spans: &kept[index]}
+	}
+	rowChangeNoticesShown(app, readerID, changes)
+	for index := range items {
+		if items[index].PreviewSpans = nil; kept[index] != "" {
+			items[index].PreviewSpans = json.RawMessage(kept[index])
+		}
+	}
 	notificationRowChangesNow(app, readerID, items)
 	notificationInboxConnectionAuthors(app, items)
 	notices := make([]noticeNow, len(items))
@@ -125,12 +138,14 @@ func notificationInboxDatabaseKinds(app core.App, closer func() searchMentionClo
 // mcpInboxNoticesNow puts an agent's notices as the app's inbox puts them
 // now (noticesNow); the agent's reader rule follows (mcpInboxNoticesAsRead).
 func mcpInboxNoticesNow(app core.App, authority mcpAuthority, items []mcpInboxNotice) {
-	notices := make([]noticeNow, len(items))
+	notices, changes := make([]noticeNow, len(items)), make([]rowChangeNotice, len(items))
 	for index := range items {
 		item := &items[index]
+		changes[index] = rowChangeNotice{ActivityKey: item.ActivityKey, Preview: &item.Preview, Spans: &item.PreviewSpans}
 		notices[index] = noticeNow{WorkspaceID: item.WorkspaceID, Kind: item.Kind, ActivityKey: item.ActivityKey, PageID: item.PageID, BlockID: item.BlockID,
 			CommentID: item.CommentID, Target: item.Target, Title: &item.Title, Preview: &item.Preview, Spans: &item.PreviewSpans, ItemID: &item.ItemID}
 	}
+	rowChangeNoticesShown(app, authority.PrincipalID, changes)
 	noticesNow(app, mcpReaderCloser(app, authority), notices)
 }
 

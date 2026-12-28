@@ -7,12 +7,16 @@ import type { LinesMoved } from "./linesMoved";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { useViewSwitchLetsGo } from "./viewPanel";
 import { arrowAlongRow } from "@/lib/readingDirection";
+import { inAppWindow } from "../../../../shared-web/src/appWindow";
+import type { ScrollAxis } from "@/lib/edgeAutoScroll";
+import { heldEdgeScroll, type HeldWays } from "@/lib/heldEdgeScroll";
+import { DRAG_START } from "@/lib/dragReorderPointer";
+import { cellNearEdge, tableShownAcross } from "./tableEdgeScroll";
 
 export type { CellPoint, RangeCells };
 
-function cellAt(grid: HTMLElement | null, lines: readonly string[], x: number, y: number): CellPoint | null {
-  const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-table-cell]");
-  if (!cell || !grid?.contains(cell)) return null;
+function pointOf(cell: HTMLElement | null, lines: readonly string[]): CellPoint | null {
+  if (!cell) return null;
   const row = cellRow(cell, lines), column = Number(cell.dataset.colIndex);
   return row >= 0 && Number.isFinite(column) ? { row, column } : null;
 }
@@ -24,9 +28,16 @@ const ARROWS = new Set(["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp"]);
  * cell, which keeps its ring, and pressing a cell and moving onto others makes
  * one; its other cells take the chosen cell's faint blue. Escape turns it into
  * its rows chosen, Delete and Backspace clear its cells (one ⌘Z), ⌘C copies
- * them, ⌘X copies and clears them, a letter writes the chosen cell alone. The
+ * them, ⌘X copies and clears them, ⌘D gives its first row's values to the rows
+ * under it and ⌘R its first column's to the columns beside it (filledCells)
+ * — in the desktop app, where loading the page again waits for the page's word
+ * (window_tab_keys_other.go); a browser's ⌘R stays its own —, the range
+ * staying, a letter writes the chosen cell alone. The
  * chosen cell's corner dot pulled up or down gives its value to the cells it
- * passes over, which then are the range; a paste's cells are too (paste). A
+ * passes over, which then are the range; a paste's cells are too (paste). Held
+ * near an edge of the room the table is shown in, the pointer scrolls it, up
+ * and down and, making a range, across (heldEdgeScroll), the cells that come
+ * by taken too. A
  * table's and a timeline's table's ranges are this one piece. A range keeps to
  * the part of the table its chosen cell stands in, a grouped table's group
  * (`part`, tablePart): the keys stop at its edge and the pointer over another
@@ -47,10 +58,14 @@ export function useTableCellRange(options: {
   /** The lines of the part of the table a line stands in. */
   part(line: number): TablePart;
   focusCell(row: number, column: number): void;
+  /** Brings the range's moving end into view as the keys move it, from its chosen cell's column (showRangeEnd). */
+  showEnd(end: CellPoint, from: CellPoint): void;
   onRows(rows: readonly number[]): void;
   onClear(cells: RangeCells): void;
   onCopy(cells: RangeCells): void;
   onFill(from: CellPoint, rows: readonly number[]): void;
+  /** ⌘D and ⌘R over a range; without it they stay the page's and the browser's. */
+  onFillCells?(cells: RangeCells, way: "down" | "right"): void;
 }) {
   const [range, setRange] = useState<CellRange | null>(null);
   const latest = useRef(options);
@@ -87,6 +102,7 @@ export function useTableCellRange(options: {
       const focus = nextTableCell({ ...from.focus, first, rows: end, columns: latest.current.columns.length, key: step });
       event.preventDefault();
       make(from.anchor, focus);
+      latest.current.showEnd(focus, from.anchor);
       return true;
     }
     if (!cells) {
@@ -102,6 +118,8 @@ export function useTableCellRange(options: {
       return false;
     }
     if (event.key === "Escape" && !command && !event.shiftKey) {
+      // The pointer still held, it is followed no further, and a filled value writes nothing.
+      stopDrag.current?.();
       latest.current.onRows(cells.rows);
     } else if ((event.key === "Delete" || event.key === "Backspace") && !command && !event.shiftKey && !event.altKey) {
       latest.current.onClear(cells);
@@ -110,6 +128,10 @@ export function useTableCellRange(options: {
       // ⌘X copies them and clears them as Delete does, the range staying.
       latest.current.onCopy(cells);
       if (chordLetter(event) === "x") latest.current.onClear(cells);
+      return stop(event);
+    } else if (command && !event.shiftKey && !event.altKey && (chordLetter(event) === "d" || chordLetter(event) === "r" && inAppWindow()) && latest.current.onFillCells) {
+      // Held down it fills once: the first press left nothing to give.
+      if (!event.repeat) latest.current.onFillCells(cells, chordLetter(event) === "d" ? "down" : "right");
       return stop(event);
     } else if (command || event.key === "Shift" || event.key === "Meta" || event.key === "Control" || event.key === "Alt") {
       // ⌘Z and the other commands leave it.
@@ -130,7 +152,7 @@ export function useTableCellRange(options: {
   function pointerDown(event: PointerEvent<HTMLElement>, row: number, column: number) {
     if (event.button !== 0 || event.pointerType !== "mouse" || event.shiftKey || event.metaKey || event.ctrlKey) return;
     setRange(null);
-    follow(event, row, (from, at) => {
+    follow(event, row, ["x", "y"], (from, at) => {
       if (at.row === from && at.column === column) return;
       window.getSelection()?.removeAllRanges();
       const active = document.activeElement as HTMLElement | null;
@@ -145,7 +167,7 @@ export function useTableCellRange(options: {
     event.stopPropagation();
     // The lines it passed over as they then stood: one that comes among them later takes no value.
     let passed = new Set<string>();
-    follow(event, row, (from, at) => {
+    follow(event, row, ["y"], (from, at) => {
       passed = new Set(latest.current.lines.slice(Math.min(from, at.row), Math.max(from, at.row) + 1));
       make({ row: from, column }, { row: at.row, column });
     }, (from) => {
@@ -156,15 +178,28 @@ export function useTableCellRange(options: {
 
   // The pointer pressed on a line's cell, followed over the cells of that line's part of the table; where the line
   // stands now is told with each, the rows over it coming and going meanwhile, and the press ends with its row.
-  function follow(event: PointerEvent<HTMLElement>, row: number, move: (from: number, at: CellPoint) => void, done?: (from: number) => void) {
+  function follow(event: PointerEvent<HTMLElement>, row: number, axes: readonly ScrollAxis[], move: (from: number, at: CellPoint) => void, done?: (from: number) => void) {
     stopDrag.current?.();
-    const pointerId = event.pointerId, line = latest.current.lines[row];
-    const onMove = (next: globalThis.PointerEvent) => {
-      if (next.pointerId !== pointerId || (next.buttons & 1) === 0) return;
-      const { gridRef, lines } = latest.current, at = cellAt(gridRef.current, lines, next.clientX, next.clientY), from = lines.indexOf(line);
+    const pointerId = event.pointerId, line = latest.current.lines[row], pressed = event.currentTarget.closest("[data-table-cell]");
+    const start = { clientX: event.clientX, clientY: event.clientY };
+    let pointer = start, going = false;
+    const place = (ways: HeldWays) => {
+      const { gridRef, lines } = latest.current, at = pointOf(cellNearEdge(gridRef.current, pointer, ways), lines), from = lines.indexOf(line);
       if (!at || from < 0) return;
       const part = latest.current.part(from);
       if (at.row >= part.first && at.row < part.end) move(from, at);
+      // Past the part of the table it began in, the last of its rows that way.
+      else if (ways.y) move(from, { row: at.row < part.first ? part.first : part.end - 1, column: at.column });
+    };
+    const scroll = heldEdgeScroll({ held: () => latest.current.gridRef.current, axes, pressed: start, at: () => going ? pointer : null,
+      across: (scroller) => tableShownAcross(scroller, pointer), moved: place });
+    const onMove = (next: globalThis.PointerEvent) => {
+      if (next.pointerId !== pointerId || (next.buttons & 1) === 0) return;
+      pointer = { clientX: next.clientX, clientY: next.clientY };
+      // A press that slips a little on its cell scrolls nothing.
+      going ||= Math.hypot(pointer.clientX - start.clientX, pointer.clientY - start.clientY) >= DRAG_START
+        && !(document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest("[data-table-cell]") === pressed);
+      place(scroll.follow());
     };
     const onUp = (next: globalThis.PointerEvent) => {
       if (next.pointerId !== pointerId) return;
@@ -176,6 +211,7 @@ export function useTableCellRange(options: {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     stopDrag.current = () => {
+      scroll.stop();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

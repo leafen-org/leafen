@@ -92,10 +92,10 @@ func (session *standbySession) copyHere(name string) bool {
 	return err == nil
 }
 
-// databasesHere is whether every database is, but those lacking that a
-// takeover may go without.
+// databasesHere is whether every database is, with what its primary says is on
+// its way, but those lacking that a takeover may go without.
 func (session *standbySession) databasesHere() bool {
-	if session.expected.asked.IsZero() {
+	if session.expected.asked.IsZero() || len(session.databasesBehind()) > 0 {
 		return false
 	}
 	lacking := map[string]bool{}
@@ -137,14 +137,19 @@ func (session *standbySession) behindHere(name string) *replicaReach {
 	if err != nil || txid == 0 || uint64(txid) >= session.expected.behind[name] {
 		return nil
 	}
-	return &replicaReach{name: name, at: followedChangedAt(path), last: txid}
+	return &replicaReach{name: name, at: followedChangedAt(path), last: txid, unsent: true}
 }
 
-// asOfHere is as of when each database here is.
+// asOfHere is as of when each database here is, no time for a copy that doesn't
+// say, as one an earlier version followed.
 func (session *standbySession) asOfHere() []replicaReach {
 	asOf := []replicaReach{}
 	for _, name := range session.copiesHere() {
-		asOf = append(asOf, replicaReach{name: name, at: followedChangedAt(filepath.Join(session.folder, name))})
+		reach := replicaReach{name: name}
+		if at := readFollowedChanged(filepath.Join(session.folder, name)); at > 0 {
+			reach.at = time.UnixMilli(at)
+		}
+		asOf = append(asOf, reach)
 	}
 	return asOf
 }
@@ -164,7 +169,7 @@ func (runner *replicationRunner) tellHeldBack(session *standbySession, due bool)
 	runner.app.Logger().Warn("standby: its primary is gone; not taking over by itself, as not everything is here",
 		"primary", origin, "databases", session.expected.coming, "lacks", session.lacks.String())
 	serverBackgroundOf(runner.app).run("standby held notice", func(context.Context) {
-		notifyAdministratorsOfServer(runner.app, standbyHeldActivityPrefix, strconv.FormatInt(time.Now().UnixMilli(), 10), origin, "", "/server/standby")
+		notifyAdministratorsOfServer(runner.app, standbyHeldActivityPrefix, strconv.FormatInt(time.Now().UnixMilli(), 10), origin, "", "/server/standby", false)
 		settings, err := loadAdministratorSettings(runner.app)
 		if err != nil || !notificationEmailConfigured(settings) { // dropped read: a mail only; its inbox and the screen say it
 			return

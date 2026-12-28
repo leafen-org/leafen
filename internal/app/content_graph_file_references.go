@@ -108,6 +108,42 @@ func parseGraphFileBlockContent(raw json.RawMessage) (graphFileBlockContent, err
 	return parseGraphFileBlockContentOf(raw, false)
 }
 
+// graphFileContentAsKept is an uploaded file's block as the page keeps it: the
+// file's own size, type and hash, and of what the block asks for what a block
+// and a file of their kinds keep.
+func graphFileContentAsKept(blockType string, requested, file graphFileBlockContent) graphFileBlockContent {
+	kept := graphFileBlockSizesOf(blockType, file.ContentType)
+	content := graphFileBlockContent{
+		FileID: file.FileID, Size: file.Size, ContentType: file.ContentType, SHA256: file.SHA256,
+		// A name given keeps what shows of it, as every file name is
+		// kept (filenames.Kept): a download goes by it.
+		Name:           cmp.Or(filenames.Kept(requested.Name), file.Name),
+		Caption:        requested.Caption,
+		CaptionVisible: requested.CaptionVisible,
+		Color:          requested.Color,
+		NaturalSize:    requested.NaturalSize && kept.Natural,
+		WithinOwnSize:  requested.WithinOwnSize && kept.Natural,
+		SizeHidden:     requested.SizeHidden && blockType == graphBlockTypeFile,
+		ColumnWide:     requested.ColumnWide && kept.Column,
+		Width:          requested.Width, Height: requested.Height, Align: requested.Align,
+		SizedWidth: requested.SizedWidth, FullWidth: requested.FullWidth,
+	}
+	if kept.Box {
+		content.BlockWidth = requested.BlockWidth
+	}
+	// A file can be explicitly turned back into its media kind. Keep
+	// bounded presentation with the same image bytes across that turn.
+	if graphFileIsImage(file) {
+		content.AltText, content.ImageLink = requested.AltText, requested.ImageLink
+		content.PixelWidth, content.PixelHeight = requested.PixelWidth, requested.PixelHeight
+	}
+	return content
+}
+
+func graphFileIsImage(file graphFileBlockContent) bool {
+	return strings.HasPrefix(strings.ToLower(file.ContentType), "image/")
+}
+
 // parseGraphFileBlockContentOf reads a file block's content; fromFile takes
 // one a write names by its fileId alone, its name, size, type and hash then
 // the file's (validateAndCanonicalizeGraphFileReferences fills them, and
@@ -205,14 +241,17 @@ func parseGraphFileValueItems(raw json.RawMessage) (graphFilesValue, error) {
 	return parseGraphFileValueItemsOf(raw, false)
 }
 
-// parseGraphFileValueItemsOf reads a files value; fromFile takes an item a
-// write names by its fileId alone (parseGraphFileBlockContentOf).
+// parseGraphFileValueItemsOf reads a files value; fromFile takes one a write
+// gives: an item named by its fileId alone (parseGraphFileBlockContentOf),
+// and each file and each address once, where it is first named — an address
+// given twice stood twice in the cell.
 func parseGraphFileValueItemsOf(raw json.RawMessage, fromFile bool) (graphFilesValue, error) {
 	encodedItems := []json.RawMessage{}
 	if err := json.Unmarshal(raw, &encodedItems); err != nil {
 		return nil, graphInputError(errorCodeGraphReferenceInvalid, "A files value is "+graphFilesValueShape+".")
 	}
 	items := make(graphFilesValue, 0, len(encodedItems))
+	held := make(map[graphFileValueItem]struct{}, len(encodedItems))
 	for index, encoded := range encodedItems {
 		item := graphFileValueItem{}
 		decoder := json.NewDecoder(bytes.NewReader(encoded))
@@ -249,6 +288,12 @@ func parseGraphFileValueItemsOf(raw json.RawMessage, fromFile bool) (graphFilesV
 			}
 			item = graphFileValueItemFromManaged(managed)
 		}
+		// One of the two is empty: a file is its ID, a linked one its address.
+		named := graphFileValueItem{FileID: item.FileID, URL: item.URL}
+		if _, again := held[named]; fromFile && again {
+			continue
+		}
+		held[named] = struct{}{}
 		items = append(items, item)
 	}
 	return items, nil
@@ -405,38 +450,19 @@ func validateAndCanonicalizeGraphFileReferences(
 			if err != nil {
 				return err
 			}
-			canonicalContent := recordsByID[fileID]
-			// A name given keeps what shows of it, as every file name is
-			// kept (filenames.Kept): a download goes by it.
-			canonicalContent.Name = cmp.Or(filenames.Kept(requested.Name), canonicalContent.Name)
-			canonicalContent.Caption = requested.Caption
-			canonicalContent.CaptionVisible = requested.CaptionVisible
-			canonicalContent.Color = requested.Color
-			kept := graphFileBlockSizesOf(block.Type, canonicalContent.ContentType)
-			canonicalContent.NaturalSize = requested.NaturalSize && kept.Natural
-			canonicalContent.SizeHidden = requested.SizeHidden && block.Type == graphBlockTypeFile
-			canonicalContent.ColumnWide = requested.ColumnWide && kept.Column
-			if kept.Box {
-				canonicalContent.BlockWidth = requested.BlockWidth
-			}
+			kept := graphFileBlockSizesOf(block.Type, recordsByID[fileID].ContentType)
 			if !kept.Width && (requested.Width != 0 || requested.SizedWidth != 0 || requested.FullWidth || requested.Align != "") {
 				return graphInputError(errorCodeGraphInvalid, "Only visual media keeps a size or alignment.")
 			}
 			if requested.Height != 0 && !kept.Height {
 				return graphInputError(errorCodeGraphInvalid, "Only a PDF or an embed keeps a height.")
 			}
-			canonicalContent.Width, canonicalContent.Height, canonicalContent.Align = requested.Width, requested.Height, requested.Align
-			canonicalContent.SizedWidth, canonicalContent.FullWidth = requested.SizedWidth, requested.FullWidth
-			// A file can be explicitly turned back into its media kind. Keep
-			// bounded presentation with the same image bytes across that turn.
-			if strings.HasPrefix(strings.ToLower(canonicalContent.ContentType), "image/") {
-				canonicalContent.AltText, canonicalContent.ImageLink = requested.AltText, requested.ImageLink
-				canonicalContent.PixelWidth, canonicalContent.PixelHeight = requested.PixelWidth, requested.PixelHeight
-			} else if graphImagePresentationSet(requested) {
+			if graphImagePresentationSet(requested) && !graphFileIsImage(recordsByID[fileID]) {
 				return graphInputError(
 					errorCodeGraphInvalid, "Only image bytes keep alt text or an image link.",
 				)
 			}
+			canonicalContent := graphFileContentAsKept(block.Type, requested, recordsByID[fileID])
 			if !notionManagedFileContentCompatible(block.Type, canonicalContent) {
 				return graphFileKindRefused(block.Type, canonicalContent)
 			}
@@ -448,17 +474,12 @@ func validateAndCanonicalizeGraphFileReferences(
 		}
 	}
 	for _, consumer := range rowConsumers {
-		seen := map[string]struct{}{}
 		canonical := make(graphFilesValue, 0, len(consumer.items))
 		for _, item := range consumer.items {
 			if item.Source == graphExternalFileSource {
 				canonical = append(canonical, item)
 				continue
 			}
-			if _, duplicate := seen[item.FileID]; duplicate {
-				continue
-			}
-			seen[item.FileID] = struct{}{}
 			// A row's file keeps the name it is given, as a file block does
 			// (a skill's bundled file its path in the skill folder).
 			stored := graphFileValueItemFromManaged(recordsByID[item.FileID])

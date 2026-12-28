@@ -41,7 +41,7 @@ func tellJobEnded(app core.App, jobID string) error {
 	var job storedJob
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[owner]], [[workspace_id]], [[kind]], [[page_id]], [[status]], [[error_code]],
-			[[payload_json]], [[created]], [[updated]]
+			[[payload_json]], [[processed_items]], [[total_items]], [[created]], [[updated]]
 		FROM {{leafen_jobs}}
 		WHERE [[id]] = {:id} AND [[kind]] IN ({:export}, {:import}) AND [[status]] IN ('completed', 'failed')
 	`).Bind(dbx.Params{"id": jobID, "export": workspaceExportJobKind, "import": workspaceImportJobKind}).One(&job)
@@ -101,12 +101,12 @@ func exportEndNotice(app core.App, job storedJob, language string) (productNotif
 			path, noticePage = opened, pageID
 		}
 	}
-	title, line := exportEndWords(language, job.Status == durableJobStatusCompleted,
+	title, line := exportEndWords(job.Status == durableJobStatusCompleted,
 		payload.Scope.Kind == workspaceExportScopeWorkspace, payload.Format)
 	return productNotificationProjection{
-		PageID: noticePage, Title: title, Preview: line,
+		PageID: noticePage,
 		Target: workspacePath(app, job.WorkspaceID, withAddressValue(path, jobEndNoticeExportParam, job.ID)),
-	}, true, nil
+	}.saying(language, title, line, ""), true, nil
 }
 
 // workspaceExportToldWhenEnded says whether a person hears of an export's
@@ -126,11 +126,10 @@ func importEndNotice(app core.App, job storedJob, language string) (productNotif
 	}
 	done := job.Status == durableJobStatusCompleted
 	if payload.History != nil || payload.MoveAccess != nil {
-		title, line := workspaceMoveFailedWords(language, true)
 		return productNotificationProjection{
-			PageID: workspaceNoticePagePrefix + job.WorkspaceID, Title: title, Preview: line,
+			PageID: workspaceNoticePagePrefix + job.WorkspaceID,
 			Target: workspacePath(app, job.WorkspaceID, workspaceMoveSettingsPlace),
-		}, !done, nil
+		}.saying(language, saysMoveNotArrived, saysMoveFailedLine, ""), !done, nil
 	}
 	path, noticePage := "/settings?section=import", workspaceNoticePagePrefix+job.WorkspaceID
 	if pageID := workspaceImportPrimaryRootPageID(payload); done && pageID != "" {
@@ -142,10 +141,16 @@ func importEndNotice(app core.App, job storedJob, language string) (productNotif
 			path, noticePage = opened, pageID
 		}
 	}
-	title, line := importEndWords(language, done)
+	title, line := importEndWords(done)
+	// Done, it says how many of the files didn't come in at all, how much of
+	// what came couldn't come as it was, and where those are listed
+	// (import_ending.go).
+	if said := saidSentences(importShortSaid(job, payload), workspaceImportEnding(payload).said()); done && !said.nothing() {
+		line = saidSentences(said, saysImportEndingInSettings)
+	}
 	return productNotificationProjection{
-		PageID: noticePage, Title: title, Preview: line, Target: workspacePath(app, job.WorkspaceID, path),
-	}, true, nil
+		PageID: noticePage, Target: workspacePath(app, job.WorkspaceID, path),
+	}.saying(language, title, line, ""), true, nil
 }
 
 // withAddressValue is an address with one more value in its query.
@@ -161,56 +166,46 @@ func withAddressValue(path, name, value string) string {
 }
 
 // exportEndWords is an export's end as its notice says it.
-func exportEndWords(language string, done, workspace bool, format string) (string, string) {
-	name := exportFormatName(language, format)
-	if language == accountLanguageKo {
-		switch {
-		case done && workspace:
-			return "워크스페이스 내보내기를 마쳤습니다", "눌러서 " + name + " 파일을 다운로드하세요."
-		case done:
-			return "내보내기를 마쳤습니다", "눌러서 " + name + " 파일을 다운로드하세요."
-		}
-		return "내보내기를 끝내지 못했습니다", "눌러서 까닭을 볼 수 있습니다."
-	}
+func exportEndWords(done, workspace bool, format string) (title, line saidWords) {
 	switch {
-	case done && workspace:
-		return "Your workspace export is ready", "Open it to download the " + name + " file."
-	case done:
-		return "Your export is ready", "Open it to download the " + name + " file."
+	case !done:
+		return saysExportStopped, saysExportStoppedLine
+	case workspace:
+		return saysExportWorkspaceDone, saysExportDoneLine(exportFormatName(format))
 	}
-	return "Your export didn’t finish", "Open it to see why."
+	return saysExportDone, saysExportDoneLine(exportFormatName(format))
 }
 
 // exportFormatName is a format as the export window names it.
-func exportFormatName(language, format string) string {
+func exportFormatName(format string) saidWords {
 	switch format {
 	case workspaceExportFormatHTML:
-		return "HTML"
+		return saidText("HTML")
 	case workspaceExportFormatMarkdownCSV:
-		return "Markdown & CSV"
+		return saidText("Markdown & CSV")
 	case workspaceExportFormatPrintHTML:
-		return "PDF"
+		return saidText("PDF")
 	case workspaceExportFormatDatabaseCSV:
-		return "CSV"
+		return saidText("CSV")
 	case workspaceExportFormatPageMarkdown, workspaceExportFormatNotionMarkdown:
-		return "Markdown"
+		return saidText("Markdown")
 	}
-	if language == accountLanguageKo {
-		return "리펜 아카이브"
+	return saysArchive
+}
+
+// importShortSaid says how many of a batch's files didn't come in, as its
+// window does; none when all did.
+func importShortSaid(job storedJob, payload workspaceImportJobPayload) saidWords {
+	if payload.Format != workspaceImportFormatFileBatch || job.Processed <= 0 || job.Processed >= job.Total {
+		return saidWords{}
 	}
-	return "Leafen archive"
+	return saysImportEndingShort(job.Total - job.Processed)
 }
 
 // importEndWords is an import's end as its notice says it.
-func importEndWords(language string, done bool) (string, string) {
-	if language == accountLanguageKo {
-		if done {
-			return "가져오기를 마쳤습니다", ""
-		}
-		return "가져오기를 끝내지 못했습니다", "설정의 가져오기에서 까닭을 볼 수 있습니다."
-	}
+func importEndWords(done bool) (title, line saidWords) {
 	if done {
-		return "Your import is done", ""
+		return saysImportDone, saidWords{}
 	}
-	return "Your import didn’t finish", "Settings → Import says why."
+	return saysImportStopped, saysImportStoppedLine
 }

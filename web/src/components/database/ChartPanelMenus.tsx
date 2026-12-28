@@ -1,5 +1,5 @@
 import { SwitchInput } from "@/components/Switch";
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CheckIcon, ChevronDown, ChevronRight, SidebarChevronRight, iconAtSize } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
@@ -12,6 +12,7 @@ import phoneStyles from "./ChartPhoneMenu.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { Backdrop } from "@/lib/overlayLayer";
 import { asName } from "../../../../shared-web/src/countedWords";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 /**
  * The pieces a chart's settings are made of: a row with an icon, its name,
@@ -81,23 +82,37 @@ export function ChartTextField({ value, placeholder, label, disabled, multiline,
   value: string; placeholder?: string; label: string; disabled?: boolean; multiline?: boolean; marker: string;
   onCommit(value: string): void;
 }) {
-  const typed = useRef(value);
-  const latest = useRef({ value, onCommit });
-  latest.current = { value, onCommit };
-  const commit = (next: string) => { if (next !== latest.current.value) latest.current.onCommit(next); };
-  // A new value from elsewhere replaces what was typed; a menu closing with
-  // Escape takes the field away before it blurs.
-  useEffect(() => { typed.current = value; }, [value]);
-  useEffect(() => () => commit(typed.current), []);
+  const [typed, setTyped, given] = useTypedOver(value);
+  const latest = useRef({ value, typed, onCommit });
+  latest.current = { value, typed, onCommit };
+  const commit = () => {
+    if (latest.current.typed === latest.current.value) return;
+    given();
+    latest.current.onCommit(latest.current.typed);
+  };
+  // A menu closing with Escape takes the field away before it blurs.
+  useEffect(() => () => commit(), []);
   const shared = {
-    defaultValue: value, placeholder, "aria-label": label, disabled, className: styles.field, "data-chart-field": marker,
+    value: typed, placeholder, "aria-label": label, disabled, className: styles.field, "data-chart-field": marker, onBlur: commit,
   };
   return multiline
-    ? <textarea key={value} {...shared} rows={3} onChange={(event) => { typed.current = event.currentTarget.value; }}
-      onBlur={(event) => commit(event.currentTarget.value)} />
-    : <input key={value} {...shared} onChange={(event) => { typed.current = event.currentTarget.value; }}
-      onBlur={(event) => commit(event.currentTarget.value)}
-      onKeyDown={(event) => { if (fieldEnter(event)) { event.preventDefault(); commit(event.currentTarget.value); } }} />;
+    ? <textarea {...shared} rows={3} onChange={(event) => setTyped(event.currentTarget.value)} />
+    : <input {...shared} onChange={(event) => setTyped(event.currentTarget.value)}
+      onKeyDown={(event) => { if (fieldEnter(event)) { event.preventDefault(); commit(); } }} />;
+}
+
+/** A line's or a rule's number or words (`of` which): kept on Enter or as the field is left, what is no number there staying as typed. */
+export function ChartKeptInput({ value, of, onKeep, ...input }: {
+  value: string; of: unknown; onKeep(typed: string): void;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown">) {
+  const [typed, setTyped, given] = useTypedOver(value, of);
+  const keep = () => {
+    if (typed === value) return;
+    given();
+    onKeep(typed);
+  };
+  return <input {...input} value={typed} onChange={(event) => setTyped(event.currentTarget.value)} onBlur={keep}
+    onKeyDown={(event) => { if (fieldEnter(event)) keep(); }} />;
 }
 
 // Whether a menu is drawn inside another chart menu: the outermost alone is drawn on the page's body.

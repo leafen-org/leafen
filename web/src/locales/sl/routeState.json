@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ta delovni prostor upravlja aplikacija. To stran vidijo osebe, ki lahko uporabljajo aplikacijo, te pa izbere lastnik organizacije ali skrbnik IT.",
   "noAccessOpenApp": "Odpri vtičnik",
   "noAccessOpenPlatform": "Odpri aplikacijo",
+  "noAccessUnproven": "Še ni potrjeno, da je naslov <name>{{account}}</name> vaš, zato vam povabilo na ta naslov ne odpre strani. Vstopite s povezavo za povabilo, ki ste jo prejeli, ali prosite osebo, ki je stran delila, naj jo deli z vami po imenu.",
   "noAccessAccount": "Prijavljeni kot <name>{{account}}</name>",
   "noAccessAddAccount": "Dodaj drug račun",
   "requestAccess": "Zahtevaj dostop",

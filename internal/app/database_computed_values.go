@@ -88,6 +88,9 @@ type databaseComputedResolver struct {
 	// failed them: another formula reading one fails too
 	// (empty(prop("round(2, 0.5)")) is no value).
 	failed map[string]error
+	// sight is which values a button's or an automation's run reads
+	// (interactive_automation_closed_values.go); nil reads them all.
+	sight *interactiveAutomationSight
 }
 
 func (resolver *databaseComputedResolver) formulaEnvironment(row storedDatabaseQueryRow, property storedDatabaseQueryProperty) *databaseFormulaEnvironment {
@@ -230,6 +233,9 @@ func (resolver *databaseComputedResolver) evaluate(
 		// none (format(round(3.14, 13)) is
 		// {"type":"string","string":null}), where text it makes empty is "".
 		result, formulaErr := evaluateDatabaseFormulaIn(expression, resolver.formulaEnvironment(row, property))
+		if formulaErr == nil && resolver.context.formulaFaulty(property.DataSourceID, expression) {
+			formulaErr = errDatabaseFormulaFaulty
+		}
 		switch {
 		case resolver.cyclic[key]:
 			result = ""
@@ -422,7 +428,7 @@ func (resolver *databaseComputedResolver) evaluateDatabaseRollup(
 				values[index] = resolver.relationTitles(value)
 				continue
 			}
-			values[index] = databaseRollupShownValue(targetProperty, value, resolver.context.People)
+			values[index] = databaseRollupShownValue(targetProperty, value, resolver.context)
 		}
 		if function == "show_unique" {
 			seen := map[string]struct{}{}

@@ -79,7 +79,7 @@ func readCommentLink(
 			return err
 		}
 		target := authorization.Target
-		if _, err := loadCommentForTarget(txApp, target, commentID); err == nil {
+		if _, err := loadCommentShownTo(txApp, authorization.Page.Workspace.PrincipalID, target, commentID); err == nil {
 			response.CommentID = commentID
 			return nil
 		} else if !errors.Is(err, errCommentNotFound) {

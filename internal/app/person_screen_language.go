@@ -3,14 +3,14 @@ package app
 import (
 	"database/sql"
 	"errors"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"golang.org/x/text/language"
+
+	"leafen.org/leafen/internal/appwords"
 )
 
 // The language a person last read Leafen in on a screen of theirs — what
@@ -109,39 +109,13 @@ func forgetServerLanguage(app core.App) {
 	personLanguageMemoryOf(app).server.Store(nil)
 }
 
-// leafenLanguages are the languages Leafen speaks, English first: what a
-// tag Leafen doesn't speak comes to.
-var leafenLanguages = func() []string {
-	codes := []string{accountLanguageEn}
-	for _, code := range accountLanguagePreferenceValues {
-		if code != accountLanguageSystem && code != accountLanguageEn {
-			codes = append(codes, code)
-		}
-	}
-	return codes
-}()
-
-var leafenLanguageMatcher = func() language.Matcher {
-	tags := make([]language.Tag, 0, len(leafenLanguages))
-	for _, code := range leafenLanguages {
-		tags = append(tags, language.Make(code))
-	}
-	return language.NewMatcher(tags)
-}()
-
-// leafenLanguageOfTag is the language of Leafen's a request's tag names, by
-// its code: ko-KR is ko, zh-TW zh-Hant, pt pt-BR; English for one Leafen
-// doesn't speak.
+// leafenLanguageOfTag is the language of Leafen's a tag names, by its code:
+// ko-KR is ko, zh-TW zh-Hant, pt pt-BR; English for one Leafen doesn't speak.
 func leafenLanguageOfTag(tag string) string {
-	parsed, err := language.Parse(strings.TrimSpace(tag))
-	if err != nil {
-		return accountLanguageEn
+	if code := appwords.LanguageOf(tag); code != "" {
+		return code
 	}
-	_, index, confidence := leafenLanguageMatcher.Match(parsed)
-	if confidence == language.No || index < 0 || index >= len(leafenLanguages) {
-		return accountLanguageEn
-	}
-	return leafenLanguages[index]
+	return accountLanguageEn
 }
 
 func ensureNativePersonScreenLanguageSchema(app core.App) error {

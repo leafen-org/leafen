@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · dubawa kawai",
       "shared": "Bayanan da aka raba",
-      "kept": "Bayanan da plugin ɗin ke riƙewa",
+      "kept": "Bayanan da plugin ɗin yake adanawa",
       "mine": "{{name}} · bayanaina"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Sake gwadawa",
     "openLink": "Plugin ɗin yana son buɗe {{host}}, wani shafi a wajen Leafen. A buɗe shi?",
     "openLinkAction": "Buɗe",
+    "openSignIn": "Plugin ɗin yana son buɗe tagar shiga don haɗa asusu. A buɗe ta?",
+    "openTab": "Plugin ɗin yana son buɗe shafi a sabon tab. A buɗe shi?",
     "by": "Daga {{developer}}",
     "openWorkspace": "Buɗe wurin aikin plugin ɗin",
     "more": "Ƙari",

@@ -33,6 +33,10 @@ func mcpInboxNoticesSaid(app core.App, notices []mcpInboxNotice, language string
 	for index, notice := range notices {
 		actor := notificationEmailActor(language, map[string]string{notice.ActorID: notice.Actor}, notice.ActorID)
 		if notice.Kind == "system" {
+			if said, ok := noticeSaidOf(notice.PreviewSpans); ok {
+				notice.Title = said.titleIn(language, notice.Title)
+				notices[index].Title = notice.Title
+			}
 			plain := strings.TrimSpace(notice.Title)
 			notices[index].Says = systemNoticeHeadline(language, notice.ActivityKey, systemNoticeSubject{
 				Actor: actor, Quoted: quotedEmailTitle(language, plain), Plain: plain, Name: notice.Title,

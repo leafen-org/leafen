@@ -150,7 +150,7 @@ func readMCPCatalog(
 		} else if trashed {
 			continue
 		}
-		properties, views, err := loadMCPDataSourceSchema(app, location, authority.PrincipalID)
+		properties, views, err := loadMCPDataSourceSchema(app, location, authority)
 		if err != nil {
 			return output, err
 		}

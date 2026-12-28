@@ -74,6 +74,9 @@ type pendingRestore struct {
 	// RequestedBy is the administrator who asked for it from the screen,
 	// whom its audit line names (server_audit_restore.go).
 	RequestedBy string `json:"requestedBy,omitempty"`
+	// FirstSetup is how one made in the server's first setup, before it had
+	// an administrator, was asked for: firstSetupByScreen or firstSetupByAgent.
+	FirstSetup string `json:"firstSetup,omitempty"`
 	// Made is when the backup was made, as its list says (data_moment.go).
 	Made string `json:"made,omitempty"`
 	// Service is the service whose data alone a restore of its kind puts

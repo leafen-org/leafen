@@ -65,7 +65,7 @@ func (updates appSelfUpdates) says(ctx context.Context, listed appupdate.Listed,
 	}
 	if kind == appCatalogKindServiceApp {
 		wait = appupdate.Elsewhere
-		for _, service := range services {
+		for _, service := range servicesOn() {
 			if service.UpdateWaits != nil && serviceAnswers(ctx, service) && service.AppsInstalled(ctx)[listed.App] != "" {
 				wait = service.UpdateWaits(ctx, listed)
 			}

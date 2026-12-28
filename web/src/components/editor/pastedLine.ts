@@ -1,6 +1,6 @@
 import type { TextSpan } from "@/lib/types";
 import { parseInlineMarkdown, parsePastedMarkdown, type MarkdownPasteBounds, type PastedBlock } from "./markdownPaste";
-import { pastedUrl } from "./textBlockClipboardModel";
+import { pastedAddress, pastedUrl } from "./textBlockClipboardModel";
 
 /**
  * What one pasted line of text is:
@@ -46,8 +46,8 @@ export function readPastedLine(text: string, bounds: MarkdownPasteBounds, blocks
   if (spans.length === 1 && spans[0].link && MARKS.every(mark => !spans[0][mark])) {
     const [{ text: words, link }] = spans;
     // A link named by a web address links that address.
-    const address = pastedUrl(words);
-    return address ? { kind: "link", text: address, href: address, url: address } : { kind: "link", text: words, href: link, url: pastedLinkMenuUrl(link) };
+    const address = pastedAddress(words);
+    return address ? { kind: "link", text: address.words, href: address.href, url: address.href } : { kind: "link", text: words, href: link, url: pastedLinkMenuUrl(link) };
   }
   if (spans.every(span => !span.link && MARKS.every(mark => !span[mark])) && spans.map(span => span.text).join("") === line) return { kind: "words" };
   return { kind: "spans", spans };

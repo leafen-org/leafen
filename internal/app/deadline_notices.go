@@ -238,9 +238,9 @@ func deadlineRecipients(app core.App, notice storedDeadlineNotice) ([]string, er
 }
 
 // deadlineRecipientCanSee is whether someone can still open the item a
-// notice is about, out of trash.
+// notice is about, out of trash, and sees its date.
 func deadlineRecipientCanSee(app core.App, userID string, notice storedDeadlineNotice) (bool, error) {
-	err := authorizeNotificationSubject(app, userID, notice.PageID, databaseRowPageTarget(notice.RowID))
+	err := authorizeValueNotice(app, userID, notice.PageID, notice.RowID, notice.PropertyID)
 	if isPermissionDenied(err) {
 		return false, nil
 	}
@@ -330,10 +330,9 @@ func deliverDeadlineNotice(ctx context.Context, app core.App, notice storedDeadl
 				ID: hex.EncodeToString(digest[:16]), EventID: notice.ID,
 				WorkspaceID: notice.WorkspaceID, UserID: userID, ActivityKey: activityKey,
 				Kind: "system", PageID: notice.PageID, BlockID: notice.RowID, Title: title,
-				Preview:    deadlinePreview(language, deadlineKeyText(notice.DeadlineKey), deadline, location, now),
 				Target:     databaseRowPageTarget(notice.RowID),
 				OccurredAt: now.UnixMilli(), Personal: true,
-			})
+			}.saying(language, saidWords{}, deadlinePreview(deadlineKeyText(notice.DeadlineKey), deadline, location, now), ""))
 		}
 		if len(projections) == 0 {
 			return settle("done", notice.NextAt, notice.Rounds, 0)
@@ -366,43 +365,23 @@ func deliverDeadlineNotice(ctx context.Context, app core.App, notice storedDeadl
 	})
 }
 
-// deadlinePreview says how far off a deadline is, in the reader's language.
-func deadlinePreview(language, text string, deadline time.Time, location *time.Location, now time.Time) string {
-	moment := deadline
-	if !dateMentionHasTime(text) {
+// deadlinePreview says how far off a deadline is, by the days of location.
+func deadlinePreview(text string, deadline time.Time, location *time.Location, now time.Time) saidWords {
+	moment, timed := deadline, dateMentionHasTime(text)
+	if !timed {
 		moment = deadline.AddDate(0, 0, -1)
 	}
 	local := moment.In(location)
 	today := now.In(location)
 	left := int(time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC).
 		Sub(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24)
-	if language == accountLanguageKo {
-		date := local.Format("2006년 1월 2일")
-		if dateMentionHasTime(text) {
-			date += " " + map[bool]string{true: "오전", false: "오후"}[local.Hour() < 12] + " " + strconv.Itoa((local.Hour()+11)%12+1) + local.Format(":04")
-		}
-		switch {
-		case !now.Before(deadline):
-			return "기한이 지남 · " + date
-		case left <= 0:
-			return "오늘이 기한 · " + date
-		default:
-			return "기한까지 " + strconv.Itoa(left) + "일 · " + date
-		}
-	}
-	date := local.Format("January 2, 2006")
-	if dateMentionHasTime(text) {
-		date += " " + local.Format("3:04 PM")
-	}
-	switch {
+	switch date := saidDay(local, timed); {
 	case !now.Before(deadline):
-		return "The deadline has passed · " + date
+		return saysDeadlinePassed(date)
 	case left <= 0:
-		return "The deadline is today · " + date
-	case left == 1:
-		return "1 day to the deadline · " + date
+		return saysDeadlineToday(date)
 	default:
-		return strconv.Itoa(left) + " days to the deadline · " + date
+		return saysDeadlineIn(left, date)
 	}
 }
 

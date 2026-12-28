@@ -1,4 +1,4 @@
-import { NativeActionMenuItem, NativeMenuSection, NativeMenuSeparator } from "@/lib/nativeActionMenu";
+import { NativeActionMenuItem, NativeMenuSection } from "@/lib/nativeActionMenu";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,14 +8,13 @@ import {
   readDeveloperIds,
   shortDeveloperId,
   toggleDeveloperBar,
-  useDeveloperMode,
 } from "@/lib/developerMode";
 import { useProductToast } from "@/lib/productToast";
 import type { Page, Session } from "@/types";
 import styles from "./RowMenu.module.css";
 
 /**
- * The page menu's "개발자" while "개발자 기능 활성화" is on, over what puts the page away: the page's API ID to copy, shown
+ * The page menu's "개발자", which it lists while "개발자 기능 활성화" is on (useDeveloperMode), over what puts the page away: the page's API ID to copy, shown
  * shortened, and the developer bar's toggle, ⌘⇧.
  */
 export function RowMenuDeveloper({ page, session, busy, onClose }: {
@@ -24,22 +23,19 @@ export function RowMenuDeveloper({ page, session, busy, onClose }: {
   busy: boolean;
   onClose(): void;
 }) {
-  const on = useDeveloperMode();
   const { t } = useTranslation("rowMenu");
   const { notify } = useProductToast();
   const [open, setOpen] = useState(false);
   const [pageId, setPageId] = useState("");
 
   useEffect(() => {
-    if (!on || !open) return;
+    if (!open) return;
     const controller = new AbortController();
     readDeveloperIds(session, { pageId: page.id }, controller.signal)
       .then((ids) => setPageId(ids.page ?? ""))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [on, open, page.id, session]);
-
-  if (!on) return null;
+  }, [open, page.id, session]);
 
   async function copyPageId() {
     if (await copyText(pageId)) {
@@ -52,7 +48,6 @@ export function RowMenuDeveloper({ page, session, busy, onClose }: {
 
   return (
     <>
-      <NativeMenuSeparator className={styles.divider} />
       <NativeActionMenuItem
         type="button"
         className={styles.item}

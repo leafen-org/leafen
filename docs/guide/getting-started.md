@@ -75,14 +75,16 @@ Leafen window that is open follows each step it finishes.
    the sidebar › **Connect an AI agent** ([Agents](agents.md)).
 
 Leafen then shows its start screen, the same in a browser at the server's
-address and in the desktop app's window: icons over their names — **Pages**, **Messenger**,
-**Drive** and **Office** (the messenger, the drive and the office are in early
-access, which a small orange dot before their names says), the apps installed and,
-for you as its administrator, **Add app** —, and at its foot the server's name, a search, **Add a device**,
+address and in the desktop app's window: icons over their names — **Pages**,
+the apps installed and, for you as its administrator, **Messenger**, **Drive**
+and **Office** in pale and **Add app** —, and at its foot the server's name, a search, **Add a device**,
 **Connect an AI agent** and, for you as its administrator, **Manage apps** and
 **Server**, which opens the server admin page. You can drag the icons into your own order and
 hide those you don't use
-([Arranging the start screen](desktop-and-phone-apps.md#arranging-the-start-screen)). **Pages** opens the
+([Arranging the start screen](desktop-and-phone-apps.md#arranging-the-start-screen)). A pale icon is a
+service this server has and hasn't turned on yet: press it to read what it is,
+and **Turn on** puts it on everyone's start screen at once and opens it.
+Nobody but an administrator sees the pale ones. **Pages** opens the
 workspace on its welcome page, at the server's address followed by `/pages`.
 In a computer's browser each icon opens in a new tab and the start screen
 stays in its own; in a phone's browser it opens right there, and in the
@@ -98,8 +100,9 @@ at install**.
 
 ## What the start screen opens
 
-Leafen runs four services on one server, and one account signs in to them
-all:
+Leafen has four services on one server, and one account signs in to them all.
+A new server starts with the pages, and its administrator turns on the other
+three, which are in early access, as the team wants them:
 
 - **Pages**: the workspace's pages and databases. The rest of this chapter
   starts there; [Pages](pages.md) and [Databases](databases.md) go on.
@@ -179,8 +182,8 @@ On a server that sends no mail, the invitation is still made: Settings ›
 People lists the address as **Invitation pending**, with **Copy link** to
 pass the invite link on yourself. For someone without an email, **Invite by
 name** at the foot of the same window makes a link for one person, used once
-within 7 days. Whoever opens an invitation chooses a name and a language (one
-already chosen in that browser is kept) and is in. Roles,
+within 7 days. Whoever opens an invitation chooses a language (one already
+chosen in that browser is kept) and a name, and is in. Roles,
 invitations and teamspaces are in
 [Workspaces and members](workspaces-and-members.md); sharing a single page
 with someone outside the workspace is in
@@ -217,7 +220,7 @@ on the server ([Self-hosting](../self-hosting.md#logging-in-on-another-device)).
 | Name | Asked once; changed in Settings › Account | The only thing the first run needs. |
 | Language | The browser's language until you choose; 58 languages | Settings › Preferences › Language. |
 | Workspace name | `<your name>’s workspace`, up to 65 characters | Changed in Settings › General. |
-| Welcome page | **Getting started**, private, in your language | Only in a workspace that starts empty. A workspace you make later shares it with everyone in it. |
+| Welcome page | **Getting started**, private, in your language | Only in a workspace that starts empty, and yours alone in each: what you put under it is private too, until you share it. |
 | Device code | 12 digits, works once, 10 minutes | From **Add a device**; an account holds up to 5 at once, a sixth ending the oldest. |
 | Invitation by email | 7 days | Settings › People shows it with **Copy link** and **Cancel invitation**. |
 | Invitation by name | One person, once, 7 days | Settings › People › **Add members** › **Invite by name**. |

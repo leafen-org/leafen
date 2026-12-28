@@ -1,5 +1,19 @@
-.outline { position:fixed; z-index:8; max-height:calc(100vh - 192px); }
+/* The outline is drawn right before the page's document in its scroll area
+   (outlinePlace.ts), taking no room there: a line as wide as the area that
+   goes up with the page until the first mark is 130px under the area's top,
+   then stays. */
+:global([data-page-outline-slot]) { display:contents; }
+.stand { position:sticky; z-index:8; height:0; }
+/* Its place after the page's body, which Tab comes to (FloatingPageOutline
+   tabThrough), in sight wherever the page is scrolled: the focus coming
+   there scrolls nothing. */
+.place { position:fixed; inset-block-start:50%; inset-inline-end:0; width:1px; height:1px; outline:none; pointer-events:none; }
+.place[hidden] { display:none; }
+.outline { position:absolute; inset-inline-end:0; max-height:calc(100vh - 192px); }
 .outline[hidden] { display:none; }
+/* A block wider than the page's text passing beside it (outlineOverWide.ts):
+   it keeps its box, which says when the block has gone by. */
+.outline[data-over-wide] { visibility:hidden; }
 .indicators { display:flex; flex-direction:column; align-items:flex-end; gap:12px; padding-block:0 24px; padding-inline:20px; width:56px; max-height:calc(100vh - 192px); overflow:hidden; }
 .indicators > span { display:block; width:16px; height:2px; flex:none; border-radius:2px; background:var(--outline-mark); transition:background .2s, box-shadow .2s; }
 .indicators > span[data-level="2"] { width:12px; }
@@ -11,13 +25,15 @@
    and down, a level 12px further (the box 1183..1415 from 164 beside marks
    ending at 1405 from 174, 14px round, the words at 1205, 1217 and 1229
    from 186, a line every 24.9). The marks'
-   box ends 20px past them and starts at the first. */
+   box ends 20px past them and starts at the first. It ends 28px over the
+   area's end at most, wherever its marks stand (FloatingPageOutline
+   --outline-under). */
 .panel {
   position:absolute;
   inset-inline-end:10px;
   top:-10px;
   width:232px;
-  max-height:min(440px,calc(100vh - 192px));
+  max-height:min(440px,calc(var(--outline-under,100vh) - 18px));
   overflow:auto;
   padding:18px;
   border-radius:14px;

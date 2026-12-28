@@ -123,6 +123,17 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
       () => { if (sourcesStarted.current === pageId) sourcesStarted.current = null; },
     );
   }, [containerPageId, session]);
+  // The whole read made anew after a change here, one still on its way from before it left out.
+  const readAgain = useCallback(() => {
+    reading.current = null;
+    return read();
+  }, [read]);
+  // The databases those reads name, for who asks where one is, read then if neither came.
+  const findSources = useCallback(async () => {
+    const known = graphNow.current ?? sources;
+    if (known || !containerPageId) return known?.dataSources ?? [];
+    return (await collectContentGraphStructure(session, containerPageId).catch(() => null))?.graph.dataSources ?? [];
+  }, [containerPageId, session, sources]);
   // Before the whole read, the databases alone, named as pages; their rows count as unread.
   const sourcePages = useMemo(() => !sources || !workspaceId ? null : Object.fromEntries(sources.dataSources.map((source, position): [string, Page] => [source.id,
     dataSourcePage(source, workspaceId, position)])), [sources, workspaceId]);
@@ -189,5 +200,5 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
     if (containerPageId) setHeld({ pageId: containerPageId, graph: next });
     await sendContentGraphChange(session, source.pageId ?? containerPageId ?? "", [{ kind: "deleteRow", rowDeletion: { id: rowId } }]);
   }, [containerPageId, session]);
-  return { ...rows, load, loadSources, createRow, renameRow, discardRow };
+  return { ...rows, load, loadSources, findSources, readAgain, createRow, renameRow, discardRow };
 }

@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Denne diskussion blev slettet et andet sted i mellemtiden, så det svar, du var ved at skrive, blev flyttet til sidens felt ”Tilføj kommentar”.",
     "resolvedMeanwhile": "Denne diskussion er allerede blevet løst et andet sted i mellemtiden.",
     "reopenedMeanwhile": "Denne diskussion er allerede blevet genåbnet et andet sted i mellemtiden.",
+    "changedMeanwhile": "Denne kommentar blev ændret et andet sted i mellemtiden, så den forbliver, som den er.",
+    "deletedStays": "En slettet kommentar kan ikke gendannes.",
+    "settlingStays": "Siden eller denne diskussion blev ændret i mellemtiden, så dette kunne ikke fortrydes. Siden er uændret.",
     "failed": "Kunne ikke ændre diskussionen. Prøv igen.",
     "suggestFailed": "Kunne ikke sende forslaget. Prøv igen.",
     "loadFailed": "Kunne ikke indlæse kommentarerne. Prøv igen."

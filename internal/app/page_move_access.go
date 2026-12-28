@@ -38,24 +38,32 @@ func mayMoveFromPage(app core.App, actorID, pageID string) (bool, error) {
 // above must be theirs to edit, while that member has both. So a page under someone's private
 // page can't be taken out of it by one it was shared with, and no one's page
 // goes from under them unseen. A database item's page is its database's to
-// keep, as before. A page at the top of its place has no page above: a
-// member's leaves it by the move's own asks, while a guest's tops what is
-// shared with them, under no page they edit, so it stays, as their trash of
-// it does (page_metadata_guest.go), the sidebar dimming a guest's "옮기기"
-// there. Its menus read the same rule
-// (readPageActionAccess's aboveClosed); its order among the pages beside it
-// is an edit, as before.
+// keep, as before. A page at the top of a teamspace has the teamspace above
+// it: it leaves only for one who may edit there, so one outside the
+// teamspace, or who only reads it, doesn't take a page out of it or put it in
+// the trash by being given that page alone, in full or to edit. A page at the
+// top of private pages has nothing above: a member's leaves it by the move's
+// own asks. A guest's page at the top of either tops what is shared with
+// them, under no page they edit, so it stays, as their trash of it does
+// (page_metadata_guest.go), the sidebar dimming a guest's "옮기기" there. Its
+// menus read the same rule (readPageActionAccess's aboveClosed), and so does a
+// copy at the top of a teamspace (pageDuplicationTopPlaced); its order among the pages
+// beside it is an edit, as before.
 
-// pageAboveClosedTo reports whether the actor may not edit the page `page` is
-// in — or, a guest, has no page above it at all — so it can't leave it:
-// moved elsewhere or sent to the trash.
+// pageAboveClosedTo reports whether the actor may not edit where the page
+// `page` is — the page it is in, or the teamspace it tops — or, a guest, has
+// no page above it at all, so it can't leave there: moved elsewhere or sent
+// to the trash.
 func pageAboveClosedTo(app core.App, actorID string, page *core.Record) (bool, error) {
 	parentID := page.GetString("parent_id")
 	if page.GetString("data_source_id") != "" {
 		return false, nil
 	}
 	if parentID == "" {
-		return workspaceGuest(app, actorID, page.GetString("workspace"))
+		if guest, err := workspaceGuest(app, actorID, page.GetString("workspace")); err != nil || guest {
+			return guest, err
+		}
+		return teamspaceTopClosedTo(app, actorID, page.GetString("workspace"), page.GetString("teamspace_id"))
 	}
 	if _, err := authorizePageBody(app, actorID, parentID, permissionWorkspaceWrite); err != nil {
 		if isPermissionDenied(err) {
@@ -66,18 +74,30 @@ func pageAboveClosedTo(app core.App, actorID string, page *core.Record) (bool, e
 	return false, nil
 }
 
+// teamspaceTopClosedTo reports whether the actor may not edit at the top of
+// the teamspace; no teamspace, private pages, closes none.
+func teamspaceTopClosedTo(app core.App, actorID, workspaceID, teamspaceID string) (bool, error) {
+	if teamspaceID == "" {
+		return false, nil
+	}
+	role, err := effectiveTeamspaceTopRole(app, actorID, workspaceID, teamspaceID)
+	return err == nil && role < pageAccessRoleEdit, err
+}
+
 // pageAboveClosedReason is why a page's move or trash was refused for want of
-// leave to edit the page it is in; pageTopClosedReason, a guest's move of a
-// page at the top of what is shared with them, said as their trash of it is.
+// leave to edit the page it is in; teamspaceTopClosedReason, the teamspace it
+// tops; pageTopClosedReason, a guest's move of a page at the top of what is
+// shared with them, said as their trash of it is.
 const (
-	pageAboveClosedReason = "moving a page elsewhere or to the trash takes leave to edit the page it is in"
-	pageTopClosedReason   = "a guest moves a page elsewhere only from under a page they may edit"
+	pageAboveClosedReason    = "moving a page elsewhere or to the trash takes leave to edit the page it is in"
+	teamspaceTopClosedReason = "moving a page elsewhere or to the trash from the top of a teamspace takes leave to edit in that teamspace"
+	pageTopClosedReason      = "a guest moves a page elsewhere only from under a page they may edit"
 )
 
 // pageLeavingAboveRefusal refuses a page change that takes the page out of
-// the page it is in (`leaving`) — to the trash, under another page or to
-// another place — to one who may not edit that page (pageAboveClosedTo); a
-// restore its trash puts at the top is no move.
+// where it is (`leaving`) — to the trash, under another page or to another
+// place — to one who may not edit there (pageAboveClosedTo); a restore its
+// trash puts at the top is no move.
 func pageLeavingAboveRefusal(app core.App, actorID string, page *core.Record, leaving bool) (*pageParentRefusal, error) {
 	if !leaving {
 		return nil, nil
@@ -86,10 +106,13 @@ func pageLeavingAboveRefusal(app core.App, actorID string, page *core.Record, le
 	if err != nil || !closed {
 		return nil, err
 	}
-	if page.GetString("parent_id") == "" {
-		return refusedPlace(true, pageTopClosedReason, false, true), nil
+	if page.GetString("parent_id") != "" {
+		return refusedPlace(true, pageAboveClosedReason, false, true), nil
 	}
-	return refusedPlace(true, pageAboveClosedReason, false, true), nil
+	if guest, err := workspaceGuest(app, actorID, page.GetString("workspace")); err != nil || guest {
+		return refusedPlace(guest, pageTopClosedReason, false, true), err
+	}
+	return refusedPlace(true, teamspaceTopClosedReason, false, true), nil
 }
 
 // refuseBlocksToReadOnlyPage is errBlockMoveToReadOnlyPage for blocks moved

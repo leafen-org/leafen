@@ -24,7 +24,7 @@
 // service's own check names its folder here:
 //
 //   node scripts/check-number-plurals.mjs              the documents' screens
-//   node scripts/check-number-plurals.mjs drive-web    a service's
+//   node scripts/check-number-plurals.mjs leafen-drive/drive-web    a service's, by its folder from Leafen's top
 //
 // NOT_A_COUNT holds the lines whose number names a place, not how many — a
 // row's, a column's or an action's number — with why; an entry no line needs
@@ -51,7 +51,7 @@ const NOT_COUNTS = {
     ['databaseView:actionMenuFor', 'the number names the action in its list'],
     ['serverConsole:apps.jobs.duration', '“ms” is a unit symbol that reads the same for any number'],
   ],
-  'office-web': [
+  'leafen-office/office-web': [
     ['office:data.trimmedCount', 'the number is a part of the cells chosen, which read as several for any number'],
     ['office:import.pastEnd', 'the numbers are the most rows and columns a sheet has, the same always'],
   ],

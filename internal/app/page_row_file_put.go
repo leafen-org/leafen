@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -53,7 +54,7 @@ func (missing rowFileMissing) Error() string {
 // rowFileIn finds a stored file in a row's files property, the property named
 // by its ID or name. A property that no longer holds the file answers its
 // files with Index -1 and rowFileMissing.
-func rowFileIn(app core.App, row databaseRowPageAuthority, property, fileID string) (rowFileTarget, error) {
+func rowFileIn(app core.App, readerID string, row databaseRowPageAuthority, property, fileID string) (rowFileTarget, error) {
 	properties := []struct {
 		ID   string `db:"id"`
 		Name string `db:"name"`
@@ -67,6 +68,11 @@ func rowFileIn(app core.App, row databaseRowPageAuthority, property, fileID stri
 		return rowFileTarget{}, err
 	}
 	if len(properties) != 1 || properties[0].Type != graphValueTypeFiles {
+		return rowFileTarget{}, rowFileMissing{Property: property, FileID: fileID, NoProperty: true}
+	}
+	if shown, err := databaseValueShown(app, readerID, row.RowID, properties[0].ID); err != nil {
+		return rowFileTarget{}, err
+	} else if !shown {
 		return rowFileTarget{}, rowFileMissing{Property: property, FileID: fileID, NoProperty: true}
 	}
 	target := rowFileTarget{Row: row, PropertyID: properties[0].ID, PropertyName: properties[0].Name, Index: -1}
@@ -104,7 +110,11 @@ type rowFilePut struct {
 	AsCopy      bool
 	Name        string
 	Numbered    string
-	MutationID  string
+	// Earlier is the files this same copy was asked for with before: the one
+	// made of any is this one, where Reaches has it (page_file_copy_again.go).
+	Earlier    []string
+	Reaches    func(fileID string) bool
+	MutationID string
 	// Authorize checks the writer inside the change; Again finds the file
 	// there now.
 	Authorize func(core.App) (pageAuthorization, error)
@@ -136,12 +146,20 @@ func putRowFile(ctx context.Context, app core.App, principalID string, target ro
 						return contentGraphMutationPreparation{}, mcpFileVersionConflict{current: was, savedBy: pageFileSavedBy(txApp, was.FileID)}
 					}
 				}
+				if made := earlierRowFileCopy(current, []string{next.FileID}, func(string) bool { return true }); put.AsCopy && made >= 0 {
+					current.Index = made
+					written = current.content()
+					return contentGraphMutationPreparation{}, errPageFileThere
+				}
 				item := graphFileValueItem{FileID: next.FileID, Name: next.Name, Size: next.Size, ContentType: next.ContentType, SHA256: next.SHA256}
 				if put.AsCopy && put.Name != "" {
 					item.Name = rowFileFreeName(current.Items, put.Name, put.Numbered)
 				}
 				items := append(graphFilesValue{}, current.Items...)
-				if put.AsCopy {
+				if again := earlierRowFileCopy(current, put.Earlier, put.Reaches); put.AsCopy && again >= 0 {
+					item.Name = items[again].Name
+					items[again] = item
+				} else if put.AsCopy {
 					after := current.Index
 					if after < 0 {
 						after = len(items) - 1
@@ -167,6 +185,9 @@ func putRowFile(ctx context.Context, app core.App, principalID string, target ro
 			},
 		}),
 	)
+	if errors.Is(err, errPageFileThere) {
+		err = nil
+	}
 	return written, err
 }
 

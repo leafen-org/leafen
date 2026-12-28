@@ -251,7 +251,7 @@ const notionMigrationConfirmNext = "Left to do: the one question to the person, 
 	notionMigrationFirstWordsMark + " Then confirm's destination, people and scope, each with its recommendation; " +
 	"each relation it gathers with the rows that fill both (confirm.gathered, its recommendation), " +
 	"each name its option values give to options Notion keeps apart, with the rows that change (confirm.merged_options, its recommendation), " +
-	"what the plan changes and what can't come (the agenda) — in their words; map, preserve, report, merge, into, memberId and the reason codes are the plan's; " +
+	"what the plan changes and what can't come (the agenda), first what Notion doesn't give the connection, each by its page and address — in their words; map, preserve, report, merge, into, memberId and the reason codes are the plan's; " +
 	"when confirm.backups is there, that scheduled backups are off, with its recommendation to turn them on first; " +
 	"and that, as the run starts, a line from you tells them its time left and where they watch it live, Leafen's import window: " + notionMigrationLinkMark + ". " +
 	"With a browser to run it in, the same message says, before Notion opens for it, " + notionMigrationReadingAsk + ". " +

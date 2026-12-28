@@ -180,6 +180,12 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 	} else {
 		response.DatabaseFavorites = append(response.DatabaseFavorites, aloneOn...)
 	}
+	// So does a database's page the favorites in its body.
+	if inRows, err := bootstrapDatabasePageDatabaseFavorites(app, principalID, unlisted); err != nil {
+		return nil, false, err
+	} else {
+		response.DatabaseFavorites = append(response.DatabaseFavorites, inRows...)
+	}
 	if response.InlineDatabases, response.PageLinks, err = bootstrapSidebarBodies(app, principalID, listed); err != nil {
 		return nil, false, err
 	}

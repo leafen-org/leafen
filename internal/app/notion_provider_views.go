@@ -24,6 +24,9 @@ type notionProviderStatusError struct {
 	// blocked is a 429 by which Notion says it has blocked the connection's
 	// API access (notionProviderAnswerBlocked).
 	blocked bool
+	// missing is a 404 by which Notion says it has no such page, database or
+	// block for this connection (notionProviderAnswerMissing).
+	missing bool
 }
 
 func (err *notionProviderStatusError) Error() string {

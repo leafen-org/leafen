@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/services/dock"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
@@ -28,7 +27,6 @@ const noticesShownKept = 200
 // service (browser_open_desktop.go).
 type DesktopNotices struct {
 	notifier *notifications.NotificationService
-	badge    *dock.DockService
 	window   *application.WebviewWindow
 	// The menu bar starts asking once, and asks the system once a run.
 	startOnce, allowAsked sync.Once
@@ -42,7 +40,7 @@ type DesktopNotices struct {
 }
 
 func newDesktopNotices() *DesktopNotices {
-	notices := &DesktopNotices{notifier: notifications.New(), badge: dock.New()}
+	notices := &DesktopNotices{notifier: notifications.New()}
 	// Clicking a notification opens its page as its account
 	// (browser_open_desktop.go).
 	notices.notifier.OnNotificationResponse(func(result notifications.NotificationResult) {
@@ -64,10 +62,10 @@ func openNotice(info map[string]any) {
 	}
 }
 
-// services are the system's notification and badge services, started with
-// the app beside this one.
+// services are the system's notification service and what the app's icon is
+// reached by, started with the app beside this one.
 func (n *DesktopNotices) services() []application.Service {
-	return []application.Service{application.NewService(n.notifier), application.NewService(n.badge)}
+	return append([]application.Service{application.NewService(n.notifier)}, iconServices()...)
 }
 
 // Allowed says whether the system lets the app show notifications.
@@ -136,15 +134,10 @@ func (n *DesktopNotices) firstShow(id string) bool {
 
 // SetUnread shows the unread count on the app's icon, none at zero; on
 // Windows the tray's icon has a dot meanwhile, as the taskbar shows the
-// count only while a window is open, and a window opened later takes it
-// (notices_taskbar_windows.go).
+// count only while a window is open (notices_taskbar_windows.go).
 func (n *DesktopNotices) SetUnread(count int) error {
 	showTrayUnread(count > 0)
-	keepTaskbarUnread(count)
-	if count <= 0 {
-		return n.badge.RemoveBadge()
-	}
-	return n.badge.SetBadge(unreadLabel(count))
+	return n.showIconUnread(count)
 }
 
 // unreadLabel is the count as the icon shows it.

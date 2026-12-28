@@ -28,7 +28,7 @@ func (document *workspaceExportDocument) queryContext(dataSourceID string) (data
 		PropertiesByID:   map[string]storedDatabaseQueryProperty{},
 		PropertiesByName: map[string]storedDatabaseQueryProperty{},
 		People:           newDatabaseFormulaPeople(nil, document.People),
-		FormulaTime:      document.formulaTime(),
+		FormulaTime:      document.formulaTime(), FormulaFaults: newDatabaseFormulaFaults(),
 	}
 	for _, property := range document.Properties[dataSourceID] {
 		stored, ok := workspaceExportQueryProperty(property)
@@ -179,6 +179,7 @@ func (document *workspaceExportDocument) loadRowPages(app core.App) error {
 		}
 		pages := []struct {
 			ID           string `db:"id"`
+			RowCreated   int64  `db:"row_created"`
 			Created      int64  `db:"created"`
 			Updated      int64  `db:"updated"`
 			CreatedBy    string `db:"created_by"`
@@ -187,7 +188,7 @@ func (document *workspaceExportDocument) loadRowPages(app core.App) error {
 		// The rows are found by id; the owner is read after (+), or SQLite,
 		// which keeps no statistics, reads the owner's every row.
 		err = app.DB().NewQuery(`
-			SELECT [[row]].[[id]], COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
+			SELECT [[row]].[[id]], [[row]].[[created]] AS [[row_created]], COALESCE([[page]].[[created]], [[row]].[[created]]) AS [[created]],
 				COALESCE([[page]].[[updated]], [[row]].[[updated]]) AS [[updated]],
 				` + databaseRowKeptCreatedBySQL + ` AS [[created_by]],
 				` + databaseRowKeptLastEditedBySQL + ` AS [[last_edited_by]]
@@ -201,7 +202,7 @@ func (document *workspaceExportDocument) loadRowPages(app core.App) error {
 		}
 		for _, page := range pages {
 			if row := document.RowByID[page.ID]; row != nil {
-				row.Created, row.Updated = page.Created, page.Updated
+				row.RowCreated, row.Created, row.Updated = page.RowCreated, page.Created, page.Updated
 				row.CreatedBy, row.LastEditedBy = page.CreatedBy, page.LastEditedBy
 			}
 		}

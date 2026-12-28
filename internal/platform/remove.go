@@ -112,7 +112,8 @@ func (service *Service) remove(ctx context.Context, slug, by string) error {
 	_, offErr := service.records().ExecContext(ctx, `DELETE FROM notices_off WHERE app_id = ?`, actorID(app.manifest.ID))
 	// The modules brought in among its files are let go of as all it was let is: installed again, whoever manages it runs each first anew.
 	if err := errors.Join(service.dropAsks(ctx, actorID(app.manifest.ID), ""), offErr, service.dropSchedules(ctx, actorID(app.manifest.ID), ""),
-		service.dropLocations(ctx, actorID(app.manifest.ID), ""),
+		service.dropLocations(ctx, actorID(app.manifest.ID), ""), service.dropFollows(ctx, app.manifest.ID, ""),
+		service.dropToldOut(ctx, app.manifest.ID, ""),
 		service.forgetCode(ctx, app.manifest.ID)); err != nil {
 		return err
 	}
@@ -232,6 +233,10 @@ func (service *Service) empty(ctx context.Context, slug, by string) (emptied, er
 	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_requests WHERE caller_id = ? OR callee_id = ?`, left.AppID, left.AppID); err != nil {
 		return done, err
 	}
+	// So do the numbers its lists of addresses gave, which its data alone held (dropConnections).
+	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_settings WHERE app_id = ? AND substr(key, -1) = '`+listAt+`'`, left.AppID); err != nil {
+		return done, err
+	}
 	// So do the IDs of the accounts deleted meanwhile, which its tables may have named.
 	if _, err := service.db.ExecContext(ctx, `DELETE FROM app_gone_people WHERE app_id = ?`, left.AppID); err != nil {
 		return done, err
@@ -349,7 +354,8 @@ func (service *Service) Departure() account.Departure {
 		}
 		if err := errors.Join(service.dropAsks(ctx, "", departed.UserID), service.dropNotices(ctx, "", departed.UserID),
 			service.dropSchedules(ctx, "", departed.UserID), service.dropGuestAsker(ctx, departed.UserID),
-			service.dropLocations(ctx, "", departed.UserID),
+			service.dropLocations(ctx, "", departed.UserID), service.dropFollows(ctx, "", departed.UserID),
+			service.dropToldOut(ctx, "", departed.UserID),
 			service.dropMails(ctx, departed.UserID), service.dropFromAudiences(ctx, departed.UserID)); err != nil {
 			return err
 		}
@@ -361,7 +367,10 @@ func (service *Service) Departure() account.Departure {
 		if _, err := service.db.ExecContext(ctx, `DELETE FROM person_credentials WHERE user_id = ?`, departed.UserID); err != nil {
 			return err
 		}
-		if _, err := service.db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE holder = ?`, departed.UserID); err != nil {
+		if _, err := service.db.ExecContext(ctx, `DELETE FROM hook_addresses WHERE user_id = ?`, departed.UserID); err != nil {
+			return err
+		}
+		if err := service.dropLoginsOf(ctx, departed.UserID); err != nil {
 			return err
 		}
 		// What their changes in other apps were answered: a name of theirs still runs nothing twice.

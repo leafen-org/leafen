@@ -272,7 +272,8 @@ func fetchAppGitHubPagePlugin(ctx context.Context, app core.App, text, actorID s
 	packagePath, files := filepath.Join(spool, "package.leafenapp"), filepath.Join(spool, "files")
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
 	defer cancel()
-	if _, _, _, _, err := downloadAppGitHubPackage(ctx, text, account.PackageKindPagePlugin, packagePath, limit); err != nil {
+	address, _, _, _, err := downloadAppGitHubPackage(ctx, text, account.PackageKindPagePlugin, packagePath, limit)
+	if err != nil {
 		return "", err
 	}
 	if err := os.Mkdir(files, 0o700); err != nil {
@@ -292,7 +293,7 @@ func fetchAppGitHubPagePlugin(ctx context.Context, app core.App, text, actorID s
 	if err := storeAppPackage(app, pkg, trust, actorID); err != nil {
 		return "", err
 	}
-	return pkg.Hash, nil
+	return pkg.Hash, keepAppPackageRepository(app, pkg.Hash, address.Repo)
 }
 
 // appGitHubSaid is a refusal as the platform says it to the administrator:

@@ -63,6 +63,9 @@ func mcpRefusalOf(failure error) error {
 	case errors.As(failure, &graph) && (graph.status == http.StatusBadRequest || graph.precondition) &&
 		strings.TrimSpace(graph.message) != "":
 		return mcpGraphReason(errMCPToolInvalid, graph)
+	case graph != nil && isRowValueWriteRefusal(graph):
+		// What the person may not change: made again, it is refused again.
+		return mcpDenied("%s", graph.message)
 	case errors.As(failure, &notion) && strings.TrimSpace(notion.message) != "":
 		return mcpInvalid("%s", notion.message)
 	case isPermissionDenied(failure):

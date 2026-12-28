@@ -8,7 +8,9 @@ import {
 } from "./tableCellKeys";
 import { chosenCellAfterKey } from "./tableInteractionModel";
 import { undoneCellKey } from "./tableCellUndoneChoice";
+import { tabLeavesCellField } from "./tableCellEditorTab";
 import { chosenCellTakesComposition } from "./chosenCellComposition";
+import { chosenCellTakesPaste } from "./chosenCellPaste";
 import { cellLine, cellOnLine } from "./tableCellLine";
 import { PropertyCell } from "./PropertyCell";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
@@ -54,7 +56,7 @@ export type TimelineTableCellWays = {
  * (`role="row"`, its `aria-rowindex`). Its value's tools under the pointer and
  * the marks of its discussions are a table cell's (TableCellValueTools).
  */
-export function TimelineTableCell({ row, property, column, title, editable, readOnly, wrap, width, ways, className, before, children, after, ...rest }: {
+export function TimelineTableCell({ row, property, column, title, editable, readOnly, wrap, width, ways, className, before, under, children, after, ...rest }: {
   row: Page;
   property: DbProperty;
   /** Its column among the table's shown ones. */
@@ -70,6 +72,8 @@ export function TimelineTableCell({ row, property, column, title, editable, read
   className?: string;
   /** What stands before its value: a name's sub-item toggle and its row's halos. */
   before?: ReactNode;
+  /** Its value shown under its editor, which stands where it opened, its row moved since (useHeldCellEditor). */
+  under?: ReactNode;
   /** Its editor, or its value shown. */
   children: ReactNode;
   /** What stands after its value: a name's discussions and "열기". */
@@ -106,7 +110,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
         if (event.button === 0 && !event.shiftKey && !event.altKey) openCellFromRoom(event.currentTarget, event.target);
       }}
       onFocus={(event) => {
-        if (event.target !== event.currentTarget) { fitCellEditor(event.currentTarget); return; }
+        if (event.target !== event.currentTarget) { fitCellEditor(event.currentTarget); chosenCellTakesPaste(event.currentTarget); return; }
         ways.rangeChosen?.(cellLine(event.currentTarget), column);
         chosenCellTakesComposition(event.currentTarget);
       }}
@@ -125,6 +129,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
       onKeyDown={(event) => chosenCellKey(event, row, property, Boolean(title), editable, ways)}
     >
       {before}
+      {under ? <div className={styles.cellEditor} data-held-cell-value aria-hidden="true"><span data-table-typed-value>{under}</span></div> : null}
       <div className={styles.cellEditor} data-cell-editor data-cell-read-only={readOnly ? "true" : undefined}>{children}</div>
       {after}
       {valueBox.box(row)}
@@ -135,6 +140,7 @@ export function TimelineTableCell({ row, property, column, title, editable, read
 // A key on the chosen cell itself, not on its editor, as on a table's (TableGridRow).
 function chosenCellKey(event: KeyboardEvent<HTMLDivElement>, row: Page, property: DbProperty, title: boolean, editable: boolean, ways: TimelineTableCellWays) {
   const cell = event.currentTarget;
+  if (tabLeavesCellField(event)) return;
   if (event.target !== cell || imeComposing(event) || ways.rangeKey?.(event, cellLine(cell), Number(cell.dataset.colIndex))) return;
   const plain = !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
   const done = () => { event.preventDefault(); event.stopPropagation(); };

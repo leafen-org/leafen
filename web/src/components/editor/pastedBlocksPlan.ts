@@ -19,8 +19,9 @@ function pastedContent(pasted: PastedBlock): Record<string, unknown> {
   return content;
 }
 
-/** Pasted blocks as the page takes them: its blocks and the change, the words each new line holds, the blocks put in for them. */
-export type PastedBlocksPlan = { graph: ContentGraph; operations: GraphOperation[]; texts: { blockId: string; spans: TextSpan[] }[]; ids: string[] };
+/** Pasted blocks as the page takes them: its blocks and the change, the words each new line holds, the blocks put in for those at the top, and the block put in for each. */
+export type PastedBlocksPlan = { graph: ContentGraph; operations: GraphOperation[]; texts: { blockId: string; spans: TextSpan[] }[]; ids: string[];
+  placed: Map<PastedBlock, string> };
 
 /**
  * Pasted blocks, with the blocks they hold, put after a block — or last on
@@ -34,53 +35,61 @@ export type PastedBlocksPlan = { graph: ContentGraph; operations: GraphOperation
  * them all, the blocks there take places anew around them (siblingPlace), as
  * a line put in with no room does. A linked view among them takes copies of
  * its views (blockViewCopies.ts); a pasted file waits to be brought
- * (queueBroughtFile).
+ * (queueBroughtFile). `first` puts them above everything on the page; those
+ * that come `later`, at the top or inside another, are left out with what
+ * they hold.
  */
-export function planPastedBlocks(graph: ContentGraph, afterId: string | null, pasted: readonly PastedBlock[]): PastedBlocksPlan {
-  const made: GraphBlock[] = [], texts: PastedBlocksPlan["texts"] = [], moved = new Map<string, string>();
+export function planPastedBlocks(graph: ContentGraph, afterId: string | null, pasted: readonly PastedBlock[],
+  { first = false, later = () => false }: { first?: boolean; later?: (block: PastedBlock) => boolean } = {}): PastedBlocksPlan {
+  const made: GraphBlock[] = [], texts: PastedBlocksPlan["texts"] = [], moved = new Map<string, string>(), placed: PastedBlocksPlan["placed"] = new Map();
+  const top = pasted.filter((block) => !later(block));
   const after = afterId ? editorBlockById(graph, afterId) : undefined;
   const parentId = after?.parentId ?? null;
   const siblings = editorBlockChildrenNow(graph, parentId);
-  const next = after ? editorBlockNeighbors(graph, after).next : undefined;
+  const next = first ? siblings[0] : after ? editorBlockNeighbors(graph, after).next : undefined;
   // The block before them: the one named, or the page's last when it names none on the page.
-  const before = after ?? siblings.at(-1);
-  const put = (items: readonly PastedBlock[], holder: string | null, first: string | null, low?: GraphBlock, high?: GraphBlock) => {
+  const before = first ? undefined : after ?? siblings.at(-1);
+  const put = (items: readonly PastedBlock[], holder: string | null, follows: string | null, low?: GraphBlock, high?: GraphBlock) => {
     const places = newBlockPlaces(low, high, items.length);
     const blocks = items.map((item, index): GraphBlock => {
       const type = pastedType(item);
       return { id: newId(), parentId: holder, afterId: null, position: places?.[index] ?? "", type, content: pastedContent(item) };
     });
-    blocks.forEach((block, index) => { block.afterId = index ? blocks[index - 1]!.id : first; });
-    return { blocks, placed: places !== null };
+    blocks.forEach((block, index) => { block.afterId = index ? blocks[index - 1]!.id : follows; });
+    return { blocks, fit: places !== null };
   };
-  const top = put(pasted, parentId, afterId, before, next);
-  if (!top.placed) {
+  // Nothing goes in before a parent's first block: they go in after it, and it moves after them (below).
+  const led = first ? siblings[0] : undefined;
+  const lines = put(top, parentId, led ? led.id : afterId, before, next);
+  if (!lines.fit) {
     // No room between them: the blocks here take places anew, the new ones among them.
-    const at = before ? siblings.indexOf(before) + 1 : siblings.length;
-    [...siblings.slice(0, at), ...top.blocks, ...siblings.slice(at)].forEach((block, index) => {
+    const at = before ? siblings.indexOf(before) + 1 : 0;
+    [...siblings.slice(0, at), ...lines.blocks, ...siblings.slice(at)].forEach((block, index) => {
       const position = siblingPlace(index, block.id);
-      if (index >= at && index < at + top.blocks.length) block.position = position;
+      if (index >= at && index < at + lines.blocks.length) block.position = position;
       else if (block.position !== position) moved.set(block.id, position);
     });
   }
-  const ids = top.blocks.map((block) => block.id);
+  const ids = lines.blocks.map((block) => block.id);
   // Each block, then what it holds, as one at a time put them.
   const walk = (items: readonly PastedBlock[], blocks: readonly GraphBlock[]) => items.forEach((item, index) => {
     const block = blocks[index]!;
     made.push(block);
+    placed.set(item, block.id);
     if (textBlockTypes.has(block.type)) texts.push({ blockId: block.id, spans: pastedBlockTextSpans(item) ?? [] });
     queueBroughtFile(block.id, item);
-    const children = item.children ?? [];
+    const children = (item.children ?? []).filter((child) => !later(child));
     if (!children.length) return;
     const inside = put(children, block.id, null);
-    if (!inside.placed) inside.blocks.forEach((child, place) => { child.position = siblingPlace(place, child.id); });
+    if (!inside.fit) inside.blocks.forEach((child, place) => { child.position = siblingPlace(place, child.id); });
     walk(children, inside.blocks);
   });
-  walk(pasted, top.blocks);
+  walk(top, lines.blocks);
   const kept = moved.size ? graph.blocks.map((block) => moved.has(block.id) ? { ...block, position: moved.get(block.id)! } : block) : graph.blocks;
   const change = withPastedViewCopies({
     graph: { ...graph, blocks: [...kept, ...made] },
-    operations: made.map((block): GraphOperation => ({ kind: "upsertBlock", block })),
+    operations: [...made.map((block): GraphOperation => ({ kind: "upsertBlock", block })),
+      ...led && ids.length ? [{ kind: "moveBlock", move: { blockId: led.id, parentId, afterId: ids.at(-1)! } } satisfies GraphOperation] : []],
   });
-  return { ...change, texts, ids };
+  return { ...change, texts, ids, placed };
 }

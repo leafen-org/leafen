@@ -18,8 +18,9 @@ import (
 // pages is shared with it, with the link's role, as the link's maker would
 // share it now (executePublicMutationTransaction): a page no longer there
 // (deleted, or in the trash), one its maker no longer may share, or one its
-// organization's or teamspace's rules now keep guests from, is left out, and
-// a page the account already reaches as widely keeps its access. A link that
+// organization's or teamspace's rules now keep guests from, or one the link
+// gave the account before that was taken from it since, is left out, and a
+// page the account already reaches as widely keeps its access. A link that
 // leaves out every page lets no one in, and says it has none left to share.
 // A link for one person is spent first, so two taking it at once don't both
 // get in. One of whose pages an operation holds for a while isn't taken until
@@ -67,7 +68,8 @@ func takePageGuestLink(ctx context.Context, txApp core.App, userID, token string
 			if err != nil {
 				return invitationTakeResponse{}, err
 			}
-			if !granted {
+			// One they reach still, though less widely than the link gives, opens.
+			if !granted && had == pageAccessRoleNone {
 				continue
 			}
 		}
@@ -97,10 +99,8 @@ func grantPageGuestLinkPage(ctx context.Context, txApp core.App, link storedPage
 		return true, nil
 	case pageAccessHeld(err) != "":
 		return false, guestLinkPageHeld{pageID: pageID, busy: pageAccessHeld(err)}
-	case errors.Is(err, errPublicMutationNotFound), isPermissionDenied(err), errors.Is(err, errPublicMutationInTrash),
-		errors.Is(err, errPublicMutationInvalid), errors.Is(err, errOrganizationSharingSecurityBlocked),
-		errors.Is(err, errGuestInviteRequiresApproval), isDLPPolicyDecisionError(err),
-		errors.Is(err, errPersonPageRestrictedInvite), errors.Is(err, errPersonPageShareLinked):
+	// Their last: the link gave them the page before, and it has been taken from them since.
+	case pageGuestLinkLeavesOut(err), errors.Is(err, errPublicMutationRequestReused):
 		return false, nil
 	}
 	return false, err

@@ -232,20 +232,10 @@ func notionMarkdownVersion1SpanOpening(value string, start int, style workspaceI
 }
 
 // notionMarkdownEmojiName reports whether a word between two colons reads as
-// a custom emoji's :name:, as in Notion: lowercase or caseless letters,
-// digits, _ and -, and not digits alone.
+// a custom emoji's :name:, a name an emoji may be given (customEmojiNameFits)
+// that isn't digits alone.
 func notionMarkdownEmojiName(name string) bool {
-	digits := true
-	for _, character := range name {
-		switch {
-		case character >= '0' && character <= '9':
-		case character == '_' || character == '-' || unicode.In(character, unicode.Ll, unicode.Lo):
-			digits = false
-		default:
-			return false
-		}
-	}
-	return !digits
+	return customEmojiNameFits(name) && strings.ContainsFunc(name, func(character rune) bool { return !unicode.IsDigit(character) })
 }
 
 // notionMarkdownEscapedText escapes text for Notion's enhanced Markdown,

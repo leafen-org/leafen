@@ -25,7 +25,7 @@ func (document *workspaceExportDocument) placeLinkedView(
 
 // linkedViewTitle is the name a linked database gives itself, "" for none.
 func (document *workspaceExportDocument) linkedViewTitle(container *workspaceExportDocContainer) string {
-	block := document.BlockByID[container.BlockID]
+	block := document.containerBlock(container)
 	if block == nil {
 		return ""
 	}
@@ -33,13 +33,9 @@ func (document *workspaceExportDocument) linkedViewTitle(container *workspaceExp
 }
 
 // linkedViewSource is the source a linked database's view shows: the one its
-// block's current view shows, or its first in the export.
+// current view shows, or its first in the export.
 func (document *workspaceExportDocument) linkedViewSource(container *workspaceExportDocContainer) string {
-	current := ""
-	if block := document.BlockByID[container.BlockID]; block != nil {
-		current = mapString(block.Content, "viewId")
-	}
-	first := ""
+	current, first := document.currentViewID(container), ""
 	for _, dataSourceID := range container.DataSourceIDs {
 		if document.DataSources[dataSourceID] == nil {
 			continue

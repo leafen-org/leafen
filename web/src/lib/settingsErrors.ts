@@ -115,6 +115,8 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   [organizationErrorCodes.settingsDomainInvalid]: "organizationDomainInvalid",
   // An automation with an email step on a server whose mail isn't set up says what to do, not that it failed.
   [databaseAutomationErrorCodes.emailOff]: "automationEmailOff",
+  // One that would read or set, as whoever saves it or turns it on, a property closed to them.
+  [databaseAutomationErrorCodes.propertyHidden]: "databaseView:automationUsesClosed",
   // Who is an administrator, and the owner's own account, are the server owner's (internal/app/administrator_account_role.go).
   LEAFEN_ADMINISTRATOR_SERVER_OWNER_ONLY: "serverOwnerOnly",
   LEAFEN_ADMINISTRATOR_WORKSPACE_NOT_FOUND: "serviceWorkspaceGone",

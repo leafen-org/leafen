@@ -34,9 +34,13 @@ export function languageKey(tag: string): string {
 /**
  * The languages an app's entry says it speaks. An entry that names none says
  * them by the languages its name is given in — `leafen app publish` fills the
- * list so —, and one with no name in any language reads as English.
+ * list with those and its screen's words' —, and one with no name in any
+ * language reads as English. An app no catalog lists says them itself, by its
+ * package, or none: what its screen is in isn't known then, and nothing is
+ * said of it.
  */
-export function entryLanguages(entry: Pick<AppCatalogEntry, "languages" | "name">): string[] {
+export function entryLanguages(entry: Pick<AppCatalogEntry, "languages" | "name" | "catalogId">): string[] {
+  if (!entry.catalogId) return entry.languages;
   const said = entry.languages?.length ? entry.languages : Object.keys(entry.name ?? {});
   return said.length ? said : ["en"];
 }

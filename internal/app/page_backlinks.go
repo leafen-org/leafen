@@ -181,6 +181,9 @@ func loadPageBacklinksWindowFor(
 			return err
 		}
 		rows, privateSources := access.split(rows)
+		if rows, err = withoutClosedBacklinkValues(txApp, principalID, rows); err != nil {
+			return err
+		}
 		readThrough := pageBacklinkPathIDs(rows)
 		pages, err := loadPageBacklinkPages(
 			txApp, ownerID, workspaceID,

@@ -66,6 +66,12 @@
     "exportsOff": "Exporty vypnula vaše organizace nebo týmový prostor této stránky.",
     "move": "Přesunutí této stránky vyžaduje plný přístup k ní.",
     "moveAbove": "Přesunutí této stránky vyžaduje právo upravovat stránku nad ní.",
+    "moveTeamspace": "K přesunutí této stránky je potřeba přístup k úpravám jejího týmového prostoru.",
+    "moveSome": "K přesunutí některých z nich je potřeba vyšší přístup: {{names}}",
+    "moveSomeMore_one": "K přesunutí některých z nich je potřeba vyšší přístup: {{names}} a {{count}} další",
+    "moveSomeMore_few": "K přesunutí některých z nich je potřeba vyšší přístup: {{names}} a {{count}} další",
+    "moveSomeMore_many": "K přesunutí některých z nich je potřeba vyšší přístup: {{names}} a {{count}} další",
+    "moveSomeMore_other": "K přesunutí některých z nich je potřeba vyšší přístup: {{names}} a {{count}} dalších",
     "trash": "Přesunutí této stránky do koše vyžaduje oprávnění k úpravám nadřazené stránky."
   },
   "customize": {

@@ -4,7 +4,7 @@ import { PeopleSearchFailed, type PeopleSearch } from "@/components/people/Peopl
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { personDistinction } from "@/lib/peopleDirectory";
 import type { DbProperty } from "@/lib/types";
@@ -43,7 +43,7 @@ export function PropertyPeoplePicker({ prop, ids, selected, options, readerId, c
   onPick: (personId: string) => void;
   onRemove: (personId: string, how?: { quietly?: boolean }) => void;
   onClose: () => void;
-  onInvited: (emails: string[]) => void;
+  onInvited: NonNullable<ComponentProps<typeof PeoplePickerEmpty>["onInvited"]>;
 }) {
   const { t } = useTranslation("propertyCell");
   const { touch } = useSidebarLayout(true);
@@ -81,6 +81,7 @@ export function PropertyPeoplePicker({ prop, ids, selected, options, readerId, c
         {...picker.inputProps}
         ref={searchRef}
         className={styles.selectFieldInput}
+        data-cell-picker-search=""
         type="search"
         placeholder={ids.length ? undefined : t("propertyCell:searchPeopleOrGroups")}
         onKeyDown={(event) => {
@@ -149,7 +150,7 @@ export function PropertyPeoplePicker({ prop, ids, selected, options, readerId, c
           {empty ? <PhoneSheetGroup label={pickText}>{empty}</PhoneSheetGroup>
             : <PhoneSheetGroup label={pickText} className={sheet.people}>{listBox}{searchFailed}</PhoneSheetGroup>}
         </PhoneSheet>
-        <PickerOpened />
+        <PickerOpened triggerRef={triggerRef} />
       </TouchSheetLayout>
     );
   }
@@ -164,7 +165,7 @@ export function PropertyPeoplePicker({ prop, ids, selected, options, readerId, c
       cover
       tabLeavesCell
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        if (!fieldEscape(event)) return;
         event.preventDefault();
         onClose();
       }}

@@ -1,10 +1,11 @@
-import { sameTitle } from "@/lib/titleMerge";
+import { mergeTitleValues, sameTitle, type TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { notePageHistoryStep, withinAnotherStep, type NotedStep } from "./pageUndo";
 
 /** A name with its formatting, none as no spans. */
 export type TypedName = { title: string; spans: readonly TextSpan[] };
 
+const typedName = ({ title, spans }: TitleValue): TypedName => ({ title, spans: spans ?? [] });
 const steppedEvent = "leafen:name-stepped";
 type Run = { target: string; since: number; from: TypedName; to: TypedName; noted: NotedStep | null };
 let run: Run | null = null, runs = 0;
@@ -17,11 +18,15 @@ const RUN_JOINS_MS = 700;
  * the name before it to the last typed under RUN_JOINS_MS after its first key, so words typed after a pause, or on and
  * on, come off a few letters at a time; its field left, or something else done, ends it too. `target` names whose name
  * it is, `write` writes one; a name typed back as it was leaves no step. Taken, it shows in the field typed in, which
- * keeps its caret (listenForSteppedName).
+ * keeps its caret (listenForSteppedName). `now` gives the name as it is held then: a step takes back or puts again what
+ * was typed alone, what another wrote in it since staying, and is given the held one to be written on. `said`: the field
+ * said `from` is what this key was typed on; words that came between two keys are no part of the first's step.
  */
-export function noteNameTyped(pageId: string, target: string, from: TypedName, to: TypedName, write: (name: TypedName) => unknown) {
+export function noteNameTyped(pageId: string, target: string, from: TypedName, to: TypedName, write: (name: TypedName, on: TypedName | undefined) => unknown,
+  { said = false, now: held }: { said?: boolean; now?: () => TypedName } = {}) {
   if (withinAnotherStep()) return;
-  const now = performance.now(), typing = run?.target === target && run.noted?.latest() ? run : null;
+  const now = performance.now(), going = run?.target === target && run.noted?.latest() ? run : null;
+  const typing = going && !(said && !sameTitle(going.to, from)) ? going : null;
   if (typing && now - typing.since < RUN_JOINS_MS) {
     typing.to = to;
     if (!sameTitle(typing.from, to)) return;
@@ -35,9 +40,10 @@ export function noteNameTyped(pageId: string, target: string, from: TypedName, t
   const own: Run = { target, since: now, from: before, to, noted: null };
   own.noted = notePageHistoryStep(pageId, `name:${target}:${++runs}`, async (forward) => {
     run = null;
-    const name = forward ? own.to : own.from;
+    const left = forward ? own.to : own.from, on = held?.();
+    const name = on ? typedName(mergeTitleValues(forward ? own.from : own.to, left, on, true)) : left;
     document.dispatchEvent(new CustomEvent(steppedEvent, { detail: { target, name } }));
-    return await write(name) !== false;
+    return await write(name, on) !== false;
   });
   run = own;
   document.activeElement?.addEventListener("blur", () => { if (run === own) run = null; }, { once: true });

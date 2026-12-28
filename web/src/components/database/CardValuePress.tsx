@@ -1,31 +1,25 @@
 "use client";
 
-import { useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useContext, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
 import { copyText } from "@/lib/copyText";
 import { useOptionalProductToast } from "@/lib/productToast";
-import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
-import { graphPropertyOf, typed } from "./CardPropertySlots";
-import { FormulaEditorDialog } from "./FormulaEditorDialog";
+import { CardValueEditorContext, type CardValueBox } from "./cardValueEditing";
+import { graphPropertyOf } from "./CardPropertySlots";
 import { PersonValueLookArea } from "./PersonBadge";
 import { DatabaseButtonCell } from "./PropertyComputedCells";
-import { PropertyTypeConfig } from "./PropertyTypeConfig";
-import { SelectedRowsPropertyEditor, selectionEditableProperties } from "./TableSelectionProperties";
+import { selectionEditableProperties } from "./TableSelectionProperties";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
-import styles from "./databaseSheet";
-import menuStyles from "./TablePropertyMenu.module.css";
-import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { cardLine, useChooseCard } from "./cardSelection";
-import { databasePagesIn } from "@/lib/dataSourcePage";
-import { Backdrop } from "@/lib/overlayLayer";
+import { CellReadOnlyContext } from "./cellReadOnly";
 import { opensReadOnlyBox, ReadOnlyValueBoxAt, shownValueBoxes } from "./ReadOnlyValueBox";
 import { CellCommentsContext } from "./cellCommentsContext";
 import { DatabaseOwnValueContext } from "./databaseNewRowControl";
 import { rowValuesReadOnly } from "./rowValuesLocked";
-import { inlineSign, inlineStartX } from "@/lib/readingDirection";
+import { rowValueWritten } from "@/lib/propertyAccess";
 
 /*
  * A card's or a list row's value, pressed, does there what its cell does,
@@ -35,10 +29,11 @@ import { inlineSign, inlineStartX } from "@/lib/readingDirection";
  * a button shows as its button, which runs it. The rest — a time or person
  * Leafen fills in — opens the row as the card does, as does the room beside a
  * card's value; a link in a value opens the link. Where the values can't
- * change, a press opens the row.
+ * change, a press opens the row, but on a related page that page
+ * (cellReadOnly.ts).
  */
 
-type Box = { left: number; top: number; width: number; height: number };
+type Box = CardValueBox;
 type Press = "editor" | "checkbox" | "formula" | "rollup" | "copy";
 
 // A card's value is pressed 5px around it, its line's other room opening the
@@ -51,12 +46,10 @@ function pressOf(property: DbProperty, structureEditable: boolean): Press | null
   if (property.type === "checkbox") return "checkbox";
   if (property.type === "unique_id") return "copy";
   if (property.type === "formula" || property.type === "rollup") return structureEditable ? property.type : null;
-  if (property.type === "title") return null;
+  // The day a page is verified until opens the row, as what Leafen fills in does; its cell and the chosen rows' menu set it.
+  if (property.type === "title" || property.type === "verification") return null;
   return selectionEditableProperties([graphPropertyOf(property)]).length ? "editor" : null;
 }
-
-/** Where a value's box starts, which its window's corner stands on. */
-const startOf = (box: Box) => inlineStartX({ left: box.left, right: box.left + box.width });
 
 function rectBox(rect: DOMRect | Box): Box {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
@@ -123,10 +116,13 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
   const toast = useOptionalProductToast();
   const structureLocked = useDatabaseStructureLocked();
   const comments = useContext(CellCommentsContext);
-  const [open, setOpen] = useState<{ press: "editor" | "formula" | "rollup" | "read"; box: Box } | null>(null);
+  // Its box to read; its editor stands over the view, which may lose the row to what is picked in it (CardValueEditorHost).
+  const [read, setRead] = useState<Box | null>(null);
+  const openEditor = useContext(CardValueEditorContext);
   // A row whose values are locked for the reader (rowValuesLocked, its page's isLocked) only shows them, as its table cells do;
-  // so does one in a view they only read, but for an item shared with them to edit on its own.
-  const viewOnly = rowValuesReadOnly(readOnly, page, property.type);
+  // so does one in a view they only read, but for an item shared with them to edit on its own; and so does a value the
+  // property's rules let them read alone (rowValueWritten).
+  const viewOnly = rowValuesReadOnly(readOnly, page, property.type) || !rowValueWritten(page, property.id);
   const valuesShown = shown || viewOnly || Boolean(page.isLocked);
   // A value its page draws its own way ("내 작업"'s source) is no value of the row's: it opens no box, a press on it being its own
   // and one beside it the card's or row's (DatabaseOwnValueContext).
@@ -149,7 +145,7 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
       const box = pressedBox(element, line, false, event);
       if (!box) return;
       event.stopPropagation();
-      setOpen({ press: "read", box });
+      setRead(box);
       return;
     }
     if (!press || !editing) return;
@@ -161,17 +157,15 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
       void editing.operations.setValue(page.id, property, !page.properties?.[property.id], editing.context);
     } else if (press === "copy") {
       void copyText(element.innerText.trim()).then((copied) => { if (copied) toast?.notify(t("valueCopied")); });
-    } else setOpen({ press, box });
+    } else openEditor?.({ press, box, property, page, environment: editing, closed: (byKey) => { if (byKey) chooseOwn(); } });
   }
 
   const ownRef = useRef<HTMLSpanElement>(null);
-  const keyClosing = useValueBoxKeyClosing(open !== null && open.press === "editor");
   const choose = useChooseCard();
-  const close = () => {
-    setOpen(null);
-    // Closed by Enter or Escape, its value's picker or box leaves its row or card chosen, the keys going on from it:
-    // ↑ ↓ to the next, Enter opening it, Escape letting it go (cardSelection.tsx).
-    const line = keyClosing.current ? cardLine(ownRef.current) : undefined;
+  // Closed by Enter or Escape, its value's picker or box leaves its row or card chosen, the keys going on from it:
+  // ↑ ↓ to the next, Enter opening it, Escape letting it go (cardSelection.tsx).
+  const chooseOwn = () => {
+    const line = cardLine(ownRef.current);
     if (line) choose?.(line);
   };
   return (
@@ -180,103 +174,10 @@ export function CardValuePress({ property, page, environment, readOnly = false, 
       role={press && !line ? "button" : undefined} tabIndex={press && !line ? -1 : undefined} onClick={onClick}>
       {button ? <DatabaseButtonCell row={page} prop={property} {...editing} />
         // People show as a card's or, in a list's row, as faces alone.
-        : <PersonValueLookArea look={line ? "card" : "faces"}>{children}</PersonValueLookArea>}
-      {open?.press === "read" && typeof document !== "undefined" ? createPortal(
-        <ReadOnlyValueBoxAt at={open.box} page={page} property={property} onClose={close} />, document.body) : null}
-      {open && open.press !== "read" && editing && typeof document !== "undefined" ? createPortal(
-        open.press === "editor" ? (
-          // Its picker or field over the value, 1px left of it and 1px over it.
-          <SelectedRowsPropertyEditor own at={{ x: open.box.left, y: open.box.top - 1 }}
-            size={{ width: open.box.width, height: open.box.height }} environment={editing} page={page}
-            property={graphPropertyOf(property)} onValue={typed(page, editing)} onClose={close} />
-        ) : open.press === "formula" ? (
-          <CardFormulaEditor property={property} page={page} environment={editing} box={open.box} onClose={close} />
-        ) : <CardRollupForm property={property} environment={editing} box={open.box} onClose={close} />,
-        document.body) : null}
+        : <CellReadOnlyContext.Provider value={valuesShown && !own}>
+          <PersonValueLookArea look={line ? "card" : "faces"}>{children}</PersonValueLookArea></CellReadOnlyContext.Provider>}
+      {read && typeof document !== "undefined" ? createPortal(
+        <ReadOnlyValueBoxAt at={read} page={page} property={property} onClose={() => setRead(null)} />, document.body) : null}
     </span>
-  );
-}
-
-/**
- * Whether the last key while a value's picker or box is open is the Enter or
- * Escape that closes it, not a press: a list, gallery and board leave
- * the row or card chosen once Enter or Escape closes a text box, a number's
- * box or a choice's picker opened from its value, ↓ then choosing the next.
- * A Chrome tab worked through the extension, its window not the one in
- * front, chose nothing and ↓ chose that row: the same page in Edge in front
- * chose it, so the window in front decides there. Heard before the picker's
- * or box's own keys (the window's capture), a press letting it go.
- */
-function useValueBoxKeyClosing(active: boolean) {
-  const closing = useRef(false);
-  useEffect(() => {
-    closing.current = false;
-    if (!active) return;
-    const key = (event: KeyboardEvent) => { closing.current = fieldEnter(event) || fieldEscape(event); };
-    const press = () => { closing.current = false; };
-    window.addEventListener("keydown", key, true);
-    window.addEventListener("pointerdown", press, true);
-    return () => {
-      window.removeEventListener("keydown", key, true);
-      window.removeEventListener("pointerdown", press, true);
-    };
-  }, [active]);
-  return closing;
-}
-
-// The formula's editor hangs from the value's foot, as from its cell.
-function CardFormulaEditor({ property, page, environment, box, onClose }: {
-  property: DbProperty; page: Page; environment: PropertyCellEnvironment; box: Box; onClose(): void;
-}) {
-  const { snapshot, operations, context } = environment;
-  const anchor = useMemo<PopoverRect>(() => ({ top: box.top + box.height - 1, bottom: box.top + box.height - 1,
-    left: startOf(box) - inlineSign(), right: startOf(box) - inlineSign() }), [box]);
-  return (
-    <FormulaEditorDialog prop={property} props={snapshot.propertiesByDataSourceId[property.databaseId] ?? []}
-      pagesById={snapshot.pagesById[page.id] ? snapshot.pagesById : { ...snapshot.pagesById, [page.id]: page }}
-      propsByDb={snapshot.propertiesByDataSourceId} bounds={snapshot.formulaBounds} rowId={page.id} anchor={anchor}
-      onSave={(formula, result) => void operations.updateProperty(property.id, { config: { ...property.config, formula, ...result } }, context)}
-      onClose={onClose} />
-  );
-}
-
-// A rollup's small form, its corner on the value's and 2px over it.
-function CardRollupForm({ property, environment, box, onClose }: {
-  property: DbProperty; environment: PropertyCellEnvironment; box: Box; onClose(): void;
-}) {
-  const { t } = useTranslation("tableView");
-  const menuRef = useRef<HTMLDivElement>(null);
-  const { snapshot, operations, context } = environment;
-  const place = usePopoverPlacement(menuRef, (size, viewport) => placeAtPoint({ x: startOf(box), y: box.top - 2 }, size, viewport),
-    [box.left, box.top], undefined, { kind: "picker", restoreFocus: false, onEscape: onClose });
-  const databases = useMemo(() => [...databasePagesIn(snapshot.pagesById)], [snapshot.pagesById]);
-  // It takes the keys at once, ringing none of its choices, as from a cell; Escape closes it.
-  const placed = Boolean(place);
-  useEffect(() => {
-    if (!placed) return;
-    const frame = window.requestAnimationFrame(() => menuRef.current?.focus({ preventScroll: true }));
-    return () => window.cancelAnimationFrame(frame);
-  }, [placed]);
-  return (
-    <>
-      <Backdrop under="menu" className={styles.propertyMenuBackdrop} style={popoverBackdropStyle(place)} onClick={onClose} />
-      <div ref={menuRef} className={menuStyles.menu} role="dialog" tabIndex={-1} aria-label={t("editProperty")} data-card-rollup-form={property.id}
-        style={popoverPlacementStyle(place)} onKeyDown={(event) => {
-          if (!fieldEscape(event)) return;
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-        }}>
-        <PropertyTypeConfig cellForm prop={property} onClose={onClose}
-          snapshot={{ databases, formulaBounds: snapshot.formulaBounds, propertiesByDatabase: snapshot.propertiesByDataSourceId,
-            snapshotIdentity: context.sessionIdentity, pagesById: snapshot.pagesById }}
-          context={{ contextIdentity: context.sessionIdentity, ops: {
-            loadDatabase: () => {},
-            setRelationDatabase: () => {},
-            setRelationTwoWay: () => {},
-            updateProperty: (_operation, propertyId, patch) => void operations.updateProperty(propertyId, patch, context),
-          } }} />
-      </div>
-    </>
   );
 }

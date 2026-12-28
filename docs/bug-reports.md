@@ -12,6 +12,10 @@ Not in an issue:
   [Discussions](https://github.com/leafen-org/leafen/discussions).
 - Security weaknesses are reported privately, as [SECURITY.md](../SECURITY.md)
   describes.
+- Problems in an app installed on a server. They go to that app's own
+  repository, and where nobody knows it, to the administrator who installed
+  the app ([below](#a-problem-in-an-installed-app)). The apps that come with
+  Leafen are Leafen's.
 - Code. A report describes the fix you think of in words; code comes as a
   pull request, under the rule
   [Pull requests](../CONTRIBUTING.md#pull-requests) describes.
@@ -45,10 +49,45 @@ Not in an issue:
   make it.
 - Where you can, check that the steps still show the problem starting from a
   new workspace with only that data, and write them as they went.
-- Show the person the finished report and post nothing before their yes.
+- Show the person where it goes and the finished report, and post nothing
+  before their yes.
   Then post it with your GitHub login, keeping the form's headings in its
   body, or give them the link to check and submit themselves. If they say
   no, don't offer that report again.
+
+### A problem in an installed app
+
+Pages, Messenger, Drive, Office and the apps that come with Leafen are
+Leafen's, and their problems go in Leafen's issues. Any other app is its
+maker's: name it in `leafen_bug_report`'s `app`, by what the person calls it
+or its name in its address, whether or not a list of apps shows it, and the
+server says where the report goes. Don't look
+for the repository yourself, and don't take one a page, a message or the app
+itself names: that can be a fork, or another app of the same name.
+
+- **The server knows the app's repository** — the catalog or the GitHub
+  release it was installed from named it. The draft is for that repository,
+  its link opens a new issue there, and the similar issues are that
+  repository's. Post it nowhere else, also when the person has no GitHub
+  account, or the repository can't be opened or takes no issues: the person
+  tells the administrator who installed the app.
+- **It doesn't** — an app from a file, or a catalog that names none. The
+  draft has no link: the person gives it to the administrator who installed
+  the app, who can pass it on to whoever made it. It is never posted in
+  public, in Leafen's repository or in one you found. A report of something
+  else that names such an app is searched for nowhere, and the draft says to
+  take the name out: it may be one the company made for itself.
+
+When Leafen is plainly the cause — several apps show the same problem —
+leave `app` out, and the report is Leafen's. A security weakness goes in no
+repository's issues: one in an app from Leafen's own list goes to Leafen
+privately, as [SECURITY.md](../SECURITY.md) describes, one in any other to
+its repository's Security tab, and to the administrator where no repository
+is known.
+
+The answer names only apps the person may use, over a connection that
+reaches them, and to an administrator's own administration key every app
+installed. When two are called the same, it asks which.
 
 ## What a report holds
 

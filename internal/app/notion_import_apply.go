@@ -366,6 +366,11 @@ func (r *durableJobRunner) makeNotionImportWindow(job storedJob, payload notionI
 		if err := addNotionMigrationRunTally(txApp, current.ID, payload, tally); err != nil {
 			return err
 		}
+		if payload.MigrationRerunSince > 0 {
+			if err := payload.Touched.note(txApp, payload.MigrationID, tally.touched, applyMappings); err != nil {
+				return err
+			}
+		}
 		if err := applyMappings.flush(txApp, current.ID); err != nil {
 			return err
 		}

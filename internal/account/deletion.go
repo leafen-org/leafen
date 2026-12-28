@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"database/sql"
 	"io"
 )
 
@@ -66,11 +67,30 @@ type Departure struct {
 	// Kept lets it go, anything else keeps it. An error keeps it too, as an
 	// answer the server couldn't read.
 	Keep func(ctx context.Context, userID string) (Keep, error)
+	// KeepAtRest is Keep while an administrator has the service off: its file
+	// is closed, so it is read as it lies, over what the server hands (Rest),
+	// and the answer is the one Keep would give were the service on. A service
+	// that sets Keep sets it too, or lets go of whom it keeps while it is off.
+	KeepAtRest func(ctx context.Context, rest Rest) (Keep, error)
 	// Leave is told that an account is going, just before the server clears
 	// its name and photo: the service keeps them for what the person leaves
 	// behind in it. It may be told the same again, when the deletion's last
 	// step runs again, and gives the same result.
 	Leave func(ctx context.Context, departed Departed) error
+}
+
+// Rest is what a service that is off is asked of an account over
+// (Departure.KeepAtRest).
+type Rest struct {
+	UserID string
+	// File has read use one of the server's data files, by its service's name:
+	// the service's own, or one it shares. It lies as the release that last had
+	// the service on left it, so read asks only for what every step since the
+	// first a service could be turned off at has, and changes nothing. A file
+	// that was never made isn't read.
+	File func(service string, read func(*sql.DB) error) error
+	// Accounts reads the server's accounts (Checks.Accounts).
+	Accounts func(ctx context.Context, wanted AccountsWanted) ([]Account, error)
 }
 
 // Departed is an account as it was just before it went.

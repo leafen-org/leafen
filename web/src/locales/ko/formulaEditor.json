@@ -5,6 +5,7 @@
   "placeholder": "수식 입력",
   "preview": "미리 보기:",
   "previewSearch": "검색",
+  "closedProperty": "볼 수 없는 속성",
   "pickPreview": "페이지 선택",
   "previewSheetTitle": "페이지의 수식 결과 미리 보기",
   "syntaxCheck": "구문 검사",

@@ -8,11 +8,13 @@ import { HoverTip } from "@/components/IconTipButton";
 import { GuideTextLink } from "@/components/GuideHelp";
 import { LockIcon } from "@/icons/leafen";
 import { defaultSecurityLock, securityKinds, teamspaceArchiveLock, teamspaceSecurity, type TeamspaceLeaveLock,
-  type TeamspaceSecurity } from "./teamspaceDialogModel";
+  type DialogTeamspace, type TeamspaceSecurity } from "./teamspaceDialogModel";
 import { teamspaceGlyph } from "./KeptIconGlyph";
 import { TeamspaceChoiceMenu, type TeamspaceChoice } from "./TeamspaceChoiceMenu";
 import { teamspacePageRoleRaiseDrops, teamspacePageRoleRaiseQuestion } from "./TeamspaceMemberPageRoleMenu";
 import { confirmAction } from "@/components/ConfirmActionDialog";
+import { mayReopenPublicContent } from "@/components/settings/publicReopeningQuestion";
+import { createTeamspaceApi } from "@/teamspaceApi";
 import { TeamspaceOwnerGlyph } from "./TeamspaceOwnerGlyph";
 import { TeamspaceKindIcon } from "./TeamspaceSecurityIcon";
 import type { TeamspaceDialogController } from "./useTeamspaceDialog";
@@ -191,6 +193,9 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
     Boolean(selected && controller.canInviteSelected));
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteFailed, setInviteFailed] = useState("");
+  // What was published in the teamspace opens again as publishing is let in it: counted, then asked about.
+  const [counting, setCounting] = useState(false);
+  const [countFailed, setCountFailed] = useState("");
   if (!selected) return null;
   const choices: TeamspaceChoice<"owners" | "members">[] = [
     { value: "owners", label: t("securityTab.ownersOnly") },
@@ -199,6 +204,24 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
   const policyLabel = (members: boolean) => t(members ? "securityTab.everyMember" : "securityTab.ownersOnly");
   const inviteFixed = selected.isDefault || selected.access === "open";
   const saved = t("notice.saved");
+  async function changePageSecurity(key: typeof PAGE_SECURITY[number], teamspace: DialogTeamspace) {
+    setCountFailed("");
+    if (key === "disablePublishing" && teamspace.disablePublishing) {
+      const allowed = await mayReopenPublicContent(async () => {
+        setCounting(true);
+        try {
+          return (await createTeamspaceApi().readTeamspaceManagement(controller.session, controller.workspaceId, teamspace.id)).publicContentKept;
+        } catch (error) {
+          setCountFailed(heldRefusalReason(error) || t("error.action"));
+          return null;
+        } finally {
+          setCounting(false);
+        }
+      });
+      if (!allowed) return;
+    }
+    await controller.saveSelectedWith({ [key]: !teamspace[key] }, saved);
+  }
   return (
     <div className={styles.securityTab} data-teamspace-security-tab>
       <h3 data-security-heading>{t("securityTab.title")}</h3>
@@ -244,13 +267,14 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
       {PAGE_SECURITY.map((key) => (
         <div key={key} className={styles.securityRow}>
           <span className={styles.rowWords}><strong>{t(`securityTab.${key}`)}</strong><span>{t(`securityTab.${key}Description`)}</span></span>
-          <button type="button" role="switch" aria-checked={selected[key]} aria-label={t(`securityTab.${key}`)} disabled={!owns || busy}
+          <button type="button" role="switch" aria-checked={selected[key]} aria-label={t(`securityTab.${key}`)} disabled={!owns || busy || counting}
             className={styles.switchButton} data-teamspace-page-security={key}
-            onClick={() => void controller.saveSelectedWith({ [key]: !selected[key] }, saved)}>
+            onClick={() => void changePageSecurity(key, selected)}>
             <SwitchMark on={selected[key]} />
           </button>
         </div>
       ))}
+      {countFailed ? <p className={styles.error} role="alert" data-teamspace-page-security-failed>{countFailed}</p> : null}
       <GuideTextLink place="teamspaces" words="teamspaceSecurity" />
     </div>
   );

@@ -2,6 +2,7 @@
 // spreadsheet: worked out apart from the page (light-formulas-worker.js) once its first sheet is drawn, and put in their
 // cells in the formats the file gives them, or in those such a formula is shown in where it gives none. A workbook with a value for each formula, as spreadsheets save them, loads
 // none of this. Past these limits, or where they can't be worked out, the cells stay empty, as they were.
+import { piecesOf } from "./light-formula-refs.js";
 import { markFormats, partText } from "./light-looks.js";
 import { askable, formatOf, numberWords, wordsOf } from "./light-number-words.js";
 import { bytesKept } from "./light-ready.js";
@@ -16,11 +17,75 @@ const LONGEST_MS = 15_000;
  * (light-number-words.js). Answers the cells given one.
  */
 export async function workOut(XLSX, book, parts, marked, region = null) {
+  const { sheets, asked, formulas, count } = given(XLSX, book, book.SheetNames, parts, marked, region);
+  if (!asked.length || asked.length > FORMULAS_MOST || count > CELLS_MOST) return new Set();
+  const values = await answered(question(book, region, sheets, formulas));
+  const done = new Set();
+  const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
+  values?.forEach((value, at) => {
+    if (!value) return;
+    const { t, v, format } = value;
+    Object.assign(asked[at], { t, v, w: t === "n" ? shown(XLSX, format, v, date1904, region) : t === "b" ? String(v).toUpperCase() : v });
+    done.add(asked[at]);
+  });
+  return done;
+}
+
+/**
+ * Of formulas asked for each cell of a sheet, as its rules ask them (light-sheet-rules.js) — each of `asks` its `cells`,
+ * a row, a column and the formula as it is there —, the cells each is true of, `${r},${c}`; null for one none of whose
+ * could be worked out. `ws` is the sheet as it is shown.
+ */
+export async function truthsOf(XLSX, book, sheet, ws, parts, marked, region, asks) {
+  const names = book.SheetNames;
+  // The other sheets are asked about only where a formula may look at one.
+  const wide = asks.some(({ cells }) => cells.some(([, , formula]) => namesMore(formula, sheet)));
+  const { sheets, formulas, count } = given(XLSX, { ...book, Sheets: { ...book.Sheets, [sheet]: ws } }, wide ? names : [sheet], parts, marked, region);
+  const total = asks.reduce((sum, { cells }) => sum + cells.length, 0);
+  if (!total || total + formulas.length / 5 > FORMULAS_MOST || count > CELLS_MOST) return asks.map(() => null);
+  const from = formulas.length / 5;
+  // Each rule's are worked out on a sheet of its own, at the cells' own places: a formula may ask where it is.
+  asks.forEach(({ cells }, at) => {
+    let name = `rule ${at + 1}`;
+    while (names.some((one) => one.toLowerCase() === name)) name += "_";
+    sheets.push({ name, cells: [] });
+    for (const [r, c, formula] of cells) formulas.push(names.length + at, r, c, formula, "");
+  });
+  const values = await answered(question(book, region, sheets, formulas));
+  let next = from;
+  return asks.map(({ cells }) => {
+    const said = cells.map(() => values?.[next++]);
+    // An error, which the worker answers as nothing, is no truth.
+    if (!said.some(Boolean)) return null;
+    return new Set(cells.flatMap(([r, c], i) => ((said[i]?.t === "b" && said[i].v) || (said[i]?.t === "n" && said[i].v !== 0) ? [`${r},${c}`] : [])));
+  });
+}
+
+/** Whether a formula may look at another sheet than its own: it names one, or a name of the workbook's. */
+function namesMore(formula, sheet) {
+  const pieces = piecesOf(formula);
+  const own = sheet.toLowerCase();
+  return pieces.some(({ kind, text }, at) => (kind === "sheet" && text.slice(0, -1).replace(/^'|'$/gu, "").replace(/''/gu, "'").toLowerCase() !== own)
+    || (kind === "word" && pieces[at + 1]?.text !== "(" && !/^(?:true|false)$/iu.test(text)) || kind === "bracket");
+}
+
+/** What the worker is asked: the sheets' cells, the formulas, and the names and region of the book. */
+function question(book, region, sheets, formulas) {
+  const names = (book.Workbook?.Names ?? []).filter((name) => typeof name.Ref === "string")
+    .map((name) => ({ name: name.Name, sheet: name.Sheet ?? null, ref: name.Ref }));
+  // A region of the workbook's own that isn't the calculator's.
+  const own = region?.own && region.locale !== "en-US" ? { decimal: wordsOf(region).decimal } : null;
+  return { sheets, names, formulas, own, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" };
+}
+
+/** The cells of a book as the worker is given them, those of the sheets `told` alone, and the formulas among them no value is kept of. */
+function given(XLSX, book, told, parts, marked, region) {
   const asked = [];
   const formulas = [];
   let count = 0;
   const sheets = book.SheetNames.map((name, at) => {
     const cells = [];
+    if (!told.includes(name)) return { name, cells };
     if (!marked.has(name) && book.Sheets[name]?.["!data"]) {
       marked.add(name);
       markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""), book, region);
@@ -35,21 +100,7 @@ export async function workOut(XLSX, book, parts, marked, region = null) {
     }));
     return { name, cells };
   });
-  if (!asked.length || asked.length > FORMULAS_MOST || count > CELLS_MOST) return new Set();
-  const names = (book.Workbook?.Names ?? []).filter((name) => typeof name.Ref === "string")
-    .map((name) => ({ name: name.Name, sheet: name.Sheet ?? null, ref: name.Ref }));
-  // A region of the workbook's own that isn't the calculator's.
-  const own = region?.own && region.locale !== "en-US" ? { decimal: wordsOf(region).decimal } : null;
-  const values = await answered({ sheets, names, formulas, own, zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
-  const given = new Set();
-  const date1904 = Boolean(book.Workbook?.WBProps?.date1904);
-  values?.forEach((value, at) => {
-    if (!value) return;
-    const { t, v, format } = value;
-    Object.assign(asked[at], { t, v, w: t === "n" ? shown(XLSX, format, v, date1904, region) : t === "b" ? String(v).toUpperCase() : v });
-    given.add(asked[at]);
-  });
-  return given;
+  return { sheets, asked, formulas, count };
 }
 
 /** A number in a format: the file's own, or a day, an hour or both as the workbook's region (else the person's language) writes them. */

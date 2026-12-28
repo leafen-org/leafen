@@ -42,6 +42,9 @@ func (renderer *workspaceExportRenderer) blocksMarkdown(blocks []*workspaceExpor
 	number := 0
 	previous := ""
 	for _, block := range blocks {
+		if !renderer.goesOn(block) {
+			return ""
+		}
 		if block.Type == graphBlockTypeNumberedListItem {
 			number++
 		} else {
@@ -157,18 +160,19 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 		if container == nil {
 			return ""
 		}
-		if container.CSVPath != "" {
-			return "[" + workspaceExportMarkdownWords(workspaceExportTitle(renderer.document.linkedViewTitle(container), renderer.untitled)) + "](" +
-				workspaceExportRelativeHref(renderer.from, container.CSVPath) + ")"
-		}
 		links := []string{}
+		if container.CSVPath != "" {
+			links = append(links, "["+workspaceExportMarkdownWords(workspaceExportTitle(renderer.document.linkedViewTitle(container), renderer.untitled))+"]("+
+				workspaceExportRelativeHref(renderer.from, container.CSVPath)+")")
+			return strings.Join(append(links, renderer.widgetLinks(container)...), "\n\n")
+		}
 		for _, dataSourceID := range container.DataSourceIDs {
 			if source := renderer.document.DataSources[dataSourceID]; source != nil {
 				title := workspaceExportMarkdownWords(workspaceExportTitle(source.Title, renderer.untitled))
 				links = append(links, "["+title+"]("+workspaceExportRelativeHref(renderer.from, source.CSVPath)+")")
 			}
 		}
-		return strings.Join(links, "\n\n")
+		return strings.Join(append(links, renderer.widgetLinks(container)...), "\n\n")
 	case graphBlockTypeColumnList, graphBlockTypeColumn, graphBlockTypeTemplate:
 		return strings.TrimPrefix(text+nested(""), "\n\n")
 	case graphBlockTypeTab:
@@ -178,18 +182,7 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 		if page := syncedCopyPage(block.Content); page != "" {
 			return renderer.syncedPageLinkMarkdown(block, page)
 		}
-		source := renderer.document.BlockByID[mapString(block.Content, "syncedBlockId")]
-		if source == nil {
-			return strings.TrimPrefix(nested(""), "\n\n")
-		}
-		saved := renderer.children
-		renderer.children = map[string][]*workspaceExportDocBlock{}
-		for _, candidate := range renderer.document.Blocks[source.PageID] {
-			renderer.children[candidate.ParentID] = append(renderer.children[candidate.ParentID], candidate)
-		}
-		rendered := renderer.blocksMarkdown(renderer.children[source.ID], "")
-		renderer.children = saved
-		return rendered
+		return renderer.synced(block, func(blocks []*workspaceExportDocBlock) string { return renderer.blocksMarkdown(blocks, "") })
 	case graphBlockTypeButton, graphBlockTypeTableOfContents, graphBlockTypeBreadcrumb:
 		return ""
 	default:
@@ -240,6 +233,9 @@ func (renderer *workspaceExportRenderer) quoteMarkdown(block *workspaceExportDoc
 func (renderer *workspaceExportRenderer) tabsMarkdown(block *workspaceExportDocBlock) string {
 	parts := []string{}
 	for _, label := range renderer.children[block.ID] {
+		if !renderer.goesOn(label) {
+			break
+		}
 		name := renderer.runsMarkdown(label.Runs)
 		if icon := strings.TrimSpace(mapString(label.Content, "icon")); icon != "" && !strings.Contains(icon, "/") {
 			name = strings.TrimSpace(icon + " " + name)
@@ -294,6 +290,9 @@ func (renderer *workspaceExportRenderer) mediaMarkdown(block *workspaceExportDoc
 func (renderer *workspaceExportRenderer) tableMarkdown(block *workspaceExportDocBlock) string {
 	lines := []string{}
 	for _, row := range renderer.tableRows(block) {
+		if !renderer.goesOn(row) {
+			break
+		}
 		cells, _ := row.Content["cells"].([]any)
 		texts := make([]string, 0, len(cells))
 		for _, cell := range cells {
@@ -452,6 +451,9 @@ func (document *workspaceExportDocument) databaseViewCSV(
 		return "", err
 	}
 	for _, row := range rows {
+		if !document.drawn().goesOn(0) {
+			return "", document.drawn().err
+		}
 		record := make([]string, len(properties))
 		for index, property := range properties {
 			record[index] = workspaceExportCSVValue(renderer.cellText(document.cell(property, row)))

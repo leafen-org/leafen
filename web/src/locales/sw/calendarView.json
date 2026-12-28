@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Nenda kwenye siku iliyotangulia",
     "nextDay": "Nenda kwenye siku inayofuata",
+    "noItems": "Hakuna vipengee",
     "newItem": "Kipengee kipya"
   }
 }

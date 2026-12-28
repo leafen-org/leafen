@@ -1,0 +1,13 @@
+/* A type list's search holding the keys before anything is typed in it, not drawn. An input method composes only where a
+   field has the focus already: with the focus on a button or a list, and moved into the search at the first key, a Korean
+   word's first letter came apart from its rest (macOS). Drawn as itself from the first letter, the same field, so what is
+   being composed goes on (NewPropertyMenu, TablePropertyTypeChoices). */
+.held {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

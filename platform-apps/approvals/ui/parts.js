@@ -1,13 +1,15 @@
 // What the app's page and its block share: the words, the theme, an element
 // and an amount.
-import { context } from "./leafen.js";
+import { context, on } from "./leafen.js";
 import { wordsIn } from "./words.js";
 
 export const here = await context;
 export const w = await wordsIn(here.language);
 document.documentElement.lang = here.language;
 document.title = w.title;
-if (here.theme) document.documentElement.dataset.theme = here.theme;
+const look = ({ theme }) => { if (theme) document.documentElement.dataset.theme = theme; };
+look(here);
+on("context", look);
 
 export function h(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);

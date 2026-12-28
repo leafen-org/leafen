@@ -3,7 +3,8 @@
 // while what is kept couldn't be read (the keychain locked, its prompt refused, the start screen signing its owner back
 // in then), or one whose write failed. A device's sign-in lasts on its server for good, so such a one ends there as the
 // page lets it go or goes itself, and so does a kept one the page's own change takes out of what is kept. One of an
-// account kept there with another sign-in stands in for that one, which stays kept for the next start (standsIn).
+// account kept there with another sign-in stands in for that one, which stays kept for the next start (standsIn). One that
+// was kept, and has another of its account in its place there, was let go in another window: the page goes on in that one (keptInstead).
 // While a page holds ones not kept it notes their ids — never a token — beside the page: one gone without going (the
 // app ended with the computer, its process stopped) has them ended by a later page holding a sign-in of their account.
 
@@ -36,6 +37,8 @@ let locks: LockManager | undefined;
 let living = false;
 let holding = new Map<string, Session>();
 const standing = new Set<string>();
+// Those the page has seen kept.
+const seenKept = new Set<string>();
 // Let go of and not ended yet: tried again at the next look.
 const ending = new Map<string, Session>();
 const asked = new Set<string>();
@@ -123,6 +126,7 @@ export function settleSignInsNotKept(before?: string, after?: string): void {
   const now = new Map(held.map((one) => [idOf(one), one]));
   const left = after === undefined || before === undefined || after === before ? [] : watched.signInsIn(before);
   const stays = idsIn(after);
+  for (const id of kept ?? []) seenKept.add(id);
   for (const one of [...holding.values(), ...left]) {
     if (!now.has(idOf(one)) && !kept?.has(idOf(one)) && !stays?.has(idOf(one))) ending.set(idOf(one), one);
   }
@@ -135,6 +139,11 @@ export function settleSignInsNotKept(before?: string, after?: string): void {
     void endGonePagesNoted();
   }
   void endLetGo();
+}
+
+/** The sign-in of its account kept (`now`) in the place of one the page holds, which was kept before. */
+export function keptInstead(one: Session, now: Session[]): Session | undefined {
+  return seenKept.has(idOf(one)) ? now.find((other) => other.user.id === one.user.id && idOf(other) !== idOf(one)) : undefined;
 }
 
 /** Whether a sign-in the page holds stands in for its account's kept one, which is kept in its place. */

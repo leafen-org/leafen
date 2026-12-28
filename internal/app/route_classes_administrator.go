@@ -4,6 +4,7 @@ package app
 // checks before the handler does (route_classes.go).
 var routeClassesAdministrator = routeClassesOf(routeAdministrator,
 	"GET POST /admin/accounts",
+	"GET POST /admin/accounts/belongings",
 	"PUT /admin/accounts/{accountId}/administrator",
 	"POST /admin/accounts/{accountId}/cleanup",
 	"GET /admin/accounts/{accountId}/cleanup/{jobId}",

@@ -78,6 +78,13 @@ type replicaLease struct {
 	// Waiting is the files not in the replica yet: what a standby taking
 	// over now goes on without at first (replica_left_behind.go).
 	Waiting replicaFilesLeft `json:"waiting,omitzero"`
+	// Behind are the databases with a change that has waited for
+	// replicaSendingSaid, each with the transaction it is: a standby taking
+	// over now would lose it, so it waits (replica_standby_handover.go).
+	Behind map[string]uint64 `json:"behind,omitempty"`
+	// Tells is that Behind says all there is: a beat without it is of an earlier
+	// version, which has none of what waits (replica_standby_untold.go).
+	Tells bool `json:"tells,omitempty"`
 }
 
 // replicaStandbyBeat is the standby's beat and how far it has followed.
@@ -189,7 +196,7 @@ type primaryLease struct {
 // the standby's; owned says the replica was just found still this server's,
 // without which no beat counts. It answers whether the primary should pause:
 // paired, and unable to raise its beat for too long.
-func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinToken string, reach []string, waiting replicaFilesLeft, now time.Time, owned bool) bool {
+func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinToken string, reach []string, waiting replicaFilesLeft, behind map[string]uint64, now time.Time, owned bool) bool {
 	lease.mu.Lock()
 	due := owned && sinceBoth(lease.lastBeat, now) >= replicaBeatEvery
 	lease.mu.Unlock()
@@ -231,7 +238,7 @@ func (lease *primaryLease) beatIfDue(store scheduledBackupStore, holder, joinTok
 		lease.mu.Unlock()
 		if counts := paired || echo != "" || refused != ""; counts || alone {
 			if err := writeReplicaJSON(store, replicaLeaseName, replicaLease{Holder: holder, Beat: beat,
-				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused, Waiting: waiting}); err == nil {
+				Version: ReleaseVersion(), Origin: configuredPublicOrigin(), Reach: reach, Echo: echo, Refused: refused, Waiting: waiting, Behind: behind, Tells: true}); err == nil {
 				lease.mu.Lock()
 				lease.wrote = now
 				// Only a beat a standby or a joining one reads counts toward

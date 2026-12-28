@@ -26,6 +26,11 @@ import (
 // from build_stamp (scripts/stamp-build.mjs, or git archive's export-subst
 // for the commit alone); a build without them says so. The builds a server
 // started on are kept in its data folder, newest first.
+//
+// The commit is Leafen's. It names the messenger's, the drive's and the
+// office's, repositories of their own, that it is built with (APP_COMMITS):
+// the change list holds theirs too, by the commits of Leafen's that brought
+// them, their subjects after the repository's name.
 
 //go:embed build_stamp
 var serverBuildStampFiles embed.FS
@@ -81,6 +86,8 @@ type serverBuildStamp struct {
 	CommitTime int64  `json:"commitTime"`
 	BuiltAt    int64  `json:"builtAt"`
 	Modified   bool   `json:"modified"`
+	// The commits of the messenger, the drive and the office it is built with.
+	Apps map[string]string `json:"apps"`
 }
 
 var serverBuildState = struct {
@@ -92,8 +99,10 @@ var serverBuildState = struct {
 	changesRead bool
 	order       []string
 	parents     map[string][]string
-	subjects    map[string]string
-	times       map[string]int64
+	// The apps' commits a commit of Leafen's brought.
+	brought  map[string][]string
+	subjects map[string]string
+	times    map[string]int64
 }{startedAt: time.Now()}
 
 func serverBuildStampOf() serverBuildStamp {
@@ -237,7 +246,8 @@ func readServerBuildChanges() bool {
 	if err != nil {
 		return false
 	}
-	serverBuildState.parents, serverBuildState.subjects, serverBuildState.times = map[string][]string{}, map[string]string{}, map[string]int64{}
+	serverBuildState.parents, serverBuildState.brought = map[string][]string{}, map[string][]string{}
+	serverBuildState.subjects, serverBuildState.times = map[string]string{}, map[string]int64{}
 	lines := bufio.NewScanner(reader)
 	lines.Buffer(make([]byte, 64<<10), 1<<20)
 	for lines.Scan() {
@@ -247,8 +257,12 @@ func readServerBuildChanges() bool {
 		}
 		commit := fields[0]
 		serverBuildState.order = append(serverBuildState.order, commit)
-		if fields[1] != "-" {
-			serverBuildState.parents[commit] = strings.Split(fields[1], ",")
+		parents, brought, brings := strings.Cut(fields[1], "+")
+		if parents != "-" {
+			serverBuildState.parents[commit] = strings.Split(parents, ",")
+		}
+		if brings {
+			serverBuildState.brought[commit] = strings.Split(brought, ",")
 		}
 		serverBuildState.times[commit], _ = strconv.ParseInt(fields[2], 10, 64)
 		if len(fields) == 4 {
@@ -260,7 +274,8 @@ func readServerBuildChanges() bool {
 
 // serverBuildChangesSince lists the commits this build has that one before
 // it hadn't, newest first, leaving merges out; known is false when this
-// build's list doesn't reach that commit.
+// build's list doesn't reach that commit. Since a commit of the messenger's,
+// the drive's or the office's, it lists that repository's alone.
 func serverBuildChangesSince(since string) (changes []serverBuildChange, total int, known bool) {
 	stamp := serverBuildStampOf()
 	if len(stamp.Commit) < 12 || len(since) < 7 || !readServerBuildChanges() {
@@ -292,10 +307,16 @@ func serverBuildChangesSince(since string) (changes []serverBuildChange, total i
 			}
 			reached[commit] = true
 			next = append(next, serverBuildState.parents[commit]...)
+			next = append(next, serverBuildState.brought[commit]...)
 		}
 		return reached
 	}
 	had, has := reach(base), reach(head)
+	for _, commit := range stamp.Apps {
+		if of := reach(find(commit)); of[base] {
+			has = of
+		}
+	}
 	changes = []serverBuildChange{}
 	for _, commit := range serverBuildState.order {
 		if !has[commit] || had[commit] || len(serverBuildState.parents[commit]) > 1 {

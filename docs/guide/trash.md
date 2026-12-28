@@ -10,6 +10,7 @@ web/src/locales/en/sidebar.json
 web/src/locales/en/pageArchive.json
 internal/app/page_trash_lifecycle_schema.go
 internal/app/page_trash_holds_nothing.go
+internal/app/page_permanent_delete_access.go
 -->
 
 This chapter covers what happens when a page goes to the trash, how to bring
@@ -68,7 +69,15 @@ are lost.
 
 Only the workspace's owner can delete a page forever: others see **Delete
 forever** and **Permanently delete** unavailable and can restore. Leafen asks
-"Delete this page forever?" first. A page also
+"Delete this page forever?" first.
+
+It takes what putting the page in the trash does: its full access, and edit
+access to the page it is in, or to the teamspace whose top it is at. An owner
+given a page alone, from a teamspace they aren't in or under a page they can't
+edit, sees both unavailable for it too, and emptying the trash leaves it there.
+The API and an agent are refused the same way.
+
+A page also
 leaves the trash by itself after 30 days. If the connection drops before the
 server answers, Leafen says the page is being deleted for good and asks the
 server again once it can be reached, rather than saying it couldn't delete it.

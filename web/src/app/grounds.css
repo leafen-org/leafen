@@ -30,14 +30,13 @@
 }
 
 /* The strong grounds under white words or a white mark: a blue button, a
-   ticked box and a switch turned on, the featured app's green arrow. The
-   colour's own token (--accent-blue, --c-green) is for words, icons, lines,
-   dots and bars on the page's ground; the two are one colour in standard
-   contrast and part in dark high contrast, where words turn lighter and a
-   ground under white words must turn darker (contrast.css). */
+   ticked box and a switch turned on. The colour's own token (--accent-blue)
+   is for words, icons, lines, dots and bars on the page's ground; the two are
+   one colour in standard contrast and part in dark high contrast, where words
+   turn lighter and a ground under white words must turn darker
+   (contrast.css). */
 :root {
   --accent-blue-ground: var(--accent-blue);
-  --green-ground: var(--c-green);
 }
 
 /* The sidebar search's ⌘K chip: a step lighter than --bg-subtle in the dark

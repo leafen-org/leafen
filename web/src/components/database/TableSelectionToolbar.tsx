@@ -31,9 +31,9 @@ type TableSelectionToolbarProps = {
 // The bar floats over the view's toolbar while rows are selected and stays in
 // sight as the page scrolls: the count, which clears the selection, the property buttons,
 // "move to trash" and "…", the selected rows' menu; rows that are no pages, People's, have
-// no "move to trash" (databasePagelessRows.ts). An inline database's covers its title row,
-// its view tabs left in sight, 8px before the title.
-const BAR_HEIGHT = 32;
+// no "move to trash" (databasePagelessRows.ts). An inline database's covers its title row from
+// the database's top, its view tabs left in sight, 8px before the title: 8px over the table
+// where the title stands on its tools' row.
 // With no row chosen it shows nothing, and isn't drawn again as the table is
 // (each value typed into it). Once the pointer or focus reaches the view's
 // rows (warmViewRowMenus), or the page's start has settled, it is drawn
@@ -84,13 +84,13 @@ function SelectionToolbar({
     const anchor = anchorRef.current, table = anchor?.parentElement, view = anchor?.closest<HTMLElement>("[data-database-view]");
     if (!selecting || !table) { setTitleRow(null); setOver(0); return; }
     const measure = () => {
-      const header = anchor?.closest("[data-inline-database-wrapper]")?.querySelector<HTMLElement>("[data-inline-database-header]");
+      const database = anchor?.closest("[data-inline-database-wrapper]");
+      const header = database?.querySelector<HTMLElement>("[data-inline-database-header]");
       const from = table.getBoundingClientRect();
-      if (!header) { setTitleRow(null); setOver(view ? overToolbar(view, from.top) : 0); return; }
-      const row = header.getBoundingClientRect();
-      const title = header.querySelector("[data-inline-database-title]")?.getBoundingClientRect() ?? row;
+      if (!database || !header) { setTitleRow(null); setOver(view ? overToolbar(view, from.top) : 0); return; }
+      const title = (header.querySelector("[data-inline-database-title]") ?? header).getBoundingClientRect();
       setOver(0);
-      setTitleRow({ rise: from.top - (row.top + (row.height - BAR_HEIGHT) / 2), left: title.left - 8 - from.left });
+      setTitleRow({ rise: from.top - database.getBoundingClientRect().top, left: title.left - 8 - from.left });
     };
     measure();
     if (!view) return;

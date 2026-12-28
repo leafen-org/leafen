@@ -61,7 +61,8 @@ func notificationLogicalPageSQL(notification string) string {
 }
 
 // notificationGroupedAwaySQL leaves out the notifications a newer one stands
-// for. It takes {:workspaceId}, {:userId} and {:personalOnly}, as the lists do.
+// for. It takes {:workspaceId}, {:userId}, {:personalOnly} and
+// {:closedNotices}, as the lists do.
 func notificationGroupedAwaySQL() string {
 	member := "[[member]]."
 	window := " OVER (PARTITION BY " + member + "[[page_id]], " + notificationLogicalPageSQL(member) + ", " +
@@ -114,9 +115,10 @@ func (row notificationGroupRow) comment() bool {
 
 // notificationGroupBefore lists the notifications a line's newest stands for,
 // newest first, without it: those before it on its page, each one still unread
-// and in the inbox when the one after it came.
+// and in the inbox when the one after it came, without the closed ones
+// (closedInboxNotices).
 func notificationGroupBefore(
-	app core.App, userID, workspaceID string, head notificationGroupRow, personalOnly bool,
+	app core.App, userID, workspaceID string, head notificationGroupRow, personalOnly bool, closed string,
 ) ([]notificationGroupRow, error) {
 	if !head.comment() {
 		return nil, nil
@@ -148,7 +150,7 @@ func notificationGroupBefore(
 		`).Bind(dbx.Params{
 			"pageId": head.PageID, "workspaceId": workspaceID, "userId": userID,
 			"logical": notificationLogicalPage(head.Target), "inInbox": head.ArchivedAt == 0,
-			"personalOnly": personalOnly, "at": next.OccurredAt, "id": next.ID, "limit": notificationGroupReadBatch,
+			"personalOnly": personalOnly, "closedNotices": closed, "at": next.OccurredAt, "id": next.ID, "limit": notificationGroupReadBatch,
 		}).All(&rows)
 		if err != nil {
 			return nil, err
@@ -182,12 +184,19 @@ func markNotificationGroups(
 	app core.App, userID, workspaceID string, personalOnly bool,
 	listed []storedNotificationInboxRecord, items []notificationInboxRecord,
 ) error {
+	if len(listed) == 0 {
+		return nil
+	}
+	closed, err := closedInboxNotices(app, userID, workspaceID)
+	if err != nil {
+		return err
+	}
 	for index, record := range listed {
 		head := notificationGroupRow{
 			ID: record.ID, Kind: record.Kind, PageID: record.PageID, CommentID: record.CommentID, Target: record.Target,
 			OccurredAt: record.OccurredAt, ReadAt: record.ReadAt, ArchivedAt: record.ArchivedAt, Personal: record.Personal,
 		}
-		members, err := notificationGroupBefore(app, userID, workspaceID, head, personalOnly)
+		members, err := notificationGroupBefore(app, userID, workspaceID, head, personalOnly, closed)
 		if err != nil || len(members) == 0 {
 			if err != nil {
 				return err
@@ -230,6 +239,10 @@ func expandNotificationGroups(app core.App, userID, workspaceID string, ids []st
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": userID, "ids": notificationIDList(ids)}).All(&heads); err != nil {
 		return nil, err
 	}
+	closed, err := closedInboxNotices(app, userID, workspaceID)
+	if err != nil {
+		return nil, err
+	}
 	seen := make(map[string]struct{}, len(ids))
 	expanded := make([]string, 0, len(ids))
 	add := func(id string) {
@@ -242,7 +255,7 @@ func expandNotificationGroups(app core.App, userID, workspaceID string, ids []st
 		add(id)
 	}
 	for _, head := range heads {
-		members, err := notificationGroupBefore(app, userID, workspaceID, head, head.Personal)
+		members, err := notificationGroupBefore(app, userID, workspaceID, head, head.Personal, closed)
 		if err != nil {
 			return nil, err
 		}

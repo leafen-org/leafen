@@ -12,6 +12,12 @@ import styles from "./editorStyles.generated.module.css";
  */
 export type ColumnRoomPress = { column: string; top?: true };
 
+/** A column list's own columns, as drawn: a list in a column stands in that column too. */
+export function ownColumns(list: HTMLElement) {
+  return [...list.querySelectorAll<HTMLElement>("[data-native-column]")]
+    .filter((column) => column.closest(`.${styles.blockGroup}`) === list);
+}
+
 /**
  * The column whose room under its blocks a press at `point` lands in, or
  * null. A list's columns stand only as tall as their blocks (NativeTiptap
@@ -27,12 +33,10 @@ export type ColumnRoomPress = { column: string; top?: true };
 export function pressedColumnRoom(target: Element, point: { x: number; y: number }): ColumnRoomPress | null {
   const list = target.closest<HTMLElement>(`.${styles.blockGroup}`);
   if (list?.dataset.blockType !== "column_list") return null;
-  const columns = [...list.querySelectorAll<HTMLElement>("[data-native-column]")]
-    .filter((column) => column.closest(`.${styles.blockGroup}`) === list);
+  const columns = ownColumns(list);
   const row = columns[0]?.parentElement?.parentElement;
   if (!row) return null;
   if (!row.contains(target)) return pressedListFrame(row, columns, point);
-  // Its own columns only: a list in a column stands in that column too.
   // Stacked, a phone's, the press under one falls in the last above it.
   const inside = target.closest<HTMLElement>("[data-native-column]");
   const column = inside && columns.includes(inside) ? inside : columns.filter((candidate) => {

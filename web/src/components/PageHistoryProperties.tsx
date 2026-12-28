@@ -90,10 +90,11 @@ export function HistoryValue({ property, value, version }: {
   const pages = useProductPages()?.pages;
   const relationTitles = useContext(PageHistoryRelationRows).titles;
   const { t } = useTranslation(["tableView", "topBar"]);
-  // A verification reads as its page's value says it (PropValue): "인증 완료", until when, or expired.
+  // A verification reads as its page's value says it (PropValue): "인증 완료", until when, or expired — as the
+  // version held it, though it may have run out since (0).
   if (property.type === "verification") {
     return verificationPropertySummary(value, { verified: t("tableView:verified"), expired: t("topBar:expired"),
-      verifiedUntil: (date) => t("tableView:verifiedUntil", { date }) });
+      verifiedUntil: (date) => t("tableView:verifiedUntil", { date }) }, 0);
   }
   if (property.type === "relation") {
     const ids = Array.isArray(value) ? value.map(String) : [];

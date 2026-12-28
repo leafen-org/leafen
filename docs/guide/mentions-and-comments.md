@@ -72,7 +72,8 @@ Hover a comment for:
 
 - **Add reaction** — an emoji reaction; choosing a reaction again takes yours
   off;
-- **Resolve** (✓) — closes the discussion; **Reopen** brings it back;
+- **Resolve** (✓) — closes the discussion; **Reopen**, or Cmd+Z (Ctrl+Z)
+  right after, brings it back;
 - ⋯ — **Mark as unread**, **Edit** (your own), **Copy link**, **Copy link to
   discussion**, **Mute replies** and **Delete** (your own; the comment alone
   goes, its replies staying in the discussion).
@@ -112,6 +113,10 @@ Suggesting turns your edits into suggestions that someone accepts or rejects:
    **Resolved** and still reading what it suggested. One left with no
    words — its own taken back, or all taken by another suggestion that was
    accepted — is withdrawn and leaves the discussion lists.
+   Cmd+Z (Ctrl+Z) takes your own decision back: the words, the blocks and
+   the discussion are as they were, with what others wrote since left in.
+   Where the page changed so that they have no place left, it says so and
+   changes nothing.
 
 **Turn off suggesting** in the top bar ends it. Someone with **Can comment**
 access can suggest but not edit.

@@ -3,11 +3,12 @@ import type { GraphProperty, GraphValueType } from "@/contentGraph";
 import { compareGraphOrder } from "@/contentGraph";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { newId } from "@/lib/ids";
-import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { withButtonLabelSettled } from "@/lib/databaseButtonConfig";
 import { nextPropertyCopyName } from "@/lib/persistentGeneratedLabels";
-import type { DbProperty, PropertyConfig, PropertyType } from "@/lib/types";
+import type { AutomationAction, DbProperty, PropertyConfig, PropertyType } from "@/lib/types";
 import { configForType } from "./propertyTypes";
 import { clonePropertyConfig } from "./rowPropertiesModel";
+import { propertyValuesClosed } from "@/lib/propertyAccess";
 
 /** A property turned into another type, starting that type's settings from what carries over. */
 export function propertyAfterTypeChange(property: GraphProperty, type: PropertyType, dataSourceId: string): GraphProperty {
@@ -25,20 +26,26 @@ export function propertyAfterTypeChange(property: GraphProperty, type: PropertyT
  * property it was imported from.
  */
 export function duplicatedProperty(property: GraphProperty, properties: readonly GraphProperty[], t: TFunction): GraphProperty {
+  // A button's copy keeps the name its source was given, and one not given shows the copy's own.
+  const settled = withButtonLabelSettled(property);
   const ordered = [...properties].sort(compareGraphOrder);
   const following = ordered[ordered.findIndex((candidate) => candidate.id === property.id) + 1];
   // A locked rollup's copy is a person's own to change.
   const {
     rollupLocked: _locked, formerNames: _formerNames, notionPropertyId: _notionPropertyId, ...config
-  } = (clonePropertyConfig(property.config as PropertyConfig) ?? {}) as PropertyConfig & { formerNames?: unknown };
+  } = (clonePropertyConfig(settled.config as PropertyConfig) ?? {}) as PropertyConfig & { formerNames?: unknown };
   return {
     ...property,
     id: newId(),
     name: nextPropertyCopyName([...properties], property.name, t),
     position: graphPositionBetween(property.position, following?.position),
-    // A button's copy shows the words its source's buttons show, whatever the copy is named.
-    config: property.type === "button" ? { ...config, buttonLabel: databaseButtonLabel(property) } : config,
+    config: property.type === "button" ? { ...config, ...withClosedStepsUnset(config) } : config,
   };
+}
+
+// A copy has no step closed to its maker: one of its kind stands there, to be set again.
+function withClosedStepsUnset({ button }: PropertyConfig): PropertyConfig {
+  return button ? { button: { ...button, actions: button.actions?.map((step) => step.closed ? { id: step.id, type: step.type } as AutomationAction : step) } } : {};
 }
 
 /** A property in the shape its column menu and type settings show it in, at its place among the columns. */
@@ -53,5 +60,6 @@ export function presentationProperty(property: GraphProperty, index = 0): DbProp
     sprintManaged: property.sprintManaged,
     // Where its API lists it, which its formulas' editor lists it by (inPublicOrder).
     ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
+    ...propertyValuesClosed(property),
   };
 }

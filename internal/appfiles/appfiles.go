@@ -1,6 +1,6 @@
 // Package appfiles is what the app platform and the drive say to each other of
 // the files installed apps keep: whose run asks, what a file is, and why one
-// isn't given or kept. The drive keeps the files (internal/drive's
+// isn't given or kept. The drive keeps the files (leafen-drive/drive's
 // app_places.go) and the platform asks for them (internal/platform), neither
 // importing the other; the program hands the one to the other as a Drive.
 package appfiles
@@ -73,6 +73,11 @@ type Drive interface {
 	// name to save it as, to be saved under it.
 	ServeAppFile(response http.ResponseWriter, request *http.Request, appID, userID, fileID, saveAs string)
 	ServeAppPass(response http.ResponseWriter, request *http.Request, run Run, fileID, saveAs string)
+	// ServeAppFileOut answers a file's bytes to whoever asks the app at an
+	// address it answers itself: ErrKept for one that may not leave, as for a
+	// mail (Mailer), to a person's run's person or, for the app's own, to
+	// anyone. An error is told before anything is written.
+	ServeAppFileOut(response http.ResponseWriter, request *http.Request, run Run, fileID, saveAs string) error
 
 	// StartAppUpload begins a file someone sends an app at its screen, which
 	// comes in pieces, and answers its session. TakeAppUpload takes one as the

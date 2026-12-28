@@ -102,6 +102,11 @@ func (r *durableJobRunner) beginRowPageSubPageCopy(job storedJob, payload rowPag
 			// Named by the job, so a turn after a stop finds the copy it began.
 			RequestID: job.ID + ":page:" + strconv.Itoa(payload.SubPageNext), DestinationParentID: job.PageID,
 		}, next.PlaceholderID, "", false)
+		if err != nil {
+			if waits, waitErr := copyWaitsOutHold(app, job.ID, err, next.SourcePageID, job.PageID); waitErr != nil || waits {
+				return waitErr
+			}
+		}
 		var failure *pageDuplicationFailure
 		if (isPermissionDenied(err) || errors.As(err, &failure)) && payload.Waits < rowPageDatabaseCopyMaxWaits {
 			// Held by an operation under way (its page's copy), not out of reach.

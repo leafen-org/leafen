@@ -19,12 +19,12 @@ import { userErrorText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { manageAddress } from "../../../../shared-web/src/appManage";
 import { mayDoAddress } from "../../../../shared-web/src/appMayDo";
-import { openNewTab } from "../../../../shared-web/src/ownPlaces";
-import { FeaturedAppCell, featuredCatalogApp, featuredPlace, opensInstalledApp } from "./FeaturedApp";
+import { openNewTab, openOwnPlaceLater } from "../../../../shared-web/src/ownPlaces";
 import { HiddenAppsCell, HiddenAppsWindow } from "./HiddenApps";
+import { OfferedServiceCell, offeredHere, offeredPlace, standingOrder } from "./OfferedService";
 import { PraiseCard, usePraiseCardShown } from "./PraiseCard";
 import { StartBar } from "./StartBar";
-import { isSwitchedService } from "./ServiceOffDialog";
+import { isSwitchedService, type SwitchedService } from "./ServiceOffDialog";
 import { StartCell } from "./StartCell";
 import { StartFound, type FoundRow } from "./StartFound";
 import { StartGrid, gridStops, pressAt, steppedTo, type StartGridHandle } from "./StartGrid";
@@ -33,7 +33,7 @@ import { StartSearch } from "./StartSearch";
 import { StartWallpaper } from "./StartWallpaper";
 import { arranged, found, movedTo } from "./startArrangement";
 import type { StartLink } from "./startLinks";
-import type { StartPlace } from "./startPlaces";
+import { servicePath, type StartPlace } from "./startPlaces";
 import type { PlaceMenuAt } from "./usePlacePress";
 import { useShownOnceKnown } from "./useShownOnceKnown";
 import { useStartArrangement } from "./useStartArrangement";
@@ -56,9 +56,9 @@ type MenuOf = { place: StartPlace; hidden: boolean; cell: HTMLElement; at: Place
 
 /**
  * The start screen as an app screen: the places in the person's own order as
- * icons across the window, the apps they hid kept together at the end,
- * and after them, for the server's administrator, the app Leafen's list
- * offers them to install (FeaturedApp.tsx) and the place that adds one, and
+ * icons across the window, for the server's administrator the services never
+ * on there yet, pale, among them (OfferedService.tsx), the apps they hid kept together at
+ * the end, and after them, for the administrator, the place that adds an app, and
  * at the end of the first line, for the same, the praise card (PraiseCard.tsx).
  * Pressing one opens it: in a computer's browser in a tab of its own, the
  * start screen staying in its tab (`linkTo`), else right there (`open`). A
@@ -103,7 +103,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   /** What a press of one of them couldn't do, "" for nothing. */
   linkFailed: string;
 }) {
-  const { t, i18n } = useTranslation(["desktopLanding", "serverConsole"]);
+  const { t } = useTranslation(["desktopLanding", "serverConsole"]);
   const toast = useOptionalProductToast();
   const server = useStartServer(session, inApp);
   const { arrangement, known, kept, change } = useStartArrangement(session, {
@@ -111,7 +111,6 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   });
   const { shown, hidden } = useMemo(() => arranged(places, arrangement), [arrangement, places]);
   const [words, setWords] = useState("");
-  const matching = useMemo(() => (words.trim() ? found([...shown, ...hidden], words) : null), [hidden, shown, words]);
   const typing = useStartField();
   const ids = useId();
   // The place the search's keys lit on the grid, by its key (StartCell `lit`); the line lit of what it found, for the words it was lit for.
@@ -128,7 +127,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
 
   // What the administrator manages, read once the screen is drawn: the newer versions its foot counts, and what the menus ask of.
   const managed = useManagedApps(session, administrator, true);
-  const services = useServiceSwitch(session, managed.takeServices);
+  const services = useServiceSwitch(session, managed.takeServices, (service) => opensOn(service));
   const removal = useAppRemoval(session);
   const install = usePlatformAppInstall(session, {
     installed: (_slug, name, version, done) => toast?.notify(t(`serverConsole:${installedLine(done)}`, { name, version }), "success"),
@@ -141,9 +140,12 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   told.current = keep;
   useEffect(() => { if (administrator && updatesRead) told.current({ updates: [...updates.keys()] }); }, [administrator, updates, updatesRead]);
   const drawn = useShownOnceKnown(placesKnown && known);
-  // The app offered the administrator, drawn with the places, as a place of its own for its menu.
-  const featured = administrator && platform ? arrangement.featured ?? null : null;
-  const offered = useMemo(() => (featured ? featuredPlace(featured, i18n.language) : null), [featured, i18n.language]);
+  // The services never on here, drawn with the places for the administrator, each a place of its own for its menu.
+  const offered = useMemo(() => (administrator ? offeredHere(arrangement.offered).filter(({ id }) => !places.some((place) => place.id === id))
+    .map((service) => ({ service, place: offeredPlace(service) })) : []), [administrator, arrangement.offered, places]);
+  const offeredPlaces = useMemo(() => offered.map(({ place }) => place), [offered]);
+  const standing = useMemo(() => standingOrder(shown, offered), [offered, shown]);
+  const matching = useMemo(() => (words.trim() ? found([...shown, ...offeredPlaces, ...hidden], words) : null), [hidden, offeredPlaces, shown, words]);
   const praise = usePraiseCardShown(administrator);
 
   // "앱 관리" over this screen covers the places' lines: what came of a place opened from it is said where its own news is.
@@ -160,9 +162,18 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
     if (!place.building && linkTo(place.path)) openNewTab(place.path);
     else openHere(place);
   };
-  // Installed, it opens at once, as its icon would.
-  const installFeatured = () => {
-    if (featured) install.fromCatalog(featuredCatalogApp(featured), opensInstalledApp(linkTo, (path) => void open(path, sayOpened)));
+  // Turned on, a service never on here opens as its icon would: in a tab of its own, opened by the press itself, as a
+  // browser stops one opened once the service is there; here on a phone and in the app's window.
+  const opensOn = (service: SwitchedService) => {
+    const path = servicePath(service);
+    if (!linkTo(path)) return { to: () => void open(path, (state) => show(service, state)), no: () => undefined };
+    const tab = openOwnPlaceLater();
+    return { to: () => tab.to(path), no: tab.no };
+  };
+  // Pressed, one never on here says what it is and is turned on there.
+  const askOn = (id: string) => {
+    const one = offered.find(({ place }) => place.id === id);
+    if (one) services.askOn(one.service.id, Boolean(one.service.needs));
   };
   const askOff = useCallback(async (place: StartPlace) => {
     // The services as they are now: how many people the server has, what else goes, whether its settings set them.
@@ -185,10 +196,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   }, [managed.list, managed.platform, removal, session, t, toast]);
 
   const rowsOf = ({ place, hidden: away, back }: MenuOf): StartMenuRow[] => {
-    if (featured && place.id === offered?.id) return [
-      { key: "install", label: t("start.featuredInstall"), run: installFeatured },
-      { key: "setAside", label: t("start.setAside"), apart: true, run: () => change({ setAside: featured.app }) },
-    ];
+    if (offeredPlaces.includes(place)) return [{ key: "on", label: t("start.turnOn"), run: () => askOn(place.id) }];
     const opens: StartMenuRow[] = place.building ? [] : [
       { key: "open", label: t("start.open"), run: () => openHere(place) },
       ...(inApp ? [{ key: "web", label: t("start.openOnWeb"), run: () => void openOnWeb(place.path, (state) => show(place.id, state)) }]
@@ -220,7 +228,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
       <StartCell key={place.id} id={place.id} name={place.name} icon={place.icon} about={place.about} early={place.early}
         unread={away ? 0 : arrangement.unread[place.id]} updates={!away && Boolean(place.app && newer.has(place.app))}
         building={place.building?.badge} line={line} failed={opening === "failed"} busy={opening === "busy"} chosen={menu?.place.id === place.id}
-        link={place.building ? null : linkTo(place.path)} onPress={() => openHere(place)} describedBy={help} lit={away ? undefined : litOf(place.id)}
+        link={place.building ? null : linkTo(place.path)} onPress={() => openHere(place)} order={away ? undefined : standing.get(place.id)} describedBy={help} lit={away ? undefined : litOf(place.id)}
         attributes={{ "data-desktop-landing-card": place.id, "data-desktop-landing-opening": opening || undefined, "data-desktop-landing-building": place.building ? true : undefined }} />
     );
   };
@@ -246,7 +254,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
   // What the search found, and after it, for the administrator who installs apps, the way to look for the words in the app store.
   const store = administrator && platform && matching ? words.trim() : "";
   const rows: FoundRow[] = !matching ? [] : [
-    ...matching.map((place) => ({ key: place.id, label: place.name, icon: place.icon, run: () => { setWords(""); openAsPressed(place); } })),
+    ...matching.map((place) => ({ key: place.id, label: place.name, icon: place.icon, run: () => { setWords(""); if (offeredPlaces.includes(place)) askOn(place.id); else openAsPressed(place); } })),
     ...(store ? [{ key: "store", label: t("start.searchStore", { words: store }), icon: <span className={css.add}><Plus size="empty" /></span>, apart: true,
       run: () => manage({ tab: "browse", words: store }) }] : []),
   ];
@@ -275,7 +283,7 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
     if (!element) return;
     const cells = gridStops(element);
     const from = cells.find((cell) => cell.dataset.startKey === lit) ?? null;
-    const place = from && [...shown, ...(offered ? [offered] : [])].find((each) => each.id === from.dataset.startPlace);
+    const place = from && [...shown, ...offeredPlaces].find((each) => each.id === from.dataset.startPlace);
     if (fieldEnter(event)) {
       if (!from) return;
       event.preventDefault();
@@ -312,11 +320,13 @@ export function StartScreen({ session, inApp, places, placesKnown, first, keep, 
           <StartWallpaper />
           <div className={css.frame} data-start-frame="">
             <StartGrid ref={grid} places={!drawn ? NONE : shown} draw={(place, help) => draw(place, help)} moves={kept} label={t("start.label")} onMove={move}
-              onMenu={(place, cell, at) => openMenu(place, cell, at, false)} onCloseMenu={() => setMenu(null)} standing={drawn && offered ? [offered] : NONE}
+              onMenu={(place, cell, at) => openMenu(place, cell, at, false)} onCloseMenu={() => setMenu(null)} standing={drawn ? offeredPlaces : NONE}
               after={!drawn ? null : (
                 <>
+                  {offeredPlaces.map((place) => (
+                    <OfferedServiceCell key={place.id} place={place} order={standing.get(place.id)} chosen={menu?.place.id === place.id} lit={litOf(place.id)} onPress={() => askOn(place.id)} />
+                  ))}
                   {hidden.length ? <HiddenAppsCell apps={hidden} lit={litOf("start:hidden")} onOpen={openFolder} /> : null}
-                  {offered ? <FeaturedAppCell place={offered} chosen={menu?.place.id === offered.id} lit={litOf(offered.id)} onPress={installFeatured} /> : null}
                   {administrator && platform ? (
                     <StartCell name={t("start.addApp")} icon={<span className={css.add}><Plus size="empty" /></span>} quiet lit={litOf("start:add")}
                       onPress={() => manage({ tab: "browse" })} attributes={{ "data-desktop-landing-add-app": true }} />

@@ -25,6 +25,7 @@
     "pickDate": "मिति छान्नुहोस्",
     "untilAction": "यो दिनसम्म प्रमाणित गर्नुहोस्",
     "verified": "प्रमाणित",
+    "expired": "प्रमाणित अवधि सकियो",
     "someone": "कोही",
     "verifiedUntil": "{{date}} सम्म",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> द्वारा अन्त्य मिति नतोकी प्रमाणित",

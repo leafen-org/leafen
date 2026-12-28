@@ -126,6 +126,13 @@
   unicode-range: U+21B5;
 }
 
+/* A bullet's square, which neither bundled face has, is Arial's on every
+   device: an iPhone left to find one draws an emoji, twice as large and in its
+   own colors. */
+:root [data-bullet-mark="square"] {
+  font-family: Arial, var(--font-ui);
+}
+
 /* Inter's contextual alternates draw a typed "->" or "-->" as one arrow: what
    was typed shows as typed. */
 html {

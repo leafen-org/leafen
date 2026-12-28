@@ -22,7 +22,8 @@
     "wiki": "En sida som den här gästinbjudningslänken ger åtkomst till håller på att konverteras till eller från en wiki, så du kan inte komma in just nu. Länken har inte använts: öppna den igen när det är klart.",
     "other": "En sida som den här gästinbjudningslänken ger åtkomst till är upptagen med en annan ändring, så du kan inte komma in just nu. Länken har inte använts: öppna den igen när det är klart.",
     "movingBack": "Block som har flyttats mellan en sida som den här gästinbjudningslänken ger åtkomst till och en annan sida har fastnat på väg tillbaka, så du kan inte komma in just nu. Länken har inte använts. Servern försöker igen var femte minut, så öppna länken igen senare. Säg till den som skickade den om det inte löser sig.",
-    "workspaceMovingBack": "En sida som den här gästinbjudningslänken ger åtkomst till har fastnat på väg tillbaka från en annan arbetsyta, så du kan inte komma in just nu. Länken har inte använts. Servern försöker igen var femte minut, så öppna länken igen senare. Säg till den som skickade den om det inte löser sig."
+    "workspaceMovingBack": "En sida som den här gästinbjudningslänken ger åtkomst till har fastnat på väg tillbaka från en annan arbetsyta, så du kan inte komma in just nu. Länken har inte använts. Servern försöker igen var femte minut, så öppna länken igen senare. Säg till den som skickade den om det inte löser sig.",
+    "databaseMovingBack": "En databas som flyttades mellan en sida som den här gästinbjudningslänken delar och en annan sida har fastnat på väg tillbaka, så du kan inte komma in just nu. Länken har inte förbrukats. Servern försöker igen var 5:e minut, så öppna länken igen senare. Om inget ändras kan du säga till personen som skickade den."
   },
   "nameInvitationUsed": "Den här inbjudan har redan använts. Be den som bjöd in dig om en ny.",
   "nameInvitationWithdrawn": "Den här inbjudan har dragits tillbaka. Be den som bjöd in dig om en ny.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Du är inbjuden",
   "invitationLeadBy": "{{inviter}} har bett dig att gå med i {{place}}.",
   "invitationLeadPageBy": "{{inviter}} bjöd in dig till sidan {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} delade {{place}} med dig i {{service}}.",
   "invitationLeadTo": "En inbjudan från {{place}}.",
   "invitationBody": "Välj ett namn så är du med.",
   "invitationBodyAsks": "Välj ett namn och begär sedan att få gå med i den här arbetsytan.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Servern har en offentlig adress, så din telefon kan också öppna den.",
   "signedInLink": {
     "invitationTitle": "Den här inbjudan skapar ett nytt konto",
+    "invitationOverTitle": "Den här inbjudan kan inte användas",
     "guestLinkTitle": "Det här är en gästinbjudningslänk",
     "guestLinkNotTaken": "{{account}} kunde inte använda den här gästinbjudningslänken. Öppna den igen, och om det fortfarande inte fungerar, säg till den som skickade den.",
     "invitationBodyFor": "Det här är en inbjudan till {{invited}} att skapa ett konto och gå med. Den här webbläsaren är inloggad som {{account}}, så den användes inte här. Öppna den på den inbjudna personens enhet, eller i en annan webbläsare eller ett privat fönster.",

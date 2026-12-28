@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Moving a whole server to another:
@@ -119,9 +121,22 @@ func serverMoveRequestOrigin(request *http.Request) string {
 // (workspaceArchiveTargetPageSQL) — the rule of every page count a person
 // sees (2026-11-17: a server of five pages showed 7 sent and 7 taken in, and
 // two edits of its People database among the edits).
-// Counts not read are an error, never a server holding nothing.
+// Beside them is what each service keeps in its file, one that is off too, by
+// what the service says it holds, every one counted (datafiles.Whole): one whose
+// file couldn't be read is among them as that. Counts not read are an error,
+// never a server holding nothing.
 func countServerContents(app core.App) (administratorServerMoveCounts, error) {
-	counts := administratorServerMoveCounts{}
+	counts := administratorServerMoveCounts{ServicesCounted: true}
+	for _, service := range datafiles.Whole(context.Background(), app.DataDir()) {
+		if service.Err != nil {
+			app.Logger().Warn("Couldn't count what a service holds.", "service", service.Service, "error", service.Err)
+			counts.Services = append(counts.Services, administratorServerMoveServiceCount{Service: service.Service, Unread: true})
+			continue
+		}
+		for _, kind := range service.Held {
+			counts.Services = append(counts.Services, administratorServerMoveServiceCount{Service: service.Service, Kind: kind.One, Count: kind.Count})
+		}
+	}
 	_, err := queryRow(app.DB().NewQuery(`WITH [[server_made]] AS (
 			SELECT [[page]].[[id]] FROM {{leafen_pages}} AS [[page]] WHERE NOT (`+workspaceArchiveTargetPageSQL("[[page]]")+`)
 		)
@@ -133,6 +148,23 @@ func countServerContents(app core.App) (administratorServerMoveCounts, error) {
 		(SELECT COUNT(*) FROM {{leafen_page_history_events}} WHERE [[page_id]] NOT IN (SELECT [[id]] FROM [[server_made]]))`),
 		&counts.People, &counts.Workspaces, &counts.Pages, &counts.Files, &counts.Edits)
 	return counts, err
+}
+
+// unreadServices are the services whose files couldn't be counted.
+func (counts administratorServerMoveCounts) unreadServices() []string {
+	var names []string
+	for _, one := range counts.Services {
+		if one.Unread {
+			names = append(names, one.Service)
+		}
+	}
+	return names
+}
+
+// serverPeople is how many use this server.
+func serverPeople(app core.App) (people int, err error) {
+	_, err = queryRow(app.DB().NewQuery(`SELECT COUNT(*) FROM {{users}}`), &people)
+	return people, err
 }
 
 // serverContentsShown is countServerContents for a screen that only shows

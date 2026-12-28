@@ -6,10 +6,9 @@ we want to hear about one privately and fix it before it is public.
 
 ## Supported versions
 
-Leafen hasn't reached 1.0 yet. Security fixes go into the latest release
-only; please check that a weakness is still present there before reporting
-it. Once 1.0 is released this section will say which release lines receive
-fixes and for how long.
+Security fixes go into the latest release only; please check that a weakness
+is still present there before reporting it. A server or an app on an older
+release gets them by updating to the latest.
 
 | Version | Supported |
 | --- | --- |
@@ -56,7 +55,8 @@ There is no paid bug bounty yet.
 
 ## Scope
 
-In scope is the code in this repository, as built from it:
+In scope is the code in this repository, and that of the messenger, the drive
+and the office in theirs, as built into Leafen:
 
 - the Leafen server and its HTTP, WebSocket and MCP endpoints;
 - the web app, the desktop apps and the mobile apps;

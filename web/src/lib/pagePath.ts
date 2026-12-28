@@ -98,10 +98,14 @@ export type InlineDatabaseName = { inlineDatabase?: boolean; databaseTitle?: str
  * Database". A full-page database is that page itself. Given the page,
  * the path the server read for it, once read, which names its source too.
  */
-export function databasePagePlace(containerPageId: string, pagesById: Record<string, Page>, database?: InlineDatabaseName, pageId?: string): Place {
+export function databasePagePlace(containerPageId: string, pagesById: Record<string, Page>, database?: InlineDatabaseName, pageId?: string,
+  containerTitle?: string): Place {
   // Once the server named its path, with its source while its database holds several (pagePathPieces.ts).
   const named = pageId ? knownPathAboveId(pageId) : undefined;
   if (named) return shortPlace(titlesFrom(named, pagesById));
+  // One in a row's page, which no list holds: that page by the name it came with.
+  if (!pagesById[containerPageId] && containerTitle !== undefined) return shortPlace([containerTitle || untitledPageDisplayTitle("page"),
+    ...(database?.inlineDatabase ? [database.databaseTitle?.trim() || untitledPageDisplayTitle("database")] : [])]);
   return database?.inlineDatabase
     ? placeUnder(containerPageId, pagesById, database.databaseTitle?.trim() || untitledPageDisplayTitle("database"))
     : placeUnder(containerPageId, pagesById);

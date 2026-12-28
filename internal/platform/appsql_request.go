@@ -76,7 +76,7 @@ const (
 	failedConstraint = "constraint" // another rule of the tables' refused it
 	failedChanges    = "changes"    // it changed other than expectChanges
 	failedNoNewRow   = "no_new_row" // a later statement takes its new row's number, and it put none in
-	failedTime       = "time"       // it ran past statementLimit
+	failedTime       = "time"       // it ran past statementLimit, or its run ended first (ended)
 	failedSize       = "size"       // it read more than an answer holds
 	failedBusy       = "busy"       // its turn at the app's data didn't come
 )

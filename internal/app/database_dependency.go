@@ -93,9 +93,10 @@ func handleDatabaseDependencyEdges(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		edges, hasMore, err := loadDatabaseDependencyEdgeWindow(
-			txApp, authorization.Workspace.OwnerID, pageID, binding, input, cursor,
-		)
+		edges, hasMore, err := shownDatabaseDependencyEdges(txApp, user.Id, binding, input.Limit, cursor,
+			func(cursor databaseDependencyCursor) ([]storedDatabaseDependencyEdge, bool, error) {
+				return loadDatabaseDependencyEdgeWindow(txApp, authorization.Workspace.OwnerID, pageID, binding, input, cursor)
+			})
 		if err != nil {
 			return err
 		}
@@ -184,10 +185,10 @@ func handleDatabaseDependencyGraph(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		edges, hasMore, err := loadVisibleDatabaseDependencyGraph(
-			txApp, authorization.Workspace.OwnerID, pageID, binding,
-			visibleIDs, input.Limit, cursor,
-		)
+		edges, hasMore, err := shownDatabaseDependencyEdges(txApp, user.Id, binding, input.Limit, cursor,
+			func(cursor databaseDependencyCursor) ([]storedDatabaseDependencyEdge, bool, error) {
+				return loadVisibleDatabaseDependencyGraph(txApp, authorization.Workspace.OwnerID, pageID, binding, visibleIDs, input.Limit, cursor)
+			})
 		if err != nil {
 			return err
 		}

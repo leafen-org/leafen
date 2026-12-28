@@ -21,7 +21,7 @@ func workspaceAppSlug(ctx context.Context, installID, pluginSlug string) string 
 	if !platform {
 		return pluginSlug
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.AppSlugs == nil || !serviceAnswers(ctx, service) {
 			continue
 		}

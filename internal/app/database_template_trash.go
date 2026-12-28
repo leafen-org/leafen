@@ -39,7 +39,8 @@ func listDatabaseTemplateTrash(app core.App, workspaceID string, after timeIDCur
 		JOIN {{leafen_database_templates}} [[template]] ON [[template]].[[id]] = [[state]].[[template_id]]
 		LEFT JOIN {{leafen_pages}} [[record]] ON [[record]].[[id]] = [[template]].[[id]]
 		WHERE [[state]].[[workspace_id]] = {:workspaceId} AND [[state]].[[deleted_at]] != ''
-			AND ` + databaseTemplateTrashedAtSQL + ` > {:since}
+			AND (` + databaseTemplateTrashedAtSQL + ` > {:since}
+				OR ` + legalHoldRetainsPageSQL("[[state]].[[template_id]]", "[[state]].[[workspace_id]]") + `)
 			AND ` + databaseSourceNotTrashedSQL("[[template]].[[data_source_id]]") + `
 			AND NOT ` + deletionHeldSQL("[[template]].[[id]]") + `
 			AND ({:afterId} = '' OR ` + databaseTemplateTrashedAtSQL + ` < {:afterAt}
@@ -71,6 +72,9 @@ func changeDatabaseTemplateTrash(
 		if errors.Is(err, sql.ErrNoRows) {
 			return errDatabaseRowPageNotFound
 		} else if err != nil {
+			return err
+		}
+		if err := openBesideHeldDatabaseOf(txApp, place.PageID, place.DataSourceID); err != nil {
 			return err
 		}
 		authority, err := authorizeDatabaseToolbarConfig(txApp, principalID, place.PageID, place.DataSourceID, permissionWorkspaceWrite)

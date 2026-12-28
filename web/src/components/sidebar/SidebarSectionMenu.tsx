@@ -7,7 +7,7 @@ import { SIDEBAR_SECTION_LIMITS } from "./sidebarLayoutModel";
 import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 
 const SORTS: readonly SidebarSectionSort[] = ["manual", "edited"];
 

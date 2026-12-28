@@ -155,6 +155,13 @@ export interface RelayResponse {
   headers: Record<string, string>;
   body: string;
   bodyBase64: boolean;
+  /**
+   * The address that answered: the one asked, or the last the call was
+   * redirected to. A secret, login or credential stays with the host it was
+   * meant for, so an answer of 401 at another host is asked for there again,
+   * by an entry of its own. None from an older Leafen.
+   */
+  url?: string;
 }
 
 export interface ActionResult<T = unknown> {

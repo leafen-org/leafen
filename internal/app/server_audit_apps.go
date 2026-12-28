@@ -28,8 +28,12 @@ type serverAuditDetails struct {
 	Through string `json:"through,omitempty"`
 	// CommandLine says the change was made from the server's command line,
 	// where Leafen knows no one to name.
-	CommandLine bool            `json:"commandLine,omitempty"`
-	App         *serverAuditApp `json:"app,omitempty"`
+	CommandLine bool `json:"commandLine,omitempty"`
+	// FirstSetup says the change was made in the server's first setup, before
+	// it had anyone to name: "screen", or "agent" for an agent with the
+	// screen's restore code.
+	FirstSetup string          `json:"firstSetup,omitempty"`
+	App        *serverAuditApp `json:"app,omitempty"`
 }
 
 type serverAuditApp struct {
@@ -102,7 +106,7 @@ func serverAuditThings(things []map[string]string) []map[string]string {
 
 // kept is the details as the column has them, "" for a line that has none.
 func (details serverAuditDetails) kept() string {
-	if details.Through == "" && details.App == nil && !details.CommandLine {
+	if details.Through == "" && details.App == nil && !details.CommandLine && details.FirstSetup == "" {
 		return ""
 	}
 	raw, _ := json.Marshal(details)
@@ -145,11 +149,16 @@ func serverAuditAppOf(line account.Administered) *serverAuditApp {
 // connection whose key the request of ctx carried, where it is one of the
 // person's who did it.
 func noteServiceAdministered(ctx context.Context, app core.App, line account.Administered) error {
-	through := ""
-	if identity, known := account.FromContext(ctx); known && line.By == identity.UserID {
-		through = serverAuditAgentOf(app, identity)
+	return recordAdministered(app, line, administeredThrough(ctx, app, line.By))
+}
+
+// administeredThrough is the name of the agent a service's request does
+// something for an administrator through, "" for their own.
+func administeredThrough(ctx context.Context, app core.App, by string) string {
+	if identity, known := account.FromContext(ctx); known && by == identity.UserID {
+		return serverAuditAgentOf(app, identity)
 	}
-	return recordAdministered(app, line, through)
+	return ""
 }
 
 // serverAuditAgentOf is the name of the agent whose key a service's request
@@ -187,7 +196,7 @@ func readAdministered(app core.App, item *administratorAuditEvent, kept, languag
 	if kept == "" || json.Unmarshal([]byte(kept), &details) != nil {
 		return
 	}
-	item.Through, item.CommandLine = details.Through, details.CommandLine
+	item.Through, item.CommandLine, item.FirstSetup = details.Through, details.CommandLine, details.FirstSetup
 	if details.App == nil {
 		return
 	}

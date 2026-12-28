@@ -27,12 +27,16 @@ export type TabState = {
   single: boolean;
   /** The account one of the app's own pages shows, which the person may change in it; "" where the page says none. The window hears it of those pages alone. */
   user: string;
+  /** The server that page is on, by its profile in the app, and the workspace it shows; "" where the page says none. */
+  server: string;
+  workspace: string;
 };
 
 export const TAB_STATE_MARK = "data-leafen-tab";
 
-export const NO_TAB_STATE: TabState = { unread: 0, saving: false, callSince: 0, uploading: false, single: false, user: "" };
+export const NO_TAB_STATE: TabState = { unread: 0, saving: false, callSince: 0, uploading: false, single: false, user: "", server: "", workspace: "" };
 
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
 /** What a page's mark says; a mark nobody wrote, or one that isn't ours, says nothing. */
@@ -43,7 +47,8 @@ export function readTabState(mark: string | null | undefined): TabState {
     if (!said || typeof said !== "object") return NO_TAB_STATE;
     return {
       unread: count(said.unread), saving: said.saving === true, callSince: count(said.callSince),
-      uploading: said.uploading === true, single: said.single === true, user: typeof said.user === "string" ? said.user : "",
+      uploading: said.uploading === true, single: said.single === true, user: text(said.user),
+      server: text(said.server), workspace: text(said.workspace),
     };
   } catch {
     return NO_TAB_STATE;

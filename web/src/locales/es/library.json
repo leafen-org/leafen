@@ -141,6 +141,7 @@
     "partial": {
       "length": "Solo se puede buscar el principio; el resto supera la longitud que abarca la búsqueda",
       "size": "El contenido no se puede buscar; el archivo supera los 64 MB",
+      "letters": "Algunas palabras no se pueden buscar: su fuente no dice qué letras son.",
       "unread": "El contenido no se puede buscar: no se pudo leer el archivo"
     },
     "table": "Documentos",

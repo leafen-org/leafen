@@ -1,10 +1,12 @@
 import { personDistinction } from "@/lib/peopleDirectory";
 import { personTextHolds } from "@/lib/peopleSearchAnswer";
-import { plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
+import { i18next } from "@/i18n";
+import { isClosedName, plainTitleOf, titleWithClosedMentions } from "@/lib/closedMentions";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { TFunction } from "i18next";
+import { serverBeforePlatform } from "@/lib/earlierServer";
 import { inviteMail, inviteMailTime } from "@/lib/inviteMail";
 import { listNames } from "@/lib/listNames";
 import {
@@ -102,6 +104,34 @@ export function namedShare(permission: PublicMutationPermission, t: (key: string
   return gone ? { ...permission, principalLabel: t("topBar:groupGone") } : permission;
 }
 
+/** Whether a share is an invitation nobody has come in by: its address names no account the page is open to. */
+export function invitationWaits(permission: PublicMutationPermission) {
+  return permission.principalType === publicMutationPrincipalTypes.email && !permission.principalUserId;
+}
+
+/**
+ * A page's shares as its window lists them, a line a person. An invitation
+ * waiting at an address opens to no one until the address is proven or its
+ * link is come in by, so someone shared with by their account who only says
+ * the address is theirs stood in two lines, neither saying which to take away.
+ * Their line has the invitation's link to copy, and taking it off takes the
+ * invitation away with it (the server's share_person_taken_off.go).
+ */
+export function sharesByPerson(permissions: readonly PublicMutationPermission[]): PublicMutationPermission[] {
+  const at = (address: string) => address.trim().toLocaleLowerCase();
+  const waiting = new Map(permissions.filter(invitationWaits).map(permission => [at(permission.principalId), permission]));
+  if (!waiting.size) return [...permissions];
+  const said = new Set<PublicMutationPermission>();
+  const people = permissions.map(permission => {
+    const invitation = permission.principalType === publicMutationPrincipalTypes.user && permission.principalEmail
+      ? waiting.get(at(permission.principalEmail)) : undefined;
+    if (!invitation) return permission;
+    said.add(invitation);
+    return { ...permission, signupToken: invitation.signupToken };
+  });
+  return people.filter(permission => !said.has(permission));
+}
+
 /** The line under a name in the share window: their address. A
  * person without one has just their name; anything else says what it is. */
 export function sharePrincipalNote(principal: { principalType: string; label: string; email: string; principalId?: string | null }, t: (key: string) => string) {
@@ -137,9 +167,16 @@ export function siteHeadTitle(page: SharePage) {
 
 /** The page a page's sharing comes from, or left, by its title or else by
  * what an untitled one of its kind is called — a database item's, its
- * database. */
+ * database. One closed to the reader, who was shared a page under it alone,
+ * is said to be so in its name's place. */
 export function shareParentTitle(parent: { title: string; database?: boolean }) {
+  if (isClosedName(parent.title)) return String(i18next.t("appShell:route.noAccess"));
   return titleWithClosedMentions(parent.title) || untitledPageDisplayTitle(parent.database ? "database" : "page");
+}
+
+/** A page's teamspace by its name, or as a teamspace where the reader, shared one of its pages alone, isn't told of it. */
+export function shareTeamspaceName(name: string) {
+  return isClosedName(name) ? String(i18next.t("library:sources.teamspace")) : name;
 }
 
 /**
@@ -219,7 +256,7 @@ export function expiryAt(choice: ExpiryChoice, now = Date.now()) {
  * `leadUserId` first when offered; `found` tells one the server found by these words. */
 export function matchingPrincipalOptions(
   options: PublicMutationPrincipalOption[],
-  permissions: Array<{ principalType: PublicMutationPrincipalType; principalId: string }>,
+  permissions: Array<{ principalType: PublicMutationPrincipalType; principalId: string; principalUserId?: string }>,
   query: string,
   excludedUserIds: string[] = [],
   leadUserId = "",
@@ -233,9 +270,11 @@ export function matchingPrincipalOptions(
     && !(option.principalType === publicMutationPrincipalTypes.user && excludedUserIds.includes(option.principalId))
     && !permissions.some((permission) => (
       permission.principalType === option.principalType && permission.principalId === option.principalId
-      // A guest who came in by an address this page is shared with has it already.
-      || permission.principalType === publicMutationPrincipalTypes.email && Boolean(option.email)
-        && permission.principalId.trim().toLocaleLowerCase() === option.email.toLocaleLowerCase()
+      // A guest who came in by an address this page is shared with has it already; one who only says the address is
+      // theirs doesn't, and is picked by their account instead.
+      || permission.principalType === publicMutationPrincipalTypes.email && (option.principalType === publicMutationPrincipalTypes.user
+        ? permission.principalUserId === option.principalId
+        : Boolean(option.email) && permission.principalId.trim().toLocaleLowerCase() === option.email.toLocaleLowerCase())
     ))
   )).slice(0, 8);
 }
@@ -304,6 +343,23 @@ export function principalForTypedAddress(address: string, options: readonly Publ
     && option.email.trim().toLocaleLowerCase() === typed);
   return known ? { label: known.label, principalType: known.principalType, principalId: known.principalId, guest: known.guest, restricted: known.restricted }
     : principalForInvite(address, null);
+}
+
+/**
+ * Whom an address typed or pasted is for as it is shared with: the person
+ * offered with it, else the one the server finds at it (`find`), as the
+ * drive's share field settles an address. An address nobody proved names no
+ * account to the server, so a page shared with it opened to no one, its
+ * person signed in under that very address. Where the server finds no one, or
+ * can't say, the address is invited.
+ */
+export async function principalAtAddress(
+  address: string, offered: readonly PublicMutationPrincipalOption[], find: (address: string) => Promise<readonly PublicMutationPrincipalOption[]>,
+): Promise<SelectedPrincipal> {
+  const known = principalForTypedAddress(address, offered);
+  // A server of an earlier release looks for no one by name.
+  if (known.principalType === publicMutationPrincipalTypes.user || serverBeforePlatform()) return known;
+  return find(address.trim()).then(found => principalForTypedAddress(address, found), () => known);
 }
 
 /**

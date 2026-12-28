@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} mention",
   "usageMentions_many": "{{count}} mentions",
   "usageMentions_other": "{{count}} mentions",
-  "usageRecords": "sur des pages, des commentaires ou des réactions créés par cette personne",
+  "usageRecords": "a créé des pages, des commentaires ou des réactions",
   "place": "dans « {{title}} »",
   "apply": "Appliquer l’association",
   "applying": "Association en cours…",

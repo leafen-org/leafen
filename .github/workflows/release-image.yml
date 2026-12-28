@@ -1,7 +1,8 @@
 # The release image. A release tag (v<version>) pushed to this repository
 # builds Leafen's Docker image here, for linux/amd64 and linux/arm64, from the
-# commit the tag names: a checkout of this repository at that commit and its
-# Dockerfile, the release build (leafen_release) of the version the tag names.
+# commit the tag names: a checkout of this repository at that commit, the
+# messenger, the drive and the office at the commits it names (APP_COMMITS) and
+# its Dockerfile, the release build (leafen_release) of the version the tag names.
 # BuildKit attaches the image's SBOM and its provenance, which names this
 # repository and the commit; the image goes to the GitHub Container Registry
 # and is then signed keyless with cosign, by a certificate that names this
@@ -91,11 +92,18 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Leafen $version from $commit, tagged $tags"
 
+      # The messenger, the drive and the office, repositories of their own, at
+      # the commits this one names (APP_COMMITS), with their history for the
+      # build stamp too. One that can't be fetched ends the release here.
+      - name: The messenger, the drive and the office
+        run: sh scripts/apps.sh --history
+
       # What the server says of its own build: this commit and its history
       # (scripts/stamp-build.mjs; the files are ignored by Git and go into the
-      # build context from here).
+      # build context from here). A commit it would name that isn't public,
+      # Leafen's or one of the three's, ends the release here.
       - name: The server's build stamp
-        run: node scripts/stamp-build.mjs
+        run: node scripts/stamp-build.mjs --release
 
       # Without a cache the build holds the Go module cache, two platforms'
       # Go build caches, the web build's packages and two server programs on

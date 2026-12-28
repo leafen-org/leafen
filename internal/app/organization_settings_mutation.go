@@ -42,6 +42,13 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 	response := organizationSettingsMutationResponse{}
 	var revocations []string
 	unchanged := false
+	// Whether making someone a guest is the company's word on them, asked before the transaction (service_account_letting_in.go).
+	byCompany := false
+	if input.Action == organizationSettingsActionMemberRole {
+		if byCompany, err = companyWord(event.Request.Context(), event.App, user.Id); err != nil {
+			return organizationSettingsError(event, err, "mutation-belonging")
+		}
+	}
 	change := func(txApp core.App) error {
 		response, revocations, unchanged = organizationSettingsMutationResponse{}, nil, false
 		authorization, err := authorizeOrganization(txApp, user.Id, organizationID, requirement)
@@ -100,7 +107,7 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 			organizationSettingsActionOwnerTransfer,
 			organizationSettingsActionAdminRoleAdd,
 			organizationSettingsActionAdminRoleRemove:
-			response.Members, response.DeletedID, revocations, err = mutateOrganizationMember(txApp, authorization, input)
+			response.Members, response.DeletedID, revocations, err = mutateOrganizationMember(txApp, authorization, input, byCompany)
 		case organizationSettingsActionAdminGroupAdd, organizationSettingsActionAdminGroupRemove:
 			response.AdminGroups, err = mutateOrganizationAdminGroup(txApp, authorization, input)
 		default:

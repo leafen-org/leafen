@@ -5,9 +5,10 @@ Leafen's official app catalog (docs: [Distribution](../docs/apps.md#distribution
 and an administrator chooses which to install from "Browse apps". The
 executable carries only the apps a person expects to find from the start
 (`internal/app/builtinapps/README.md`); the rest are here, to choose. The
-Office Editor's folder is here too, though it is no app any more: it is the
+Office Editor's folder was here too until the office became a repository of its
+own (`leafen-office/office-editor`): it is no app any more but the
 office's Word, Excel and PowerPoint engine package, which the executable
-carries (`internal/drive/engine_packages.go`).
+carries (`leafen-drive/drive/engine_packages.go`).
 
 - Each folder is an app's folder: `leafen-app.json` and the package's `ui/`,
   `workers/`, `data/`, `templates/` and `site/`, as `leafen app build
@@ -48,12 +49,12 @@ carries (`internal/drive/engine_packages.go`).
 
 The apps:
 
-- Office Editor (`office-editor`): the office's Word, Excel and PowerPoint
+- Office Editor (`leafen-office/office-editor`): the office's Word, Excel and PowerPoint
   engine package, which opens those files in WordCraft, GridCraft and
   DeckCraft, to read them and, for someone who may change the page, edit them
   and save them back in their own format
-  (`catalog-apps/office-editor/README.md`). The executable embeds this folder's
-  package files (`embed.go`) as the office's own. The catalog no longer offers
+  (`leafen-office/office-editor/README.md`). The executable embeds that folder's
+  package files (its `embed.go`) as the office's own. The catalog no longer offers
   it to new installs (`retired.json`); since 0.10.0 a server's install of it
   is the office's.
 - Approvals (`approvals`): ask for approval, decide, and an overview; its rules

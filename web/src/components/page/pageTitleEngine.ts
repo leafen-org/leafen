@@ -10,6 +10,8 @@ import { clipboardHtmlForEngine } from "@/lib/clipboardHtml";
 import { fieldTakes } from "@/lib/pasteBound";
 import { textChanges, titleFromUnits, titleUnits, titleUnitText, type TitleValue } from "@/lib/titleMerge";
 import { registerIndependentTiptapFocus } from "../editor/nativeTiptapFocus";
+import { NativeTiptapLinkTarget } from "../editor/nativeTiptapLinkTarget";
+import { openPressedLink } from "../editor/linkOpening";
 import { nativeInlineFieldExtensions } from "../editor/nativeTiptapSchema";
 import { fieldWordsTyped } from "../editor/fieldTypedSpaces";
 import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt } from "../editor/nativeTiptapInline";
@@ -62,6 +64,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   paste?(event: ClipboardEvent): void;
   /** A date mention pressed: true when its owner opened it. */
   datePressed?(mention: HTMLElement): boolean;
+  /** ⌘K over chosen words asks for their link window. */
+  linkRequested?(): void;
 }) {
   const read = (): string => editor.state.doc.textBetween(0, editor.state.doc.content.size, "", words);
   const spans = (): TextSpan[] => fragmentToNativeRichText(editor.state.doc.firstChild!.content);
@@ -89,7 +93,7 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   const editor: Editor = new Editor({ element: { mount: element }, injectCSS: false, enableInputRules: ["nativeFieldTypedRules"], enablePasteRules: false,
     editable: options.editable(),
     // Its words take the body's typed shortcuts.
-    extensions: [...nativeInlineFieldExtensions(fieldAtomView), AndroidEnter, AppleTouchPlainText, CompositionEndKey, TiptapReadOnlyMark,
+    extensions: [...nativeInlineFieldExtensions(fieldAtomView), AndroidEnter, AppleTouchPlainText, CompositionEndKey, TiptapReadOnlyMark, NativeTiptapLinkTarget,
       NativeFieldInputRules.configure({ enabled: () => options.editable() }),
       Extension.create({ name: "pageTitleBounds", addProseMirrorPlugins: () => [new Plugin({
         filterTransaction: tr => !tr.docChanged || Boolean(tr.getMeta(projection) || options.editable()) && tr.doc.childCount === 1 && fits(tr),
@@ -120,8 +124,14 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
           event.preventDefault();
           return true;
         }
-        // A title takes no formatting from keys and no second line.
+        // A title takes no formatting from keys and no second line, but ⌘K links its chosen words;
+        // with none chosen it is the app's search.
         const key = chordLetter(event);
+        if (primaryModifier(event) && !event.shiftKey && !event.altKey && key === "k" && !view.state.selection.empty
+          && options.editable() && options.linkRequested) {
+          options.linkRequested();
+          return true;
+        }
         if (primaryModifier(event) && !event.altKey && (["b", "i", "u", "e"].includes(key) && !event.shiftKey || event.shiftKey && key === "s")
           || meaning === "confirm") {
           event.preventDefault();
@@ -143,8 +153,9 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
         const anchor = target.closest<HTMLAnchorElement>("a[href]"), href = anchor?.getAttribute("href");
         if (!anchor || !href) return false;
         if (anchor.dataset.mention === "page") { event.preventDefault(); pushRoute(href); return true; }
+        // A link opens at a press as the body's do (usePageTitleLinks), the same press opening it once.
         if (anchor.dataset.mention === "external" || event.metaKey || event.ctrlKey) {
-          event.preventDefault(); window.open(href, "_blank", "noopener,noreferrer"); return true;
+          event.preventDefault(); openPressedLink(href, true, event); return true;
         }
         return false;
       },
@@ -171,12 +182,14 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
     projected = remote;
     try { editor.view.dispatch(tr); } finally { projected = false; }
   }
+  const caretIn = (tr: Transaction, caret: number) =>
+    tr.setSelection(TextSelection.create(tr.doc, 1 + pmOffsetAt(tr.doc.firstChild!.content, Math.max(0, caret))));
   /** Puts a title in the field, the caret at so many characters in when given. */
   function show(title: TitleValue, caret?: number, remote = false) {
     if (editor.isDestroyed) return;
     const field = editor.state.doc.firstChild!;
     const tr = editor.state.tr.replaceWith(1, field.content.size + 1, fragment(title));
-    if (caret !== undefined) tr.setSelection(TextSelection.create(tr.doc, 1 + pmOffsetAt(tr.doc.firstChild!.content, Math.max(0, caret))));
+    if (caret !== undefined) caretIn(tr, caret);
     dispatch(tr, remote);
   }
   /**
@@ -242,6 +255,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
     read,
     value,
     field,
+    /** Whether a change is a title's from elsewhere. */
+    fromElsewhere: (tr: Transaction) => Boolean(tr.getMeta(projection)),
     replace,
     follow,
     /** Takes the field's editable state and attributes again. */
@@ -251,6 +266,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
       editor.setOptions({ editorProps: editor.options.editorProps });
     },
     insert,
+    /** The caret so many characters in, the focus left where it is. */
+    caretAt(caret: number) { editor.view.dispatch(caretIn(editor.state.tr, caret)); },
     destroy() { disposed = true; composition.stop(); release(); unfollow(); editor.destroy(); },
   };
 }

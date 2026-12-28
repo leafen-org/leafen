@@ -18,13 +18,13 @@ export type ResizedBlockKind = "image" | "video" | "audio" | "pdf" | "embed";
 
 // The least block width and frame height for each kind, and its most
 // height.
-const LEAST_WIDTH: Record<ResizedBlockKind, number> = { image: 36, video: 96, audio: 96, pdf: 96, embed: 246 };
+export const LEAST_WIDTH: Record<ResizedBlockKind, number> = { image: 36, video: 96, audio: 96, pdf: 96, embed: 246 };
 const LEAST_HEIGHT: Record<ResizedBlockKind, number> = { image: 36, video: 96, audio: 24, pdf: 96, embed: 96 };
 const MOST_HEIGHT = 930;
 // A block stands 8px out from its frame either side (a 720 block round a 704
 // frame); Leafen's column is 4px wider than its widest frame (708 to 704).
 const BLOCK_INSET = 16;
-const COLUMN_INSET = 12;
+export const COLUMN_INSET = 12;
 // A page's sides, 96px either side of its column at full width, which an embed stays inside.
 const PAGE_SIDES = 192;
 
@@ -126,19 +126,22 @@ export function insideAnotherBlock(element: Element) {
  * wider than the column it stands in (a video in a 337 column dragged 240px
  * out stands 321 across it). Every kind but an embed is taken to go as the
  * picture. The handle stands in its frame's side (its offset parent).
+ * One narrower than the place it stands in is sized from its own width, the
+ * place taking what comes of it: a 207px picture at a 464 place's start,
+ * dragged 30px out, leaves the place 272 (`from`, the picture).
  */
-export function frameDragShare(handle: HTMLElement, figure: HTMLElement, kind: ResizedBlockKind, outward: number, press: number) {
+export function frameDragShare(handle: HTMLElement, figure: HTMLElement, kind: ResizedBlockKind, outward: number, press: number,
+  from?: HTMLElement | null) {
   // The box its share is of: a parent that draws no box of its own (display: contents) passes it up.
   let holder = figure.parentElement;
   while (holder && holder.getBoundingClientRect().width === 0) holder = holder.parentElement;
   const shown = figure.getBoundingClientRect();
   const column = Math.max(1, holder?.getBoundingClientRect().width ?? shown.width);
-  const frame = (handle.offsetParent ?? figure).getBoundingClientRect();
-  // A picture's figure is 4px wider than its frame once sized; an embed's is its frame, a picture
-  // narrower than its box dragged from its own width (a 100px picture's
-  // corner dragged 100px out gives a 288px block, the picture still 100); another's sides
-  // are as drawn.
-  const inset = kind === "image" ? 4 : kind === "embed" ? 0 : Math.max(0, shown.width - frame.width);
+  const frame = (from ?? handle.offsetParent ?? figure).getBoundingClientRect();
+  // A picture's and a PDF's figure is 4px wider than its frame once sized, however it stood before (a PDF
+  // uploaded in the page 16); the others' is its frame, an embed's picture narrower than its box dragged from
+  // its own width (a 100px picture's corner dragged 100px out gives a 288px block, the picture still 100).
+  const inset = BLOCK_INSET - FIGURE_UNDER_BLOCK[kind];
   const nested = insideAnotherBlock(figure);
   const page = (figure.closest(".nscroll") ?? figure.closest("main"))?.clientWidth ?? window.innerWidth;
   // Inside another block, no wider than its column's own block: the widest is that block itself.
@@ -168,8 +171,13 @@ function steppedFrameHeight(height: number, kind: ResizedBlockKind) {
   return Math.min(MOST_HEIGHT, Math.max(LEAST_HEIGHT[kind], Math.round(height)));
 }
 
-// The corner mark: a rounded "┘", drawn mirrored for the left corner.
+// The corner mark: a rounded "┘", drawn mirrored for the left corner, and turned to each corner of a picture's crop
+// (ImageCropDialog).
 const CORNER = "M 14 0C 12.8955 0 12 0.895447 12 2L 12 12L 2 12C 0.895508 12 0 12.8954 0 14C 0 15.1046 0.895508 16 2 16L 14 16C 15.1045 16 16 15.1046 16 14L 16 2C 16 0.895447 15.1045 0 14 0Z";
+
+export function CornerMark() {
+  return <svg viewBox="0 0 16 16" aria-hidden="true"><path fillRule="evenodd" strokeWidth="1.5" d={CORNER} /></svg>;
+}
 
 type Grip = "left" | "right" | "cornerLeft" | "cornerRight" | "bottom";
 
@@ -207,12 +215,14 @@ export function letGoOfTextForResize() {
  * toggle a picture's, a video's and an embed's at their right however
  * aligned; a PDF keeps both corners.
  */
-export function BlockCornerHandles({ kind, figureRef, boxRef, grips = "corners", onSize, onEnd }: {
+export function BlockCornerHandles({ kind, figureRef, boxRef, fromRef, grips = "corners", onSize, onEnd }: {
   kind: ResizedBlockKind;
   grips?: Grips;
   figureRef: RefObject<HTMLElement | null>;
   /** The box whose height the drag sets. */
   boxRef: RefObject<HTMLElement | null>;
+  /** What the drag counts its width from, where narrower than the box (frameDragShare). */
+  fromRef?: RefObject<HTMLElement | null>;
   onSize(size: BlockBoxSize): void;
   onEnd(size: BlockBoxSize | null): void;
 }) {
@@ -228,7 +238,7 @@ export function BlockCornerHandles({ kind, figureRef, boxRef, grips = "corners",
     let latest: BlockBoxSize | null = null;
     // "left" and "right" are its start and end grips: turned over where the page reads from the right.
     const outward = (grip === "right" || grip === "cornerRight") !== readsRightToLeft(figure) ? 1 : -1;
-    const share = frameDragShare(event.currentTarget, figure, kind, outward, event.clientX);
+    const share = frameDragShare(event.currentTarget, figure, kind, outward, event.clientX, fromRef?.current);
     function sizeAt(x: number, y: number): BlockBoxSize {
       const height = steppedFrameHeight(startHeight + (grip === "left" || grip === "right" ? 0 : y - startY), kind);
       // The foot sizes the height alone, its width kept as it is.
@@ -277,7 +287,7 @@ export function BlockCornerHandles({ kind, figureRef, boxRef, grips = "corners",
       <button key={side} type="button" className={styles.cornerHandle} data-side={side} contentEditable={false} tabIndex={-1} data-edit-control
         data-grip-start={kind === "embed" && side === startSide ? "" : undefined} aria-label={sideName(side)}
         onPointerDown={(event) => start(side === "left" ? "cornerLeft" : "cornerRight", event)}>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path fillRule="evenodd" strokeWidth="1.5" d={CORNER} /></svg>
+        <CornerMark />
       </button>
     )) : null}
   </>;

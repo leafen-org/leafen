@@ -64,7 +64,7 @@ func loadDatabasePropertyAccessSources(app core.App, dataSourceIDs []string) ([]
 // the data sources read (loadDatabasePropertyAccessSources: with those their
 // relations lead to, whose properties the reads name).
 func loadDatabasePropertyAccessReads(app core.App, sources []string) (map[string]map[string][]databasePropertyAccessRead, error) {
-	properties, err := loadDatabasePropertyAccessComputedSources(app, sources)
+	properties, err := loadDatabasePropertyAccessComputedSources(app, sources, databasePropertyNotTrashedSQL("[[property]].[[id]]"))
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func loadDatabasePropertyAccessReads(app core.App, sources []string) (map[string
 	return reads, nil
 }
 
-func loadDatabasePropertyAccessComputedSources(app core.App, dataSourceIDs []string) ([]databasePropertyAccessComputedSource, error) {
+func loadDatabasePropertyAccessComputedSources(app core.App, dataSourceIDs []string, only string) ([]databasePropertyAccessComputedSource, error) {
 	encoded, err := json.Marshal(dataSourceIDs)
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func loadDatabasePropertyAccessComputedSources(app core.App, dataSourceIDs []str
 		LEFT JOIN {{leafen_database_relation_property_targets}} [[target]]
 			ON [[target]].[[property_id]] = [[property]].[[id]] AND [[target]].[[source_id]] = [[property]].[[data_source_id]]
 		WHERE [[property]].[[data_source_id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
+			AND ` + only + `
 		ORDER BY [[property]].[[data_source_id]], [[property]].[[position]], [[property]].[[id]]
 	`).Bind(dbx.Params{"ids": string(encoded)}).All(&properties)
 	return properties, err

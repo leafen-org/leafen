@@ -132,12 +132,16 @@ export function focusBesidePage(root: Element | null, active: Element | null) {
 }
 
 /**
- * Chosen blocks leave no text range in their editor: what is typed or
- * composed then has nowhere to go.
+ * Chosen blocks leave no text range in their editor, nor in the page's title
+ * or another text beside it that the focus has left: what is typed or
+ * composed then has nowhere to go. A syllable composed after a press between
+ * two columns went in the title the caret had been in.
  */
 export function dropTextRangeIn(root: Element | null) {
-  const shown = window.getSelection();
-  if (root && shown?.anchorNode && root.contains(shown.anchorNode)) shown.removeAllRanges();
+  const shown = window.getSelection(), at = shown?.anchorNode;
+  if (!root || !shown || !at) return;
+  const text = (at instanceof Element ? at : at.parentElement)?.closest('[contenteditable="true"]');
+  if (root.contains(at) || text && !text.contains(document.activeElement) && root.closest(`${PEEK},${MAIN}`)?.contains(text)) shown.removeAllRanges();
 }
 
 /**

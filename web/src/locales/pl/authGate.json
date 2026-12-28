@@ -22,7 +22,8 @@
     "wiki": "Strona udostępniana przez ten link zaproszenia dla gościa jest właśnie przekształcana w wiki lub z wiki w zwykłą stronę, więc nie możesz teraz wejść. Link nie został użyty: otwórz go ponownie, gdy to się zakończy.",
     "other": "Na stronie udostępnianej przez ten link zaproszenia dla gościa trwa właśnie inna zmiana, więc nie możesz teraz wejść. Link nie został użyty: otwórz go ponownie, gdy to się zakończy.",
     "movingBack": "Bloki przenoszone między stroną udostępnianą przez ten link zaproszenia dla gościa a inną stroną utknęły przy cofaniu, więc nie możesz teraz wejść. Link nie został użyty. Serwer ponawia próbę co 5 minut, więc otwórz link ponownie później; jeśli nic się nie zmieni, powiadom osobę, która go wysłała.",
-    "workspaceMovingBack": "Strona udostępniana przez ten link zaproszenia dla gościa utknęła podczas powrotu z innej przestrzeni roboczej, więc nie możesz teraz wejść. Link nie został użyty. Serwer ponawia próbę co 5 minut, więc otwórz link ponownie później; jeśli nic się nie zmieni, powiadom osobę, która go wysłała."
+    "workspaceMovingBack": "Strona udostępniana przez ten link zaproszenia dla gościa utknęła podczas powrotu z innej przestrzeni roboczej, więc nie możesz teraz wejść. Link nie został użyty. Serwer ponawia próbę co 5 minut, więc otwórz link ponownie później; jeśli nic się nie zmieni, powiadom osobę, która go wysłała.",
+    "databaseMovingBack": "Baza danych przenoszona między stroną, którą udostępnia ten link zaproszenia dla gościa, a inną stroną utknęła przy cofaniu, więc nie możesz teraz wejść. Link nie został użyty. Serwer ponawia próbę co 5 minut, więc otwórz link ponownie później; jeśli nic się nie zmieni, powiadom osobę, która go wysłała."
   },
   "nameInvitationUsed": "To zaproszenie zostało już użyte. Poproś osobę, która Cię zaprosiła, o nowe.",
   "nameInvitationWithdrawn": "To zaproszenie zostało wycofane. Poproś osobę, która Cię zaprosiła, o nowe.",
@@ -335,6 +336,7 @@
   "invitationTitle": "Masz zaproszenie",
   "invitationLeadBy": "{{inviter}} zaprasza Cię do {{place}}.",
   "invitationLeadPageBy": "{{inviter}} zaprasza Cię do strony {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} udostępnia Ci {{place}} w {{service}}.",
   "invitationLeadTo": "Zaproszenie od {{place}}.",
   "invitationBody": "Wybierz imię i gotowe.",
   "invitationBodyAsks": "Wybierz imię, a potem poproś o dołączenie do tej przestrzeni roboczej.",
@@ -409,6 +411,7 @@
   "phoneDeviceBody": "Serwer ma publiczny adres, więc telefon też może go otworzyć.",
   "signedInLink": {
     "invitationTitle": "To zaproszenie tworzy nowe konto",
+    "invitationOverTitle": "Tego zaproszenia nie można użyć",
     "guestLinkTitle": "To link zaproszenia dla gościa",
     "guestLinkNotTaken": "Nie udało się przyjąć tego linku zaproszenia dla gościa na koncie {{account}}. Otwórz go ponownie, a jeśli nadal nie działa, powiedz osobie, która go wysłała.",
     "invitationBodyFor": "To zaproszenie dla {{invited}} do utworzenia konta i dołączenia. Ta przeglądarka jest zalogowana jako {{account}}, więc nie zostało tu użyte. Otwórz je na urządzeniu zaproszonej osoby albo w innej przeglądarce lub w oknie prywatnym.",

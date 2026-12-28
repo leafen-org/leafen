@@ -5,7 +5,7 @@
 // out. The tab opens at the press (pressedTab.ts), as a browser lets no page
 // open one later, and goes on once the server answered, or closes. It has no
 // hold on this page — no opener, and no address of where it was opened from.
-import { pressedInApp } from "./appPress";
+import { pressedInApp, pressedToOpen } from "./appPress";
 import { goOutside, pressedTab } from "./pressedTab";
 import { refusal } from "./refusals";
 
@@ -18,7 +18,7 @@ export async function openOutside(slug: string, language: string, url: unknown, 
   // Read here too, so nothing but a web page's address ever reaches the new tab.
   const read = typeof url === "string" && URL.canParse(url) ? new URL(url) : undefined;
   if (!read || !/^https?:$/u.test(read.protocol) || read.username || read.password) return no(await pressedInApp() ? "request" : "outside_not_pressed");
-  const { pressed, tab } = await pressedTab(slug, pressedInApp);
+  const { pressed, tab } = await pressedTab(slug, pressedToOpen);
   if (!pressed) return no("outside_not_pressed");
   try {
     const { ok, answer } = await ask({ url: read.href, tab: tab?.key });

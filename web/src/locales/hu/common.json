@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · csak megtekintés",
       "shared": "Megosztott adatok",
-      "kept": "A bővítmény által kezelt adatok",
+      "kept": "A bővítmény által tárolt adatok",
       "mine": "{{name}} · saját adataim"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Újrapróbálás",
     "openLink": "A bővítmény meg akarja nyitni a Leafenen kívüli {{host}} oldalt. Megnyitod?",
     "openLinkAction": "Megnyitás",
+    "openSignIn": "A bővítmény bejelentkező ablakot szeretne megnyitni egy fiók csatlakoztatásához. Megnyitod?",
+    "openTab": "A bővítmény új lapon szeretne megnyitni egy oldalt. Megnyitod?",
     "by": "{{developer}} készítette",
     "openWorkspace": "Bővítmény munkaterületének megnyitása",
     "more": "Továbbiak",

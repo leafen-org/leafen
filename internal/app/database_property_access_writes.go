@@ -14,6 +14,8 @@ import (
 // (database_property_access.go): a row's value changes only for whoever may
 // edit that property's values in that row, and a property's name, kind or
 // settings, or the property itself, only for whoever may edit the property.
+// Sent as it stands, either is no change for whoever sees it; to anyone else
+// it is refused as any other, which tells nothing of how it stands.
 
 func propertyAccessDeniedError() error {
 	return &graphRequestError{
@@ -95,7 +97,8 @@ func (reader *databasePropertyAccessReader) refusePropertyEdit(dataSourceID, pro
 }
 
 // refusePropertyChange refuses a change to a restricted property's name,
-// kind or settings by whoever may not edit it.
+// kind or settings by whoever may not edit it. Its place among the others, in
+// a view or on the database's pages, is the database's.
 func (reader *databasePropertyAccessReader) refusePropertyChange(property *graphProperty) error {
 	if !reader.restricted(property.DataSourceID, property.ID) {
 		return nil
@@ -113,10 +116,27 @@ func (reader *databasePropertyAccessReader) refusePropertyChange(property *graph
 		}
 		return reader.refusePropertyEdit(property.DataSourceID, property.ID)
 	}
-	if stored.Type == property.Type && stored.Name == property.Name && jsonEquivalent([]byte(stored.Config), property.Config) {
-		return nil
+	if stored.Type == property.Type && stored.Name == property.Name && jsonEquivalent(propertyConfigUnplaced([]byte(stored.Config)), propertyConfigUnplaced(property.Config)) {
+		if shown, err := reader.propertyShown(property.DataSourceID, property.ID); err != nil || shown {
+			return err
+		}
 	}
 	return reader.refusePropertyEdit(property.DataSourceID, property.ID)
+}
+
+// propertyConfigUnplaced is a property's settings without its place on the
+// database's pages.
+func propertyConfigUnplaced(config []byte) []byte {
+	settings := map[string]json.RawMessage{}
+	if json.Unmarshal(config, &settings) != nil {
+		return config
+	}
+	delete(settings, "pagePosition")
+	encoded, err := json.Marshal(settings)
+	if err != nil {
+		return config
+	}
+	return encoded
 }
 
 // refuseRowChange refuses a change to a restricted value of the row by
@@ -142,13 +162,14 @@ func (reader *databasePropertyAccessReader) refuseRowChange(row *graphDatabaseRo
 		storedValues[cell.PropertyID] = cell.Value
 	}
 	var createdBy string
+	made := false
 	if found, err := queryRow(reader.app.DB().NewQuery(`SELECT `+keptCreatedBySQL("[[row_record]].[[id]]", "[[row_record]]")+`
 		FROM {{leafen_pages}} [[row_record]] WHERE [[row_record]].[[id]] = {:id}`).
 		Bind(dbx.Params{"id": row.ID}), &createdBy); err != nil {
 		return err
 	} else if !found {
 		// A row made by this change is the person's own.
-		createdBy = reader.readerID
+		createdBy, made = reader.readerID, len(cells) == 0
 	}
 	accessRow := &databasePropertyAccessRow{ID: row.ID, CreatedBy: createdBy, People: func(propertyID string) []string {
 		if value, ok := storedValues[propertyID]; ok {
@@ -164,14 +185,15 @@ func (reader *databasePropertyAccessReader) refuseRowChange(row *graphDatabaseRo
 			continue
 		}
 		before, had := storedValues[propertyID]
-		if graphRowValueIsCleared(value.Value) && !had || had && jsonEquivalent([]byte(before), value.Value) {
+		stands := graphRowValueIsCleared(value.Value) && !had || had && jsonEquivalent([]byte(before), value.Value)
+		if stands && made {
 			continue
 		}
 		level, err := reader.level(row.DataSourceID, propertyID, accessRow)
 		if err != nil {
 			return err
 		}
-		if !propertyAccessEditsValues(level) {
+		if !propertyAccessEditsValues(level) && !(stands && propertyAccessShowsValues(level)) {
 			return propertyAccessDeniedError()
 		}
 	}

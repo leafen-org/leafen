@@ -152,11 +152,20 @@ func (people *databaseFormulaPeople) email(id string) string {
 	return email
 }
 
-// personReference is a person as formulas read them: their name, and their
-// email where the reader may see it.
-func (people *databaseFormulaPeople) personReference(id, name string) databaseFormulaReference {
+// shownName is a person's name as the app shows it to a reader of this
+// language, one without a name here by its words for them.
+func (people *databaseFormulaPeople) shownName(id, language string) string {
+	if name := people.name(id); name != "" {
+		return name
+	}
+	return personWithoutName(id, language)
+}
+
+// personReference is a person as formulas read them: their name (shownName),
+// and their email where the reader may see it.
+func (people *databaseFormulaPeople) personReference(id, name, language string) databaseFormulaReference {
 	if name == "" {
-		name = people.name(id)
+		name = people.shownName(id, language)
 	}
 	reference := databaseFormulaNamedReference("person", id, name)
 	reference.Email = people.email(id)
@@ -180,6 +189,15 @@ func databaseFormulaInstant(milliseconds int64) any {
 func (resolver *databaseComputedResolver) formulaProperty(
 	row storedDatabaseQueryRow, property storedDatabaseQueryProperty,
 ) (any, error) {
+	if reads, err := resolver.sight.readsOf(row, property); err != nil {
+		return nil, err
+	} else if !reads {
+		// As a page without the value.
+		if property.Type == graphValueTypeFormula || property.Type == graphValueTypeRollup {
+			return "", nil
+		}
+		row.Values = nil
+	}
 	switch property.Type {
 	case graphValueTypeRollup:
 		// One showing its related values is their list (database_formula_rollup_originals.go).
@@ -218,7 +236,7 @@ func (resolver *databaseComputedResolver) formulaProperty(
 		if id == "" {
 			return "", nil
 		}
-		return resolver.context.People.personReference(id, ""), nil
+		return resolver.context.People.personReference(id, "", resolver.context.FormulaTime.Language), nil
 	}
 	value := databaseQueryRawValue(databaseValueAsRead(property.Type, property.Config, row.Values[property.ID].Value, row.CreatedBy))
 	if value == nil {
@@ -261,7 +279,7 @@ func (resolver *databaseComputedResolver) formulaProperty(
 				continue
 			}
 			seen[id] = true
-			people = append(people, resolver.context.People.personReference(id, strings.TrimSpace(name)))
+			people = append(people, resolver.context.People.personReference(id, strings.TrimSpace(name), resolver.context.FormulaTime.Language))
 		}
 		return people, nil
 	case graphValueTypeDate:

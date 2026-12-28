@@ -87,6 +87,8 @@ type storedPublicMutationPermission struct {
 	// the rule's built-in "생성자".
 	Rule        string `db:"rule"`
 	RuleCreator bool   `db:"rule_creator"`
+	// RulePropertyID is the property the rule goes by.
+	RulePropertyID string `db:"rule_property_id"`
 	// An address no account has carries its sign-up token, for the page's
 	// managers to copy where the server sends no mail (signup_invitations.go).
 	SignupSeal string `db:"signup_seal"`

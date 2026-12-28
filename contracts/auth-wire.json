@@ -359,10 +359,21 @@
         { "goName": "accountDeletionBlockerLegalHold", "tsName": "legalHold", "value": "legal_hold" },
         { "goName": "accountDeletionBlockerLegalHoldCustodian", "tsName": "legalHoldCustodian", "value": "legal_hold_custodian" },
         { "goName": "accountDeletionBlockerServiceOwnership", "tsName": "serviceOwnership", "value": "service_ownership" },
-        { "goName": "accountDeletionBlockerServiceLegalHold", "tsName": "serviceLegalHold", "value": "service_legal_hold" }
+        { "goName": "accountDeletionBlockerServiceLegalHold", "tsName": "serviceLegalHold", "value": "service_legal_hold" },
+        { "goName": "accountDeletionBlockerServiceUnread", "tsName": "serviceUnread", "value": "service_unread" }
       ]
     }
   ],
+  "languageVarieties": {
+    "comment": "A language tag Leafen has no words of its own for, and the language of Leafen's that is the same language: read by the rule in shared-web/src/languages.ts and internal/appwords/spoken.go. A language that is only close to one of Leafen's isn't here: it reads English.",
+    "values": {
+      "zh": "zh-Hans", "zh-TW": "zh-Hant", "zh-HK": "zh-Hant", "zh-MO": "zh-Hant",
+      "yue": "zh-Hant", "yue-Hans": "zh-Hans", "yue-CN": "zh-Hans",
+      "pt": "pt-BR", "pt-AO": "pt-PT", "pt-CH": "pt-PT", "pt-CV": "pt-PT", "pt-FR": "pt-PT", "pt-GQ": "pt-PT", "pt-GW": "pt-PT",
+      "pt-LU": "pt-PT", "pt-MO": "pt-PT", "pt-MZ": "pt-PT", "pt-ST": "pt-PT", "pt-TL": "pt-PT",
+      "no": "nb", "nn": "nb", "prs": "fa"
+    }
+  },
   "records": [
     {
       "goName": "accountEmailAddress",
@@ -1053,7 +1064,8 @@
         { "goName": "ServiceName", "jsonName": "serviceName", "goType": "string", "tsType": "string" },
         { "goName": "Blocker", "jsonName": "blocker", "goType": "string", "tsType": "AccountDeletionBlocker" },
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number", "optional": true },
-        { "goName": "Where", "jsonName": "where", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Where", "jsonName": "where", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Off", "jsonName": "off", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

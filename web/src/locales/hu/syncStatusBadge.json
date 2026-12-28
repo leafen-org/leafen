@@ -101,8 +101,9 @@
     "workspaceMoved": "Az oldal munkaterülete átkerült egy másik szerverre, ezért itt nem szerkeszthető.",
     "workspaceSending": "Az oldal munkaterülete éppen átkerül egy másik szerverre, ezért itt nem szerkeszthető.",
     "workspaceMoving": "Ezt az oldalt éppen egy másik munkaterületre helyezik át, ezért egy pillanatra nem nyitható meg. Amint odaér, ismét megnyitható.",
-    "movingBack": "Ez az oldal most csak olvasható, mert a közte és egy másik oldal között áthelyezett blokkok visszafordulás közben elakadtak. Semmi sem veszett el. Amint visszakerülnek, újra szerkesztheted; ha körülbelül egy napig elakadva maradnak, a szerver egyik rendszergazdája feloldhatja az oldalt itt: Szerverfelügyelet → Biztonsági mentések.",
-    "workspaceMovingBack": "Ez az oldal most csak olvasható, mert elakadt, miközben egy másik munkaterületről visszafordult. Semmi sem veszett el. Amint visszakerül, újra szerkesztheted; ha körülbelül egy napig elakadva marad, a szerver egyik rendszergazdája feloldhatja itt: Szerverfelügyelet → Biztonsági mentések."
+    "movingBack": "Ez most csak olvasható, mert egy másik oldalra áthelyezett blokkok vagy egy áthelyezett adatbázis visszafordulás közben elakadtak. Semmi sem veszett el. Amint visszakerülnek, újra szerkesztheted; ha körülbelül egy napig elakadva maradnak, a szerver egyik rendszergazdája feloldhatja őket itt: Szerverfelügyelet → Biztonsági mentések.",
+    "workspaceMovingBack": "Ez az oldal most csak olvasható, mert elakadt, miközben egy másik munkaterületről visszafordult. Semmi sem veszett el. Amint visszakerül, újra szerkesztheted; ha körülbelül egy napig elakadva marad, a szerver egyik rendszergazdája feloldhatja itt: Szerverfelügyelet → Biztonsági mentések.",
+    "databaseMovingBack": "Egy áthelyezés alatt álló adatbázis visszafordulás közben elakadt, ezért most nem módosítható, és ez az oldal egészében nem helyezhető át, nem duplikálható, nem osztható meg és nem törölhető. Semmi sem veszett el, a szöveget és a többi adatbázist továbbra is szerkesztheted. Ha körülbelül egy napig elakadva marad, a szerver egyik rendszergazdája feloldhatja itt: Szerverfelügyelet → Biztonsági mentések."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Nyomd meg az azonnali csatlakozáshoz",
     "heldLabel": "Nincs mentve",
     "heldHint": "Kattints, hogy újra lásd az értesítést"
+  },
+  "liveLost": {
+    "label": "Nincs élő kapcsolat",
+    "tip": "Csatlakozva vagy a szerverhez, de az élő kapcsolatok nem nyílnak meg. Amit ezen az oldalon beírsz, az ezen az eszközön marad, és elküldjük, amint létrejön egy élő kapcsolat. A hálózatod vagy a szerver előtt lévő proxy blokkolhatja őket.",
+    "tipReadOnly": "Csatlakozva vagy a szerverhez, de az élő kapcsolatok nem nyílnak meg, ezért amit mások módosítanak, nem jelenik meg azonnal. A hálózatod vagy a szerver előtt lévő proxy blokkolhatja őket.",
+    "notice": "Nincs élő kapcsolat · Amit ezen az oldalon beírsz, az ezen az eszközön marad, és elküldjük, amint lesz élő kapcsolat",
+    "noticeReadOnly": "Nincs élő kapcsolat · Amit mások módosítanak, nem jelenik meg azonnal"
   },
   "unsavedMark": {
     "saving": "Mentés…",

@@ -25,11 +25,12 @@ const runSeconds = 10
 // copy is kept before its steps run (store.go). What it opens to other apps
 // counts where one uses it (othersLose). A place of its own for its files,
 // what it does later by itself and how long its rooms are kept reach no
-// further than the app. One of a part's own is named with it (realtime.keep).
+// further than the app, and a place of its guests' too opens nothing to them.
+// One of a part's own is named with it (realtime.keep).
 var freeParts = map[string]bool{
 	"schema": true, "id": true, "slug": true, "version": true, "minLeafen": true, "name": true, "description": true, "developer": true,
 	"icon": true, "license": true, "changes": true, "why": true, "devices": true, "screen": true, "worker": true, "actions": true, "reads": true,
-	"storage": true, "forApps": true, "files": true, "jobs": true, "optional": true, "realtime.keep": true,
+	"storage": true, "forApps": true, "files": true, "jobs": true, "optional": true, "realtime.keep": true, "guests.places": true,
 }
 
 // wordParts are what the other parts say in words alone, or how a thing they

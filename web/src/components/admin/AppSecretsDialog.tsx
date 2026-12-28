@@ -12,6 +12,7 @@ import {
   setAppCredentialsPolicy, setAppOAuthReturn, setAppSecret, setAppSetting,
 } from "./administratorAppsApi";
 import { runFailure } from "./appRunWords";
+import { outsideHost } from "./outsideAddress";
 import styles from "./AdministratorApps.module.css";
 import credentialStyles from "./AppCredentialsSection.module.css";
 import hookStyles from "./AppHookOrganizations.module.css";
@@ -168,7 +169,7 @@ export function AppSecretsDialog({ session, installId, name, tenancies = [], onC
     }
   }
 
-  const hosts = (relays: string[]) => listed(relays.map((relay) => { try { return new URL(relay).host; } catch { return relay; } }));
+  const hosts = (relays: string[]) => listed(relays.map((relay) => outsideHost(relay)));
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-secrets>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />

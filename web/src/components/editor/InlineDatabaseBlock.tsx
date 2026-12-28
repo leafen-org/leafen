@@ -14,7 +14,8 @@ import { clearDatabaseStartPanel, databaseStartPanelRequest, requestDatabaseStar
 import { databaseStarterBand, holdStarterBand } from "@/lib/databaseStarterBand";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { shownBlockCopy, useShownBlockCopy } from "@/lib/shownBlockCopy";
-import { heldBackReason, usePageBusy } from "@/lib/pageBusy";
+import { useHeldDatabases } from "@/lib/heldDatabases";
+import { heldBackReason, pageBusyDatabaseMovingBack, usePageBusy } from "@/lib/pageBusy";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import type { BlockItemProps } from "./editorRuntimeTypes";
 import { blockItemText } from "./blockItemLabels";
@@ -121,16 +122,19 @@ function readInlineDatabaseViews(graph: ContentGraph, block: GraphBlock) {
 
 export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props: BlockItemProps }) {
   const { adapter, staticReadOnlySemantics } = props;
+  const { memberIds, views, dashboardWidgets } = inlineDatabaseViews(adapter.graph, block);
+  // One being moved back takes no change till it is, the page around it does (lib/heldDatabases.ts).
+  const heldDatabases = useHeldDatabases(adapter.session?.user.id, adapter.pageId);
+  const held = heldDatabases.length > 0 && memberIds.some((id) => heldDatabases.includes(id));
   // A page being suggested leaves its databases as they are: their rows,
   // cells and menus take edits at once (a cell typed in while suggesting
   // changes for all, ⌘/ and "⋯" on a row open their full menus).
   // One shared with a reader of the page on its own to edit takes their edits, the page around it read only for them.
-  const sharedToEdit = adapter.database.sharedWritable === true && databaseEditableAlone(adapter.graph, { blockId: block.id });
+  const sharedToEdit = !held && adapter.database.sharedWritable === true && databaseEditableAlone(adapter.graph, { blockId: block.id });
   // Shared to edit its content alone, its structure stays as it is: a locked database's.
   const contentOnly = sharedToEdit && databaseEditsContentOnly(adapter.graph, block.id);
-  const readOnly = adapter.readOnly && !adapter.database.writableWhileSuggesting && !sharedToEdit;
-  const commentable = (adapter.database.canComment ?? !readOnly) || sharedToEdit;
-  const { memberIds, views, dashboardWidgets } = inlineDatabaseViews(adapter.graph, block);
+  const readOnly = held || adapter.readOnly && !adapter.database.writableWhileSuggesting && !sharedToEdit;
+  const commentable = !held && ((adapter.database.canComment ?? !readOnly) || sharedToEdit);
   // A copy's top shows its body before its own databases are copied into it
   // (page_duplication_top_first.go): one still to come says it is coming, as
   // a copy's place does ("불러오는 중...", nativeTiptapCopyIndicator.ts).
@@ -209,7 +213,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   }
   if (!source || !titleSource || !activeView || !titleProperty || !adapter.database.databaseViewAdapter) {
     // One a move stuck on its way back holds is on both pages in part till it is back (lib/pageBusy.ts).
-    return <div data-inline-database-missing role={copying ? "status" : undefined}>{blockItemText(copying ? "database.copying" : heldBackReason(busy) ? "database.heldBack" : "database.unavailable")}</div>;
+    return <div data-inline-database-missing role={copying ? "status" : undefined}>{blockItemText(copying ? "database.copying" : held || heldBackReason(busy) && busy !== pageBusyDatabaseMovingBack ? "database.heldBack" : "database.unavailable")}</div>;
   }
   // A linked view still waiting for its source shows its tab and "데이터
   // 소스 연결" in place of the table; "비어 있는 새 데이터 소스" keeps its own
@@ -262,10 +266,10 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
       onConnect={() => requestDatabaseStartPanel(block.id, { link: true })}
       onDrawn={offerOnOpen ? () => setStarting((current) => current ?? { link: true }) : undefined}
       name={linkedName ? { blockId: block.id, alone, workspaceId: adapter.workspaceId, pageId: adapter.pageId, source: { ...source, ...linkedName },
-        onTitleChange: (title) => viewAdapter.setLinkedPresentation(block, { title }),
+        onTitleChange: (title, spans, typedOn) => viewAdapter.setLinkedPresentation(block, { title, ...(spans ? { titleSpans: spans as typeof source.titleSpans } : {}) }, typedOn),
         onIconChange: (icon, iconType) => viewAdapter.setLinkedPresentation(block, { icon: { icon, iconType } }) }
         : { blockId: block.id, alone, workspaceId: adapter.workspaceId, pageId: adapter.pageId, source,
-          onTitleChange: (title) => viewAdapter.changeTitle(source, title),
+          onTitleChange: (title, spans, typedOn) => viewAdapter.changeTitle(source, title, spans as typeof source.titleSpans, typedOn),
           onIconChange: (icon, iconType) => viewAdapter.changeIcon(source, { icon, iconType }) }} /></Suspense></>;
   }
   return <>{start}<DatabaseCommentAccessContext.Provider value={commentable}><Suspense fallback={<div data-inline-database-loading aria-busy="true" contentEditable={false}

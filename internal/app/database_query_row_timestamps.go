@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"maps"
 	"time"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A row page's created and last edited times are query properties of their
@@ -30,7 +33,9 @@ func addDatabaseQueryRowTimestampProperties(context *databaseQueryContext, dataS
 // databaseQueryRowWithTimestamps is the row as filters and sorts see it:
 // its page's created and edited times and people, under the synthetic
 // timestamp properties and under each property of those types, which shows
-// them.
+// them. Rows one change made have one time, so a sort by it leaves them in
+// the order the view has them, whichever way it runs, as a sort leaves any
+// rows it finds alike (databaseQuerySortKey).
 func databaseQueryRowWithTimestamps(
 	row databaseQueryRow, stored storedDatabaseQueryRow, context databaseQueryContext,
 ) databaseQueryRow {
@@ -55,19 +60,26 @@ func databaseQueryRowWithTimestamps(
 	return row
 }
 
-// databaseQueryRowAsSorted is the row as sorts by its times see it: by its
-// place among the rows made, which tells the rows of one change apart
-// (database_row_made_order.go), as when it was made and, until it is changed,
-// last changed.
-func databaseQueryRowAsSorted(
-	visible databaseQueryRow, stored storedDatabaseQueryRow, context databaseQueryContext,
-) databaseQueryRow {
-	if stored.RowCreated == 0 || stored.RowCreated == stored.Created {
-		return visible
+// databaseSortsByRowTimes is whether any of a query's sorts goes by when its
+// rows were made or last changed, which the rows of one change share.
+func databaseSortsByRowTimes(app core.App, sorts []databaseQuerySort) (bool, error) {
+	ids := make([]string, 0, len(sorts))
+	for _, sort := range sorts {
+		if sort.PropertyID == databaseQueryRowCreatedTimeID || sort.PropertyID == databaseQueryRowEditedTimeID {
+			return true, nil
+		}
+		ids = append(ids, sort.PropertyID)
 	}
-	if stored.Updated == stored.Created {
-		stored.Updated = stored.RowCreated
+	encoded, err := json.Marshal(ids)
+	if err != nil || len(ids) == 0 {
+		return false, err
 	}
-	stored.Created = stored.RowCreated
-	return databaseQueryRowWithTimestamps(visible, stored, context)
+	var times int
+	err = app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_database_properties}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[type]] IN ({:created}, {:edited})
+	`).Bind(dbx.Params{
+		"ids": string(encoded), "created": graphValueTypeCreatedTime, "edited": graphValueTypeLastEditedTime,
+	}).Row(&times)
+	return times > 0, err
 }

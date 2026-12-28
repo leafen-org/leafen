@@ -118,7 +118,8 @@ export function RowMenuSidebarActions({
   onOpenInNewTab(): void;
   onOpenInSidePeek?: () => void;
   onRename?: () => void;
-  onTrash(): void;
+  /** None at the top of a teamspace a member may not edit in (offersPageTrash). */
+  onTrash?: () => void;
   onWiki?: () => void;
   /** Turning it into a teamspace of its own, for an owner of its teamspace (usePageTeamspaceConversion). */
   onTeamspace?: () => void;
@@ -169,7 +170,7 @@ export function RowMenuSidebarActions({
       ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />,
         t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onArchive, undefined, lockedForMe)
       : null,
-    canEdit && !favoritesList
+    canEdit && !favoritesList && onTrash
       ? item("trash", <Trash size="regular" aria-hidden="true" />, t("rowMenu:actions.moveToTrash"), onTrash, undefined, lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false),
         lockedForMe ? undefined : dimmedTips.trash)
       : null,

@@ -200,7 +200,7 @@ func main() {
 		}
 		if windowWaitsForLaunch && !openedAtLogin() {
 			pagesAtLaunch()
-			application.InvokeAsync(func() {
+			onceMade(window, func() {
 				dressForTabs(window)
 				window.Show()
 			})

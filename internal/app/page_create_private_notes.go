@@ -9,9 +9,7 @@ package app
 // rather than this note (2026-12-02: an agent made pages for everyone with POST
 // /pages found in a list, whose line said "in a workspace", and they landed
 // private). A file imported without a place and a published page duplicated
-// land there too. A new workspace's welcome page is shared with everyone in it,
-// who can edit it — save the first run's own workspace's
-// (shareWelcomePageWithWorkspace).
+// land there too, and so is a new workspace's welcome page.
 
 func init() {
 	nativeOperationNotes[nativeOperationShape("POST /pages")] = "Without parentId or teamspaceId the page goes to the top of your " +
@@ -23,11 +21,9 @@ func init() {
 	addPrivatePlaceNote("POST /public/sites/{slug}/duplicate", "The copy goes to the top of your private pages in the workspace, "+
 		"which no one else sees until you share it (POST /pages/{pageId}/public-mutations) or move it under a shared page or "+
 		"into a teamspace.")
-	nativeOperationNotes[nativeOperationShape("POST /workspaces")] = "The welcome page it makes (page in the answer) is shared " +
-		"with everyone in the workspace, who can edit it, people added later too: they open it by its address or find it by " +
-		"search. As any page shared with the whole workspace, it stays among its maker's private pages in the sidebar and isn't " +
-		"listed in the others' shared pages; to have it in their sidebar, move it into a teamspace of theirs. " +
-		"With ensureInitialWorkspace (the first run's own workspace) it is its maker's private page instead."
+	nativeOperationNotes[nativeOperationShape("POST /workspaces")] = "The welcome page it makes (page in the answer) is your " +
+		"person's private page, as is what is put under it, which no one else sees: to work in with the others, make pages in a " +
+		"teamspace of theirs, or share it (POST /pages/{pageId}/public-mutations, a workspace's grant for everyone in it)."
 }
 
 // addPrivatePlaceNote puts where an operation's pages land after any note

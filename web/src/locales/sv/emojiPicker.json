@@ -102,6 +102,8 @@
       "hint": "Alla i arbetsytan kan använda emojin du lägger till",
       "upload": "Ladda upp bild",
       "name": "Emojinamn",
+      "nameForm": "Versaler och symboler kan inte användas, förutom - och _.",
+      "nameTaken": "En annan emoji använder redan det här namnet.",
       "namePlaceholder": "glatt-litet-blad",
       "cancel": "Avbryt",
       "save": "Spara",

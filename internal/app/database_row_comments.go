@@ -200,6 +200,10 @@ func listDatabaseRowCommentRecords(
 		if rawCursor != "" && cursor.SourceRevision != revision {
 			return errCommentSnapshotChanged
 		}
+		closedThreads, err := closedCommentThreads(txApp, actorID, target)
+		if err != nil {
+			return err
+		}
 		rows := []storedComment{}
 		err = txApp.DB().NewQuery(`
 			SELECT [[id]],[[workspace_id]],[[page_id]],[[target_kind]],[[target_id]],
@@ -208,12 +212,13 @@ func listDatabaseRowCommentRecords(
 				[[created_at]],[[updated_at]],[[edited_at]]
 			FROM {{leafen_comments}}
 			WHERE [[workspace_id]]={:workspaceId} AND [[target_kind]]={:targetKind} AND [[target_id]]={:targetId}
+				AND ` + commentThreadShownSQL + `
 				AND ({:afterCreated}='' OR [[created_at]]>{:afterCreated}
 					OR ([[created_at]]={:afterCreated} AND [[id]]>{:afterId}))
 			ORDER BY [[created_at]],[[id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"workspaceId": authorization.Page.Workspace.WorkspaceID, "targetKind": target.Kind, "targetId": target.ID,
-			"afterCreated": cursor.AfterCreated, "afterId": cursor.AfterID, "limit": limit + 1,
+			"afterCreated": cursor.AfterCreated, "afterId": cursor.AfterID, "limit": limit + 1, "closedThreads": closedThreads,
 		}).All(&rows)
 		if err != nil {
 			return err

@@ -8,7 +8,7 @@
   "taskSources": "Tapşırıq mənbələri",
   "newPersonalTaskDatabase": "Yeni şəxsi tapşırıq bazası",
   "missingTasks": "Tapşırıqlarınızı görmürsünüz?",
-  "missingTasksHelp": "Yalnız tapşırıq bazaları mənbə ola bilər. Verilənlər bazasının Görünüş parametrlərində Struktur və mənbə › Çevir › “Tapşırıq bazasına çevir” seçin və özünüzü tapşırığın məsul şəxsi təyin edin.",
+  "missingTasksHelp": "Yalnız tapşırıq bazaları mənbə ola bilər. Verilənlər bazasının Görünüş parametrlərində Struktur və mənbə → Çevir → “Tapşırıq bazasına çevir” seçin və özünüzü tapşırığın məsul şəxsi təyin edin.",
   "dueDate": "Son tarix",
   "status": "Status",
   "group": {

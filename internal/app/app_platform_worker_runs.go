@@ -16,6 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
+	"leafen.org/leafen/internal/appengine"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -50,7 +51,10 @@ func appWorkerRunLimits(worker appManifestWorker) (time.Duration, uint32) {
 }
 
 type appWorkerHost struct {
-	ctx      context.Context
+	ctx context.Context
+	// waits is when what the run waits for from outside is over, zero where
+	// that isn't known (answerBy).
+	waits    time.Time
 	app      core.App
 	install  storedAppInstall
 	manifest appManifest
@@ -176,7 +180,9 @@ func (host *appWorkerHost) answer(name string, payload []byte) ([]byte, error) {
 		if err := json.Unmarshal(payload, &input); err != nil {
 			return nil, errors.New("leafen_relay takes a relay request")
 		}
-		answer, err := runAppRelay(host.ctx, appRelayCall{App: host.app, Install: host.install, Manifest: host.manifest,
+		ctx, done := host.waiting()
+		defer done()
+		answer, err := runAppRelay(ctx, appRelayCall{App: host.app, Install: host.install, Manifest: host.manifest,
 			PersonID: host.run.Subject, Tenancy: host.run.Tenancy, Strict: appStrictFor(host.app, host.run.Tenancy),
 			Credentials: host.credentialFiller()}, input)
 		if err != nil {
@@ -185,6 +191,20 @@ func (host *appWorkerHost) answer(name string, payload []byte) ([]byte, error) {
 		return json.Marshal(answer)
 	}
 	return nil, fmt.Errorf("no host function %s", name)
+}
+
+// answerBy answers a host call by the engine's ctx of it, which knows when the run ends.
+func (host *appWorkerHost) answerBy(ctx context.Context, name string, payload []byte) ([]byte, error) {
+	host.waits, _ = appengine.WaitsUntil(ctx)
+	return host.answer(name, payload)
+}
+
+// waiting is the ctx the run waits for an answer from outside by.
+func (host *appWorkerHost) waiting() (context.Context, context.CancelFunc) {
+	if host.waits.IsZero() {
+		return context.WithCancel(host.ctx)
+	}
+	return context.WithDeadline(host.ctx, host.waits)
 }
 
 // api calls the native API as the app's account, in its workspace of the
@@ -316,9 +336,9 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 		runErr = errAppWorkerModuleTooLarge
 	case long != nil:
 		call.Timeout, call.Long = appLongRunLifetime, true
-		output, runErr = runAppLongWorker(ctx, call, host.answer)
+		output, runErr = runAppLongWorker(ctx, call, host.answerBy)
 	default:
-		output, runErr = appWorkers.call(ctx, call, host.answer)
+		output, runErr = appWorkers.call(ctx, call, host.answerBy)
 	}
 	host.closeSockets()
 	status, message := "ok", ""

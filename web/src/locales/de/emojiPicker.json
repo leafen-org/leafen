@@ -102,6 +102,8 @@
       "hint": "Alle im Workspace können das Emoji verwenden, das du hinzufügst",
       "upload": "Bild hochladen",
       "name": "Emoji-Name",
+      "nameForm": "Großbuchstaben und Symbole können nicht verwendet werden, außer - und _.",
+      "nameTaken": "Ein anderes Emoji verwendet diesen Namen bereits.",
       "namePlaceholder": "froehliches-blatt",
       "cancel": "Abbrechen",
       "save": "Speichern",

@@ -31,7 +31,7 @@ function colorSettingId() {
   return `color-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const CONDITIONAL_COLOR_SKIPPED: ReadonlySet<string> = new Set(["unique_id", "url", "email", "phone", "files", "place", "button"]);
+const CONDITIONAL_COLOR_SKIPPED: ReadonlySet<string> = new Set(["unique_id", "url", "email", "phone", "files", "button"]);
 
 /** The properties a new setting colors by, 4 under its button (over it where there is no room under): a 258 window
  * holding the search 12 in and the rows 4 in, 4 under the last, as the filter's "+ 필터" window holds them. Escape gives
@@ -117,7 +117,7 @@ export function ConditionalColorMenu({
     order.splice(order.indexOf(targetId) + (side === "after" ? 1 : 0), 0, sourceId);
     commit(order.map((key) => settings[keys.indexOf(key)]));
   }, { live: true });
-  // An ID, a link, an email, a phone number, files, a place or a button colors nothing.
+  // An ID, a link, an email, a phone number, files or a button colors nothing.
   const shown = dbProperties.filter(({ id, type }) => !CONDITIONAL_COLOR_SKIPPED.has(type) && properties.some((property) => property.id === id));
   const addable = shown.length ? shown : dbProperties;
   const addFor = (property: DbProperty) => commit([...settings, newConditionalColorSetting(property, colorSettingId(), dbProperties)]);

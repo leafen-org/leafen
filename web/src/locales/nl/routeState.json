@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Deze workspace wordt beheerd door een app. De mensen die de app kunnen gebruiken, zien deze pagina, en de eigenaar van de organisatie of de IT-beheerder kiest wie dat zijn.",
   "noAccessOpenApp": "Plug-in openen",
   "noAccessOpenPlatform": "App openen",
+  "noAccessUnproven": "<name>{{account}}</name> is nog niet bevestigd als jouw adres, dus een uitnodiging voor dat adres opent geen pagina's voor je. Kom binnen via de uitnodigingslink die je hebt gekregen, of vraag degene die de pagina heeft gedeeld om die op naam met je te delen.",
   "noAccessAccount": "Ingelogd als <name>{{account}}</name>",
   "noAccessAddAccount": "Ander account toevoegen",
   "requestAccess": "Toegang aanvragen",

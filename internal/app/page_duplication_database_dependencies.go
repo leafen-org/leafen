@@ -131,6 +131,8 @@ func loadPageDuplicationDatabaseDependencyEdges(
 		JOIN {{leafen_page_duplication_identity_map}} [[dataSource]]
 			ON [[dataSource]].[[job_id]]={:jobId} AND [[dataSource]].[[kind]]='data_source'
 			AND [[dataSource]].[[source_id]]=[[source]].[[data_source_id]]
+		-- A copy without the two relations that hold the links has none of them.
+		JOIN {{leafen_database_dependency_bindings}} [[linked]] ON [[linked]].[[data_source_id]]=[[dataSource]].[[target_id]]
 		JOIN {{leafen_page_duplication_identity_map}} [[predecessor]]
 			ON [[predecessor]].[[job_id]]={:jobId} AND [[predecessor]].[[kind]]='row'
 			AND [[predecessor]].[[source_id]]=[[source]].[[predecessor_row_id]]

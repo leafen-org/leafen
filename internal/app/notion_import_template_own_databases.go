@@ -35,7 +35,7 @@ func replaceNotionImportTemplateDatabases(app core.App, job storedJob, payload n
 	if err := deleteNotionImportPageLinkedDatabases(app, job, payload, templateID); err != nil || len(made) == 0 {
 		return err
 	}
-	if held, err := legalHoldKeepsTrashedDatabase(app, job.WorkspaceID, templateID); err != nil || held {
+	if held, err := legalHoldKeepsTrashedDatabase(app, job.WorkspaceID, templateID, "[]"); err != nil || held {
 		return err
 	}
 	for _, blockID := range made {
@@ -50,6 +50,11 @@ func replaceNotionImportTemplateDatabases(app core.App, job storedJob, payload n
 		}
 		if err != nil {
 			return err
+		}
+		if held, err := legalHoldKeepsTrashedDatabase(app, job.WorkspaceID, templateID, stored.DataSourceIDs); err != nil {
+			return err
+		} else if held {
+			continue
 		}
 		if err := purgeDeletedDatabase(app, stored); err != nil && !errors.Is(err, errDeletedDatabaseRelated) {
 			return err

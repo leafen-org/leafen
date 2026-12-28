@@ -186,3 +186,15 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+
+/* A link that lets no one in now: its words go quiet, and why stands whole under them. */
+.link[data-stopped] .linkText > span:first-child {
+  color: var(--text-secondary);
+}
+
+.linkText > .linkStopped {
+  color: var(--text-default);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}

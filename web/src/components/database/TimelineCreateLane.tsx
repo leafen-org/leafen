@@ -67,7 +67,7 @@ export function TimelineCreateLane({ dayWidth, rangeDays, columns, cover = colum
     return () => element.removeEventListener(TIMELINE_LINK_DROPPED, dropped);
   }, [linked]);
   return (
-    <div ref={laneRef} className={styles.timelineCreateLane} data-pointed={at === null ? undefined : "true"} data-own-press={atPress ? "" : undefined}
+    <div ref={laneRef} className={styles.timelineCreateLane} data-types-next="" data-pointed={at === null ? undefined : "true"} data-own-press={atPress ? "" : undefined}
       {...linked ? { [NEW_ROW_LANE]: "" } : {}}
       data-timeline-lane={lane} style={lane === undefined ? undefined : { gridRow: lane + 1 }}
       onPointerDown={atPress ? (event) => { if (event.button === 0) setAt(pressed.current = columnAt(event.currentTarget, event.clientX)); } : undefined}

@@ -1,10 +1,14 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Scheduled backups are off until an administrator turns them on, and the
@@ -25,39 +29,79 @@ func scheduledBackupsOff(app core.App) bool {
 	return err == nil && !stored.Enabled && !stored.StandbyEnabled
 }
 
-// serverHoldsCounts is the pages and files the server holds now: its
-// people's pages out of the trash, not each workspace's People database and
-// its people's pages, which the server makes (workspaceArchiveTargetPageSQL),
-// nor an import's pages still being made.
-func serverHoldsCounts(app core.App) (pages, files int) {
-	// dropped read: the counts only word the notices that backups are off;
-	// unread, they read as a server holding nothing yet, which still says
-	// backups are off and where they are turned on.
-	_, _ = queryRow(app.DB().NewQuery(`SELECT
-		(SELECT COUNT(*) FROM {{leafen_pages}} AS [[page]] WHERE [[page]].[[in_trash]] = FALSE
-			AND [[page]].[[notion_import_staging]] = FALSE AND `+workspaceArchiveTargetPageSQL("[[page]]")+`),
-		(SELECT COUNT(*) FROM {{leafen_files}})`), &pages, &files)
-	return pages, files
+// serverHeld is what people keep on the server, all its services' together,
+// and the names of those whose part couldn't be read this time.
+type serverHeld struct {
+	pages  int
+	kinds  []datafiles.Held
+	unread []string
+	// beside is whether the services beside the pages hold any of it.
+	beside bool
 }
 
-// serverHoldsWords is what the server holds, in words ("3 pages and 1
-// file"), "" for nothing.
-func serverHoldsWords(pages, files int) string {
-	counted := func(count int, one string) string {
-		if count == 1 {
-			return "1 " + one
+// serverHoldsTime is how long what the server holds is counted for; what isn't
+// by then is said without a number.
+const serverHoldsTime = 10 * time.Second
+
+// serverHolds is what the server holds now: its people's pages out of the
+// trash, not each workspace's People database and its people's pages, which
+// the server makes (workspaceArchiveTargetPageSQL), nor an import's pages
+// still being made; the pages' files; and what each service beside the pages
+// says its file holds, one that is off too (datafiles.Holding).
+func serverHolds(app core.App) serverHeld {
+	ctx, done := context.WithTimeout(context.Background(), serverHoldsTime)
+	defer done()
+	var held serverHeld
+	files := 0
+	if _, err := queryRow(app.DB().NewQuery(`SELECT
+		(SELECT COUNT(*) FROM {{leafen_pages}} AS [[page]] WHERE [[page]].[[in_trash]] = FALSE
+			AND [[page]].[[notion_import_staging]] = FALSE AND `+workspaceArchiveTargetPageSQL("[[page]]")+`),
+		(SELECT COUNT(*) FROM {{leafen_files}})`).WithContext(ctx), &held.pages, &files); err != nil {
+		app.Logger().Warn("Couldn't count the server's pages and files.", "error", err)
+		held.unread = append(held.unread, "page")
+	}
+	held.kinds = datafiles.Together(held.kinds, datafiles.Held{One: "page", Many: "pages", Count: held.pages})
+	services, unread := datafiles.Holding(ctx, app.DataDir())
+	held.beside = len(services) > 0
+	for _, kind := range append([]datafiles.Held{{One: "file", Many: "files", Count: files}}, services...) {
+		held.kinds = datafiles.Together(held.kinds, kind)
+	}
+	for _, one := range unread {
+		app.Logger().Warn("Couldn't count what a service holds.", "service", one.Service, "error", one.Err)
+		held.unread = append(held.unread, one.Service)
+	}
+	return held
+}
+
+// words is what the server holds ("3 pages, 12 messages and 1 file"), "" for
+// nothing; what couldn't be counted is named by whose it is ("messenger data").
+func (held serverHeld) words() string {
+	var parts []string
+	for _, kind := range held.kinds {
+		switch {
+		case kind.More:
+			parts = append(parts, fmt.Sprintf("%d+ %s", kind.Count, kind.Many))
+		case kind.Count == 1:
+			parts = append(parts, "1 "+kind.One)
+		default:
+			parts = append(parts, fmt.Sprintf("%d %s", kind.Count, kind.Many))
 		}
-		return fmt.Sprintf("%d %ss", count, one)
 	}
-	switch {
-	case pages > 0 && files > 0:
-		return counted(pages, "page") + " and " + counted(files, "file")
-	case pages > 0:
-		return counted(pages, "page")
-	case files > 0:
-		return counted(files, "file")
+	for _, service := range held.unread {
+		parts = append(parts, service+" data")
 	}
-	return ""
+	if last := len(parts) - 1; last > 0 {
+		return strings.Join(parts[:last], ", ") + " and " + parts[last]
+	}
+	return strings.Join(parts, "")
+}
+
+// one says whether it is a single thing, said as "is" and "it".
+func (held serverHeld) one() bool {
+	if len(held.kinds)+len(held.unread) != 1 {
+		return false
+	}
+	return len(held.unread) == 1 || held.kinds[0].Count == 1 && !held.kinds[0].More
 }
 
 // warnBackupsOff says at the server's start that backups are off, for
@@ -69,17 +113,17 @@ func warnBackupsOff(app core.App) {
 	if !scheduledBackupsOff(app) {
 		return
 	}
-	pages, files := serverHoldsCounts(app)
+	held := serverHolds(app)
 	where := mcpScreen("", "serverAdmin", "serverBackups")
-	holds := serverHoldsWords(pages, files)
+	holds := held.words()
 	if holds == "" {
-		message := "Scheduled backups are off; this server holds no pages or files yet. An administrator turns them on in " + where + "."
+		message := "Scheduled backups are off; nobody keeps anything on this server yet. An administrator turns them on in " + where + "."
 		app.Logger().Info(message)
 		fmt.Println(message)
 		return
 	}
 	are, them := "are", "them"
-	if pages+files == 1 {
+	if held.one() {
 		are, them = "is", "it"
 	}
 	message := fmt.Sprintf("Scheduled backups are off: this server's %s %s on it alone, and a broken disk loses %s. "+
@@ -127,7 +171,7 @@ func notionMigrationBackupsOffAlone(app core.App) string {
 		return ""
 	}
 	alone := "everything this move brings will be on it alone, and a broken disk loses it"
-	if holds := serverHoldsWords(serverHoldsCounts(app)); holds != "" {
+	if holds := serverHolds(app).words(); holds != "" {
 		alone = "its " + holds + ", and everything this move brings, are on it alone, and a broken disk loses them"
 	}
 	return "Scheduled backups are off on this server: " + alone

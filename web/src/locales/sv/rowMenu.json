@@ -66,6 +66,10 @@
     "exportsOff": "Export har stängts av av din organisation eller den här sidans teamutrymme.",
     "move": "För att flytta den här sidan krävs full åtkomst till den.",
     "moveAbove": "För att flytta den här sidan krävs redigeringsåtkomst till sidan ovanför.",
+    "moveTeamspace": "För att flytta den här sidan krävs redigeringsåtkomst till dess teamutrymme.",
+    "moveSome": "Några av dessa kräver mer åtkomst för att flyttas: {{names}}",
+    "moveSomeMore_one": "Några av dessa kräver mer åtkomst för att flyttas: {{names}} och {{count}} till",
+    "moveSomeMore_other": "Några av dessa kräver mer åtkomst för att flyttas: {{names}} och {{count}} till",
     "trash": "För att flytta den här sidan till papperskorgen krävs redigeringsåtkomst till sidan ovanför."
   },
   "customize": {

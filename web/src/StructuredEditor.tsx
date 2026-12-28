@@ -240,7 +240,6 @@ export function StructuredEditor({
     removeDashboardWidget: async () => null,
     arrangeDashboard: async () => {},
     turnViewIntoDashboard: async () => false,
-    turnDashboardInto: async () => false,
   }), [onChangeDatabaseTitle, onSelectView]);
 
   const adapter = createNativeEditorGraphAdapter({

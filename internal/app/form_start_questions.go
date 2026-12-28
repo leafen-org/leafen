@@ -61,8 +61,9 @@ func formStartQuestions(config map[string]any, ordered []notionMCPDataSourceProp
 	return questions
 }
 
-// loadFormStartQuestions are formStartQuestions of a data source's properties.
-func loadFormStartQuestions(app core.App, dataSourceID string, config map[string]any) ([]formQuestion, error) {
+// loadFormStartQuestions are formStartQuestions of a data source's properties
+// that show whoever starts the form.
+func loadFormStartQuestions(app core.App, principalID, dataSourceID string, config map[string]any) ([]formQuestion, error) {
 	properties := []notionMCPDataSourceProperty{}
 	rows := []struct {
 		ID   string `db:"id"`
@@ -76,6 +77,10 @@ func loadFormStartQuestions(app core.App, dataSourceID string, config map[string
 	}
 	for _, row := range rows {
 		properties = append(properties, notionMCPDataSourceProperty{ID: row.ID, Type: row.Type, Name: row.Name})
+	}
+	properties, err := shownProperties(app, principalID, properties, func(property notionMCPDataSourceProperty) string { return property.ID })
+	if err != nil {
+		return nil, err
 	}
 	ordered, err := notionPublicOrderedProperties(app, dataSourceID, properties)
 	if err != nil {

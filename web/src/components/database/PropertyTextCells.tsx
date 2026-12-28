@@ -18,6 +18,7 @@ import styles from "./databaseSheet";
 import { showFieldEnd } from "@/lib/fieldEnd";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { touchScreen } from "@/lib/screenKind";
+import type { TitleValue } from "@/lib/titleMerge";
 import { ownWords } from "@/lib/textDirection";
 import { ValueBoxLine } from "./ValueEditorBox";
 import { valueFieldKeyboard } from "./valueFieldKeyboard";
@@ -36,7 +37,8 @@ export function PropertyTextCell({
   prop: DbProperty;
   value: unknown;
   autoFocus?: boolean;
-  onInput: (value: string, spans?: TextSpan[]) => void;
+  /** The value as typed; a title's or a text's with its marks and the value it was typed on, another's words that came to its field among it. */
+  onInput: (value: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
   presentation?: PropertyCellPresentation;
   titleIcon?: TitleIconMode;
 }) {
@@ -109,7 +111,8 @@ export function PropertyTextCell({
   }
 
   // Over its cell where it is, the table not scrolled to it (as the number
-  // editor), showing its value's end with the caret there (showFieldEnd).
+  // editor), showing its value's end with the caret there (showFieldEnd);
+  // closed, the focus is left nowhere, as the number editor leaves it.
   useLayoutEffect(() => {
     if (!editing && !autoFocus) return;
     const openField = () => {
@@ -211,7 +214,9 @@ export function PropertyTextCell({
         pageId={row.id} propertyId={prop.id} inviteOn={presentation === "rowDetail" ? row.id : undefined}
         dataAttributes={prop.type === "title" ? { "data-table-title-input": "", ...ownWay }
           : isRowDetailText ? { "data-row-property-text": "true", ...ownWay } : ownWay}
-        onChange={(change) => onInput(change.value, change.spans)}
+        // Another person's words, or another window's, show in it as they are saved, caret in it or not (richTextCellEngine.ts `follows`).
+        follows
+        onChange={({ value: typed, spans, typedOn }) => onInput(typed, spans, typedOn && { title: typedOn.value, spans: typedOn.spans })}
         onComment={cellComments?.canComment && prop.type === "rich_text" ?
           (at) => cellComments.start({ rowId: row.id,
             property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config }, ...at }) :
@@ -237,6 +242,7 @@ export function PropertyTextCell({
     <input
       ref={inputRef}
       className={styles.cellInput}
+      data-focus-leaves=""
       type="text"
       {...valueFieldKeyboard(prop.type)}
       aria-label={t("propertyCell:edit", { name: prop.name })}

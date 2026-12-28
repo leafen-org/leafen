@@ -393,6 +393,7 @@
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "RestoreClosed", "jsonName": "restoreClosed", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "DeleteClosed", "jsonName": "deleteClosed", "goType": "string", "tsType": "\"access\" | \"place\"", "optional": true },
         { "goName": "HoldsNothing", "jsonName": "holdsNothing", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ArchivedAt", "jsonName": "archivedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "ArchivedBy", "jsonName": "archivedBy", "goType": "string", "tsType": "string", "optional": true },
@@ -886,6 +887,7 @@
       "fields": [
         { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
         { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string", "about": "The address the server's directory shows of someone it finds for the reader, \"\" where it shows none." },
         { "goName": "Avatar", "jsonName": "avatar", "goType": "*string", "tsType": "string | null" },
         { "goName": "JoinedAt", "jsonName": "joinedAt", "goType": "string", "tsType": "string" }
       ]
@@ -1102,6 +1104,7 @@
         { "goName": "EditedAt", "jsonName": "editedAt", "goType": "string", "tsType": "string" },
         { "goName": "EditorID", "jsonName": "editorId", "goType": "string", "tsType": "string" },
         { "goName": "EditorName", "jsonName": "editorName", "goType": "string", "tsType": "string" },
+        { "goName": "HasContent", "jsonName": "hasContent", "goType": "bool", "tsType": "boolean" },
         { "goName": "UntitledName", "jsonName": "untitledName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PageKind", "jsonName": "pageKind", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -1202,7 +1205,7 @@
         { "goName": "PageIconType", "jsonName": "pageIconType", "goType": "string", "tsType": "string" },
         { "goName": "ContainerPageID", "jsonName": "containerPageId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Partial", "jsonName": "partial", "goType": "string", "tsType": "\"length\" | \"size\" | \"unread\"", "optional": true }
+        { "goName": "Partial", "jsonName": "partial", "goType": "string", "tsType": "\"length\" | \"size\" | \"letters\" | \"unread\"", "optional": true }
       ]
     },
     {

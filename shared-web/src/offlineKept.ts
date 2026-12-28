@@ -1,7 +1,7 @@
 // What this device keeps of the drive to open without the server, in this
 // browser's caches: the files and the list of them with whose they are, the
 // screens and the editors that open them, and the answers the screens were
-// given. The drive's worker (drive-web/public/sw.js) reads them by the same
+// given. The drive's worker (leafen-drive/drive-web/public/sw.js) reads them by the same
 // names. The drive's page, or the office's, keeps the files and writes the
 // list, one tab at a time (offlineKeeping.ts); any screen of theirs writes in
 // it the files the person asks for by name (offlineMarks.ts).
@@ -29,8 +29,11 @@ export type MadeKind = "docx" | "xlsx" | "pptx" | "hwp";
  * come; and why they don't, where they don't: the person's browser saves data, or it has no room.
  */
 export type Making = { kinds: MadeKind[]; left: MadeKind[]; held?: "saving" | "room" };
-/** Whose it is, the files here, those the person asked for by name ("Available offline"), and what can be made here. */
-export type KeptList<Facts = KeptFacts> = { owner: string; files: KeptFile<Facts>[]; asked: string[]; making?: Making };
+/**
+ * Whose it is, the files here, those the person asked for by name ("Available offline"), those they turned that off for,
+ * which don't come back for having been used lately, and what can be made here.
+ */
+export type KeptList<Facts = KeptFacts> = { owner: string; files: KeptFile<Facts>[]; asked: string[]; turnedOff?: string[]; making?: Making };
 
 export const fileKey = (id: string) => `${DEVICE}files/${encodeURIComponent(id)}`;
 const changesAt = `${DEVICE}changes/`;
@@ -66,6 +69,25 @@ export async function changeList<Facts = KeptFacts>(change: (list: KeptList<Fact
   });
 }
 
+/**
+ * Drops what the screens were told of files the person no longer gets to, or no longer wants here: their facts, their
+ * comments, their pictures. An address names the file it is of between its slashes, a picture's between its dots.
+ */
+export async function forgetAnswers(ids: string[]): Promise<void> {
+  if (!ids.length || !canKeep() || !(await caches.has(ANSWERS))) return;
+  const cache = await caches.open(ANSWERS);
+  const of = (key: Request) => new URL(key.url).pathname.split(/[/.]/u).some((part) => ids.includes(part));
+  await Promise.all((await cache.keys()).filter(of).map((key) => cache.delete(key, { ignoreVary: true })));
+}
+
+/** Lets go of files here, and of what the screens were told of them; what was changed in them here and isn't sent stays. */
+export async function letGoOf(ids: string[]): Promise<void> {
+  if (!ids.length || !canKeep() || !(await caches.has(FILES))) return;
+  const cache = await caches.open(FILES);
+  await Promise.all(ids.map((id) => cache.delete(fileKey(id), { ignoreVary: true })));
+  await forgetAnswers(ids);
+}
+
 /** The IDs of the files changed here and not in the drive yet, of one person. */
 export async function changedHere(owner: string): Promise<string[]> {
   if (!canKeep() || !(await caches.has(FILES))) return [];
@@ -93,7 +115,28 @@ export async function forgetChanges(owner: string): Promise<void> {
  * which a browser would otherwise read from its cache for a new one.
  */
 export async function register(): Promise<void> {
-  await Promise.all(PLACES.map((scope) => navigator.serviceWorker.register(`${scope}sw.js`, { scope, updateViaCache: "none" })));
+  const here = await Promise.all(PLACES.map((scope) => navigator.serviceWorker.register(`${scope}sw.js`, { scope, updateViaCache: "none" })));
+  for (const worker of here) lookForNewer(worker);
+  void registerRoot().catch(() => undefined);
+}
+
+/**
+ * Registering a worker that is here already looks for no newer one: the browser does as a page opens at the worker's own
+ * place, and the office's and the root's stayed a build behind for whoever opened the drive alone after an update.
+ */
+const lookForNewer = (worker: ServiceWorkerRegistration) => void worker.update().catch(() => undefined);
+
+/**
+ * The addresses people type are outside both places — the server's own, "/", and "/drive" and "/office" without their
+ * last slash — and only a worker at the root answers them: the documents' (web/public/sw.js), which their pages
+ * register for whoever opens one. Whoever opens the drive alone has it from here, as those pages register it; it stays
+ * once offline is off, holding nothing of anyone's. One turned off in this browser (web/src/lib/serviceWorker.ts) stays off.
+ */
+async function registerRoot(): Promise<void> {
+  if (localStorage.getItem("leafen.sw.disabled") === "1") return;
+  const here = await navigator.serviceWorker.getRegistration("/");
+  if (here) lookForNewer(here);
+  else await navigator.serviceWorker.register("/sw.js");
 }
 
 /**
@@ -110,7 +153,7 @@ export async function forget({ changesOf = "" }: { changesOf?: string } = {}): P
   }
   await Promise.all([SCREENS, EDITORS, ANSWERS].map((name) => caches.delete(name)));
   const cache = await caches.open(FILES);
-  // Two people's changes of one file are beside each other (drive-web/public/sw.js): each goes by whose it is.
+  // Two people's changes of one file are beside each other (leafen-drive/drive-web/public/sw.js): each goes by whose it is.
   for (const key of await cache.keys()) {
     const change = new URL(key.url).pathname.startsWith(changesAt);
     if (!change || (changesOf && (await cache.match(key))?.headers.get("X-Leafen-Owner") === changesOf)) await cache.delete(key);

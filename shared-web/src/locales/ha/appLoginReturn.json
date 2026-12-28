@@ -1,0 +1,18 @@
+{
+  "title": "A haɗa da wannan sabar?",
+  "body": "Wannan sabar za ta iya amfani da asusun da kuka shiga yanzun nan.",
+  "help": "Ku haɗa ne kawai idan ku kuka fara wannan shiga a waccan sabar, a manhajar Leafen da ke wannan kwamfutar. Idan ba ku ba ne, ku zaɓi Soke. Leafen ba zai sake tambaya game da wannan sabar a wannan kwamfutar ba.",
+  "connect": "Haɗa",
+  "cancel": "Soke",
+  "doneTitle": "Kuna iya komawa Leafen",
+  "doneBody": "An haɗa {account} da {app}.",
+  "doneUnnamed": "An haɗa asusunku da {app}.",
+  "doneServer": "Sabar: {server}",
+  "heldTitle": "Ku koma Leafen don zaɓar asusu",
+  "heldBody": "Kun shiga da {account}, amma {app} yana haɗe da wani asusu. Ku zaɓi a Leafen wanda zai yi amfani da shi.",
+  "heldUnnamed": "Kun shiga wani asusu dabam da wanda {app} ke haɗe da shi. Ku zaɓi a Leafen wanda zai yi amfani da shi.",
+  "failedTitle": "Ba a haɗa ba",
+  "failedBody": "Ku koma Leafen don ganin dalili.",
+  "canceledTitle": "An soke",
+  "canceledBody": "Ba a haɗa wani sabon abu ba. Kuna iya rufe wannan shafin."
+}

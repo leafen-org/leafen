@@ -1,0 +1,19 @@
+/* A dragged row or card over a group with none of its rows drawn, which it
+   would go in (useDragReorder's zones): the 4px line a row shows it lands by
+   (DatabaseTableRows.module.css) right under the group's head — its column
+   heads, or its name where the group is collapsed — and the empty group's
+   own box, where a search or filter leaves one in place of its "+ 새 페이지",
+   tinted whole; part of the database views' sheet (databaseSheet.ts). */
+.tableGroupHeader[data-group-drop="after"],
+.listGroupHead[data-group-drop="after"] {
+  box-shadow: 0 4px 0 rgba(35, 131, 226, 0.43);
+}
+.tableHead[data-group-drop="after"]::after {
+  bottom: -4px;
+  height: 4px;
+  background: rgba(35, 131, 226, 0.43);
+}
+.tableGroupNoResults[data-group-drop="into"] > .tableNoResults > [data-view-no-results],
+.galleryNew[data-group-drop="into"] {
+  background: rgba(35, 131, 226, 0.07);
+}

@@ -39,6 +39,7 @@
     "ownAway": "Strežnik tega računalnika se ne odziva",
     "server": "Povezano s strežnikom {{server}}",
     "serverAway": "{{server}} se ne odziva. Ko se bo, ga boste lahko odprli.",
+    "serverAwayFiles": "{{server}} se ne odziva. V Driveu in Officeu se datoteke na tej napravi še vedno odprejo.",
     "thisComputer": "Ta računalnik",
     "addServer": "Dodaj drug strežnik",
     "openOwnSpace": "Odpri moj prostor na tem računalniku",
@@ -62,9 +63,7 @@
     "updates_other": "{{count}} posodobitev",
     "more": "Več",
     "addApp": "Dodaj aplikacijo",
-    "featuredInstall": "Namesti",
-    "featuredAbout": "Ko je nameščena, je na začetnem zaslonu vseh na tem strežniku. To vidijo samo skrbniki.",
-    "setAside": "Skrij",
+    "offeredAbout": "Še vedno izklopljeno. Prikazano je le skrbnikom.",
     "praise": {
       "title": "Namenite nam lepo besedo",
       "about": "To nam veliko pomeni",
@@ -96,6 +95,7 @@
     "about": "Podatki o aplikaciji in dovoljenja",
     "update": "Posodobi",
     "hide": "Skrij z mojega zaslona",
+    "turnOn": "Vklopi …",
     "show": "Prikaži znova",
     "turnOff": "Izklopi na tem strežniku …",
     "removeApp": "Odstrani s tega strežnika …",
@@ -119,6 +119,29 @@
       "apps": "Te aplikacije ne morejo uporabljati svojih datotek, dokler Drive ni spet vklopljen: {{names}}",
       "restarts": "Strežnik se za trenutek znova zažene.",
       "manual": "Uveljavi se, ko se strežnik znova zažene."
+    },
+    "on": {
+      "title": {
+        "messenger": "Želite vklopiti Messenger?",
+        "drive": "Želite vklopiti Drive?",
+        "office": "Želite vklopiti Office?"
+      },
+      "messenger": "Pogovor v kanalih in neposrednih sporočilih ter deljenje datotek.",
+      "drive": "Hranjenje datotek in map na enem mestu ter deljenje.",
+      "office": "Ustvarjanje in urejanje dokumentov, preglednic in diapozitivov v brskalniku.",
+      "withDrive": "Tudi Drive je vklopljen.",
+      "turning": "Vklapljanje …",
+      "slow": "Njegovi podatki se posodabljajo na to različico, kar traja nekaj časa. Postopek se nadaljuje tudi, če zaprete to okno.",
+      "failed": {
+        "staysOff": "Vklop ni uspel. Izklopljen je, kot prej.",
+        "noRoom": "Na disku strežnika ni prostora zanj.",
+        "noWrite": "Strežnik ne more pisati v svojo mapo s podatki.",
+        "noCopy": "Strežniku ni uspelo shraniti kopije svojih podatkov izpred posodobitve.",
+        "newer": "Novejša različica Leafena je posodobila njegove podatke. Najprej posodobite ta strežnik.",
+        "step": "Posodobitev njegovih podatkov na to različico ni uspela.",
+        "accounts": "Ni mogel sprejeti računov, ki so se spremenili, medtem ko je bil izklopljen.",
+        "stopping": "Strežnik se ustavlja ali ponovno zaganja. Vklopite ga znova čez trenutek."
+      }
     },
     "remove": {
       "title": "Želite odstraniti {{name}}?",
@@ -147,6 +170,7 @@
     "installedApp": "Nameščena aplikacija",
     "on": "Vklopljeno",
     "off": "Izklopljeno",
+    "neverOn": "Nikoli vklopljen",
     "alwaysOn": "Vedno vklopljeno",
     "everyone": "Vsi",
     "everyoneAndGuests": "Vsi, tudi gostje",
@@ -157,7 +181,7 @@
     "remove": "Odstrani",
     "update": "Posodobi",
     "bySettings": "Izklopljeno zaradi nastavitev strežnika",
-    "needsDrive": "Na voljo, ko je vklopljen Drive",
+    "withDrive": "tudi Drive je vklopljen",
     "keptMessenger": "pogovori so ohranjeni",
     "keptDrive": "datoteke so ohranjene",
     "keptOffice": "dokumenti so ohranjeni v Driveu",

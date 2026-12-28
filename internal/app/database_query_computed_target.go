@@ -417,7 +417,7 @@ func advanceDatabaseQueryComputedTarget(
 				leaf = value
 			}
 			if databaseRollupShowsValues(function) {
-				value = databaseRollupShownValue(targetProperty, value, context.People)
+				value = databaseRollupShownValue(targetProperty, value, context)
 			}
 			item := storedDatabaseQueryDirectDependency{
 				RowID:       databaseQueryDependencySyntheticID(job.ID, "computed-item", fmt.Sprintf("%s:%s:%d", frame.RowID, rollup.ID, ordinal)),

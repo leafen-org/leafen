@@ -52,6 +52,13 @@ export function appFrameTheme() {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
+/** Calls changed as the look the page is drawn in changes; what is answered ends that. */
+export function onAppFrameTheme(changed: () => void) {
+  const watcher = new MutationObserver(changed);
+  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => watcher.disconnect();
+}
+
 // The token of an install that was removed: the server no longer takes it.
 const APP_TOKEN_REFUSED = "LEAFEN_USER_KEY_INVALID";
 
@@ -219,13 +226,12 @@ export function bridgeAppFrame({ frame, nonce, port, answer, context, onReady, o
     else ready();
   };
   window.addEventListener("message", onMessage);
-  const watcher = new MutationObserver(() => port.current?.postMessage({ type: "theme", theme: appFrameTheme() }));
-  watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const themeOver = onAppFrameTheme(() => port.current?.postMessage({ type: "theme", theme: appFrameTheme() }));
   return () => {
     turns.clear();
     channelLife.abort();
     window.removeEventListener("message", onMessage);
-    watcher.disconnect();
+    themeOver();
     port.current?.close();
     port.current = null;
   };

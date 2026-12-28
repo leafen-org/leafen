@@ -113,6 +113,32 @@
 .syncedContent {
   padding: 0;
 }
+/* One with nothing in it says so on a line of its own, where a text line in
+   it would stand and as tall (40px, a touch screen's 38), in the faint text
+   color. */
+.syncedEmpty {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  margin-block: 5px;
+  padding: 3px 2px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: text;
+}
+.syncedEmpty:hover {
+  background: var(--bg-hover);
+}
+:global(:is([data-phone="true"], [data-touch="true"])) .syncedEmpty {
+  min-height: 28px;
+  line-height: 22px;
+}
 .syncedMissing {
   min-height: 28px;
   padding: 4px 2px;

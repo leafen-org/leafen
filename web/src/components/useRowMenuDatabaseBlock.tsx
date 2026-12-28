@@ -130,7 +130,7 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
     title: alone.name,
     /** What the menu's rows do to the database in place of its page. */
     groups: {
-      lockKind: alone.views ? "views" as const : "database" as const, locked: alone.locked, onLock: shaped ? onLock : undefined,
+      alone: true, lockKind: alone.views ? "views" as const : "database" as const, locked: alone.locked, onLock: shaped ? onLock : undefined,
       onDuplicate: holder ? () => duplicate(false) : undefined, onDuplicateWithoutContent: holder && !alone.views ? () => duplicate(true) : undefined,
       onDuplicateToPrivate: undefined, onMove: !shaped ? undefined : holder ? onMove ?? (() => {}) : () => {}, onTrash: shaped ? trash : undefined, onMergeCSV: shaped ? onMergeCSV : undefined,
       archiveState: alone.archived ? "archived" as const : "active" as const, onArchive: archiveRow,

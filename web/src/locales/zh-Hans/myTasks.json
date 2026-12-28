@@ -8,7 +8,7 @@
   "taskSources": "任务来源",
   "newPersonalTaskDatabase": "新建私人任务数据库",
   "missingTasks": "看不到你的任务？",
-  "missingTasksHelp": "只有任务数据库可以作为来源。在数据库的视图设置中，依次选择“结构与数据源 › 转换为 › 转换为任务数据库”，并将自己设为任务的负责人。",
+  "missingTasksHelp": "只有任务数据库可以作为来源。在数据库的视图设置中，依次选择“结构与数据源 → 转换为 → 转换为任务数据库”，并将自己设为任务的负责人。",
   "dueDate": "截止日期",
   "status": "状态",
   "group": {

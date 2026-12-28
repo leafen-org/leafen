@@ -10,6 +10,7 @@
   "editProperty": "ንብረት አርትዕ",
   "verified": "ተረጋግጧል",
   "verifiedUntil": "እስከ {{date}}",
+  "verificationExpiredAgo": "ከ{{ago}} በፊት አልፏል",
   "verifiedForTip": "በ<name>{{name}}</name> ተረጋግጧል፤ የሚጸናው ከ{{start}} እስከ {{end}} ({{time}}) ነው",
   "verifiedOnTip": "<name>{{name}}</name> በ{{date}} አረጋግጠዋል",
   "verificationFilterVerified": "ተረጋግጧል",

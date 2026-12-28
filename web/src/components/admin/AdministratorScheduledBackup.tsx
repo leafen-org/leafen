@@ -2,6 +2,7 @@
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { NumberBox } from "../../../../shared-web/src/numberBox";
 import { api } from "../../api";
 import {
   type AdministratorScheduledBackup as Schedule,
@@ -81,7 +82,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
   part?: "backup" | "standby" | "restore";
   onSelectSection?: (section: "data" | "standby" | "restore") => void;
 }) {
-  const { t } = useTranslation("serverConsole");
+  const { t, i18n } = useTranslation("serverConsole");
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [draft, setDraft] = useState<ScheduleInput | null>(null);
   const [busy, setBusy] = useState<"save" | "run" | "write-here" | null>(null);
@@ -426,9 +427,8 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
               </AppSelect>
             </SettingRow>
             <SettingField title={t("schedule.keep")} description={t("schedule.keepMeta")}>
-              <input className={rowStyles.short} type="number" min={1} max={365} value={draft.keep} disabled={off}
-                onChange={(event) => change({ keep: Math.min(365, Math.max(1, Math.round(Number(event.target.value) || 1))) })}
-                data-scheduled-backup-keep />
+              <NumberBox whole least={1} most={365} language={i18n.language} className={rowStyles.short} value={draft.keep} disabled={off}
+                onNumber={(keep) => change({ keep: keep ?? NaN })} data-scheduled-backup-keep />
             </SettingField>
           </>
         ) : null}
@@ -446,7 +446,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
           ) : null}
           {changed && !fixed ? (
             <button type="button" className={styles.primaryButton} onClick={() => void save()}
-              disabled={Boolean(busy) || (draft.enabled && !backupPlaceSet(draft))} data-scheduled-backup-save>
+              disabled={Boolean(busy) || (draft.enabled && (!backupPlaceSet(draft) || Number.isNaN(draft.keep)))} data-scheduled-backup-save>
               {busy === "save" ? t("schedule.saving") : t("schedule.save")}
             </button>
           ) : null}

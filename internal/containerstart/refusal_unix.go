@@ -57,6 +57,9 @@ func FolderRefusal(err error) string {
 		if found, info, statErr := statOwner(refused); statErr == nil {
 			said = fmt.Sprintf("Leafen runs as uid %d (gid %d), and %s is uid %d's (gid %d, mode %o), so it can't write there",
 				runs.uid, runs.gid, refused, found.uid, found.gid, info.Mode().Perm())
+			if found.uid == runs.uid && info.Mode().Perm()&0o200 == 0 {
+				return said + fmt.Sprintf(": let its owner write it (chmod u+w %s).", refused)
+			}
 		}
 	}
 	if inContainer() {

@@ -51,7 +51,7 @@ const ALLOWED = [
   ['components/SharedPageMore.tsx', 'restoreFocus', "gives none back: a public page's ⋯, kept as before the kinds"],
   ['components/comments/DiscussionSideView.tsx', 'restoreFocus', "gives none back: the thread's view takes the focus into its reply row as it opens, kept as before the kinds"],
   ['components/database/CardPreviewChoice.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
-  ['components/database/CardValuePress.tsx', 'restoreFocus', "gives none back: it takes the keys itself as a card's value opens it, kept as before the kinds"],
+  ['components/database/CardValueEditorHost.tsx', 'restoreFocus', "gives none back: it takes the keys itself as a card's value opens it, kept as before the kinds"],
   ['components/database/ConditionalColorCard.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/ConditionalColorMenu.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/DashboardMultiSourceWindow.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],

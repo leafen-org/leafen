@@ -2,12 +2,13 @@ import { Extension, getTextBetween, getTextSerializersFromSchema } from "@tiptap
 import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
 import { Plugin, type EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { LEAFEN_WORDS_MIME, writeTextWithMime } from "@/lib/clipboard";
+import { LEAFEN_BLOCKS_MIME, LEAFEN_WORDS_MIME, writeTextWithMime } from "@/lib/clipboard";
 import { copiedBlockContent, copiedWords } from "@/lib/clipboardServer";
 import { EDITOR_CLIPBOARD_BOUNDS } from "./editorClipboardPolicy";
 import type { TextSpan } from "@/lib/types";
+import { copiedLinkWords } from "./addressWords";
 import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTiptapInline";
-import { nativeAtomShownText, shownWordsSerializer } from "./nativeTiptapSchema";
+import { nativeAtomShownText, nodeLink, shownWordsSerializer } from "./nativeTiptapSchema";
 import { escapeHtml } from "./richtextHtmlEscaping";
 import { removeTitleBodyChoice, titleBodyCopy, titleHeadingHtml } from "./titleBodyChoice";
 
@@ -70,8 +71,13 @@ function chosenLines(state: EditorState) {
   return lines;
 }
 
-/** What words copied over lines give other apps: the lines as text and as HTML. */
-export type CopiedLines = { markdown: string; html: string };
+/**
+ * What words copied over lines give other apps: the lines as text and as HTML.
+ * `blocks`, with a sub-page or a database among them, gives a page here the
+ * lines as Leafen blocks for the text the copy goes with, under the page's
+ * `title` when that was chosen with them.
+ */
+export type CopiedLines = { markdown: string; html: string; blocks?(text: string, title?: string): string };
 
 /**
  * Words copied or cut in the page's text — a range of them, not all of a
@@ -82,42 +88,53 @@ export type CopiedLines = { markdown: string; html: string };
  * are no part of one. Text dragged within the page moves with its
  * suggestions.
  */
-export const NativeTiptapCopiedWords = Extension.create<{ linesCopy(lines: readonly CopiedLine[]): CopiedLines | null }>({
+export const NativeTiptapCopiedWords = Extension.create<{ linesCopy(lines: readonly CopiedLine[], cut?: boolean): CopiedLines | null }>({
   name: "nativeCopiedWords",
   addOptions: () => ({ linesCopy: () => null }),
   addProseMirrorPlugins() {
     // Other apps take words over lines as a copy of the lines they run over
     // gives them (copiedLines); within a line or a table, its mentions as
     // their chips show them (nativeAtomShownText).
-    const over = (state: EditorState) => {
-      const lines = overLines(state.selection.content().content) ? chosenLines(state) : [];
-      return lines.length && !(lines.length === 1 && lines[0].table) ? this.options.linesCopy(lines) : null;
+    const over = (state: EditorState, cut = false) => {
+      const many = overLines(state.selection.content().content), lines = chosenLines(state);
+      if (!lines.length || lines.length === 1 && (!many || lines[0].table)) return null;
+      const copied = this.options.linesCopy(lines, cut);
+      // One line's words with what is no line of text stay the editor's own, but for a sub-page or a database.
+      return many || copied?.blocks ? copied : null;
     };
     const text = (state: EditorState) => {
       const lines = over(state);
       if (lines) return lines.markdown;
-      const textSerializers = { ...getTextSerializersFromSchema(state.schema), nativeAtom: ({ node }: { node: Node }) => nativeAtomShownText(node.attrs) };
+      const textSerializers = { ...getTextSerializersFromSchema(state.schema), nativeAtom: ({ node }: { node: Node }) => nativeAtomShownText(node.attrs),
+        text: ({ node, pos, range }: { node: Node; pos: number; range: { from: number; to: number } }) =>
+          copiedLinkWords(node.text!.slice(Math.max(range.from, pos) - pos, range.to - pos), nodeLink(node)) };
       return [...state.selection.ranges].sort((a, b) => a.$from.pos - b.$from.pos)
         .map(({ $from, $to }) => getTextBetween(state.doc, { from: $from.pos, to: $to.pos }, { textSerializers })).join("\n\n");
     };
     let copying = false;
     // Words over lines give other apps the lines' HTML, and
     // a page here the editor's own HTML of them (LEAFEN_WORDS_MIME), which
-    // pastes them back as they were (nativeTiptapClipboard). Words chosen on
+    // pastes them back as they were (nativeTiptapClipboard) — with a sub-page
+    // or a database among them, the lines as blocks (CopiedLines.blocks), as
+    // copying those blocks gives them. Words chosen on
     // from the page's title (titleBodyChoice) come with the title's part
     // first, as a first heading.
     const copy = (view: EditorView, event: Event) => {
-      const data = (event as ClipboardEvent).clipboardData, lines = data ? over(view.state) : null;
+      // Cut only where the words go: a reader's ⌘X copies.
+      const cut = event.type === "cut" && view.editable;
+      const data = (event as ClipboardEvent).clipboardData, lines = data ? over(view.state, cut) : null;
       const titled = data ? titleBodyCopy(this.editor) : null;
       if (data && (lines || titled)) {
-        copying = true;
-        let own = "";
-        try { own = view.serializeForClipboard(titled?.slice ?? view.state.selection.content()).dom.innerHTML; } finally { copying = false; }
         const markdown = lines?.markdown ?? text(view.state), html = lines?.html ?? `<p>${escapeHtml(markdown)}</p>`;
-        if (writeTextWithMime(data, titled ? `# ${titled.words}\n\n${markdown}` : markdown, LEAFEN_WORDS_MIME, own,
+        const words = titled ? `# ${titled.words}\n\n${markdown}` : markdown;
+        const blocks = lines?.blocks?.(words, titled?.words);
+        let own = blocks ?? "";
+        copying = blocks === undefined;
+        try { if (copying) own = view.serializeForClipboard(titled?.slice ?? view.state.selection.content()).dom.innerHTML; } finally { copying = false; }
+        if (writeTextWithMime(data, words, blocks === undefined ? LEAFEN_WORDS_MIME : LEAFEN_BLOCKS_MIME, own,
           titled ? titleHeadingHtml(html, titled.words) : html, EDITOR_CLIPBOARD_BOUNDS)) {
           event.preventDefault();
-          if (event.type === "cut" && view.editable && !(titled && removeTitleBodyChoice())) {
+          if (cut && !(titled && removeTitleBodyChoice())) {
             view.dispatch(view.state.tr.deleteSelection().scrollIntoView().setMeta("uiEvent", "cut"));
           }
           return true;

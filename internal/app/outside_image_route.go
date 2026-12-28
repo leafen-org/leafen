@@ -192,10 +192,10 @@ func requestOutsidePicture(ctx context.Context, client *http.Client, current str
 }
 
 // outsidePictureReachError is what kept a picture from being asked for: a
-// site that sends on to a private network is a site that gave none, not a
-// picture on that network (onOwnNetwork).
+// site that sends on to a private network, or nowhere, is a site that gave
+// none, not a picture on that network (outsidePicturePlaceOf).
 func outsidePictureReachError(err error, redirects int) error {
-	if redirects > 0 && errors.Is(err, errURLMetadataUnsafeDestination) {
+	if redirects > 0 && (errors.Is(err, errURLMetadataUnsafeDestination) || errors.Is(err, errOutboundNowhere)) {
 		return outsidePictureMissing(errURLMetadataFetchFailed)
 	}
 	return err

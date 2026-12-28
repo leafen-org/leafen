@@ -2,7 +2,8 @@
 // office editors — speak to their screens the APIs programs already know:
 // Slack's Web API, the Google Drive API and its editors'. What a resource's
 // calls carry is written once, with that API's own names, in
-// contracts/<service>-<resource>-wire.json; from each this writes the Go the
+// contracts/<service>-<resource>-wire.json of the service's repository (the
+// directory's in Leafen's own contracts/); from each this writes the Go the
 // service's server answers with and the TypeScript its screens read the
 // answers by, as the documents' generators do for theirs, so neither side
 // changes alone.
@@ -35,10 +36,10 @@
 // - bounds and errors, as the page contracts have them; about, a record's or
 //   a field's note, which both sides carry as a comment.
 //
-// Where a service's server and screens are is below (services) — the
+// Where a service's contracts, server and screens are is below (services) — the
 // office's server, for its own routes beside the drive's API (its editors'
 // files, the WOPI host they save through), the drive's package that serves
-// it (internal/drive); the directory among them, the organization's units, people and settings that
+// it (leafen-drive/drive); the directory among them, the organization's units, people and settings that
 // the drive's admin console reads as Google's Directory API and policies
 // (internal/directory/v1, which the drive mounts); a contract
 // whose resource the screens of another service read too names them in
@@ -63,7 +64,8 @@
 // that reads its answers as any client does, through its API and not its
 // package (the documents asking the drive for room), names the records it
 // reads in readers, or those it asks with (the drive's agent tools, which
-// change the directory through its API): each reader's folder and package
+// change the directory through its API): each reader's folder, by its path from
+// the top of the repository the contract is in, and package
 // get those records, and those they hold, in a file of their own — of another
 // contract's records, those it writes into that package itself, by its own
 // reader there or as its service's. A client names the routes it asks at
@@ -71,38 +73,47 @@
 // do, and has their paths to put its values in. A reader that answers in the
 // same shape itself, as the service's beside it (the directory, whose
 // administrators' log and refusals are the drive's in shape), says so
-// (answers), and gets the routes of the methods it answers in the same way. --check says which written file
+// (answers), and gets the routes of the methods it answers in the same way. What
+// is written names its contract, and the folder it is read in, by the path from
+// the top of the repository it is written in. --check says which written file
 // is not what its contract makes, and which a contract no longer there left
 // behind.
 
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appRepositories, everyContract } from './app-repositories.mjs'
 import { gofmt } from './gofmt.mjs'
 import { wireOptionalTag } from './wire-field-tag.mjs'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const contracts = join(productRoot, 'contracts')
 const self = 'scripts/generate-service-wire.mjs'
 
-/** Where each service's server code and screens are. */
+const [messenger, drive, office] = ['leafen-messenger', 'leafen-drive', 'leafen-office'].map((name) => appRepositories.find(({ folder }) => folder === name))
+
+/** Where each service's contracts, server code and screens are. */
 export const services = {
-  messenger: { goDir: 'internal/messenger', goPackage: 'messenger', tsDir: 'messenger-web/src' },
-  drive: { goDir: 'internal/drive/v3', goPackage: 'v3', tsDir: 'drive-web/src' },
-  office: { goDir: 'internal/drive', goPackage: 'drive', tsDir: 'office-web/src' },
-  'drive-shared': { goDir: 'internal/drive/v3', goPackage: 'v3', tsDir: 'shared-web/src' },
-  directory: { goDir: 'internal/directory/v1', goPackage: 'v1', tsDir: 'drive-web/src' },
+  messenger: { contracts: messenger.contracts, goDir: messenger.server, goPackage: 'messenger', tsDir: `${messenger.screens}/src` },
+  drive: { contracts: drive.contracts, goDir: `${drive.server}/v3`, goPackage: 'v3', tsDir: `${drive.screens}/src` },
+  office: { contracts: office.contracts, goDir: drive.server, goPackage: 'drive', tsDir: `${office.screens}/src` },
+  'drive-shared': { goDir: `${drive.server}/v3`, goPackage: 'v3', tsDir: 'shared-web/src' },
+  directory: { contracts: 'contracts', goDir: 'internal/directory/v1', goPackage: 'v1', tsDir: `${drive.screens}/src` },
 }
+
+/** The repository a path from Leafen's top is in, by its folder; '' for Leafen's own. */
+const repositoryOf = (path) => appRepositories.find(({ folder }) => path === folder || path.startsWith(`${folder}/`))?.folder ?? ''
+/** A path from Leafen's top as a file at `from` names it: from the top of the repository that file is in. */
+const namedFrom = (from, path) => posix.relative(repositoryOf(from), path)
 
 const contractName = /^(messenger|drive|office|directory)-([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-wire\.json$/u
 const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/u
 const packageName = /^[a-z][a-z0-9]*$/u
 
 /** The packages a record's Go types may name, by the name they are used by. */
-const goPackages = { appdoc: 'leafen.org/leafen/internal/messenger/appdoc', directory: 'leafen.org/leafen/internal/directory',
-  dlp: 'leafen.org/leafen/internal/drive/dlp', json: 'encoding/json', listdoc: 'leafen.org/leafen/internal/messenger/listdoc', time: 'time',
-  workflowdoc: 'leafen.org/leafen/internal/messenger/workflowdoc' }
+const goPackages = { appdoc: `leafen.org/leafen/${messenger.server}/appdoc`, directory: 'leafen.org/leafen/internal/directory',
+  dlp: `leafen.org/leafen/${drive.server}/dlp`, json: 'encoding/json', listdoc: `leafen.org/leafen/${messenger.server}/listdoc`, time: 'time',
+  workflowdoc: `leafen.org/leafen/${messenger.server}/workflowdoc` }
 
 const camel = (words) => words.replace(/-([a-z0-9])/gu, (_, letter) => letter.toUpperCase())
 const pascal = (words) => camel(words).replace(/^[a-z]/u, (letter) => letter.toUpperCase())
@@ -126,9 +137,10 @@ function list(file, contract, key) {
 }
 
 /** A contract read and checked, with where its outputs go. */
-function readContract(name) {
+function readContract({ name, folder, path }) {
   const [, service, resource] = name.match(contractName)
-  const source = readFileSync(join(contracts, name), 'utf8')
+  if (folder !== services[service].contracts) fail(path, `a contract of the ${service}'s is in ${services[service].contracts}`)
+  const source = readFileSync(join(productRoot, path), 'utf8')
   const contract = JSON.parse(source)
   if (contract.schemaVersion !== 1) fail(name, 'schemaVersion must be 1')
   if (contract.name !== `${service}-${resource}`) fail(name, `name must be ${service}-${resource}`)
@@ -211,9 +223,10 @@ function readContract(name) {
   if (contract.goPackage !== undefined && (!packageName.test(goPackage) || goPackage === at.goPackage)) {
     fail(name, 'goPackage names a package inside the service\'s server code, by its folder')
   }
-  const goDir = contract.goPackage === undefined ? at.goDir : join(at.goDir, goPackage)
+  const goDir = contract.goPackage === undefined ? at.goDir : posix.join(at.goDir, goPackage)
   const readers = list(name, contract, 'readers').map((reader) => {
-    if (typeof reader?.goDir !== 'string' || !reader.goDir || reader.goDir.startsWith(at.goDir) || !packageName.test(reader.goPackage ?? '')) {
+    const readerDir = typeof reader?.goDir === 'string' && reader.goDir ? posix.join(repositoryOf(path), reader.goDir) : ''
+    if (!readerDir || readerDir.startsWith('..') || readerDir.startsWith(at.goDir) || !packageName.test(reader.goPackage ?? '')) {
       fail(name, 'a reader names a folder outside the service\'s server code and its package')
     }
     const wanted = Array.isArray(reader.records) ? reader.records : []
@@ -229,21 +242,22 @@ function readContract(name) {
     }
     // A reader that names only what methods ask with sends those.
     const asks = wanted.every((one) => methods.some((method) => method.request === one))
-    return { goDir: reader.goDir, goPackage: reader.goPackage, records: held(records, wanted), answers: reader.answers === true, asks,
+    return { goDir: readerDir, goPackage: reader.goPackage, records: held(records, wanted), answers: reader.answers === true, asks,
       methods: methods.filter((method) => routes.includes(method.name)),
-      goPath: join(reader.goDir, `${service}_${resource.replaceAll('-', '_')}_wire.generated.go`) }
+      goPath: posix.join(readerDir, `${service}_${resource.replaceAll('-', '_')}_wire.generated.go`) }
   })
   return {
     file: name,
+    path,
     service,
     resource,
     contract,
     digest: createHash('sha256').update(source).digest('hex'),
     goPackage,
     goDir,
-    goPath: join(goDir, `${resource.replaceAll('-', '_')}_wire.generated.go`),
+    goPath: posix.join(goDir, `${resource.replaceAll('-', '_')}_wire.generated.go`),
     readers,
-    tsPaths: screens.map((one) => join(services[one].tsDir, `${camel(resource)}Wire.generated.ts`)),
+    tsPaths: screens.map((one) => posix.join(services[one].tsDir, `${camel(resource)}Wire.generated.ts`)),
   }
 }
 
@@ -271,20 +285,22 @@ function comment(lines, about, indent) {
 
 function renderGo(read, reader) {
   const contract = reader ? { records: reader.records, methods: reader.methods } : read.contract
+  const written = reader ? reader.goPath : read.goPath
   const lines = [
     `// Code generated by ${self}. DO NOT EDIT.`,
-    `// Contract: contracts/${read.file}`,
+    `// Contract: ${namedFrom(written, read.path)}`,
     `// Contract SHA-256: ${read.digest}`,
     '',
     `package ${reader ? reader.goPackage : read.goPackage}`,
     '',
   ]
   if (reader) {
+    const readIn = namedFrom(written, reader.goDir)
     const client = reader.records.length === 0 ? '' : reader.asks ? 'the records it asks with' : 'the records it reads of its answers'
-    lines.splice(3, 0, reader.answers ? `// The records ${reader.goDir} answers in too, in the service's shape.`
-      : reader.methods.length > 0 ? `// The routes ${reader.goDir} asks the service at${client ? `, and ${client}` : ''}, as a client.`
-        : reader.asks ? `// The records ${reader.goDir} asks the service with, as a client.`
-          : `// The records ${reader.goDir} reads of the service's answers, as a client.`)
+    lines.splice(3, 0, reader.answers ? `// The records ${readIn} answers in too, in the service's shape.`
+      : reader.methods.length > 0 ? `// The routes ${readIn} asks the service at${client ? `, and ${client}` : ''}, as a client.`
+        : reader.asks ? `// The records ${readIn} asks the service with, as a client.`
+          : `// The records ${readIn} reads of the service's answers, as a client.`)
   }
   const used = new Set((contract.records ?? []).filter((record) => !record.goType).flatMap((record) => record.fields
     .flatMap((field) => [...field.goType.matchAll(/\b([a-z][a-z0-9]*)\.[A-Z]/gu)].map((match) => match[1]))))
@@ -321,13 +337,13 @@ function renderGo(read, reader) {
   return formatted.stdout
 }
 
-function renderTypeScript(read, imported) {
+function renderTypeScript(read, imported, written) {
   const { contract } = read
   const prefix = camel(read.resource)
   const Prefix = pascal(read.resource)
   const lines = [
     `// Code generated by ${self}. DO NOT EDIT.`,
-    `// Contract: contracts/${read.file}`,
+    `// Contract: ${namedFrom(written, read.path)}`,
     `// Contract SHA-256: ${read.digest}`,
     '',
   ]
@@ -423,7 +439,7 @@ function leftBehind(made) {
     if (!existsSync(full)) continue
     for (const entry of readdirSync(full)) {
       if (!/_wire\.generated\.go$|Wire\.generated\.ts$/u.test(entry)) continue
-      const path = join(folder, entry)
+      const path = posix.join(folder, entry)
       if (made.has(path)) continue
       if (readFileSync(join(productRoot, path), 'utf8').startsWith(`// Code generated by ${self}.`)) found.push(path)
     }
@@ -435,8 +451,11 @@ try {
   const check = process.argv.slice(2).includes('--check')
   const unknown = process.argv.slice(2).filter((argument) => argument !== '--check')
   if (unknown.length > 0) throw new Error(`unknown argument: ${unknown.join(' ')}`)
-  const names = readdirSync(contracts).filter((name) => contractName.test(name)).sort()
-  const reads = names.map(readContract)
+  const contracts = everyContract()
+  // Leafen's own contracts hold other calls too; an app's repository only its service's.
+  const stray = contracts.find(({ name, folder }) => folder !== 'contracts' && !contractName.test(name))
+  if (stray) fail(stray.path, 'an app\'s contracts are each named <service>-<resource>-wire.json')
+  const reads = contracts.filter(({ name }) => contractName.test(name)).map(readContract)
   // Two contracts writing into one Go package or one file would collide.
   const byPackage = new Map()
   const paths = new Map()
@@ -487,11 +506,11 @@ try {
   for (const read of reads) {
     emit(read.goPath, renderGo(read), check)
     for (const reader of read.readers) emit(reader.goPath, renderGo(read, reader), check)
-    const typescript = renderTypeScript(read, importedBy(read, reads))
-    for (const path of read.tsPaths) emit(path, typescript, check)
+    const imported = importedBy(read, reads)
+    for (const path of read.tsPaths) emit(path, renderTypeScript(read, imported, path), check)
   }
   const stale = leftBehind(new Set(paths.keys()))
-  for (const path of stale) process.stderr.write(`generated output of no contract: ${relative(productRoot, join(productRoot, path))}\n`)
+  for (const path of stale) process.stderr.write(`generated output of no contract: ${path}\n`)
   if (stale.length > 0) process.exitCode = 1
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)

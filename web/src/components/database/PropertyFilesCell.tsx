@@ -10,12 +10,11 @@ import { getFiles } from "@atlaskit/pragmatic-drag-and-drop/external/file";
 import { useTranslation } from "react-i18next";
 import { dropTargetForFiles } from "@/lib/fileDropTarget";
 import { placeAround, popoverRectOf, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
-import { newId } from "@/lib/ids";
 import { usePublicFileUrl } from "@/lib/publicFileUrls";
 import type { UploadProgress } from "@/lib/storage";
 import { safeStoredFileUrl } from "@/lib/urls";
 import type { DbProperty, FileAttachment, Page } from "@/lib/types";
-import { isImageAttachment, normalizeFileAttachments } from "./files";
+import { isImageAttachment, linkedFile, normalizeFileAttachments } from "./files";
 import { externalDragHasFiles } from "../editor/fileDrop";
 import { Download, Plus } from "../icons";
 import { UploadProgressBar, UploadProgressValue } from "../import/UploadProgressBar";
@@ -36,7 +35,7 @@ import {
 import { FilesAddWindow } from "./PropertyFilesAddWindow";
 import { FilesCardStyleContext } from "./filesCardStyle";
 import { PropertyFilesGallery } from "./PropertyFilesGallery";
-import { PropertyFileRenamePopover, tileFileName } from "./PropertyFileRenamePopover";
+import { PropertyFileRenamePopover, renamedFileName } from "./PropertyFileRenamePopover";
 import { PropertyFileTileMenu } from "./PropertyFileTileMenu";
 import { capturePropertyCellRequest, type PropertyCellEnvironment, type PropertyCellRequest } from "./propertyCellTypes";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -67,7 +66,8 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
   // Whether the add window closing now leaves the focus on nothing (addLink).
   const leaveFocus = useRef(false);
   const [fileMenuId, setFileMenuId] = useState<string | null>(null);
-  const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
+  // The file being renamed, and the "⋯" its name's window hangs from.
+  const [renaming, setRenaming] = useState<{ id: string; from: HTMLElement | null } | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [fileDropActive, setFileDropActive] = useState(false);
@@ -204,8 +204,9 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     if (!typed) return;
     const url = /^https?:\/\//iu.test(typed) ? safeStoredFileUrl(typed) || typed : typed;
     // A file added by its link is named by the whole link.
-    const linked: FileAttachment = { id: newId(), source: "external", name: url, url };
-    commit([...currentFiles(), linked]);
+    // One the value holds already stays the one it is: nothing is added.
+    const current = currentFiles();
+    if (!current.some((file) => file.source === "external" && file.url === url)) commit([...current, linkedFile(url)]);
     leaveFocus.current = !addFromLine;
     closeAddWindow();
   }
@@ -283,18 +284,17 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
 
   function startRename(file: FileAttachment) {
     setFileMenuId(null);
-    setRenamingFileId(file.id);
+    setRenaming({ id: file.id, from: fileMenuTriggerRef.current });
     setRenameDraft(shownFileName(file.name));
   }
 
-  // A tile's rename keeps the file's extension on what is written (tileFileName); the list's field opens with it left out.
-  function commitRename(fileId: string, tile = false) {
+  function commitRename(file: FileAttachment) {
     const written = renameDraft.trim();
-    setRenamingFileId(null);
-    if (!written) return;
+    setRenaming(null);
+    if (!written || written === shownFileName(file.name)) return;
     const current = currentFiles();
-    if (!current.some((file) => file.id === fileId)) return;
-    commit(current.map((file) => file.id === fileId ? { ...file, name: tile ? tileFileName(written, file.name) : written } : file));
+    if (!current.some(({ id }) => id === file.id)) return;
+    commit(current.map((held) => held.id === file.id ? { ...held, name: renamedFileName(written, held) } : held));
   }
 
   function closeMenu(restoreFocus = false) {
@@ -302,7 +302,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
     setAddOpen(false);
     setFileDropActive(false);
     setFileMenuId(null);
-    setRenamingFileId(null);
+    setRenaming(null);
     if (restoreFocus) restoreFocusUnlessChosen(triggerRef.current);
   }
 
@@ -318,7 +318,9 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
   );
   const fileMenuStyle = { position: "fixed" as const, right: "auto", bottom: "auto", ...popoverPlacementStyle(filePlace) };
   const menuFile = files.find((file) => file.id === fileMenuId);
-  const renamed = files.find((file) => file.id === renamingFileId);
+  const renamed = files.find((file) => file.id === renaming?.id);
+  const renameWindow = renamed ? <PropertyFileRenamePopover file={renamed} anchor={renaming?.from ?? null} wide={!gallery} draft={renameDraft}
+    onDraft={setRenameDraft} onCommit={() => commitRename(renamed)} /> : null;
   // Its "+" tile opens the add window under it, as the list's "+" line does; a tile's "⋯" its actions, its new name over it.
   if (gallery) return (
     <PropertyFilesGallery files={files} styleName={gallery} place={place} mode={readOnly ? "read" : "edit"} addRef={addLineRef} adding={addOpen}
@@ -326,8 +328,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
       onMenu={(file, trigger) => { fileMenuTriggerRef.current = trigger; setFileMenuId((current) => current === file.id ? null : file.id); }}>
       {menuFile ? <PropertyFileTileMenu file={menuFile} button={fileMenuTriggerRef} close={() => setFileMenuId(null)}
         downloadOne={downloadOne} openOriginal={openOriginal} startRename={startRename} removeFile={removeFile} /> : null}
-      {renamed ? <PropertyFileRenamePopover file={renamed} anchor={fileMenuTriggerRef.current} draft={renameDraft} onDraft={setRenameDraft}
-        onCommit={() => commitRename(renamed.id, true)} /> : null}
+      {renameWindow}
       {/* 3 under the "+" tile, from its start. */}
       {addOpen ? <FilesAddWindow line={addLineRef} holder={addLineRef} gap={3} returnTo={addLineRef} leavesFocus={() => leaveFocus.current} busy={uploading}
         error={uploadError} status={uploadStatus} onFiles={(list) => { if (!uploading) void addUploads(list.filter((file) => file.size > 0)); }} onLink={addLink}
@@ -388,13 +389,8 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
                     fileMenuId={fileMenuId}
                     fileMenuPlacement={filePlace?.side === "above" ? "above" : "below"}
                     fileMenuStyle={fileMenuStyle}
-                    renamingFileId={renamingFileId}
-                    renameDraft={renameDraft}
                     fileMenuTriggerRef={fileMenuTriggerRef}
                     fileActionMenuRef={fileActionMenuRef}
-                    setRenameDraft={setRenameDraft}
-                    cancelRename={() => { setRenamingFileId(null); setRenameDraft(""); }}
-                    commitRename={commitRename}
                     closeFileMenu={() => setFileMenuId(null)}
                     toggleFileMenu={(id, trigger) => { fileMenuTriggerRef.current = trigger; setFileMenuId((current) => current === id ? null : id); }}
                     downloadOne={downloadOne}
@@ -405,6 +401,7 @@ export function PropertyFilesCell({ row, prop, snapshot, operations, context }: 
                 ))}
               </div>
             )}
+            {renameWindow}
             {files.length > 0 && <div className={styles.filesMenuRule} role="separator" />}
             <div className={styles.filesMenuAdd}>
               {uploadedFiles.length > 0 && (

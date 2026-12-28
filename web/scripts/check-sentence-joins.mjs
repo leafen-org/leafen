@@ -5,8 +5,8 @@
 // stop as Japanese and Chinese write them — which joinSentences gives
 // (shared-web/src/sentenceGap.ts). A plain space between two translations, in a
 // template (`${t("a")} ${t("b")}`) or in markup ({t("a")} {t("b")}), leaves
-// "。 " in those languages. A service's own check names its folder
-// (drive-web): there the parts of a line joined by a plain space,
+// "。 " in those languages. A service's own check names its folder from
+// Leafen's top (leafen-drive/drive-web): there the parts of a line joined by a plain space,
 // `[t("a"), t("b")].join(" ")`, are found too.
 //
 // A sentence with a name, a link or a button drawn in it is drawn by

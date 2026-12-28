@@ -73,7 +73,7 @@ export function WorkspaceAIConnections({
   const { t } = useTranslation("workspaceSettingsDialog");
   const refusalWords = useKeyRefusalWords();
   const sectionId = useId();
-  const connections = useWorkspaceAIConnections({ session, workspace });
+  const connections = useWorkspaceAIConnections({ session, workspace, createdKeptAs: "settings" });
   const copyNotice = useCopyNotice();
   const appPlatform = useAppPlatformAvailable();
   const [appsFor, setAppsFor] = useState<{ id: string; name: string } | null>(null);

@@ -1,4 +1,5 @@
-# The public checks: Leafen builds from this repository as it is, its
+# The public checks: Leafen builds from this repository as it is, with the
+# messenger, the drive and the office it names (APP_COMMITS), its
 # generated and committed files are up to date, and the core path works —
 # a server started on an empty folder, its first run by commands, a page and
 # a database through the API, an agent's MCP connection, a backup restored
@@ -44,6 +45,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The messenger, the drive and the office, repositories of their own,
+      # at the commits this Leafen is built with (APP_COMMITS). One that can't
+      # be fetched ends the job here.
+      - name: The messenger, the drive and the office
+        run: sh scripts/apps.sh
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -56,14 +62,16 @@ jobs:
           cache: npm
           cache-dependency-path: |
             web/package-lock.json
-            messenger-web/package-lock.json
-            drive-web/package-lock.json
-            office-web/package-lock.json
+            leafen-messenger/messenger-web/package-lock.json
+            leafen-drive/drive-web/package-lock.json
+            leafen-office/office-web/package-lock.json
             platform-web/package-lock.json
 
       - name: gofmt
         run: |
-          unformatted=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
+          unformatted=$(for repository in . leafen-messenger leafen-drive leafen-office; do
+            git -C "$repository" ls-files -z '*.go' | sed -z "s|^|$repository/|"
+          done | xargs -0 gofmt -l)
           if [ -n "$unformatted" ]; then
             echo "Run gofmt -w on these files:"
             echo "$unformatted"
@@ -84,26 +92,28 @@ jobs:
 
       # The messenger's screens are a web app of their own, with packages of
       # their own: their build checks that the web apps keep apart and their
-      # types, then makes the bundle the server embeds (messenger-web/dist).
+      # types, then makes the bundle the server embeds
+      # (leafen-messenger/messenger-web/dist).
       - name: Install the messenger screens' packages
-        run: npm --prefix messenger-web ci --ignore-scripts
+        run: npm --prefix leafen-messenger/messenger-web ci --ignore-scripts
 
       - name: Messenger screens build with its checks
-        run: npm --prefix messenger-web run build
+        run: npm --prefix leafen-messenger/messenger-web run build
 
-      # The drive's screens likewise, its bundle in drive-web/dist.
+      # The drive's screens likewise, its bundle in leafen-drive/drive-web/dist.
       - name: Install the drive screens' packages
-        run: npm --prefix drive-web ci --ignore-scripts
+        run: npm --prefix leafen-drive/drive-web ci --ignore-scripts
 
       - name: Drive screens build with its checks
-        run: npm --prefix drive-web run build
+        run: npm --prefix leafen-drive/drive-web run build
 
-      # The office editors' screens likewise, their bundle in office-web/dist.
+      # The office editors' screens likewise, their bundle in
+      # leafen-office/office-web/dist.
       - name: Install the office editors' screens' packages
-        run: npm --prefix office-web ci --ignore-scripts
+        run: npm --prefix leafen-office/office-web ci --ignore-scripts
 
       - name: Office editor screens build with its checks
-        run: npm --prefix office-web run build
+        run: npm --prefix leafen-office/office-web run build
 
       # The app platform's frame, the page an installed app's address opens,
       # likewise, its bundle in platform-web/dist.
@@ -125,11 +135,13 @@ jobs:
       - name: A new data folder's schema in one step is the one the migrations make
         run: go run ./cmd/leafen-schema-baseline
 
+      # ./... is this module's packages; the messenger, the drive and the
+      # office are modules of their own, named beside it.
       - name: go vet
-        run: go vet ./...
+        run: go vet ./... leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/... leafen.org/leafen/leafen-office/...
 
       - name: go vet (leafen_noapps)
-        run: go vet -tags leafen_noapps ./...
+        run: go vet -tags leafen_noapps ./... leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/... leafen.org/leafen/leafen-office/...
 
       - name: go vet (the desktop app, as Windows builds it)
         run: GOOS=windows CGO_ENABLED=0 go vet ./desktop
@@ -154,6 +166,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The messenger, the drive and the office
+        run: sh scripts/apps.sh
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -225,6 +239,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The messenger, the drive and the office
+        run: sh scripts/apps.sh
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod

@@ -8,10 +8,11 @@ import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import { saidYes } from "./appPress";
 import { openWindow, windowBusy } from "./appWindow";
 import { element, ownWords, unsaid } from "./parts";
+import { refusal } from "./refusals";
 import { withApp, withNames, wordsIn } from "./words";
 
 type Field = { key: string; name: string; secret?: boolean };
-type Credential = { key: string; name: string; help?: string; fields: Field[]; given: boolean };
+type Credential = { key: string; name: string; help?: string; fields: Field[]; given: boolean; account?: string };
 
 /** What the server refused, and of what was typed which field and why, in a word (internal/outbound/credential_values.go). */
 type Refusal = { error?: string; field?: string; why?: string };
@@ -33,7 +34,9 @@ export async function askCredential(app: { slug: string; name: string }, key: st
   } catch {
     return false;
   }
-  const credential = list.credentials.find((each) => each.key === key);
+  // One of several the app names (KEY:NAME), not given yet, is asked for as its KEY is.
+  const asked = list.credentials.find((each) => each.key === key.split(":", 1)[0]);
+  const credential = list.credentials.find((each) => each.key === key) ?? (asked && { ...asked, given: false, account: undefined });
   if (!credential) return false;
   let given = credential.given;
   if (await windowBusy()) return given;
@@ -50,6 +53,8 @@ export async function askCredential(app: { slug: string; name: string }, key: st
     input.spellcheck = false;
     input.required = true;
     input.disabled = !list.enabled;
+    // Whose it is now, where the person has more than one to tell apart.
+    if (credential.account && field === credential.fields.find((each) => !each.secret)) input.placeholder = credential.account;
     label.append(ownWords(element("span", field.name)), input);
     return { field, input, label };
   });
@@ -93,7 +98,10 @@ export async function askCredential(app: { slug: string; name: string }, key: st
         if (!response.ok) {
           const body = (await response.json().catch(() => ({}))) as Refusal;
           const at = inputs.find(({ field }) => field.key === body.field);
-          said.textContent = body.error === "credentials_off" ? text.off : body.error === "credential_invalid" ? whyNot(text, body, at?.field.name) : unsaid(body.error ?? "", text.failed);
+          said.textContent = body.error === "credentials_off" ? text.off
+            : body.error === "too_many_accounts" ? refusal(language, body.error).message
+            : body.error === "credential_invalid" ? whyNot(text, body, at?.field.name)
+            : unsaid(body.error ?? "", text.failed);
           save.disabled = false;
           at?.input.focus();
           return;

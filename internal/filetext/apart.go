@@ -42,6 +42,7 @@ type apartAnswer struct {
 	Cut             bool   `json:"cut"`
 	Suggested       bool   `json:"suggested,omitempty"`
 	SuggestedUnseen bool   `json:"suggestedUnseen,omitempty"`
+	UnreadPages     []int  `json:"unreadPages,omitempty"`
 	Error           string `json:"error,omitempty"`
 }
 
@@ -90,7 +91,7 @@ func extractApart(ctx context.Context, kind string, source io.ReaderAt, size int
 	case answer.Error != "":
 		return Reading{}, errors.New(answer.Error), true
 	}
-	return Reading{Text: answer.Text, Cut: answer.Cut, Suggested: answer.Suggested, SuggestedUnseen: answer.SuggestedUnseen}, nil, true
+	return Reading{Text: answer.Text, Cut: answer.Cut, Suggested: answer.Suggested, SuggestedUnseen: answer.SuggestedUnseen, UnreadPages: answer.UnreadPages}, nil, true
 }
 
 // serveApart is the reading process: a line with the file's kind and size,
@@ -112,7 +113,7 @@ func serveApart(input io.Reader, output io.Writer) error {
 		return err
 	}
 	read, err := extractHere(kind, bytes.NewReader(data), size, started.Add(readTimeLimit))
-	answer := apartAnswer{Text: read.Text, Cut: read.Cut, Suggested: read.Suggested, SuggestedUnseen: read.SuggestedUnseen}
+	answer := apartAnswer{Text: read.Text, Cut: read.Cut, Suggested: read.Suggested, SuggestedUnseen: read.SuggestedUnseen, UnreadPages: read.UnreadPages}
 	if err != nil {
 		answer.Error = err.Error()
 	}

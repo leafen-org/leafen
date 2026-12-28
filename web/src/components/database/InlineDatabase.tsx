@@ -33,7 +33,9 @@ import { hasExplicitPageIcon } from "../page/PageIcon";
 import { DatabaseTitleIcon, INLINE_TITLE_ICON } from "./DatabaseTitleIcon";
 import { databaseIconPlace, InlineDatabaseIconPicker, type DatabaseIconPlace } from "./InlineDatabaseIconPicker";
 import { useInlineDatabaseRequests, useInlineDatabaseTitleJoin, type IconRequestRow } from "@/lib/inlineDatabaseRequests";
+import { caretOutOfDatabaseName } from "../editor/caretAcrossEditors";
 import { inlineDatabaseTitleDisplay, linkedDatabaseName, untitledDataSourceTitle } from "../editor/databaseTitles";
+import { independentTiptapEditor } from "../editor/nativeTiptapFocus";
 import { PageRenamePopover } from "../page/PageRenamePopover";
 import { ViewBlockNameEditor, viewBlockNameAt } from "./ViewBlockNameEditor";
 import { databaseNamingSourceTitles, inlineDatabaseFullPageHref, inlineDatabaseName, inlineDatabaseOpenedAlone, linkedDatabasePresentation } from "@/lib/inlineDatabaseFullPage";
@@ -53,9 +55,10 @@ import { InlineDatabaseHeldName } from "./InlineDatabaseHeldName";
 import { cellValueFromSpans } from "./richTextCellModel";
 import type { RichTextCellHandle } from "./RichTextCellEditor";
 import { useDatabaseHolderMarks } from "./databaseBlockRowMarks";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { NamedSource } from "./NamedSource";
 import { useGraphWithPagesAlone } from "./relatedPagesAloneGraph";
+import { RelatedDatabaseReadContext, useRelatedDatabaseRead } from "./formulaDraftReads";
 
 const styles = { ...databaseStyles, ...editorStyles };
 
@@ -119,6 +122,7 @@ function InlineDatabaseView({
   ...viewProps
 }: InlineDatabaseProps) {
   const filterGraph = useGraphWithPagesAlone(viewProps.filterGraph, block, viewProps.dataSources, viewProps.session, viewProps.workspaceId);
+  const readRelatedDatabase = useRelatedDatabaseRead(viewProps.session, viewProps.dataSources, viewProps.pageId, viewProps.workspaceId);
   // An untitled source is "새 데이터 소스" once the database shows more than
   // one, its own or one it links (databaseNamingSourceIds).
   const namingSources = databaseNamingSourceIds(block);
@@ -249,13 +253,15 @@ function InlineDatabaseView({
       workspaceId: viewProps.workspaceId,
       session: viewProps.session,
       readOnly: locked || readOnly,
+      sourcesLeave: manager.sourcesLeave(block),
       own: databaseListedOwnSourceIds(block, [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])]).map((id) => {
         const source = viewProps.dataSources.find((candidate) => candidate.id === id) ?? { id, title: "" };
         return databaseSourceInTrash(block, source) ? { ...source, sourceInTrash: true } : source;
       }),
       linked: members.linked.map(({ dataSourceId, sourceContainerId }) => {
         const linked = viewProps.dataSources.find((candidate) => candidate.id === dataSourceId);
-        return { dataSourceId, title: titleOf(dataSourceId), titleSpans: linked?.titleSpans, href: linked && linkedSourceHref(linked, sourceContainerId), sourceContainerId, pageId: linked?.pageId };
+        return { dataSourceId, title: titleOf(dataSourceId), titleSpans: linked?.titleSpans, icon: linked?.icon, iconType: linked?.iconType,
+          href: linked && linkedSourceHref(linked, sourceContainerId), sourceContainerId, pageId: linked?.pageId };
       }),
       add: async () => {
         if (!takesOwn) { beside?.own(); return Boolean(beside); }
@@ -329,14 +335,14 @@ function InlineDatabaseView({
       spans={named.titleSpans as TextSpan[] | undefined} placeholder={untitledTitle}
       ariaLabel={i18next.t("databaseView:databaseTitle")} dataAttributes={{ "data-inline-database-title": "" }}
       steps={{ pageId: viewProps.pageId, target: sourceNameTarget(headSource.id) }}
-      onTitleChange={(title, spans) => databaseViewAdapter.changeTitle(headSource, title, spans)}
+      onTitleChange={(title, spans, typedOn) => databaseViewAdapter.changeTitle(headSource, title, spans, typedOn)}
       onFinish={() => { if (editing === "title") setEditing(null); }}
       // Enter takes the caret to the name's start and keeps it in the name, again and again — pressed into, from
       // "⋯ › 제목 편집" and a linked view's source named in place alike.
       // Escape takes the caret to the name's start, and from there leaves it.
       onKeyDown={(event) => {
         const at = titleField.current?.range();
-        if (event.key === "Escape" && at && at.start + at.end > 0) {
+        if (fieldEscape(event) && at && at.start + at.end > 0) {
           titleField.current?.caretAt(0);
           return true;
         }
@@ -344,7 +350,8 @@ function InlineDatabaseView({
           titleField.current?.caretAt(0);
           return true;
         }
-        return undefined;
+        const name = event.target instanceof Element ? independentTiptapEditor(event.target) : null;
+        return name && caretOutOfDatabaseName(name.view, event) ? true : undefined;
       }} />}</NamedSource>
   );
   // The view's "데이터 소스 제목 표시" switch hides the title, leaving its tabs first;
@@ -391,6 +398,8 @@ function InlineDatabaseView({
       asPartOfStep(() => databaseViewAdapter.changeTitle(headSource, next, cellValueFromSpans(spans).spans ?? []));
       if (caretAt !== undefined) requestAnimationFrame(() => titleField.current?.caretAt(caretAt));
     },
+    caretAtStart: () => titleField.current?.caretAt(0),
+    within: (place) => place.contains(wrapperRef.current),
   });
   // Opened alone from where it stands, it can also open at its first view.
   const firstView = viewProps.views[0];
@@ -405,6 +414,7 @@ function InlineDatabaseView({
     <DatabaseFirstViewLinkContext.Provider value={firstViewHref}>
     <DatabaseDataSourcesContext.Provider value={dataSources}>
     <DatabaseArchivedContext.Provider value={block.content.archived === true}>
+    <RelatedDatabaseReadContext.Provider value={readRelatedDatabase}>
     <div
       className={`${styles.inlineDatabase} inline-database`}
       contentEditable={false}
@@ -429,7 +439,7 @@ function InlineDatabaseView({
         <PageRenamePopover at={renameAt} iconFallback="database" title={linkedDatabasePresentation(block).title} untitled={titleWithClosedMentions(linkedDatabaseName(undefined, source.title))}
           titleSpans={linkedDatabasePresentation(block).titleSpans as TextSpan[] | undefined}
           page={{ ...linkedDatabasePresentation(block), id: block.id, workspaceId: viewProps.workspaceId } as unknown as Page} asTyped
-          onTitleChange={(title, spans) => databaseViewAdapter.setLinkedPresentation(block, { title, ...(spans ? { titleSpans: spans as GraphDataSource["titleSpans"] } : {}) })}
+          onTitleChange={(title, spans, typedOn) => databaseViewAdapter.setLinkedPresentation(block, { title, ...(spans ? { titleSpans: spans as GraphDataSource["titleSpans"] } : {}) }, typedOn)}
           onPresentationChange={(change) => {
             if (change.iconType) databaseViewAdapter.setLinkedPresentation(block, { icon: { icon: change.icon ?? "", iconType: change.iconType as NonNullable<GraphDataSource["iconType"]> } });
           }}
@@ -440,10 +450,11 @@ function InlineDatabaseView({
           icon={linkedBlock ? linkedDatabasePresentation(block).icon : headSource.icon ?? ""}
           iconType={(linkedBlock ? linkedDatabasePresentation(block).iconType : headSource.iconType ?? "none") as NonNullable<GraphDataSource["iconType"]>}
           titleSpans={headSource.titleSpans as TextSpan[] | undefined}
-          onTitleChange={(title, spans) => databaseViewAdapter.changeTitle(headSource, title, spans as GraphDataSource["titleSpans"])} onIconChange={changeIcon}
+          onTitleChange={(title, spans, typedOn) => databaseViewAdapter.changeTitle(headSource, title, spans as GraphDataSource["titleSpans"], typedOn)} onIconChange={changeIcon}
           onClose={() => setEditing(null)} />
       ) : null}
     </div>
+    </RelatedDatabaseReadContext.Provider>
     </DatabaseArchivedContext.Provider>
     </DatabaseDataSourcesContext.Provider>
     </DatabaseFirstViewLinkContext.Provider>

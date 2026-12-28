@@ -235,13 +235,18 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 			}
 		}
 	}
-	leftOut, err := workspaceImportLeftOutSaidOf(r.app, job.Owner, workspaceID, payload.ArchiveLeftOut, status)
+	leftOut, err := workspaceImportLeftOutSaidOf(r.app, job.Owner, workspaceID, payload.LeftOut, status)
 	if err != nil {
 		return workspaceImportJob{}, err
 	}
 	missing, missingPages, err := workspaceImportMissingFilesSaid(r.app, job.Owner, workspaceID, payload.MissingFiles, status)
 	if err != nil {
 		return workspaceImportJob{}, err
+	}
+	// How it ended, in the words its notice has (import_ending.go).
+	var ended any
+	if said := workspaceImportEnding(payload).said(); status == workspaceImportStatusCompleted && !said.nothing() {
+		ended = &said
 	}
 	return workspaceImportJob{
 		ID: job.ID, WorkspaceID: job.WorkspaceID, RequestID: job.RequestID, Format: payload.Format, Title: title,
@@ -257,7 +262,7 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 			workspaceImportLeftOutWarning(leftOut), workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders),
 			workspaceImportMissingFilesWarning(missing, missingPages)},
 			func(said string) bool { return said == "" }), " "),
-		UnreadCells: payload.CSVUnread, LeftOut: leftOut, Resumable: resumable, MissingFiles: missing, MissingFilePages: missingPages,
+		UnreadCells: payload.CSVUnread, LeftOut: leftOut, Ended: ended, Resumable: resumable, MissingFiles: missing, MissingFilePages: missingPages,
 		Into: workspaceImportInto(payload),
 	}, nil
 }

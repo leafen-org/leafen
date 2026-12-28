@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CheckIcon, ChevronDown, ChevronRight, Copy, DragHandleIcon, Plus, Search, ShareSiteIcon, X } from "@/icons/leafen";
 import { LaptopIcon, MoonIcon, SunIcon } from "@/icons/leafen/deviceIcons";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { sitePreviewSrc, useSitePreviewFrame, type SitePreviewDraft } from "@/lib/sitePreviewFrame";
@@ -78,7 +79,8 @@ export function SiteStyleEditor(props: {
   onToggleNavigation(pageId: string): void;
   /** The page shortcuts in a new order, as their rows are dragged. */
   onNavigationOrderChange: (pageIds: string[]) => void;
-  onSitePreviewChange(value: SitePreviewSettings): void;
+  /** Only what was changed: the rest may have moved since (an image is uploaded meanwhile). */
+  onSitePreviewChange(change: Partial<SitePreviewSettings>): void;
   onPublish(): void;
   onCancel(): void;
 }) {
@@ -92,7 +94,7 @@ export function SiteStyleEditor(props: {
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref, onEscape: props.onCancel, initialFocus: "first" });
   const preview = props.sitePreview;
   const { uploading, error: uploadError, waitingNote: uploadWaiting, upload } = useSiteImageUpload(props.page.workspaceId, props.page.id,
-    preview, props.onSitePreviewChange);
+    props.onSitePreviewChange);
   const title = props.siteTitle.trim() || pageTitle(props.page, props.untitled);
   // Its titles draw their custom emoji, as the site does (TitleWithCustomEmoji).
   const drawn = (text: string, page: SharePage) => <TitleWithCustomEmoji text={text} named={page} workspaceId={page.workspaceId} />;
@@ -176,7 +178,7 @@ export function SiteStyleEditor(props: {
           data-site-preview-edit>{t("siteBuilder:previewEdit")}</button>
         {preview.previewImageFileId ? (
           <button type="button" className={css.cardTool} disabled={props.disabled}
-            onClick={() => props.onSitePreviewChange({ ...preview, previewImageFileId: "" })}>{t("siteBuilder:assetRemove")}</button>
+            onClick={() => props.onSitePreviewChange({ previewImageFileId: "" })}>{t("siteBuilder:assetRemove")}</button>
         ) : null}
         <label className={css.cardTool} data-site-preview-upload>
           {fileInput("preview")}
@@ -207,7 +209,7 @@ export function SiteStyleEditor(props: {
         <div className={css.menu} data-site-favicon-menu
           onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setFaviconOpen(false); } }}>
           <button type="button" className={css.menuItem} disabled={props.disabled}
-            onClick={() => { props.onSitePreviewChange({ ...preview, faviconFileId: "" }); setFaviconOpen(false); }}>
+            onClick={() => { props.onSitePreviewChange({ faviconFileId: "" }); setFaviconOpen(false); }}>
             <img className={css.faviconImage} src="/favicon-32.png" alt="" />
             <span>{t("siteBuilder:faviconLeafenLogo")}</span>
             {preview.faviconFileId ? null : <CheckIcon size="small" aria-hidden="true" />}
@@ -241,8 +243,8 @@ export function SiteStyleEditor(props: {
     {([
       ["breadcrumbPath", props.siteBreadcrumbs, props.onBreadcrumbsChange, <span className={css.pathGlyph}>…/</span>],
       ["search", props.siteSearch, props.onSearchChange, <Search size="small" />],
-      ["share", preview.showShare, (showShare: boolean) => props.onSitePreviewChange({ ...preview, showShare }), <ShareSiteIcon size="small" />],
-      ["duplicateAsTemplate", preview.allowDuplicate, (allowDuplicate: boolean) => props.onSitePreviewChange({ ...preview, allowDuplicate }), <Copy size="small" />],
+      ["share", preview.showShare, (showShare: boolean) => props.onSitePreviewChange({ showShare }), <ShareSiteIcon size="small" />],
+      ["duplicateAsTemplate", preview.allowDuplicate, (allowDuplicate: boolean) => props.onSitePreviewChange({ allowDuplicate }), <Copy size="small" />],
       ["branding", props.siteBranding, props.onBrandingChange, <img className={css.switchLogo} src="/favicon-32.png" alt="" />],
     ] as const).map(([name, on, change, icon]) => (
       // Each switch with the icon its header item has.
@@ -275,7 +277,7 @@ export function SiteStyleEditor(props: {
         site's pages, up to five shortcuts. */}
     {picking ? (
       <div className={css.pickBox} onKeyDown={(event) => {
-        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setPicking(false); }
+        if (fieldEscape(event)) { event.preventDefault(); event.stopPropagation(); setPicking(false); }
       }}>
         <label className={css.pickSearch}>
           <Search size="small" aria-hidden="true" />
@@ -310,7 +312,7 @@ export function SiteStyleEditor(props: {
     <p className={css.help}>{t("siteBuilder:googleAnalyticsHelp")}</p>
     <label className={css.field} data-site-analytics>{t("siteBuilder:googleAnalyticsField")}
       <input value={preview.googleAnalyticsId} disabled={props.disabled} data-own-refusal aria-invalid={!analyticsValid || Boolean(errors.googleAnalyticsId) || undefined}
-        onChange={(event) => props.onSitePreviewChange({ ...preview, googleAnalyticsId: event.target.value.trim().toUpperCase() })} />
+        onChange={(event) => props.onSitePreviewChange({ googleAnalyticsId: event.target.value.trim().toUpperCase() })} />
     </label>
     <ShareErrorLine text={analyticsValid ? errors.googleAnalyticsId ?? "" : t("siteBuilder:googleAnalyticsInvalid")}
       className={css.invalid} data-site-analytics-invalid />
@@ -351,7 +353,7 @@ export function SiteStyleEditor(props: {
           {props.siteLink ? <iframe ref={setFrame} className={css.site} title={title} src={sitePreviewSrc(props.siteLink)} /> : null}
         </div>
         <aside className={css.panel} data-site-editor-screen={screen}
-          onKeyDown={(event) => { if (event.key === "Escape" && (faviconOpen || picking)) { event.preventDefault(); setFaviconOpen(false); setPicking(false); } }}>
+          onKeyDown={(event) => { if (fieldEscape(event) && (faviconOpen || picking)) { event.preventDefault(); setFaviconOpen(false); setPicking(false); } }}>
           {screen === "settings" ? settings : screen === "header" ? header : screen === "analytics" ? analytics : share}
           {uploadError ? <ShareErrorLine text={uploadError} className={css.failure} data-site-upload-failure />
             : <ShareErrorLine text={uploadWaiting ?? ""} className={css.failure} waiting data-site-upload-waiting />}

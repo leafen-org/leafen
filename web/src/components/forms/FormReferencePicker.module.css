@@ -210,4 +210,4 @@
 .filterItem:hover { background: var(--bg-hover); }
 .filterCheck { display: inline-flex; flex: none; justify-content: center; width: 20px; }
 .searchWhere { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-inline-start: 9px; padding-inline-start: 4px; color: var(--text-secondary); font-size: 14px; }
-.searchWhere b { margin-inline-end: 2px; color: var(--text-default); font-weight: 600; }
+.searchWhere b { color: var(--text-default); font-weight: 600; }

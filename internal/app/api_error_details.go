@@ -45,6 +45,9 @@ const (
 	apiErrorFieldsMax = 20
 	// apiErrorBodyBytes is how much of a body is read back to name its fields.
 	apiErrorBodyBytes = 64 << 10
+	// apiErrorPathBytes is how long the way to a field may be for what it
+	// holds to be looked into.
+	apiErrorPathBytes = 256
 )
 
 // apiErrorNamedKey keeps what a route said of its next error itself
@@ -178,6 +181,12 @@ func apiOperationInputOf(request *http.Request) (apiOperationInput, bool) {
 // apiErrorFields are what the request sent that its operation doesn't take
 // as sent.
 func apiErrorFields(event *core.RequestEvent) []apiErrorField {
+	return apiErrorFieldsOf(event, func(apiErrorField) bool { return true })
+}
+
+// apiErrorFieldsOf are those of them kept, each named once however many
+// entries of a list are at fault in it.
+func apiErrorFieldsOf(event *core.RequestEvent, kept func(apiErrorField) bool) []apiErrorField {
 	request := event.Request
 	input, known := apiOperationInputOf(request)
 	if !known {
@@ -185,6 +194,9 @@ func apiErrorFields(event *core.RequestEvent) []apiErrorField {
 	}
 	fields := []apiErrorField{}
 	add := func(field apiErrorField) bool {
+		if !kept(field) || slices.ContainsFunc(fields, func(named apiErrorField) bool { return named.Name == field.Name && named.Problem == field.Problem }) {
+			return true
+		}
 		if len(fields) >= apiErrorFieldsMax {
 			return false
 		}
@@ -320,9 +332,13 @@ func apiErrorRecordFields(input apiOperationInput, record, prefix string, body m
 			}
 		default:
 			nested := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(field.Type, "*"), "[]"), "[]")
-			if _, isRecord := input.Records[nested]; !isRecord || nested == record {
+			if _, isRecord := input.Records[nested]; !isRecord || len(prefix) > apiErrorPathBytes {
 				continue
 			}
+			// Every entry of a list, and what holds its own kind (a filter
+			// group's groups): an agent's second operation of a change, and a
+			// condition two groups down, went on with a field nothing read
+			// (2026-12-27).
 			switch held := value.(type) {
 			case map[string]any:
 				apiErrorRecordFields(input, nested, prefix+name+".", held, add)
@@ -330,7 +346,6 @@ func apiErrorRecordFields(input apiOperationInput, record, prefix string, body m
 				for _, item := range held {
 					if object, isObject := item.(map[string]any); isObject {
 						apiErrorRecordFields(input, nested, prefix+name+"[].", object, add)
-						break
 					}
 				}
 			}

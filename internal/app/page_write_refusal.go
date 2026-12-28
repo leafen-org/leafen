@@ -153,6 +153,10 @@ func pageWriteHeld(app core.App, personID, pageID string) (string, string) {
 func pageWriteRefusalAsked(app core.App, personID, pageID string, wantsItem, trashed bool) (pageWriteRefusal, error) {
 	refusal := pageWriteRefusal{pageID: pageID, reason: pageWriteUnreached}
 	heldPage, busy := pageWriteHeld(app, personID, pageID)
+	// Beside a database alone held there, what is in the trash is refused for that.
+	if trashed && busy == pageBusyDatabaseMovingBack {
+		busy = ""
+	}
 	// A page's body carries the changes of a database there shared alone too.
 	if busy != "" && (!pageHoldLeavesReading(busy) || heldBackFrom(app, personID, pageID, heldPage, busy, pageAccessRoleEdit) ||
 		heldBackToldTo(app, personID, pageID, busy)) {

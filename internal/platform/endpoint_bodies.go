@@ -85,7 +85,7 @@ func (kept *keptBody) read() appengine.HostFunc {
 			Length int64 `json:"length"`
 		}{}
 		if err := json.Unmarshal(payload, &asked); err != nil || asked.Offset < 0 || asked.Length < 0 {
-			return nil, errors.New(`leafen_body_read takes {"offset", "length"}`)
+			return nil, saysNo(reasonRequest, `leafen_body_read takes {"offset", "length"}`)
 		}
 		length := min(asked.Length, bodyReadBytes, max(kept.size-asked.Offset, 0))
 		data := make([]byte, length)
@@ -105,7 +105,7 @@ func (kept *keptBody) read() appengine.HostFunc {
 
 // noBody is leafen_body_read in a run that came with no body file.
 func noBody(context.Context, []byte) ([]byte, error) {
-	return nil, errors.New("leafen_body_read is for an endpoint's run told bodyFile")
+	return nil, saysNo(reasonRequest, "leafen_body_read is for an endpoint's run told bodyFile")
 }
 
 // dropBodiesBeside removes the folder bodies were kept in before, beside the

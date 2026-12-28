@@ -84,10 +84,16 @@ func (session *standbySession) askDatabases(ctx context.Context, now time.Time) 
 	} else if err != nil || older != nil {
 		return err
 	}
-	followed := map[string]*replicaStoreClient{dataDatabaseFile: {store: session.store, key: session.key,
-		root: scheduledBackupStoreJoin(replicaRoot(), replicaDatabaseName)}}
+	// What its primary had waiting as it was lost, not at the last look, which
+	// may be a minute old (lookForExpected).
+	if contents, err := readReplicaContents(session.store); err != nil {
+		return err
+	} else if contents != nil {
+		session.expected.behind = contents.Behind
+	}
+	followed := map[string]*replicaStoreClient{dataDatabaseFile: session.databaseClient(dataDatabaseFile)}
 	for _, name := range session.followedServices() {
-		followed[name] = serviceReplicaClient(session.store, session.key, name)
+		followed[name] = session.databaseClient(name)
 	}
 	short := []replicaReach{}
 	for name, client := range followed {

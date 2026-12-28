@@ -267,6 +267,8 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	next.Revision = input.Revision + 1
 	if changedNothing {
 		administratorRequestChangedNothing(event)
+	} else {
+		tellServerSet(event.App, administrator.Id)
 	}
 	rememberReadLogRecording(event.App, next.ReadLogEnabled)
 	if checkNow {

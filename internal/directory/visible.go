@@ -75,6 +75,7 @@ func (directory *Directory) ownSettings() []Setting {
 		{Type: resourceTypes, Defaults: Values{"googleGroups": true, "domainSharedContacts": true}},
 		{Type: profileEditing, Defaults: editing},
 		guestSettings(),
+		logAddressesSetting(),
 	}
 }
 

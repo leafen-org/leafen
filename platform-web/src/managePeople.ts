@@ -21,16 +21,19 @@ export function managersSection(managing: Managing): HTMLElement {
     acts.append(pass, leave);
     const asking = element("div", undefined, "manage-asking");
     asking.hidden = true;
+    let pressed = pass;
     const ask = (...inside: HTMLElement[]) => {
       problem.textContent = "";
       asking.replaceChildren(...inside);
       asking.hidden = false;
+      asking.dataset.unsaved = "";
       acts.hidden = true;
     };
     const back = () => {
       asking.hidden = true;
+      delete asking.dataset.unsaved;
       acts.hidden = false;
-      pass.focus();
+      pressed.focus();
     };
     // A question, its yes and its no.
     const sure = (said: string, yes: string, body: object) => {
@@ -47,6 +50,7 @@ export function managersSection(managing: Managing): HTMLElement {
       no.focus();
     };
     pass.addEventListener("click", () => {
+      pressed = pass;
       const no = press(text.cancel);
       no.addEventListener("click", back);
       const { field, box } = finder(managing, { groups: false, label: text.findPerson, except: () => people.map((person) => person.userId),
@@ -55,6 +59,7 @@ export function managersSection(managing: Managing): HTMLElement {
       field.focus();
     });
     leave.addEventListener("click", () => {
+      pressed = leave;
       const last = people.filter((person) => !person.off).length < 2;
       sure(last ? text.returnSure : text.leaveSure, last ? text.returnGo : text.leaveGo, last ? { giveBack: true } : {});
     });

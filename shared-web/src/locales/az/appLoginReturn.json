@@ -1,0 +1,18 @@
+{
+  "title": "Bu serverə qoşulsun?",
+  "body": "Bu server indicə daxil olduğunuz hesabdan istifadə edə biləcək.",
+  "help": "Yalnız bu girişi həmin serverdə, bu kompüterdəki Leafen tətbiqində özünüz başlatmısınızsa, qoşun. Siz başlatmamısınızsa, “Ləğv et” seçin. Leafen bu kompüterdə bu server haqqında bir daha soruşmayacaq.",
+  "connect": "Qoş",
+  "cancel": "Ləğv et",
+  "doneTitle": "Leafen-ə qayıda bilərsiniz",
+  "doneBody": "{account} {app} tətbiqinə qoşuldu.",
+  "doneUnnamed": "Hesabınız {app} tətbiqinə qoşuldu.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Hesab seçmək üçün Leafen-ə qayıdın",
+  "heldBody": "Siz {account} kimi daxil oldunuz, lakin {app} tətbiqinə başqa hesab qoşulub. Onun hansından istifadə edəcəyini Leafen-də seçin.",
+  "heldUnnamed": "Siz {app} tətbiqinə qoşulmuş hesabdan başqa bir hesaba daxil oldunuz. Tətbiqin hansından istifadə edəcəyini Leafen-də seçin.",
+  "failedTitle": "Qoşulmadı",
+  "failedBody": "Səbəbini görmək üçün Leafen-ə qayıdın.",
+  "canceledTitle": "Ləğv edildi",
+  "canceledBody": "Yeni heç nə qoşulmadı. Bu səhifəni bağlaya bilərsiniz."
+}

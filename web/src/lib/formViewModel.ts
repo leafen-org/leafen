@@ -244,6 +244,32 @@ export function formTreeReplace(tree: readonly FormQuestionNode[], id: string, c
   }]);
 }
 
+/** Where a question goes among those of its level: a step either way, their first or last place, or beside one of them. */
+export type FormQuestionMove = -1 | 1 | "first" | "last" | { beside: string; side: "before" | "after" };
+
+/** Where a question stands among those of its level: after the one before it, or first; none where it isn't in the layout. */
+export function formQuestionPlace(tree: readonly FormQuestionNode[], id: string): FormQuestionMove | undefined {
+  const index = tree.findIndex((node) => node.question.id === id);
+  if (index >= 0) return index ? { beside: tree[index - 1].question.id, side: "after" } : "first";
+  for (const { nodes } of tree.flatMap(({ groups }) => groups)) {
+    const place = formQuestionPlace(nodes, id);
+    if (place) return place;
+  }
+  return undefined;
+}
+
+/** The layout with a question moved, its condition groups with it, among the questions of its level; the same layout where it has no such place or is there already. */
+export function formTreeMoved(tree: readonly FormQuestionNode[], id: string, to: FormQuestionMove): FormQuestionNode[] {
+  const index = tree.findIndex((node) => node.question.id === id);
+  if (index < 0) return tree.map((node) => ({ ...node, groups: node.groups.map((entry) => ({ ...entry, nodes: formTreeMoved(entry.nodes, id, to) })) }));
+  const rest = tree.filter((_, at) => at !== index);
+  const beside = typeof to === "object" ? rest.findIndex((node) => node.question.id === to.beside) : 0;
+  const place = typeof to === "object" ? beside + (to.side === "after" ? 1 : 0) : to === "first" ? 0 : to === "last" ? rest.length : index + to;
+  if (beside < 0 || place < 0 || place > rest.length) return [...tree];
+  rest.splice(place, 0, tree[index]);
+  return rest;
+}
+
 /**
  * The layout with one question asking for another property, or turned to
  * another kind (`moved`): without what only the kind before offers, and with

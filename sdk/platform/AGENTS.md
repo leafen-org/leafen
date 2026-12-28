@@ -22,7 +22,9 @@ plugins already made keep running; new apps are built here.
   `minLeafen` names the oldest Leafen the version installs on, for one that uses
   what that Leafen added; an older server refuses it, saying so. `optional`
   names the parts it goes without where the administrator doesn't open them;
-  `can` tells the screen (`context`) and the worker (`readTold()`) which it has.
+  `can` tells the screen (`context`) and the worker (`readTold()`) which it has,
+  and of each endpoint by its key (`can["endpoints.tv"]`) whether it works: a
+  public one, whether an administrator opened it to anyone.
 - `ui/` — the screen, drawn in a sealed frame with no origin. `ui/leafen.js`
   is the SDK's module: `run(action, input)`, `context` (place, language,
   theme), `words()` (the screen's words, below), `openPage(id)`,
@@ -38,7 +40,12 @@ plugins already made keep running; new apps are built here.
   `go(open)`, `link(open)` and `on("open", …)` (a place in the app, in its
   address), `printOut(html, {title})` (a page of your making, as they press for
   it), `asset(name)` (a file of `ui/` as bytes, for WebAssembly and web workers,
-  which `device` `"compute"` opens). The screen fetches nothing itself; everything
+  which `device` `"compute"` opens), `copyText(text)` (onto the clipboard as they
+  press, with `"device": ["clipboard-write"]`; `true` once it is there), `newId()` and
+  `composing(event)` (whether a key is the input method's). Use these three, never
+  `navigator.clipboard`, `crypto.randomUUID` or an Enter alone: many Leafens are opened by plain
+  `http`, where a browser has neither, and the Enter of someone typing Korean, Japanese or
+  Chinese ends a letter and sends nothing yet. The screen fetches nothing itself; everything
   goes through actions and the module. Pictures, sounds and fonts go in as
   files: Leafen hands the screen what it read before at the next opening,
   nothing sent again (the guide's "Pictures, sounds and fonts" says what stays
@@ -61,11 +68,13 @@ plugins already made keep running; new apps are built here.
   `worker/words/<language>.json` in an app `leafen app init` wrote.
 - `worker/` — a Go module built to `workers/main.wasm` (GOOS=wasip1,
   `-buildmode=c-shared`). Each action is a `//go:wasmexport` function;
-  `worker/host.go` is the SDK's helper: `readTold()` (the input, the person,
+  `worker/host.go` and the four `host_*.go` beside it are the SDK's helper — a
+  newer Leafen's go in place of all five at once —: `readTold()` (the input, the person,
   their language and clock), `output`, `fail`, `rows`/`exec` (the app's own
   SQLite), `sqlBatch` (several statements kept whole or not at all, below),
   `get`/`call` (the server's services as the person), `notify`, `notifySay`
-  (the app's words, each person told in their language), `peopleNames`,
+  (the app's words, each person told in their language), `noticeSend` (whom a
+  notice reached, and of the rest why not), `peopleNames`,
   `linkOpen`, `roomTell` (a word to some of those in a room alone;
   `roomTellAll` to all),
   `passRoom(room, "read" or "write")` (lets the action's person into a room with
@@ -75,10 +84,17 @@ plugins already made keep running; new apps are built here.
   `codeRun` (a WebAssembly part others wrote for the app, with `plugins` in the
   manifest: shut in on the server with nothing but its input; show its answer as
   text — the guide's "code others wrote"),
-  `mailSend` (mail, with `network.mail` in the manifest).
+  `mailSend` (mail, with `network.mail` in the manifest). A mail that someone with no
+  account sets going says the words `guestsSay` names; what your people wrote for it, such
+  as where to come, is kept with `mailTextKeep` as they save it, and named in `Kept`.
+  A date in a mail is an invitation from one of your people, which the reader accepts
+  or declines, with `Organizer` and `"uses": {"invitations": "change"}`.
   `jobLater`/`jobDrop` and, in a batch, `sqlLater` (an action of the manifest's
   `jobs` run at a time or behind what people wait for: ten seconds each at most
   and at least once, so written to be run twice; `run.Job` says which and which try).
+  `followDatabase`/`unfollowDatabase`/`followedDatabases` (an event of the manifest's with
+  `perPerson` runs for the run's person as rows of a database they picked change, from
+  `"minLeafen": "1.0.0"`: it says only that they did, so read the database again).
   A `*hostRefusal` names why in `Reason`: go by it, not by the sentence.
 - `data/` — the app's SQL steps, `1.sql`, `2.sql`…, run once each, in order;
   a later version only adds steps. A screen left open as a new version
@@ -139,7 +155,18 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
   guest the name of someone who uses the app — not in a room, a document, the list, an
   answer or a mail: say a number you gave them, or a name each wrote for themselves. An
   app with `byAddress` or `guests.actions` is told no name in `from` and `senders`.
+  Places that are guests' too, a booking page say, go in `"places": ["book/"]`: someone
+  with an account opens them as a guest till they press your `logIn()` button, and
+  their address is short: `/a/<slug>/book/alice`.
   The guide's "Guests" has the rest.
+- A public endpoint people type into a television or read off a wall may wish for a
+  short address, `"short": "tv"`. The administrator decides it: ask with
+  `linkEndpoint("<key>")` what it is, and never write it in a screen.
+- An endpoint that gives out one of the app's files answers `{ "file": "<id>" }` and
+  Leafen sends it, parts of it too: don't read a film with the worker to answer it.
+- A page of an endpoint that has to open with the line down, a television's in a shop,
+  is answered `{ "packageFile": "index.html", "keeps": true }`: it has `remember`,
+  `recall`, `keepFiles` and `keptFile`. The guide's "A page that opens with the line down".
 - Fields people type in have letters of 16 px or more: an iPhone zooms the page
   in for a smaller one.
 - Opening a page, printing, saving a file and bringing a window of Leafen's take
@@ -148,8 +175,8 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
 - What someone with no account may do in the app is `"guests": { "actions": […] }`:
   only those run, for anyone who came in with `"byAddress": true`, else only by a
   link the app made them (`guestLinkMake("booking:42", 30)`, taken back with
-  `guestLinkDrop`). Whose something is, is `told.Guest.Link.Open`, never an ID in
-  the input. An action that changes something runs only after they pressed. In such
+  `guestLinkDrop`). The screen knows them by `context.guest`, `true`. Whose something is, is `told.Guest.Link.Open`, never an ID in
+  the input. Keep it short: a file is locked to it (`appProperties.open`) by 120 bytes at most. An action that changes something runs only after they pressed. In such
   an app's page no `onclick="…"` works and no script put in as HTML: add listeners
   in your script, and show what people wrote with `textContent`. The guide's "What people
   without an account do" has the rest.
@@ -202,12 +229,22 @@ reminder and schedule, and read each mail whole. The guide's "Trying it" has the
 - What is outside Leafen is named in the manifest's `network`, and the
   administrator reads it before installing: `relay` for services you call
   (`relay(…)`, or `relayAll(…)` for several at once; CalDAV's and CardDAV's methods
-  too, from `"minLeafen": "0.10.3"`), `web: true` to read any
+  too, from `"minLeafen": "0.10.3"`; the answer's `url` is the address that
+  answered: at another host than you asked, ask there again, as a secret isn't
+  carried on; a refusal's `Cause` says what stood in the way, such as `"dns"` or
+  `"timeout"`, and with `"minLeafen": "1.0.0"` `relayAsk` takes `TimeoutSeconds`
+  and `Stays`, for a redirect answered as it is), `web: true` to read any
   public page (GET and HEAD alone), `sockets` with `"login": "imap"` or `"smtp"`
   for a mail server (`socketLogin(…)`: Leafen logs in, and you never see the
   password), `outside` for pages your screen opens in a new tab as its person
-  presses (`openOutside(url)`). A server each company has its own of is a
-  `settings` address, `{{setting:key}}`. Ask for the narrowest that works, go by a
+  presses (`openOutside(url)`), `oauth` for accounts your people connect elsewhere
+  (`connectAccount("example")`, `{{oauth:example}}` in a relay header; one more account
+  of theirs is `example:work` in both, from `"minLeafen": "1.0.0"`). A server each company has its own of is a
+  `settings` address, `{{setting:key}}`; servers you can't count beforehand are a
+  `settings` list the administrator adds to (`"type": "addresses"`, `"minLeafen": "1.0.0"`),
+  called by number: `listedIn(…)`, `listedAt(…)`, `askAddress(…)`. To tell a team's
+  chat, ask people for its webhook with `hooks` (`askHook(…)`, `sendHook(…)`, the same
+  `minLeafen`): the address is a secret you never see. Ask for the narrowest that works, go by a
   refusal's `reason`, and never put one person's data in an address. The guide's
   "`leafen_relay`: reaching outside" and what follows it has the rest.
 - Name an action in `agent.actions` for a person's agent to run it; an action

@@ -23,8 +23,8 @@ type personStepOperation struct {
 	screen func(fields []string) []string
 	// What the step sets up, as the person reads it; by section where
 	// the operation saves several (sectionTitles).
-	title         mcpWords
-	sectionTitles map[string]mcpWords
+	title         saidWords
+	sectionTitles map[string]saidWords
 	// personal: the section is the person's own settings', not the server's.
 	personal bool
 	// The body's fields, by dotted path, that only the person types.
@@ -45,6 +45,12 @@ type personStepOperation struct {
 	// the person sees what was made, in shows, instead of typing one; a list
 	// naming them has the person type them.
 	made []string
+	// things are what a call of the operation makes or sets, by its body and
+	// the fields asked, where another call sets something else: each such step
+	// waits by itself, and a newer one takes the place only of those that share
+	// a thing with it (sameThing). nil where every call sets the one thing its
+	// path names.
+	things func(body map[string]any, fields []string) []string
 	// place names, without a secret, where the operation acts, for the
 	// person's screen; placeAt by what its path names.
 	place   func(body map[string]any, path string) string
@@ -95,80 +101,80 @@ func personStepScreen(names ...string) func([]string) []string {
 var personStepOperations = map[string]personStepOperation{
 	"PUT /admin/backups/schedule": {
 		section: personStepSection("data"), screen: personStepScreen("serverAdmin", "serverBackups"),
-		title:   mcpWords{"예약 백업", "Scheduled backups"},
+		title:   saysStepsBackupSchedule,
 		secrets: []string{"s3AccessKey", "s3SecretKey", "webdavPassword", "password"}, fieldsFor: scheduleStepFields,
 		keepFor: scheduleStepKeep, place: scheduleStepPlace,
 	},
 	"POST /admin/backups/protection/code": {
 		section: personStepSection("data"), screen: personStepScreen("serverAdmin", "serverBackups"),
-		title:   mcpWords{"백업 복구 코드", "Backup recovery code"},
+		title:   saysStepsBackupRecoveryCode,
 		keepFor: func(core.App, map[string]any, []string) string { return personStepKeepRecoveryCode }, keepOnly: true,
 	},
 	"PUT /admin/backups/protection/password": {
 		section: personStepSection("data"), screen: personStepScreen("serverAdmin", "serverBackups"),
-		title: mcpWords{"백업 비밀번호", "Backup password"}, secrets: []string{"password"},
+		title: saysStepsBackupPassword, secrets: []string{"password"},
 	},
 	"POST /admin/backups/standby/code": {
 		section: personStepSection("standby"), screen: personStepScreen("serverAdmin", "serverStandby"),
-		title: mcpWords{"예비 서버 코드", "Standby server code"}, shows: []string{"code"},
+		title: saysStepsStandbyCode, shows: []string{"code"},
 	},
 	"PUT /admin/backups/standby/join": {
 		section: personStepSection("standby"), screen: personStepScreen("serverAdmin", "serverStandby", "standbyJoin"),
-		title: mcpWords{"예비 서버가 되기", "Become a standby server"}, secrets: []string{"code"},
+		title: saysStepsStandbyJoin, secrets: []string{"code"},
 	},
 	"PATCH /admin/settings": {
 		section: settingsStepSection, screen: func(fields []string) []string {
 			return []string{"serverAdmin", settingsStepScreen[settingsStepSection(fields)]}
 		},
-		title: mcpWords{"서버 설정", "Server settings"}, sectionTitles: map[string]mcpWords{
-			"email": {"이메일 전송", "Email delivery"}, "providers": {"가입 및 로그인", "Sign-up and login"}, "map": {"지도", "Map"},
+		title: saysStepsServer, sectionTitles: map[string]saidWords{
+			"email": saysStepsEmail, "providers": saysStepsProviders, "map": saysStepsMap,
 		},
 		secrets: []string{"smtp.password", "providers.google.clientSecret",
 			"placeSearch.apiKey", "placeSearch.apiKeyId"},
-		fieldsFor: settingsStepFields,
+		fieldsFor: settingsStepFields, things: settingsStepThings,
 		place: func(body map[string]any, _ string) string {
 			return strings.Trim(personStepString(body, "smtp.host")+" · "+personStepString(body, "placeSearch.endpoint"), " ·")
 		},
 	},
 	"PUT /admin/sso/connections/{connectionId}/oidc": {
 		section: personStepSection("sso"), screen: personStepScreen("serverAdmin", "serverSSO"),
-		title: mcpWords{"OIDC 로그인", "OIDC login"}, secrets: []string{"clientSecret"},
+		title: saysStepsOidc, secrets: []string{"clientSecret"},
 		place: func(body map[string]any, _ string) string { return personStepString(body, "issuer") },
 	},
 	"PUT /admin/network-proxy": {
 		section: personStepSection("tunnel"), screen: personStepScreen("serverAdmin", "serverRemoteAccess"),
-		title: mcpWords{"프록시", "Proxy"}, secrets: []string{"password"}, fieldsFor: proxyStepFields,
+		title: saysStepsProxy, secrets: []string{"password"}, fieldsFor: proxyStepFields,
 		place: func(body map[string]any, _ string) string { return personStepString(body, "url") },
 	},
 	"PUT /admin/tunnel": {
 		section: personStepSection("tunnel"), screen: personStepScreen("serverAdmin", "serverRemoteAccess"),
-		title: mcpWords{"외부에서 접속", "Access from outside"}, secrets: []string{"token"}, fieldsFor: tunnelStepFields,
+		title: saysStepsOutsideAccess, secrets: []string{"token"}, fieldsFor: tunnelStepFields,
 		place: func(body map[string]any, _ string) string { return personStepString(body, "address") },
 	},
 	"POST /admin/backups/protection/open": {
 		section: personStepSection("restore"), screen: personStepScreen("serverAdmin", "serverRestore"),
-		title: mcpWords{"백업 열기", "Open the backups"}, secrets: []string{"secret"},
+		title: saysStepsOpenBackups, secrets: []string{"secret"},
 	},
 	"POST /admin/accounts": {
 		section: personStepSection("users"), screen: personStepScreen("serverAdmin", "serverUsers"),
-		title: mcpWords{"새 계정", "New account"}, shows: administratorAccountLinkFields,
+		title: saysStepsNewAccount, shows: administratorAccountLinkFields, things: accountStepThings,
 		place: func(body map[string]any, _ string) string { return personStepString(body, "email") },
 	},
 	"PUT /admin/accounts/{accountId}/password": {
 		section: personStepSection("users"), screen: personStepScreen("serverAdmin", "serverUsers"),
-		title: mcpWords{"계정 비밀번호", "Account password"}, shows: administratorAccountLinkFields, placeAt: personStepAccountPlace,
+		title: saysStepsAccountPassword, shows: administratorAccountLinkFields, placeAt: personStepAccountPlace,
 	},
 	"POST /mcp-services": {
 		section: personStepSection("integrations"), screen: personStepScreen("settings", "connections"), personal: true,
-		title: mcpWords{"외부 서비스 연결", "Outside service"}, secrets: []string{"token", "auth.token", "auth.password", "auth.value"},
-		fieldsFor: serviceStepFields,
+		title: saysStepsOutsideService, secrets: []string{"token", "auth.token", "auth.password", "auth.value"},
+		fieldsFor: serviceStepFields, things: serviceStepThings,
 		place: func(body map[string]any, _ string) string {
 			return strings.Trim(personStepString(body, "name")+" · "+personStepString(body, "url"), " ·")
 		},
 	},
 	"PUT /admin/apps/installs/{installId}/secrets/{name}": {
 		section: personStepSection("apps"), screen: personStepScreen("serverAdmin", "serverApps"),
-		title: mcpWords{"앱 비밀값", "App secret"}, secrets: []string{"value"},
+		title: saysStepsAppSecret, secrets: []string{"value"},
 		place: func(_ map[string]any, path string) string {
 			name, _ := url.PathUnescape(path[strings.LastIndex(path, "/")+1:])
 			return name
@@ -343,7 +349,7 @@ func setPersonStepValue(body map[string]any, path string, value any) {
 }
 
 // titleOf is what a step with these fields sets up, as the person reads it.
-func (operation personStepOperation) titleOf(fields []string) mcpWords {
+func (operation personStepOperation) titleOf(fields []string) saidWords {
 	if title, named := operation.sectionTitles[operation.section(fields)]; named {
 		return title
 	}

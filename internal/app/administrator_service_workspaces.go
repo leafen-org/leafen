@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
@@ -53,6 +54,9 @@ func ownedService(event *core.RequestEvent) (Service, *core.Record, bool, error)
 	if at < 0 {
 		return Service{}, nil, false, apiError(event, http.StatusNotFound, errorCodeInvalidInput, "No service of this name has workspaces with a primary owner.")
 	}
+	if ServiceOn(name) && !serviceCaughtUp(event.Request.Context(), event.App, event.Request, name) {
+		return Service{}, nil, false, serverBusy(event)
+	}
 	if !ServiceOn(name) || !serviceAnswers(event.Request.Context(), mountedServices[at]) {
 		return Service{}, nil, false, apiError(event, http.StatusConflict, errorCodeAdministratorSettingsConflict, serviceTitle(name)+" is off, or not answering now.")
 	}
@@ -92,7 +96,11 @@ func listAdministratorServiceHeirs(event *core.RequestEvent) error {
 	}
 	list := administratorServiceHeirList{Workspace: administratorServiceWorkspaceOf(heirs.Workspace), Items: []administratorServiceHeir{}, Alone: heirs.Alone, More: heirs.More}
 	for _, one := range heirs.People {
-		list.Items = append(list.Items, administratorServiceHeir{ID: one.ID, Name: one.Name, Role: one.Role})
+		heir := administratorServiceHeir{ID: one.ID, Name: one.Name, Role: one.Role, FullName: one.FullName, Apart: one.Apart}
+		if one.Joined > 0 {
+			heir.JoinedAt = time.Unix(one.Joined, 0).UTC().Format(time.RFC3339)
+		}
+		list.Items = append(list.Items, heir)
 	}
 	return event.JSON(http.StatusOK, list)
 }
@@ -171,7 +179,7 @@ func init() {
 		"have a primary owner (messenger): each workspace’s name and its primary owner’s, ownerActs false where they left or their account may not act. " +
 		"Nothing in a workspace is read here."
 	nativeOperationNotes[nativeOperationShape("GET /admin/services/{service}/workspaces/{serviceWorkspaceId}/heirs")] = "Its active full members, by name and role, " +
-		"but its primary owner; query keeps to names that hold it. The server’s owner isn’t among them, unless nobody else is (alone)."
+		"but its primary owner; query keeps to names that hold it. Those of one name have fullName and joinedAt too, and apart — their address, or their ID — where those are the same. The server’s owner isn’t among them, unless nobody else is (alone)."
 	nativeOperationNotes[nativeOperationShape(serviceOwnerOperation)] = "newOwnerId is an item of the workspace’s heirs. For a workspace whose primary owner " +
 		"is gone or can’t log in; one who can transfers it in the service itself. The server’s owner takes it over themselves only where it has no other active full member."
 }
@@ -205,7 +213,26 @@ func (namer *mcpActionNamer) serviceNamed(field, id string, values [][2]string) 
 	if who < 0 {
 		return "", false
 	}
-	return heirs.People[who].Name, true
+	return heirCalled(heirs.People[who], personLocation(namer.app, namer.personID)), true
+}
+
+// heirCalled is what a question calls one a workspace goes to: their name,
+// and, of two who go by one, what tells them apart in the list.
+func heirCalled(heir account.Heir, zone *time.Location) string {
+	apart := []string{}
+	if heir.FullName != "" {
+		apart = append(apart, heir.FullName)
+	}
+	if heir.Joined > 0 {
+		apart = append(apart, time.Unix(heir.Joined, 0).In(zone).Format(time.DateOnly))
+	}
+	if heir.Apart != "" {
+		apart = append(apart, heir.Apart)
+	}
+	if len(apart) == 0 {
+		return heir.Name
+	}
+	return heir.Name + " (" + strings.Join(apart, " · ") + ")"
 }
 
 func serviceWorkspaceError(event *core.RequestEvent, err error) error {

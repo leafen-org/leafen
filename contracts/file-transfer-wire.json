@@ -158,6 +158,13 @@
       ]
     },
     {
+      "goName": "fileDriveCopyInput",
+      "tsName": "FileDriveCopyInput",
+      "fields": [
+        { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
       "goName": "fileDriveCopy",
       "tsName": "FileDriveCopy",
       "fields": [

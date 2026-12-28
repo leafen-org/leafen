@@ -1,14 +1,28 @@
 --- a/db.go
 +++ b/db.go
-@@ -1,5 +1,7 @@
+@@ -1,6 +1,9 @@
  package litestream
  
 +// Leafen changed this file: see LEAFEN_UPSTREAM.md.
 +
  import (
++	"bufio"
  	"bytes"
  	"context"
-@@ -2070,6 +2072,9 @@
+ 	"database/sql"
+@@ -198,6 +201,11 @@
+ 	// Used by heartbeat monitoring to determine if a ping should be sent.
+ 	lastSuccessfulSyncMu sync.RWMutex
+ 	lastSuccessfulSyncAt time.Time
++
++	// DiskFree is the room on the disk a folder is on, false where that can't be
++	// told (Leafen: stage_again.go).
++	DiskFree func(folder string) (free uint64, known bool)
++	staging  stageFailure
+ 
+ 	// Where to send log messages, defaults to global slog with database epath.
+ 	Logger *slog.Logger
+@@ -2070,6 +2078,9 @@
  	snapshotting bool   // if true, a full snapshot is required
  	reason       string // reason for snapshot
  	resetWAL     bool
@@ -18,7 +32,7 @@
  }
  
  type syncResult struct {
-@@ -2223,17 +2228,22 @@
+@@ -2223,17 +2234,22 @@
  			}
  		}
  	}()
@@ -49,7 +63,7 @@
  		info.snapshotting = true
  		info.offset = WALHeaderSize
  		return nil
-@@ -2275,10 +2285,13 @@
+@@ -2275,10 +2291,13 @@
  		}
  	}
  
@@ -67,19 +81,39 @@
  	}
  	rd.SetEnd(WALHeaderSize + int64(n)*int64(db.pageSize+WALFrameHeaderSize))
  
-@@ -2445,6 +2458,11 @@
+@@ -2361,7 +2380,9 @@
+ 		"salt2", rd.salt2)
+ 
+ 	timestamp := time.Now()
+-	enc, err := ltx.NewEncoder(ltxFile)
++	// The encoder writes each page in several small pieces (Leafen: l0_writer.go).
++	ltxWriter := bufio.NewWriterSize(ltxFile, ltxWriterSize)
++	enc, err := ltx.NewEncoder(ltxWriter)
+ 	if err != nil {
+ 		return result, fmt.Errorf("new ltx encoder: %w", err)
  	}
+@@ -2432,7 +2453,7 @@
+ 		s.txID = txID
+ 		s.walSize = sz
+ 	})
+-	if err := enc.Close(); err != nil {
++	if err := errors.Join(enc.Close(), ltxWriter.Flush()); err != nil {
+ 		if isDiskFullError(err) {
+ 			return result, NewLTXError("stage-write", tmpFilename, 0, uint64(txID), uint64(txID), fmt.Errorf("%w: %w", ErrDiskFull, err))
+ 		}
+@@ -2446,6 +2467,11 @@
  	if binary.BigEndian.Uint32(hdr[16:]) != rd.salt1 || binary.BigEndian.Uint32(hdr[20:]) != rd.salt2 {
  		return result, errors.New("wal changed while copying pages")
-+	}
+ 	}
 +	if snapshotFrameN > 0 {
 +		if err := db.verifySnapshotReader(ctx, snapshotReader); err != nil {
 +			return result, err
 +		}
- 	}
++	}
  
  	// Sync & close LTX file.
-@@ -2717,6 +2735,14 @@
+ 	db.setSyncDiagPhase(diagPhaseFsyncLTX, func(s *diagState) {
+@@ -2717,6 +2743,14 @@
  	hdr, err := readWALHeader(db.WALPath())
  	if err != nil {
  		return false, err
@@ -94,7 +128,7 @@
  	}
  
  	// Copy end of WAL before checkpoint to copy as much as possible.
-@@ -2876,6 +2902,8 @@
+@@ -2876,6 +2910,8 @@
  		snapshotting: true,
  		reason:       "checkpoint boundary snapshot",
  		resetWAL:     true,
@@ -103,3 +137,37 @@
  	}
  	result, err = db.sync(ctx, true, exec, snapshotInfo, 0)
  	if err != nil {
+@@ -3492,6 +3528,7 @@
+ 	var backoff time.Duration
+ 	var lastLogTime time.Time
+ 	var consecutiveErrs int
++	var waiting stageWait // Leafen: stage_again.go
+ 
+ 	for {
+ 		// Wait for ticker or context close.
+@@ -3502,12 +3539,8 @@
+ 		}
+ 
+ 		// If in backoff mode, wait additional time before retrying.
+-		if backoff > 0 {
+-			select {
+-			case <-db.ctx.Done():
+-				return
+-			case <-time.After(backoff):
+-			}
++		if backoff > 0 && !waiting.wait(db, backoff) {
++			return
+ 		}
+ 
+ 		// Sync the database to the shadow WAL. Sync() loops over bounded
+@@ -3516,7 +3549,9 @@
+ 		// end so checkpointIfNeeded() runs. A single bounded chunk per
+ 		// tick would cap drain throughput and starve the TruncatePageN
+ 		// emergency checkpoint while behind, growing the WAL unbounded.
+-		if err := db.Sync(db.ctx); err != nil && !isShutdownError(db.ctx, err) {
++		err := db.Sync(db.ctx)
++		waiting.failed(db, err)
++		if err != nil && !isShutdownError(db.ctx, err) {
+ 			consecutiveErrs++
+ 
+ 			// Exponential backoff: MonitorInterval -> 2x -> 4x -> ... -> max

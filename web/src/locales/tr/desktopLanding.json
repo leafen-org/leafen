@@ -37,6 +37,7 @@
     "ownAway": "Bu bilgisayarın sunucusu yanıt vermiyor",
     "server": "{{server}} sunucusuna bağlı",
     "serverAway": "{{server}} yanıt vermiyor. Yanıt vermeye başlayınca açabilirsiniz.",
+    "serverAwayFiles": "{{server}} yanıt vermiyor. Drive ve Office'te bu cihazdaki dosyalar yine de açılır.",
     "thisComputer": "Bu bilgisayar",
     "addServer": "Başka sunucu ekle",
     "openOwnSpace": "Bu bilgisayarda kendi alanımı aç",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} güncelleme",
     "more": "Daha fazla",
     "addApp": "Uygulama ekle",
-    "featuredInstall": "Kur",
-    "featuredAbout": "Kurulduğunda bu sunucudaki herkesin başlangıç ekranında yer alır. Bunu yalnızca yöneticiler görür.",
-    "setAside": "Gizle",
+    "offeredAbout": "Hâlâ kapalı. Bunu yalnızca yöneticiler görür.",
     "praise": {
       "title": "Güzel bir söz bırakın",
       "about": "Bizim için çok değerli",
@@ -88,6 +87,7 @@
     "about": "Uygulama ayrıntıları ve izinler",
     "update": "Güncelle",
     "hide": "Ekranımdan gizle",
+    "turnOn": "Aç…",
     "show": "Tekrar göster",
     "turnOff": "Bu sunucuda kapat…",
     "removeApp": "Bu sunucudan kaldır…",
@@ -109,6 +109,29 @@
       "apps": "Drive yeniden açılana kadar bu uygulamalar dosyalarını kullanamaz: {{names}}",
       "restarts": "Sunucu kısa süreliğine yeniden başlar.",
       "manual": "Sunucu yeniden başladığında geçerli olur."
+    },
+    "on": {
+      "title": {
+        "messenger": "Mesajlaşma açılsın mı?",
+        "drive": "Drive açılsın mı?",
+        "office": "Office açılsın mı?"
+      },
+      "messenger": "Kanallarda ve doğrudan mesajlarda konuşun, dosya paylaşın.",
+      "drive": "Dosyaları ve klasörleri tek yerde tutun ve paylaşın.",
+      "office": "Tarayıcıda belge, e-tablo ve slayt oluşturup düzenleyin.",
+      "withDrive": "Drive da açık.",
+      "turning": "Açılıyor…",
+      "slow": "Verileri bu sürüme güncelleniyor, bu biraz zaman alır. Bu pencereyi kapatsanız da devam eder.",
+      "failed": {
+        "staysOff": "Açılamadı. Eskisi gibi kapalı.",
+        "noRoom": "Sunucunun diskinde bunun için yer yok.",
+        "noWrite": "Sunucu veri klasörüne yazamıyor.",
+        "noCopy": "Sunucu, güncellemeden önceki verilerinin bir kopyasını saklayamadı.",
+        "newer": "Leafen'in daha yeni bir sürümü verilerini güncelledi. Önce bu sunucuyu güncelleyin.",
+        "step": "Verileri bu sürüme güncellenemedi.",
+        "accounts": "Kapalıyken değişen hesapları alamadı.",
+        "stopping": "Sunucu duruyor veya yeniden başlatılıyor. Biraz sonra tekrar açın."
+      }
     },
     "remove": {
       "title": "{{name}} kaldırılsın mı?",
@@ -137,6 +160,7 @@
     "installedApp": "Kurulu uygulama",
     "on": "Açık",
     "off": "Kapalı",
+    "neverOn": "Hiç açılmadı",
     "alwaysOn": "Her zaman açık",
     "everyone": "Herkes",
     "everyoneAndGuests": "Konuklar dahil herkes",
@@ -147,7 +171,7 @@
     "remove": "Kaldır",
     "update": "Güncelle",
     "bySettings": "Sunucu ayarlarıyla kapatıldı",
-    "needsDrive": "Drive açıldığında kullanılabilir",
+    "withDrive": "Drive da açık",
     "keptMessenger": "konuşmaları korunur",
     "keptDrive": "dosyaları korunur",
     "keptOffice": "belgeleri Drive'da korunur",

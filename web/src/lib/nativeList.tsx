@@ -44,5 +44,5 @@ export function useNativeList<T>({ items, open = true, listRef, label, keyOf, te
     wasOpen.current = open;
   }, [open, autoFocus, firstKey, state.collection, state.disabledKeys, delegate]);
   // Hover highlights only where the pointer really moves (`pointerHover`).
-  return { state, listBoxProps: mergeProps(listBoxProps, { onPointerMove: movedPointerHover(state) }) };
+  return { state, listBoxProps: mergeProps(listBoxProps, movedPointerHover(state)) };
 }

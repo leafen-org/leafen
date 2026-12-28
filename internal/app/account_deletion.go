@@ -185,7 +185,7 @@ func accountDeletionPreview(app core.App, userID string) (accountDeletionPreview
 		return preview, nil
 	}
 	// A service beside the documents may keep it too (service_account_deletion.go).
-	return preview, previewServiceKeeping(&preview, userID)
+	return preview, previewServiceKeeping(app, &preview, userID)
 }
 
 func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEvent) error {
@@ -215,6 +215,11 @@ func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEven
 		release := acquireProductOperationLock(administratorAccountLockNamespace, user.Id)
 		defer release()
 		deleted := []string{}
+		// What they are here is kept as they go, asked before the transaction (service_account_letting_in.go).
+		company, err := companyWord(event.Request.Context(), event.App, user.Id)
+		if err != nil {
+			return accountDeletionError(event, err, "belonging")
+		}
 		change := func(txApp core.App) error {
 			preview, err := accountDeletionPreview(txApp, user.Id)
 			if err != nil {
@@ -234,11 +239,14 @@ func startAccountDeletion(rooms workspaceRoomInvalidator) func(*core.RequestEven
 			if err != nil {
 				return err
 			}
+			if err := keepAccountLeaving(txApp, user.Id, company); err != nil {
+				return err
+			}
 			return admitAccountDeletion(txApp, user.Id, input.RequestID, state, len(deleted))
 		}
 		// A key's call asks its person only for a deletion that would start
 		// (user_key_acting_ask.go).
-		err := rehearseBeforeAsking(event, change)
+		err = rehearseBeforeAsking(event, change)
 		if err == nil {
 			if asked, askErr := askBeforeActing(event); asked {
 				return askErr
@@ -390,8 +398,10 @@ func admitAccountDeletionBy(
 
 func accountDeletionError(event *core.RequestEvent, err error, stage string) error {
 	status, code, message := http.StatusServiceUnavailable, errorCodeAccountDeletionFailed, "Couldn't delete the account."
-	blocked := accountDeletionBlockedError{}
+	blocked, unread := accountDeletionBlockedError{}, serviceUnreadError{}
 	switch {
+	case errors.As(err, &unread):
+		status, code, message = keptAccountRefusal(unread.keeping())
 	case errors.As(err, &blocked):
 		if refusal, refusedCode, said := accountDeletionRefusal(blocked.blocker, blocked.keeping); refusal != 0 {
 			status, code, message = refusal, refusedCode, said

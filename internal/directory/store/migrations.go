@@ -193,6 +193,30 @@ CREATE TABLE visitors (
 	came_time TEXT NOT NULL
 ) WITHOUT ROWID;
 `},
+	{8, `
+-- Which address an administrator did something from, kept from when one
+-- turns that on: none is kept until then, nor of what was done before.
+ALTER TABLE admin_events ADD COLUMN ip_address TEXT NOT NULL DEFAULT '';
+`},
+	{9, `
+-- Whether a person's views are kept and whether they see the views of others
+-- are a setting each, so a unit may set the one and go by the unit above it
+-- for the other. A unit or a group that set the two sets both still.
+INSERT INTO org_unit_settings (org_unit_id, setting_type, value, updated_time)
+	SELECT org_unit_id, 'drive_and_docs.view_history_access',
+		json_object('viewHistoryAccess', json_extract(value, '$.viewHistoryAccess')), updated_time
+	FROM org_unit_settings
+	WHERE setting_type = 'drive_and_docs.view_history' AND json_valid(value) AND json_extract(value, '$.viewHistoryAccess') IS NOT NULL;
+UPDATE org_unit_settings SET value = json_remove(value, '$.viewHistoryAccess')
+	WHERE setting_type = 'drive_and_docs.view_history' AND json_valid(value);
+INSERT INTO group_settings (setting_type, group_id, value, place, updated_time)
+	SELECT 'drive_and_docs.view_history_access', group_id,
+		json_object('viewHistoryAccess', json_extract(value, '$.viewHistoryAccess')), place, updated_time
+	FROM group_settings
+	WHERE setting_type = 'drive_and_docs.view_history' AND json_valid(value) AND json_extract(value, '$.viewHistoryAccess') IS NOT NULL;
+UPDATE group_settings SET value = json_remove(value, '$.viewHistoryAccess')
+	WHERE setting_type = 'drive_and_docs.view_history' AND json_valid(value);
+`},
 }
 
 // migrate applies the migrations the database hasn't had.

@@ -302,7 +302,7 @@ export function movedTo(tabs: WindowTabs, profile: string, origin: string): Wind
 }
 
 /** What a tab's page says: where it went, its title, its icon, its state. */
-export function tabSays(tabs: WindowTabs, id: string, said: Partial<Pick<WindowTab, "address" | "name" | "icon" | "state" | "user" | "ground">>): WindowTabs {
+export function tabSays(tabs: WindowTabs, id: string, said: Partial<Pick<WindowTab, "address" | "name" | "icon" | "state" | "user" | "profile" | "ground">>): WindowTabs {
   return changeTab(tabs, id, (tab) => ({ ...tab, ...said }));
 }
 

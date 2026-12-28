@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -73,7 +74,12 @@ func pageHistoryDatabaseJSON(text string) json.RawMessage {
 func loadPageHistoryDatabaseStates(
 	app core.App, owner, pageID string,
 ) (map[string]pageHistoryDatabaseState, error) {
-	params := dbx.Params{"owner": owner, "pageId": pageID}
+	holds, err := pageHistoryDatabasesHeld(app, pageID)
+	if err != nil {
+		return nil, err
+	}
+	params := dbx.Params{"owner": owner}
+	maps.Copy(params, holds.params)
 	sources := []struct {
 		ID                string `db:"id"`
 		Title             string `db:"title"`
@@ -89,7 +95,7 @@ func loadPageHistoryDatabaseStates(
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[title]],[[title_spans]],[[icon]],[[icon_type]],[[description]],[[description_spans]],[[description_hidden]],[[cover]],[[cover_position]]
 		FROM {{leafen_data_sources}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId} ORDER BY [[id]]
+		WHERE [[owner]]={:owner} AND ` + holds.sql("[[page_id]]", "[[id]]", "FALSE") + ` ORDER BY [[id]]
 	`).Bind(params).All(&sources); err != nil {
 		return nil, err
 	}
@@ -107,7 +113,7 @@ func loadPageHistoryDatabaseStates(
 		SELECT [[property]].[[id]],[[property]].[[data_source_id]],[[property]].[[type]],
 			[[property]].[[name]],[[property]].[[position]],[[property]].[[config]]
 		FROM {{leafen_database_properties}} AS [[property]]
-		WHERE [[property]].[[owner]]={:owner} AND [[property]].[[page_id]]={:pageId}
+		WHERE [[property]].[[owner]]={:owner} AND ` + holds.sql("[[property]].[[page_id]]", "[[property]].[[data_source_id]]", "FALSE") + `
 			AND ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + `
 		ORDER BY [[property]].[[data_source_id]],[[property]].[[position]],[[property]].[[id]]
 	`).Bind(params).All(&properties); err != nil {
@@ -117,7 +123,7 @@ func loadPageHistoryDatabaseStates(
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[data_source_id]],[[container_id]],[[type]],[[name]],[[position]],[[config]]
 		FROM {{leafen_database_views}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:pageId}
+		WHERE [[owner]]={:owner} AND ` + holds.sql("[[page_id]]", "[[data_source_id]]", "[[container_id]]!=''") + `
 		ORDER BY [[data_source_id]],[[position]],[[id]]
 	`).Bind(params).All(&views); err != nil {
 		return nil, err
@@ -281,6 +287,7 @@ func pageHistoryHasDatabases(app core.App, owner, pageID string) (bool, error) {
 		SELECT EXISTS(SELECT 1 FROM {{leafen_data_sources}} WHERE [[owner]]={:owner} AND [[page_id]]={:pageId})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_properties}} WHERE [[owner]]={:owner} AND [[page_id]]={:pageId})
 			OR EXISTS(SELECT 1 FROM {{leafen_database_views}} WHERE [[owner]]={:owner} AND [[page_id]]={:pageId})
+			OR EXISTS(` + databasesTakenBackSQL + ` AND [[move]].[[source_page_id]]={:pageId})
 	`).Bind(dbx.Params{"owner": owner, "pageId": pageID}).Row(&present)
 	return present, err
 }

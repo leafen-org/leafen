@@ -1,5 +1,6 @@
 import { FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import type { FileUsageReportMaintenanceRun } from "@/fileUsageReportWire.generated";
 import { countText } from "@/lib/i18n";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -44,8 +45,8 @@ export function WorkspaceUsageReport({
     errorFallback: t("errLoadStorageReport"),
   });
   const canManageOrganizationBilling = usage.organization?.capabilities?.canManageBilling === true;
-  const [storageLimitDraft, setStorageLimitDraft] = useState(
-    formatStorageLimitDraft(usage.organization?.storageLimitBytes),
+  const [storageLimitDraft, setStorageLimitDraft, limitGiven] = useTypedOver(
+    formatStorageLimitDraft(usage.organization?.storageLimitBytes), usage.organization?.id,
   );
   // A limit typed and not saved is asked about before settings close or move on.
   useSettingsUnsaved(storageLimitDraft !== formatStorageLimitDraft(usage.organization?.storageLimitBytes), (section) => section === "usage");
@@ -72,10 +73,7 @@ export function WorkspaceUsageReport({
     : null;
   const organizationBusy = usage.storageLimitBusy ? "policy:storageLimit" : "";
 
-  useEffect(() => {
-    setStorageLimitDraft(formatStorageLimitDraft(usage.organization?.storageLimitBytes));
-    setStorageLimitError("");
-  }, [usage.organization?.id, usage.organization?.storageLimitBytes]);
+  useEffect(() => setStorageLimitError(""), [usage.organization?.id, usage.organization?.storageLimitBytes]);
 
   // A cleanup that failed says so under its own button, which the press
   // keeps in view, with what to do next: try again, and if it fails still,
@@ -110,11 +108,11 @@ export function WorkspaceUsageReport({
       setStorageLimitError(t("storageLimitInvalid"));
       return;
     }
+    const sent = storageLimitDraft;
+    limitGiven();
     try {
       const organization = await usage.updateStorageLimit(storageLimitBytes);
-      if (organization) {
-        setStorageLimitDraft(formatStorageLimitDraft(organization.storageLimitBytes));
-      }
+      if (organization) setStorageLimitDraft((now) => (now === sent ? formatStorageLimitDraft(organization.storageLimitBytes) : now));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setStorageLimitError(settingsErrorMessage(error, t("errUpdateStorageLimit")));

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Add a file or image",
   "buttonExecutionFailed": "Couldn’t run the button",
+  "buttonExecutionPropertyClosed": "This button uses a property you can’t see or change, so it didn’t run. Ask someone with full access to the database to open the property to you.",
   "buttonExecutionRefused": "This button property has an action that can’t run. Check it in Edit property.",
   "buttonExecutionTargetMissing": "A database or page this button property’s action points to isn’t here. Choose it again in Edit property.",
   "calendarWeekdays": {

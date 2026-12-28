@@ -38,6 +38,7 @@
     "ownAway": "Le serveur de cet ordinateur ne répond pas",
     "server": "Connecté à {{server}}",
     "serverAway": "{{server}} ne répond pas. Dès qu’il répondra, vous pourrez l’ouvrir.",
+    "serverAwayFiles": "{{server}} ne répond pas. Dans Drive et Office, les fichiers de cet appareil s’ouvrent toujours.",
     "thisComputer": "Cet ordinateur",
     "addServer": "Ajouter un autre serveur",
     "openOwnSpace": "Ouvrir mon propre espace sur cet ordinateur",
@@ -59,9 +60,7 @@
     "updates_other": "{{count}} mises à jour",
     "more": "Plus",
     "addApp": "Ajouter une application",
-    "featuredInstall": "Installer",
-    "featuredAbout": "Une fois installée, elle apparaît sur l’écran de démarrage de toutes les personnes de ce serveur. Seuls les administrateurs voient cette information.",
-    "setAside": "Ignorer",
+    "offeredAbout": "Toujours désactivé. Seuls les administrateurs le voient.",
     "praise": {
       "title": "Laisser un mot gentil",
       "about": "Cela compte beaucoup pour nous",
@@ -92,6 +91,7 @@
     "about": "Détails et autorisations de l’application",
     "update": "Mettre à jour",
     "hide": "Masquer de mon écran",
+    "turnOn": "Activer…",
     "show": "Afficher à nouveau",
     "turnOff": "Désactiver sur ce serveur…",
     "removeApp": "Retirer de ce serveur…",
@@ -114,6 +114,29 @@
       "apps": "Ces applications ne peuvent pas utiliser leurs fichiers tant que le Drive n’est pas réactivé : {{names}}",
       "restarts": "Le serveur redémarre un instant.",
       "manual": "Cela prend effet au redémarrage du serveur."
+    },
+    "on": {
+      "title": {
+        "messenger": "Activer la Messagerie ?",
+        "drive": "Activer le Drive ?",
+        "office": "Activer Office ?"
+      },
+      "messenger": "Discuter dans les canaux et les messages directs, et partager des fichiers.",
+      "drive": "Garder les fichiers et les dossiers au même endroit et les partager.",
+      "office": "Créer et modifier des documents, des feuilles de calcul et des diapositives dans le navigateur.",
+      "withDrive": "Le Drive est aussi activé.",
+      "turning": "Activation…",
+      "slow": "Ses données sont mises à jour pour cette version, ce qui prend un peu de temps. L’activation se poursuit si vous fermez cette fenêtre.",
+      "failed": {
+        "staysOff": "Impossible de l’activer. Il reste désactivé, comme avant.",
+        "noRoom": "Le disque du serveur n’a pas assez de place.",
+        "noWrite": "Le serveur ne peut pas écrire dans son dossier de données.",
+        "noCopy": "Le serveur n’a pas pu conserver de copie de ses données d’avant la mise à jour.",
+        "newer": "Une version plus récente de Leafen a mis à jour ses données. Mettez d’abord ce serveur à jour.",
+        "step": "Impossible de mettre ses données à jour pour cette version.",
+        "accounts": "Impossible d’intégrer les comptes qui ont changé pendant qu’il était désactivé.",
+        "stopping": "Le serveur s’arrête ou redémarre. Activez-le de nouveau dans un instant."
+      }
     },
     "remove": {
       "title": "Retirer {{name}} ?",
@@ -142,6 +165,7 @@
     "installedApp": "Application installée",
     "on": "Activée",
     "off": "Désactivée",
+    "neverOn": "Jamais activé",
     "alwaysOn": "Toujours activée",
     "everyone": "Tout le monde",
     "everyoneAndGuests": "Tout le monde, invités compris",
@@ -152,7 +176,7 @@
     "remove": "Retirer",
     "update": "Mettre à jour",
     "bySettings": "Désactivée par les paramètres du serveur",
-    "needsDrive": "Disponible une fois le Drive activé",
+    "withDrive": "le Drive est aussi activé",
     "keptMessenger": "ses conversations sont conservées",
     "keptDrive": "ses fichiers sont conservés",
     "keptOffice": "ses documents sont conservés dans le Drive",

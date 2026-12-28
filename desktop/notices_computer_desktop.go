@@ -51,9 +51,12 @@ type computerTells struct {
 	// goes to sleep; zero while it is awake.
 	asleepAt time.Time
 	ending   bool
-	// asking is how many of the menu bar's turns are under way; settled
-	// is closed as the last ends, for one waiting on them.
+	// asking is how many of the menu bar's asks are under way, by turns
+	// (startTurn), letGo ends them, and settled is closed as the last ends,
+	// for one waiting on them.
 	asking  int
+	turns   context.Context
+	letGo   context.CancelFunc
 	settled chan struct{}
 	endOnce sync.Once
 	ended   chan struct{}
@@ -65,16 +68,28 @@ var menuBarComputer = &computerTells{marked: map[string]markedAsk{}, ended: make
 func wallNow() time.Time { return time.Now().Round(0) }
 
 // startTurn says whether the menu bar asks now: not while the computer goes
-// to sleep, nor as the app ends. One that starts ends with endTurn.
-func (tells *computerTells) startTurn() bool {
+// to sleep, nor as the app ends. One that starts ends with endTurn, and with
+// the context given: a server may hold an ask, which is let go of then.
+func (tells *computerTells) startTurn() (context.Context, bool) {
 	tells.mu.Lock()
 	defer tells.mu.Unlock()
 	if tells.ending || !tells.asleepAt.IsZero() && wallNow().Sub(tells.asleepAt) < computerSleepHold {
-		return false
+		return nil, false
 	}
 	tells.asleepAt = time.Time{}
 	tells.asking++
-	return true
+	if tells.turns == nil {
+		tells.turns, tells.letGo = context.WithCancel(context.Background())
+	}
+	return tells.turns, true
+}
+
+// endTurns lets go of the asks under way; held under mu.
+func (tells *computerTells) endTurns() {
+	if tells.turns != nil {
+		tells.letGo()
+		tells.turns, tells.letGo = nil, nil
+	}
 }
 
 func (tells *computerTells) endTurn() {
@@ -121,6 +136,7 @@ func (tells *computerTells) sleeps(wait time.Duration) {
 		return
 	}
 	tells.asleepAt = wallNow()
+	tells.endTurns()
 	asks := make([]markedAsk, 0, len(tells.marked))
 	for _, ask := range tells.marked {
 		asks = append(asks, ask)
@@ -157,6 +173,7 @@ func (tells *computerTells) ends(wait time.Duration) {
 	tells.endOnce.Do(func() {
 		tells.mu.Lock()
 		tells.ending = true
+		tells.endTurns()
 		asks := make([]markedAsk, 0, len(tells.marked))
 		for _, ask := range tells.marked {
 			asks = append(asks, ask)

@@ -26,7 +26,7 @@ import { SIDEBAR_OPEN_MODES, sidebarOpenModeIcon, sidebarOpenModeLabel, sidebarS
 import { sidebarShortcutView } from "./sidebarViewNewRow";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { isServerUnreachable, readUntilServerAnswers } from "@/lib/serverReach";
 import { useGraphChangesHeard } from "@/lib/sidebarGraphFollow";
 

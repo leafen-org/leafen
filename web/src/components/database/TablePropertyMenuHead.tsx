@@ -1,11 +1,13 @@
 import { type RefObject, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
+import { giveFocusBack } from "@/lib/focusGiveBack";
 import { keyCameLast } from "@/lib/lastPress";
 import { useTypedName } from "@/lib/typedName";
 import { PropertyIcon, propertyOwnIcon } from "./PropertyIcon";
 import { propertyNameButtonClass } from "./PropertyTypeIcon";
 import { configWithDescription, propertyDescription } from "./propertyDescription";
+import { type PropertyHeadChange, typedPropertyName } from "./propertyHeadChange";
 import menuStyles from "./TablePropertyMenu.module.css";
 import type { IconPickerAnchor } from "../page/AnchoredEmojiPicker";
 import { menuIconButtonProps } from "./menuIconButton";
@@ -14,18 +16,15 @@ import { DescribeButton } from "./describeButton";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
-/** What the head's fields hold as they are left: a name, a description. */
-export type TablePropertyHeadChange = { name?: string; description?: string };
-
 /**
  * Whether a name typed for a property is another of its database's: the
  * screen's renaming takes no such name (TablePropertyMenuHead),
  * where an agent, an import or a form names it apart by a number. Names are
- * matched as saved, their ends' spaces dropped, capitals counting.
+ * matched as they read, without the spaces at their ends, capitals counting.
  */
 export function propertyNameTaken(typed: string | undefined, property: GraphProperty, properties: readonly GraphProperty[]) {
-  const name = typed?.trim();
-  return Boolean(name) && name !== property.name.trim() && properties.some((other) => other.id !== property.id
+  const name = typedPropertyName(typed, property.name);
+  return Boolean(name) && name !== property.name && properties.some((other) => other.id !== property.id
     && other.dataSourceId === property.dataSourceId && other.name.trim() === name);
 }
 
@@ -60,7 +59,7 @@ export function TablePropertyMenuHead({
   phone?: boolean;
   nameRef: RefObject<HTMLInputElement | null>;
   descriptionRef: RefObject<HTMLTextAreaElement | null>;
-  onChange(change: TablePropertyHeadChange): void;
+  onChange(change: PropertyHeadChange): void;
   onUpdate(property: GraphProperty): void;
 }) {
   const { t } = useTranslation("tableView");
@@ -74,14 +73,14 @@ export function TablePropertyMenuHead({
   const namedKept = useTypedName(property.id, "name", (name) => {
     if (!propertyNameTaken(name, property, properties)) onChange({ name });
   }, (value) => {
-    const name = value.trim();
+    const name = typedPropertyName(value, property.name);
     return name && name !== property.name && !propertyNameTaken(name, property, properties)
       ? [{ kind: "upsertProperty", property: { ...property, name } }] : null;
-  });
+  }, { now: property.name, field: nameRef });
   const describedKept = useTypedName(property.id, "description", (value) => onChange({ description: value }), (value) => {
     const written = value.trim();
     return written !== description ? [{ kind: "upsertProperty", property: { ...property, config: configWithDescription(property.config, written) } }] : null;
-  });
+  }, { now: description, field: descriptionRef });
   // The description's line shows once ⓘ is pressed, a written one too, and
   // then stays while the menu is open, even as it is cleared.
   const [describing, setDescribing] = useState(false);
@@ -95,7 +94,7 @@ export function TablePropertyMenuHead({
     setIconAnchor(null);
     const button = iconButtonRef.current;
     const menu = restore ? null : button?.closest<HTMLElement>("[data-table-property-menu]");
-    window.requestAnimationFrame(() => (menu ?? button)?.focus({ preventScroll: true }));
+    giveFocusBack({ to: menu ?? button, keepScroll: true });
   }
   const escapeIconPicker = () => closeIconPicker(iconOpenedByKey.current);
   return (
@@ -117,7 +116,7 @@ export function TablePropertyMenuHead({
             aria-label={t("propertyName")} disabled={readOnly} aria-invalid={taken || undefined} aria-describedby={taken ? takenLine : undefined}
             data-own-refusal onChange={(event) => {
               setTypedName({ id: property.id, value: event.currentTarget.value });
-              namedKept.typed(event.currentTarget.value);
+              namedKept.typed(event.currentTarget.value, event);
             }}
             onKeyDown={(event) => {
               if (!fieldEnter(event)) return;
@@ -142,7 +141,7 @@ export function TablePropertyMenuHead({
         <textarea ref={descriptionRef} key={property.id} className={menuStyles.description} defaultValue={description} data-phone={phone || undefined}
           rows={1} maxLength={2000} disabled={readOnly} data-property-description
           aria-label={t("propertyDescription")} placeholder={t("propertyDescriptionPlaceholder")}
-          onChange={(event) => describedKept.typed(event.currentTarget.value)}
+          onChange={(event) => describedKept.typed(event.currentTarget.value, event)}
           onKeyDown={(event) => {
             if (!fieldEnter(event) || event.shiftKey) return;
             event.preventDefault();

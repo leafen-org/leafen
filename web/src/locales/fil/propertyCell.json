@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Magdagdag ng file o larawan",
   "buttonExecutionFailed": "Hindi ma-run ang button",
+  "buttonExecutionPropertyClosed": "Gumagamit ang button na ito ng property na hindi mo makikita o mababago, kaya hindi ito tumakbo. Hilingin sa taong may buong access sa database na bigyan ka ng access sa property.",
   "buttonExecutionRefused": "Ang button property na ito ay may aksyon na hindi maisasagawa. Tingnan ito sa I-edit ang property.",
   "buttonExecutionTargetMissing": "Wala rito ang database o page na tinutukoy ng aksyon ng button property na ito. Piliin muli ito sa I-edit ang property.",
   "calendarWeekdays": {

@@ -10,6 +10,7 @@
   "editProperty": "गुणधर्म संपादित करा",
   "verified": "सत्यापित",
   "verifiedUntil": "{{date}} पर्यंत",
+  "verificationExpiredAgo": "{{ago}} मुदत संपली",
   "verifiedForTip": "<name>{{name}}</name> यांनी सत्यापित केले · {{start}} ते {{end}} ({{time}}) पर्यंत वैध",
   "verifiedOnTip": "<name>{{name}}</name> यांनी {{date}} रोजी सत्यापित केले",
   "verificationFilterVerified": "सत्यापित",

@@ -67,6 +67,9 @@ type scheduledBackupSnapshotSource struct {
 	writers scheduledBackupWriters
 	// requestedBy is the administrator who asked for it there.
 	requestedBy string
+	// firstSetup is how one made in a server's first setup was asked for
+	// (setupRestoreInput), where there is no administrator to name.
+	firstSetup string
 }
 
 // openScheduledBackupSnapshot opens a snapshot folder on the server's own

@@ -2,8 +2,8 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import type { GraphView } from "@/contentGraph";
 import { ChevronDown } from "@/icons/leafen";
 import { ownWords } from "@/lib/textDirection";
-import { databaseViewLabels } from "./databaseViewLabels";
-import { ViewTabGlyph, viewDisplayName } from "./databaseViewShared";
+import { ViewTabGlyph } from "./databaseViewShared";
+import type { NamedViewSource } from "./databaseDataSourcesContext";
 import styles from "./databaseSheet";
 import { useViewTabTip } from "./ViewTabTip";
 
@@ -14,8 +14,10 @@ import { useViewTabTip } from "./ViewTabTip";
  * picker brings no tip, as its tabs don't; a wiki's, its views' only picker beside its Home, keeps none it wasn't
  * seen with.
  */
-export function DatabaseViewPicker({ view, name, phone, wiki, open, onOpen }: {
+export function DatabaseViewPicker({ view, source, name, phone, wiki, open, onOpen }: {
   view: GraphView;
+  /** The source it shows, which its tip names over it; needless where it brings no tip. */
+  source?: NamedViewSource | null;
   /** The name it shows: a view being made shows "새 보기", the Sprint board's current sprint its sprint's. */
   name: string;
   phone: boolean;
@@ -23,7 +25,7 @@ export function DatabaseViewPicker({ view, name, phone, wiki, open, onOpen }: {
   open: boolean;
   onOpen(event: ReactMouseEvent<HTMLButtonElement>): void;
 }) {
-  const tip = useViewTabTip(viewDisplayName(view), databaseViewLabels().database);
+  const tip = useViewTabTip(view, source ?? null);
   const tipped = !phone && !wiki;
   return (
     <div className={styles.viewTabWrap} data-view-overflow-wrap data-active="true" data-phone={phone ? "true" : undefined}>

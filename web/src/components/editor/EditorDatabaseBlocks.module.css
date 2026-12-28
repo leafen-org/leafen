@@ -20,6 +20,7 @@
   padding-inline: 2px 0;
   border: 0;
   background: transparent;
+  --table-foot: 27px; /* under a table's last line, below */
 }
 .inlineDatabase[data-contained="true"] [data-placement="inline"] {
   padding: 0;
@@ -33,7 +34,7 @@
    its bar, a form 96px under its "+", a dashboard 30px under its frame, a
    chart or a map nothing under its picture (each view's own CSS). */
 .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="table"]) :global([data-table-scroll]) {
-  padding-bottom: 27px;
+  padding-bottom: var(--table-foot);
 }
 .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="board"]) :global([data-board-scroll]) {
   padding-bottom: 31px;
@@ -45,9 +46,10 @@
    drawn over the view, doesn't take: there a table ends 12px under its last
    line and a board 16px under its columns (on a 402pt iPhone and an 834pt
    iPad — the rows' and the columns' own 12 and 16, none under them as at
-   1440). */
-:global([data-touch="true"]) .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="table"]) :global([data-table-scroll]) {
-  padding-bottom: 12px;
+   1440). A table does so too on a computer whose scrollbars are laid over
+   the page, a Mac's as it comes (lib/scrollbarRoom). */
+:global(:is([data-touch="true"], [data-overlay-scrollbars="true"])) .inlineDatabase[data-contained="true"] {
+  --table-foot: 12px;
 }
 :global([data-touch="true"]) .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="board"]) :global([data-board-scroll]) {
   padding-bottom: 16px;
@@ -111,12 +113,19 @@
 /* Under another block its head (title or tabs, and toolbar) ends 36px short
    of where its view does (at 1440px, one and two blocks in: a table on
    517.5–1201.5 and 547.5–1195.5 under a head ending at 1165.5 and 1159.5,
-   its toolbar 8px further in, its title cut that much sooner); a column's
-   keeps its own. */
-.blockGroup[data-block-type="inline_database"]:not([data-depth="0"], .column *) > .blockRow
+   its toolbar 8px further in, its title cut that much sooner), a column's
+   as a list's and a callout's; right in a toggle 12px short, as in the page's
+   own text (its toolbar's last button 20 from the block's end, 44 in the others). */
+.blockGroup[data-block-type="toggle"] {
+  --nested-database-head-end: 12px;
+}
+.blockGroup[data-block-type="toggle"] .blockGroup:not([data-block-type="toggle"], [data-block-type="inline_database"]) {
+  --nested-database-head-end: initial;
+}
+.blockGroup[data-block-type="inline_database"]:not([data-depth="0"]) > .blockRow
   .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"])) *)
   :global([data-database-chrome]) {
-  margin-inline-end: 36px;
+  margin-inline-end: var(--nested-database-head-end, 36px);
 }
 .inlineDatabaseHeader {
   position: relative;

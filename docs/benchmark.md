@@ -20,7 +20,8 @@ measured, what came out and what it leaves out.
 
 The tool is in [`bench/`](../bench/README.md), with synthetic data only.
 
-1. Build the server: `go build -o bench-run/leafen ./desktop`.
+1. Build the server: `sh scripts/apps.sh` once after cloning, then
+   `go build -o bench-run/leafen ./desktop`.
 2. Make the data: `LEAFEN_BIN=bench-run/leafen BENCH_DIR=bench-run sh bench/data.sh`.
    It starts a server of its own on a fresh folder, signs up 500,000 accounts,
    puts them in one workspace, makes the pages, and waits until the server has

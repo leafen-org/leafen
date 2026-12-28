@@ -46,7 +46,7 @@ export function SiteImageThumbnail({ session, fileId, className }: { session: Se
  * workspace; the site shows them to anyone only while it is published.
  */
 export function useSiteImageUpload(workspaceId: string, pageId: string,
-  value: SitePreviewSettings, onChange: (next: SitePreviewSettings) => void) {
+  onChange: (change: Partial<SitePreviewSettings>) => void) {
   const { t } = useTranslation(["siteBuilder"]);
   const [uploading, setUploading] = useState<"" | "preview" | "favicon">("");
   const [error, setError] = useState("");
@@ -58,9 +58,7 @@ export function useSiteImageUpload(workspaceId: string, pageId: string,
     setError("");
     try {
       const uploaded = await uploadWorkspaceFile(file, "uploads", { workspaceId, pageId });
-      onChange(kind === "preview"
-        ? { ...value, previewImageFileId: uploaded.fileId }
-        : { ...value, faviconFileId: uploaded.fileId });
+      onChange(kind === "preview" ? { previewImageFileId: uploaded.fileId } : { faviconFileId: uploaded.fileId });
     } catch (caught) {
       setError(uploadRefusalReason(caught) ?? t("siteBuilder:assetUploadFailed"));
     } finally {

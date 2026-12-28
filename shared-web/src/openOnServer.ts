@@ -6,7 +6,8 @@
 // code, while they have only the account page, a service or an app open.
 // A hidden page holds none — the person isn't looking at it —, and one that
 // comes back into view opens it again; a dropped one opens again after a
-// pause twice as long each time, up to half a minute.
+// pause twice as long each time, up to half a minute — and as the network is
+// back, at once and anew: what it was open over may be gone without a word.
 // A server of an earlier release, which the app's window may be signed in to,
 // has no such socket: it is asked of one that never opened, and then left
 // alone until the page is shown anew.
@@ -24,6 +25,7 @@
 // what it says and what it is told, and the services a page may hear of, are
 // its contract's (contracts/open-screen-wire.json).
 import { loadSession } from "./authSessionStore";
+import { LiveSocket } from "./liveSocket";
 import type { openScreenSocket, OpenScreenChanged, OpenScreenHearing, OpenScreenHears, OpenScreenMissed } from "./openScreenWire.generated";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { serverPath, serverWebSocketUrl } from "./serverOrigin";
@@ -33,6 +35,8 @@ const SOCKET_PATH = "/api/leafen/v1/account/open-socket" satisfies `/api/leafen/
 const MISSED_PROTOCOL = "leafen.missed";
 const RETRY_FIRST_MS = 1_000;
 const RETRY_MOST_MS = 30_000;
+// Those whose network is back together don't all come in one moment.
+const SPREAD_MS = 1_000;
 
 /**
  * Why a screen is told: the server said something of the person's changed
@@ -116,13 +120,15 @@ export function holdOpenOnServer(): () => void {
   let stopped = false;
   let wait = RETRY_FIRST_MS;
   let timer = 0;
+  // Left alone until the page is shown anew: its sign-in ended, or the server has no such socket.
+  let left = false;
   const open = () => {
     window.clearTimeout(timer);
     const token = loadSession()?.token;
     if (stopped || socket || !token || document.visibilityState !== "visible") return;
     const protocols = socketProtocols(() => loadSession()?.token ?? token);
     // The page's first offers to hear what its screens missed (above); one opened again doesn't.
-    const opened = new WebSocket(serverWebSocketUrl(SOCKET_PATH), openedBefore ? protocols : [MISSED_PROTOCOL, ...protocols]);
+    const opened = new LiveSocket(serverWebSocketUrl(SOCKET_PATH), openedBefore ? protocols : [MISSED_PROTOCOL, ...protocols]);
     socket = opened;
     let openedAt = 0;
     opened.onopen = () => {
@@ -151,6 +157,7 @@ export function holdOpenOnServer(): () => void {
       if (stopped) return;
       // Its sign-in ended: not opened again until the page is shown anew.
       if (event.code === SOCKET_LOGGED_OUT) {
+        left = true;
         for (const listener of [...endedListeners]) listener();
         return;
       }
@@ -159,30 +166,40 @@ export function holdOpenOnServer(): () => void {
       wait = Math.min(pause * 2, RETRY_MOST_MS);
       const next = window.setTimeout(open, pause);
       timer = next;
-      if (!openedAt && PACKAGED_ORIGINS.includes(window.location.origin)) void serverLacksSocket().then((lacks) => { if (lacks) window.clearTimeout(next); });
+      if (!openedAt && PACKAGED_ORIGINS.includes(window.location.origin)) void serverLacksSocket().then((lacks) => { if (lacks) (left = true, window.clearTimeout(next)); });
     };
   };
   const shown = () => {
     if (document.visibilityState === "visible") {
       wait = RETRY_FIRST_MS;
+      left = false;
       open();
       return;
     }
+    letGo();
+  };
+  const letGo = () => {
     window.clearTimeout(timer);
     const closing = socket;
     socket = null;
+    if (live === closing) live = null;
     closing?.close();
   };
+  const online = () => {
+    if (left || document.visibilityState !== "visible") return;
+    letGo();
+    wait = RETRY_FIRST_MS;
+    timer = window.setTimeout(open, Math.random() * SPREAD_MS);
+  };
   document.addEventListener("visibilitychange", shown);
+  window.addEventListener("online", online);
   open();
   holding = () => {
     stopped = true;
     holding = null;
-    window.clearTimeout(timer);
     document.removeEventListener("visibilitychange", shown);
-    const closing = socket;
-    socket = null;
-    closing?.close();
+    window.removeEventListener("online", online);
+    letGo();
   };
   return holding;
 }

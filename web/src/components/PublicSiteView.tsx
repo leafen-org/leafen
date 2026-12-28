@@ -86,12 +86,16 @@ export function PublicSiteView({
       return embedSuffix ? `${href}${href.includes("?") ? "&" : "?"}${embedSuffix}` : href;
     };
   }, [basePath, embedSuffix]);
+  const firstPageId = document?.rootPageId;
   const pageSource = useMemo<PublicPageSource | null>(() => sourceRevision === undefined ? null : {
     site: true,
+    firstPageId,
+    cards: service.cards,
+    follow: service.follow,
     read: (pageId, graphCursor, signal) => service.snapshot(
       { pageId, sourceRevision, ...(graphCursor ? { graphCursor } : {}) }, { signal },
     ).then(publicContentPageWindow),
-  }, [service, sourceRevision]);
+  }, [firstPageId, service, sourceRevision]);
   // The site's search reads the site as the page shows it (PublicSiteSearch).
   const searchSite = useCallback((query: string, signal: AbortSignal, cursor?: string, sort?: PublicSiteSearchSort) => {
     if (sourceRevision === undefined) return Promise.reject(new Error("The site is not read yet."));
@@ -185,7 +189,7 @@ export function PublicSiteView({
       data-site-slug={site.slug}
       data-site-embed={embedded ? (embeddedTitle ? "title" : "plain") : undefined}
     >
-      {embedded ? null : <header className={styles.header} data-site-preview={previewing || undefined}
+      {embedded ? null : <header className={styles.header} data-site-frame data-site-preview={previewing || undefined}
         data-picked={draft?.picked === "header" || undefined}
         onClickCapture={previewing ? (event) => { event.preventDefault(); event.stopPropagation(); pick(); } : undefined}>
         {/* One 44px row, the page's
@@ -254,7 +258,7 @@ export function PublicSiteView({
           </PublicPageSourceContext.Provider>
         </PublicPageHrefContext.Provider>
       </main>
-      {site.showBranding && !embedded && <footer className={styles.branding}>{t("publicSiteView:madeWithLeafen")}</footer>}
+      {site.showBranding && !embedded && <footer className={styles.branding} data-site-frame>{t("publicSiteView:madeWithLeafen")}</footer>}
     </section>
     </PublicFileUrlContext.Provider>
   );

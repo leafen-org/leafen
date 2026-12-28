@@ -255,7 +255,8 @@
         { "goName": "NextPrincipalCursor", "jsonName": "nextPrincipalCursor", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "MembersHaveMore", "jsonName": "membersHaveMore", "goType": "bool", "tsType": "boolean" },
         { "goName": "RequestsHaveMore", "jsonName": "requestsHaveMore", "goType": "bool", "tsType": "boolean" },
-        { "goName": "PrincipalOptionsHaveMore", "jsonName": "principalOptionsHaveMore", "goType": "bool", "tsType": "boolean" }
+        { "goName": "PrincipalOptionsHaveMore", "jsonName": "principalOptionsHaveMore", "goType": "bool", "tsType": "boolean" },
+        { "goName": "PublicContentKept", "jsonName": "publicContentKept", "goType": "*int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -306,7 +307,8 @@
         { "goName": "Teamspace", "jsonName": "teamspace", "goType": "*teamspaceWireRecord", "tsType": "Teamspace", "optional": true },
         { "goName": "Settings", "jsonName": "settings", "goType": "*teamspaceSettingsWire", "tsType": "TeamspaceSettings", "optional": true },
         { "goName": "Member", "jsonName": "member", "goType": "*teamspaceMemberWire", "tsType": "TeamspaceMember", "optional": true },
-        { "goName": "JoinRequest", "jsonName": "joinRequest", "goType": "*teamspaceJoinRequestWire", "tsType": "TeamspaceJoinRequest", "optional": true }
+        { "goName": "JoinRequest", "jsonName": "joinRequest", "goType": "*teamspaceJoinRequestWire", "tsType": "TeamspaceJoinRequest", "optional": true },
+        { "goName": "PublicContentOpened", "jsonName": "publicContentOpened", "goType": "*int", "tsType": "number", "optional": true }
       ]
     }
   ]

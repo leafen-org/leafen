@@ -71,11 +71,8 @@ func (c *notionMergePlanColumns) property(database, propertyID string) (notionMi
 // the staged property.
 func (c *notionMergePlanColumns) column(property notionMigrationProperty, entry notionMigrationPlanProperty) notionMergeColumn {
 	column := notionMergeColumn{
-		Name: strings.TrimSpace(entry.Name), Type: strings.TrimSpace(entry.Type), Source: property.LeafenType,
+		Name: notionMigrationPlannedName(entry.Name, property.Name), Type: strings.TrimSpace(entry.Type), Source: property.LeafenType,
 		Kept: entry.Action == "map" || entry.Action == "preserve",
-	}
-	if column.Name == "" {
-		column.Name = property.Name
 	}
 	if entry.Action == "preserve" {
 		column.Type = graphValueTypeRichText

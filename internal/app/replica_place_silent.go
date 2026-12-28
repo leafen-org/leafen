@@ -43,6 +43,8 @@ type replicaPlaceHeard struct {
 	// removed, which a place may take minutes over in one answer, and the
 	// start's own wait (startSession).
 	excused atomic.Int32
+	// came is how many bytes of its files were read.
+	came atomic.Int64
 }
 
 // excuse has the place count as answering until the returned call.
@@ -111,6 +113,7 @@ func (reader heardBackupReader) Read(buffer []byte) (int, error) {
 	read, err := reader.ReadCloser.Read(buffer)
 	if read > 0 {
 		reader.heard.now()
+		reader.heard.came.Add(int64(read))
 	}
 	return read, err
 }
@@ -308,7 +311,7 @@ func (session *replicationSession) placeBeat(ctx context.Context, now time.Time)
 			runGuarded(session.runner.app, "replica place beat", func() {
 				err := session.guard(ctx)
 				beat = replicaPlaceBeat{err: err, paused: session.runner.lease.beatIfDue(session.store, session.holder,
-					replicaJoinTokenNow(session.runner.app.DataDir()), pairReach(session.runner.app), session.filesLeft(now), now, err == nil)}
+					replicaJoinTokenNow(session.runner.app.DataDir()), pairReach(session.runner.app), session.filesLeft(now), session.behindFor(replicaSendingSaid, now), now, err == nil)}
 			})
 			asked <- beat
 		})

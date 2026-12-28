@@ -44,6 +44,8 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   const [invited, setInvited] = useState<string | null | undefined>(link.kind === "invitation" ? undefined : "");
   // Why it can't be used, where the server says (a guest invite link used, ended or turned off).
   const [ended, setEnded] = useState("");
+  // Nobody can use it any more: its card's head says so, not that it makes an account.
+  const [over, setOver] = useState(false);
   // A service's place the invitation leads to, which its copied link names again.
   const [place, setPlace] = useState("");
   // Its address is one another account uses, which the person is asked about before it is taken here.
@@ -79,7 +81,7 @@ export function SignedInLinkNotice({ session, link, onClose }: {
       }
       void api.signupInvitation(link.token).then(
         (invitation) => { if (current) { setPlace(invitation.place ?? ""); setInvited(invitation.name || invitation.email || ""); } },
-        (caught: unknown) => { if (current) { setEnded(invitationEndedText(caught, t)); setInvited(null); } },
+        (caught: unknown) => { if (current) { setEnded(invitationEndedText(caught, t)); setOver(true); setInvited(null); } },
       );
     });
     return () => { current = false; };
@@ -94,7 +96,7 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   const guestLink = link.kind === "invitation" && link.token.startsWith("pgl_");
   // Only a link another account or device may still use is offered to copy.
   const closeOnly = invited === null || guestLink;
-  const message = t(link.kind === "device" ? "signedInLink.deviceTitle" : used ? "signedInLink.addressUsedTitle" : guestLink ? "signedInLink.guestLinkTitle" : "signedInLink.invitationTitle");
+  const message = t(link.kind === "device" ? "signedInLink.deviceTitle" : used ? "signedInLink.addressUsedTitle" : guestLink ? "signedInLink.guestLinkTitle" : over ? "signedInLink.invitationOverTitle" : "signedInLink.invitationTitle");
   // What stays signed in is the window it shows in: this browser, or Leafen's own app (lib/thisWindowWords.ts).
   const ofWindow = (key: "deviceBody" | "stillSignedIn" | "invitationUnusable" | "invitationBodyFor" | "invitationBody", values: Record<string, string>) =>
     t(thisWindowKey(`signedInLink.${key}`, `signedInLink.${key}App`), values);

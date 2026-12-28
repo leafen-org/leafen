@@ -161,9 +161,13 @@ func archivedText(file *zip.File, name string, collected *textCollector) {
 }
 
 // looksText says whether a file that begins so may be text: it holds no
-// character a text doesn't, but for UTF-16's, which its mark tells.
+// character a text doesn't, but for UTF-16's, which its mark tells or, with
+// none, its bytes do (unmarkedUTF16).
 func looksText(head []byte) bool {
 	if bytes.HasPrefix(head, []byte{0xff, 0xfe}) || bytes.HasPrefix(head, []byte{0xfe, 0xff}) {
+		return true
+	}
+	if _, name, _ := unmarkedUTF16(head[:len(head)&^1]); name != "" {
 		return true
 	}
 	return !slices.ContainsFunc(head, func(one byte) bool { return one < 0x08 || one > 0x0d && one < 0x20 && one != 0x1b })

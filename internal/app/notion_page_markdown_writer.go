@@ -38,6 +38,38 @@ type notionMarkdownWriter struct {
 	// underItem are the paragraphs right under a list item, which Notion
 	// writes as <p> tags so they don't read as more of the item's text.
 	underItem map[string]bool
+	// copies follows the page's synced blocks, one for its writer and those
+	// of what its copies show (syncedCopies).
+	copies *notionMarkdownCopies
+}
+
+// notionMarkdownCopies follows a page's synced blocks (synced_copies_written.go),
+// with what the originals on other pages hold as one of its copies is
+// written: met again inside it, one isn't read again.
+type notionMarkdownCopies struct {
+	*syncedCopiesWritten
+	read map[string]notionMarkdownOriginal
+}
+
+type notionMarkdownOriginal struct {
+	children map[string][]workspaceExportMarkdownBlock
+	more     bool
+}
+
+// syncedCopies follows the synced blocks of the page being written.
+func (w *notionMarkdownWriter) syncedCopies() *notionMarkdownCopies {
+	if w.copies == nil {
+		w.copies = &notionMarkdownCopies{newSyncedCopiesWritten(syncedCopiesInMarkdown), map[string]notionMarkdownOriginal{}}
+	}
+	return w.copies
+}
+
+// syncedOriginalHeld writes the blocks an original synced block holds, where
+// it stands.
+func (w *notionMarkdownWriter) syncedOriginalHeld(block workspaceExportMarkdownBlock, write func([]workspaceExportMarkdownBlock) []string) []string {
+	lines := []string{}
+	w.syncedCopies().original(block.ID, func() { lines = write(w.children[block.ID]) })
+	return lines
 }
 
 // notionMarkdownListFamily names the list a block's plain line belongs to;
@@ -122,7 +154,8 @@ func (w *notionMarkdownWriter) admit(block workspaceExportMarkdownBlock) bool {
 		return false
 	}
 	w.visited[block.ID] = true
-	if w.included >= workspaceExportNotionMarkdownRecordLimit {
+	if w.included >= workspaceExportNotionMarkdownRecordLimit ||
+		!w.syncedCopies().takes(syncedCopyBlockBytes(0, block.Content)) {
 		w.truncated = true
 		if id := w.publicBlockID(block.ID); len(w.unknownIDs) < workspaceExportNotionMarkdownUnknownIDLimit && id != "" {
 			w.unknownIDs = append(w.unknownIDs, id)

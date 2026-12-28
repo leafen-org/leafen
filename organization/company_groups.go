@@ -14,12 +14,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The company's groups (leafen_company_groups): lists of people under an
-// SSO connection, not permissions. Its directory sends some over SCIM and
+// The company's groups (leafen_company_groups): lists of people, not
+// permissions. Under an SSO connection its directory sends some over SCIM and
 // keeps them, or where it doesn't, its sign-ins' groups claim fills some
 // (internal/app/sso_groups_claim.go); its administrators make others here and
-// keep their lists, of the connection's people. Who came on each and who
-// went is kept with what did it. Every service of the server uses them its own
+// keep their lists, of the connection's people. The server's administrators
+// make the server's own beside them, of any account on the server
+// (internal/app/server_company_groups.go): a server has groups with no
+// connection too, and their routes take its ID, "server", where a
+// connection's goes. Who came on each and who went is kept with what did it. Every service of the server uses them its own
 // way — the documents as an organization's groups, of its members on the
 // list (internal/app/sso_connections.go).
 
@@ -36,6 +39,7 @@ func registerCompanyGroupRoutes(event *core.ServeEvent) {
 	event.Router.PATCH(leafen.APIRoot+"/admin/sso/company-groups/{groupId}", renameCompanyGroupRoute)
 	event.Router.DELETE(leafen.APIRoot+"/admin/sso/company-groups/{groupId}", deleteCompanyGroupRoute)
 	event.Router.PUT(leafen.APIRoot+"/admin/sso/company-groups/{groupId}/members", setCompanyGroupMembersRoute)
+	event.Router.GET(leafen.APIRoot+"/admin/sso/company-groups/{groupId}/candidates", listCompanyGroupCandidatesRoute)
 	event.Router.GET(leafen.APIRoot+"/admin/sso/company-groups/{groupId}/changes", listCompanyGroupChangesRoute)
 }
 
@@ -96,8 +100,31 @@ func heldCompanyGroup(event *core.RequestEvent, app core.App, groupID string) (s
 	if err != nil {
 		return storedCompanyGroup{}, ssoConnectionAccess{}, err
 	}
-	access, err := ssoAccessTo(app, authority, group.ConnectionID)
+	access, err := companyGroupsAccess(app, authority, group.ConnectionID)
 	return group, access, err
+}
+
+// companyGroupsAccess is an authority's access to the groups under a
+// connection, or to the server's own, which the server's administrators alone
+// hold: to anyone else they are a connection that isn't there.
+func companyGroupsAccess(app core.App, authority leafen.SSOAuthority, connectionID string) (ssoConnectionAccess, error) {
+	if connectionID != leafen.ServerCompanyGroupsID {
+		return ssoAccessTo(app, authority, connectionID)
+	}
+	if !authority.Administrator {
+		return ssoConnectionAccess{}, leafen.ErrSSOConnectionNotHeld
+	}
+	return ssoConnectionAccess{ConnectionID: connectionID, PrincipalID: authority.PrincipalID, Administrator: true}, nil
+}
+
+// companyGroupMembersOf is whose accounts a group under the connection can
+// hold, as connectionEmailAccounts takes it — "" for every account, whom the
+// server's own hold — and the rule its lines go by.
+func companyGroupMembersOf(connectionID string) (people, rule string) {
+	if connectionID == leafen.ServerCompanyGroupsID {
+		return "", serverGroupMembersRule
+	}
+	return connectionID, companyGroupMembersRule
 }
 
 // errAnswered is a refusal already answered.
@@ -111,7 +138,8 @@ func companyGroupError(event *core.RequestEvent, err error, stage string) error 
 }
 
 // listCompanyGroupsRoute lists the groups of the connections the person
-// administers, or of one (?connection=); ?groupId= reads one group with
+// administers and, for the server's administrators, the server's own, or
+// those of one (?connection=); ?groupId= reads one group with
 // a window of its people, and ?cursor= the next window
 // (company_group_members.go).
 func listCompanyGroupsRoute(event *core.RequestEvent) error {
@@ -126,7 +154,7 @@ func listCompanyGroupsRoute(event *core.RequestEvent) error {
 			return companyGroupError(event, err, "group-read")
 		}
 		response := group.response()
-		err = companyGroupMembersWindow(event.App, group, query.Get("cursor"), &response)
+		err = companyGroupMembersWindow(event.Request.Context(), event.App, group, query.Get("cursor"), &response)
 		if errors.Is(err, errManagedUsersCursor) {
 			return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput,
 				"Check cursor: give the nextCursor of the group's last read, or none to start.")
@@ -164,9 +192,13 @@ func companyGroupName(raw string) (string, error) {
 }
 
 func createCompanyGroupRoute(event *core.RequestEvent) error {
-	access, ok := authorizeSSOConnection(event)
+	authority, ok := leafen.SSOAuthorityOfRequest(event)
 	if !ok {
 		return nil
+	}
+	access, err := companyGroupsAccess(event.App, authority, strings.TrimSpace(event.Request.PathValue("connectionId")))
+	if err != nil {
+		return ssoAPIError(event, err, "group-create-authorize")
 	}
 	input := leafen.CompanyGroupInput{}
 	if err := event.BindBody(&input); err != nil {
@@ -183,6 +215,11 @@ func createCompanyGroupRoute(event *core.RequestEvent) error {
 	id := core.GenerateDefaultRandomId()
 	now := time.Now().UTC().UnixMilli()
 	err = event.App.RunInTransaction(func(txApp core.App) error {
+		if access.ConnectionID == leafen.ServerCompanyGroupsID {
+			if err := leafen.KeepServerCompanyGroups(txApp, access.PrincipalID); err != nil {
+				return err
+			}
+		}
 		if err := refuseTakenCompanyGroupName(txApp, access.ConnectionID, name, ""); err != nil {
 			return err
 		}
@@ -293,7 +330,7 @@ func deleteCompanyGroupRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return companyGroupError(event, err, "group-delete-read")
 	}
-	if err := event.App.RunInTransaction(func(txApp core.App) error {
+	remove := func(txApp core.App) error {
 		now := time.Now().UTC().UnixMilli()
 		people, err := companyGroupsPeople(txApp, "[[group]].[[id]]", group.ID)
 		if err != nil {
@@ -306,7 +343,17 @@ func deleteCompanyGroupRoute(event *core.RequestEvent) error {
 			return err
 		}
 		return leafen.CompanyPeopleChanged(txApp, people, []string{group.ID}, now)
-	}); err != nil {
+	}
+	// What was given to the group goes with it and doesn't come back with
+	// another of its name: a key's call asks its person
+	// (internal/app/user_key_acting_ask.go).
+	if err := leafen.RehearseBeforeAsking(event, remove); err != nil {
+		return ssoAPIError(event, err, "group-delete")
+	}
+	if asked, err := leafen.AskBeforeActing(event); asked {
+		return err
+	}
+	if err := event.App.RunInTransaction(remove); err != nil {
 		return ssoAPIError(event, err, "group-delete")
 	}
 	return event.NoContent(http.StatusNoContent)
@@ -328,10 +375,10 @@ func companyGroupsPeople(app core.App, column, value string) ([]string, error) {
 }
 
 // setCompanyGroupMembersRoute makes the group's list what the save asks —
-// the people named by email, or those it puts on and takes off, the rest
+// the people named by email or ID, or those it puts on and takes off, the rest
 // staying as they are (emailListEdit) — each put on one of the connection's
-// people: on its verified domains, or sent by its directory. A list with
-// lines that can't be on it is refused naming each (connectionEmailAccounts).
+// people: on its verified domains, or sent by its directory; on a group of
+// the server's own, any account on the server. A list with lines that can't be on it is refused naming each (connectionEmailAccounts).
 func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	group, access, err := administeredGroup(event, false)
 	if err != nil {
@@ -351,11 +398,12 @@ func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	if input.Emails != nil && (input.Add != nil || input.Remove != nil) {
 		return refuseEmailListEditBoth(event, leafen.ErrorCodeCompanyGroupMembersInvalid)
 	}
+	people, rule := companyGroupMembersOf(access.ConnectionID)
 	edit, err := readEmailListEdit(event.App, emailListEditInput{Emails: input.Emails, Add: input.Add, Remove: input.Remove},
-		access.ConnectionID, leafen.ErrorCodeCompanyGroupMembersInvalid, companyGroupMembersRule)
+		people, leafen.ErrorCodeCompanyGroupMembersInvalid, rule)
+	change := companyGroupMembersChange{}
 	if err == nil {
-		var changed int
-		if changed, err = saveCompanyGroupMembers(event.App, access, group, edit); err == nil && changed == 0 {
+		if change, err = saveCompanyGroupMembers(event.App, access, group, edit); err == nil && len(change.Added)+len(change.Removed) == 0 {
 			leafen.AdministratorRequestChangedNothing(event)
 		}
 	}
@@ -367,5 +415,10 @@ func setCompanyGroupMembersRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return companyGroupError(event, err, "group-members")
 	}
-	return event.JSON(http.StatusOK, group.response())
+	response := group.response()
+	// The list is saved; who of them is a guest is said beside it.
+	if response.AddedGuests, err = companyGroupGuestsAdded(event.Request.Context(), event.App, change.Added); err != nil {
+		event.App.Logger().Warn("leafen: which of the people put on a company group are guests couldn't be read", "error", err)
+	}
+	return event.JSON(http.StatusOK, response)
 }

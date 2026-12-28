@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} mențiune",
   "usageMentions_few": "{{count}} mențiuni",
   "usageMentions_other": "{{count}} de mențiuni",
-  "usageRecords": "pe pagini, comentarii sau reacții care îi aparțin",
+  "usageRecords": "a creat pagini, comentarii sau reacții",
   "place": "în „{{title}}”",
   "apply": "Aplică asocierea",
   "applying": "Se aplică…",

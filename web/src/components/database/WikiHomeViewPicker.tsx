@@ -11,6 +11,7 @@ import { DatabaseViewList, type ViewListLead } from "./DatabaseViewList";
 import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { viewDeletable } from "./databaseViewDeletion";
 import { viewDisplayName } from "./databaseViewShared";
 import { WIKI_ADD_VIEW_TYPES, type WikiViewsRequest } from "./wikiViewsContext";
 import styles from "./databaseSheet";
@@ -55,13 +56,12 @@ export function WikiHomeViewPicker({ label, homeLabel, homeIndex, views, readOnl
   // The tab menu's rows a wiki's view keeps (DatabaseViewTabs tabActions).
   const actions = (view: GraphView): DatabaseViewAction[] => {
     const act = (action: string) => () => { close(); onRequest({ viewId: view.id, action }); };
-    const others = views.filter(({ dataSourceId }) => dataSourceId === view.dataSourceId).length > 1;
     return [
       { line: "rename", id: "rename", label: labels.renameView, icon: <Pencil size="regular" />, act: act("rename") },
       { line: "edit", id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: act("edit") },
       { line: "view-link", id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: act("link") },
       { line: "duplicate", id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, act: act("duplicate") },
-      ...(others ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: act("delete") }] : []),
+      ...(viewDeletable(views, view) ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: act("delete") }] : []),
     ];
   };
   const select = (view: GraphView) => { close(); onSelectView(view.id); };

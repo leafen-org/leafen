@@ -83,6 +83,9 @@ type message struct {
 	// AheadMs is how far ahead of the wall's the clock the module reads is
 	// (Config.Ahead), with a call and each answer to it.
 	AheadMs int64 `json:"aheadMs,omitzero"`
+	// RanMs is how long the call ran already as its module asks the host for
+	// something: its time counts from its own start, not from what it asks first.
+	RanMs int64 `json:"ranMs,omitzero"`
 	// Prints says the call's caller hears what the module prints, which
 	// comes as it does ("printed", printed.go).
 	Prints bool `json:"prints,omitzero"`
@@ -174,6 +177,9 @@ var ErrStopped = errors.New("the engine's child stopped")
 // caller keeps, passed — rather than a refusal the module sees and may
 // handle.
 func EndRun(err error) error { return ending{err} }
+
+// EndsRun says an error of a host function's ends the run (EndRun).
+func EndsRun(err error) bool { return errors.As(err, new(ending)) }
 
 type ending struct{ error }
 

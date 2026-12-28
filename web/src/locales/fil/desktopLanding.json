@@ -37,6 +37,7 @@
     "ownAway": "Hindi sumasagot ang server ng computer na ito",
     "server": "Konektado sa {{server}}",
     "serverAway": "Hindi sumasagot ang {{server}}. Kapag sumagot na, mabubuksan mo na ito.",
+    "serverAwayFiles": "Hindi sumasagot ang {{server}}. Sa Drive at Office, bumubukas pa rin ang mga file sa device na ito.",
     "thisComputer": "Ang computer na ito",
     "addServer": "Magdagdag ng server",
     "openOwnSpace": "Buksan ang sarili kong space sa computer na ito",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} na update",
     "more": "Higit pa",
     "addApp": "Magdagdag ng app",
-    "featuredInstall": "I-install",
-    "featuredAbout": "Kapag na-install na, nasa start screen ito ng lahat ng tao sa server na ito. Mga administrator lang ang nakakakita nito.",
-    "setAside": "I-dismiss",
+    "offeredAbout": "Naka-off pa. Mga administrator lang ang nakakakita nito.",
     "praise": {
       "title": "Mag-iwan ng magandang salita",
       "about": "Malaki ang ibig sabihin nito sa amin",
@@ -88,6 +87,7 @@
     "about": "Mga detalye at pahintulot ng app",
     "update": "I-update",
     "hide": "Itago mula sa screen ko",
+    "turnOn": "I-on…",
     "show": "Ipakita muli",
     "turnOff": "I-off sa server na ito…",
     "removeApp": "Alisin sa server na ito…",
@@ -109,6 +109,29 @@
       "apps": "Hangga’t hindi muling ino-on ang drive, walang access sa mga file nila ang mga app na ito: {{names}}",
       "restarts": "Magre-restart ang server nang sandali.",
       "manual": "Ilalapat ito kapag nag-restart ang server."
+    },
+    "on": {
+      "title": {
+        "messenger": "I-on ang Messenger?",
+        "drive": "I-on ang Drive?",
+        "office": "I-on ang Office?"
+      },
+      "messenger": "Makipag-usap sa mga channel at direktang mensahe, at magbahagi ng mga file.",
+      "drive": "Itabi ang mga file at folder sa isang lugar at ibahagi ang mga ito.",
+      "office": "Gumawa at mag-edit ng mga dokumento, spreadsheet at slide sa browser.",
+      "withDrive": "Naka-on din ang Drive.",
+      "turning": "Ini-on…",
+      "slow": "Ina-update ang data nito sa bersyong ito, na may katagalan. Magpapatuloy ito kahit isara mo ang window na ito.",
+      "failed": {
+        "staysOff": "Hindi ito na-on. Naka-off ito, gaya ng dati.",
+        "noRoom": "Wala nang espasyo ang disk ng server para dito.",
+        "noWrite": "Hindi makasulat ang server sa folder ng data nito.",
+        "noCopy": "Hindi naitabi ng server ang kopya ng data nito bago ang update.",
+        "newer": "Na-update ng mas bagong bersyon ng Leafen ang data nito. I-update muna ang server na ito.",
+        "step": "Hindi na-update ang data nito sa bersyong ito.",
+        "accounts": "Hindi nito natanggap ang mga account na nagbago habang naka-off ito.",
+        "stopping": "Humihinto o nagre-restart ang server. I-on ito muli pagkalipas ng ilang sandali."
+      }
     },
     "remove": {
       "title": "Alisin ang {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Naka-install na app",
     "on": "Naka-on",
     "off": "Naka-off",
+    "neverOn": "Hindi pa na-on",
     "alwaysOn": "Laging naka-on",
     "everyone": "Lahat",
     "everyoneAndGuests": "Lahat, pati mga bisita",
@@ -147,7 +171,7 @@
     "remove": "Alisin",
     "update": "I-update",
     "bySettings": "Naka-off dahil sa mga setting ng server",
-    "needsDrive": "Magagamit kapag naka-on ang drive",
+    "withDrive": "naka-on din ang Drive",
     "keptMessenger": "nananatili ang mga usapan nito",
     "keptDrive": "nananatili ang mga file nito",
     "keptOffice": "nananatili ang mga dokumento nito sa drive",

@@ -3,7 +3,7 @@
 import type { PlaceSearchResponse } from "@/administratorWire.generated";
 import { PlaceSearchControls } from "./PlaceSearchControls";
 import { CollapseIcon, MinusIcon, OpenAsPage, Plus, XMarkIcon } from "@/icons/leafen";
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlacePropertyValue } from "@/lib/types";
 import { MapBaseLayer, useRuntimeMapConfig } from "./DatabaseMapBase";
@@ -17,6 +17,9 @@ import {
   type MapCamera,
   type MapViewport,
 } from "./mapViewModel";
+import { MapPinMark } from "./MapPinMark";
+import { useMapFingers } from "./useMapFingers";
+import { useMapWheel } from "./useMapWheel";
 import { emptyPlaceCamera } from "./placePickerView";
 import mapStyles from "./DatabaseMapView.module.css";
 import styles from "./PlacePicker.module.css";
@@ -27,8 +30,6 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 // width; this is the first draw's.
 const VIEWPORT: MapViewport = { width: 232, height: 168 };
 const PLACED_ZOOM = 12;
-// A press that moves less than this picks the point; more pans the map.
-const CLICK_SLOP = 4;
 
 function startCamera(value: PlacePropertyValue | null): MapCamera {
   return value ? { ...mercator(value.lat, value.lon), zoom: PLACED_ZOOM } : emptyPlaceCamera(VIEWPORT);
@@ -72,29 +73,20 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
   const [viewport, setViewport] = useState(VIEWPORT);
   // The map's element: it is drawn again after a search's places have stood in its place.
   const [mapElement, setMapElement] = useState<HTMLDivElement | null>(null);
-  const press = useRef<{ pointerId: number; left: number; top: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const element = mapElement;
     if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = element.getBoundingClientRect();
-      const delta = Math.max(-1, Math.min(1, -event.deltaY / 240));
-      setCamera((previous) => zoomCamera(previous, delta, { left: event.clientX - rect.left, top: event.clientY - rect.top }, { width: rect.width, height: rect.height }));
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
     // The map is as wide as its window less 8, the camera keeping its middle.
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (width > 0 && height > 0) setViewport((previous) => previous.width === width && previous.height === height ? previous : { width, height });
     });
     observer?.observe(element);
-    return () => {
-      element.removeEventListener("wheel", onWheel);
-      observer?.disconnect();
-    };
+    return () => observer?.disconnect();
   }, [mapElement]);
+
+  useMapWheel(mapElement, (levels, anchor) => setCamera((previous) => zoomCamera(previous, levels, anchor, viewport)));
 
   const text = (field: string) => field.trim() || null;
 
@@ -109,30 +101,8 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
     onChange({ ...value, name: text(name), address: text(address) });
   }
 
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
-    press.current = { pointerId: event.pointerId, left: event.clientX, top: event.clientY, moved: false };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const active = press.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    const dx = event.clientX - active.left;
-    const dy = event.clientY - active.top;
-    if (!active.moved && Math.hypot(dx, dy) < CLICK_SLOP) return;
-    press.current = { ...active, left: event.clientX, top: event.clientY, moved: true };
-    setCamera((previous) => panCamera(previous, dx, dy));
-  }
-
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    const active = press.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    press.current = null;
-    if (active.moved) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    pick(event.clientX - rect.left, event.clientY - rect.top);
-  }
+  // A press picks the point; one that moved, or a pinch, moves the map.
+  const fingers = useMapFingers({ viewport, onMove: setCamera, onPress: pick });
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
@@ -178,14 +148,11 @@ export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () 
             aria-label={t("propertyCell:placeMap")}
             tabIndex={0}
             data-place-map
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => { press.current = null; }}
+            {...fingers}
             onKeyDown={onKeyDown}
           >
             <MapBaseLayer camera={camera} viewport={viewport} config={tileConfig} />
-            {pin ? <span className={mapStyles.pin} style={{ left: `${pin.left}px`, top: `${pin.top}px` }} aria-hidden="true" data-place-pin><span /></span> : null}
+            {pin ? <span className={mapStyles.pin} style={{ left: `${pin.left}px`, top: `${pin.top}px` }} data-place-pin><MapPinMark /></span> : null}
             <span className={styles.crosshair} style={{ left: `${center.left}px`, top: `${center.top}px` }} aria-hidden="true" />
             <div className={styles.corner}>
               {onLarge ? (

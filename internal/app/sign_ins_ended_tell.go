@@ -27,7 +27,7 @@ func tellSignInsEnded(app core.App, owners map[string]struct{}) {
 	}
 	openScreens.Unlock()
 	userIDs := slices.Sorted(maps.Keys(owners))
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.SignInsEnded != nil {
 			runGuarded(app, service.Name+" logins ended", func() { service.SignInsEnded(userIDs) })
 		}

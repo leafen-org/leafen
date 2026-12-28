@@ -32,6 +32,8 @@ type accountView struct {
 	personCredential
 	// Unread is one given, then sealed under another key: give it again.
 	Unread bool `json:"unread,omitempty"`
+	// Idle says only parts the administrator keeps shut carry it: nothing waits for it now.
+	Idle bool `json:"idle,omitempty"`
 }
 
 // accounts are the credentials an app asks its administrator for, once for itself.
@@ -41,7 +43,7 @@ func (manifest Manifest) accounts() []credentialPart {
 
 // view is a credential as a window asks for it, in a language.
 func (credential credentialPart) view(language string) personCredential {
-	view := personCredential{Key: credential.Key, Name: nameIn(credential.Name, language), Help: nameIn(credential.Help, language)}
+	view := personCredential{Key: credential.named(), Name: nameIn(credential.Name, language), Help: nameIn(credential.Help, language)}
 	for _, field := range credential.Fields {
 		view.Fields = append(view.Fields, struct {
 			Key    string `json:"key"`
@@ -56,7 +58,7 @@ func (credential credentialPart) view(language string) personCredential {
 func (service *Service) accountsOf(ctx context.Context, app *installed, language string) []accountView {
 	views := []accountView{}
 	for _, credential := range app.manifest.accounts() {
-		view := accountView{personCredential: credential.view(language)}
+		view := accountView{personCredential: credential.view(language), Idle: app.whole.carries(credential.Key) && !app.manifest.carries(credential.Key)}
 		_, err := service.credentialKept(ctx, app.manifest.ID, noOne, credential.Key)
 		view.Given, view.Unread = err == nil, errors.Is(err, errCredentialElsewhere)
 		views = append(views, view)
@@ -74,7 +76,7 @@ func (service *Service) credentialKept(ctx context.Context, appID, userID, key s
 		return nil, errCredentialNotGiven
 	}
 	if err != nil || service.checks.Unseal == nil {
-		return nil, errors.Join(errors.New("the credential couldn't be read"), err)
+		return nil, outbound.Named(reasonFailed, errors.Join(errors.New("the credential couldn't be read"), err))
 	}
 	plain, err := service.checks.Unseal(sealed)
 	if err != nil {
@@ -101,7 +103,7 @@ func (service *Service) keepCredential(ctx context.Context, app *installed, user
 	if err == nil {
 		_, err = service.db.ExecContext(ctx, `INSERT INTO person_credentials (app_id, user_id, key, sealed, set_at, used_at) VALUES (?, ?, ?, ?, ?, '')
 			ON CONFLICT (app_id, user_id, key) DO UPDATE SET sealed = excluded.sealed, set_at = excluded.set_at`,
-			app.manifest.ID, userID, credential.Key, sealed, appNow().UTC().Format(time.RFC3339))
+			app.manifest.ID, userID, credential.named(), sealed, appNow().UTC().Format(time.RFC3339))
 	}
 	if err != nil {
 		return &account.AppRefusal{Status: http.StatusInternalServerError, Body: refusalBody("credential_unsaved", "It wasn't saved.")}
@@ -153,10 +155,13 @@ func (service *Service) adminAccount(response http.ResponseWriter, request *http
 
 // answerConnections answers what the administrator set for an app, as it stands now.
 func (service *Service) answerConnections(response http.ResponseWriter, ctx context.Context, app *installed, identity account.Identity, more map[string]any) {
+	service.doorsAnswered(context.WithoutCancel(ctx), app, identity.UserID)
 	language := service.language(ctx, identity.UserID)
 	settings, credentials := service.connectionsOf(ctx, app, language)
+	// dropped read: what was asked is done; the window reads the list again as it opens
+	hooks, _ := service.hooksOverviewed(ctx, app, identity.UserID, language)
 	body := map[string]any{"ok": true, "settings": settings, "credentials": credentials, "accounts": service.accountsOf(ctx, app, language),
-		"network": service.networkOf(ctx, app, language)}
+		"network": service.networkOf(ctx, app, language), "hookAddresses": hooks}
 	for name, value := range more {
 		body[name] = value
 	}
@@ -175,7 +180,7 @@ func (manifest Manifest) settingProblem(setting settingPart, value string) strin
 		return "an address is one site's, such as https://git.example.com/"
 	}
 	for _, entry := range partOf(manifest.Network).Relay {
-		if key, named := outbound.SettingName(entry.URL); named && key == setting.Key {
+		if goesTo(entry.URL, setting.Key) {
 			if problems := outbound.CheckEntry(outbound.Entry{URL: value, PrivateNetwork: entry.PrivateNetwork}); len(problems) > 0 {
 				return strings.TrimPrefix(problems[0], "network.relay ")
 			}
@@ -201,22 +206,25 @@ func whereOf(setting settingPart, value string) string {
 // and lets go of what was given for the one before where it names another
 // place: the secrets a call there carries, and the accounts a socket there is
 // logged in with — a person's too. An address in an app's older way, whose
-// worker writes people's credentials itself, keeps them, as it did.
+// worker writes people's credentials itself, keeps them, as it did. The
+// certificate given for the one before goes too. A part shut meanwhile counts
+// as an open one: opened again, it would take them to the new place.
 func (service *Service) keepSetting(ctx context.Context, app *installed, setting settingPart, value, by string) (dropped bool, err error) {
 	values, err := service.settingValues(ctx, app.manifest.ID)
 	if err != nil {
 		return false, err
 	}
-	secrets, accounts := []string{}, []string{}
+	secrets, accounts, moved := []string{}, []string{}, false
 	if before := values[setting.Key]; before != "" && whereOf(setting, before) != whereOf(setting, value) {
-		network := partOf(app.manifest.Network)
+		moved = true
+		network := partOf(app.whole.Network)
 		for _, entry := range network.Relay {
-			if key, named := outbound.SettingName(entry.URL); named && key == setting.Key {
+			if goesTo(entry.URL, setting.Key) {
 				secrets, accounts = append(secrets, entry.Secrets...), append(accounts, entry.Credentials...)
 			}
 		}
 		for _, socket := range network.Sockets {
-			if key, named := outbound.SettingName(socket.Host); named && key == setting.Key && socket.Login != "" {
+			if goesTo(socket.Host, setting.Key) && socket.Login != "" {
 				accounts = append(accounts, socket.Credentials...)
 			}
 		}
@@ -229,14 +237,20 @@ func (service *Service) keepSetting(ctx context.Context, app *installed, setting
 	if value == "" {
 		_, err = tx.ExecContext(ctx, `DELETE FROM app_settings WHERE app_id = ? AND key = ?`, app.manifest.ID, setting.Key)
 	} else {
-		_, err = tx.ExecContext(ctx, `INSERT INTO app_settings (app_id, key, value, set_by, set_at) VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT (app_id, key) DO UPDATE SET value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at`,
-			app.manifest.ID, setting.Key, value, by, appNow().UTC().Format(time.RFC3339))
+		err = keepAdministered(ctx, tx, app.manifest.ID, setting.Key, value, by)
 	}
 	if err != nil {
 		return false, err
 	}
-	for statement, names := range map[string][]string{`DELETE FROM app_secrets WHERE app_id = ? AND name = ?`: secrets, `DELETE FROM person_credentials WHERE app_id = ? AND key = ?`: accounts} {
+	if moved {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM app_settings WHERE app_id = ? AND key = ?`, app.manifest.ID, setting.Key+certificateAt); err != nil {
+			return false, err
+		}
+	}
+	for statement, names := range map[string][]string{
+		`DELETE FROM app_secrets WHERE app_id = ? AND name = ?`:                                secrets,
+		`DELETE FROM person_credentials WHERE app_id = ? AND ` + accountsOfCredential + ` = ?`: accounts,
+	} {
 		for _, name := range names {
 			gone, err := tx.ExecContext(ctx, statement, app.manifest.ID, name)
 			if err != nil {
@@ -247,6 +261,14 @@ func (service *Service) keepSetting(ctx context.Context, app *installed, setting
 		}
 	}
 	return dropped, tx.Commit()
+}
+
+// keepAdministered writes one thing the administrator sets for an app (app_settings).
+func keepAdministered(ctx context.Context, db executor, appID, key, value, by string) error {
+	_, err := db.ExecContext(ctx, `INSERT INTO app_settings (app_id, key, value, set_by, set_at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (app_id, key) DO UPDATE SET value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at`,
+		appID, key, value, by, appNow().UTC().Format(time.RFC3339))
+	return err
 }
 
 // mails says a socket hands mail in: SMTP by its login, or by one of its

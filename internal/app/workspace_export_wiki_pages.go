@@ -13,7 +13,7 @@ package app
 // and its body, in the folder of the page above it.
 
 // workspaceExportWikiSubPagesSQL is the arm of a page export's walk down that
-// takes the wiki pages right under the page it expands ({:parentId}) when
+// takes the wiki pages right under a page it looks under ([[above]]) when
 // that is a page of a wiki — a wiki's own page takes its pages as its
 // database's rows already — as database pages; "" when the export doesn't
 // take them (take: a readable export of sub-pages).
@@ -23,10 +23,11 @@ func workspaceExportWikiSubPagesSQL(take bool) string {
 	}
 	return `
 			UNION ALL
-			SELECT [[page]].[[id]], [[page]].[[parent_id]], [[page]].[[created]], TRUE AS [[row_page]]
-			FROM {{leafen_database_rows}} AS [[wiki_parent]]` + wikiSubRowsJoinSQL + `
+			SELECT [[above]].[[key]] AS [[above]], [[page]].[[id]], [[page]].[[created]], TRUE AS [[row_page]]
+			FROM json_each({:above}) AS [[above]]
+			CROSS JOIN {{leafen_database_rows}} AS [[wiki_parent]]` + wikiSubRowsJoinSQL + `
 			JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[wiki_row]].[[id]]
-			WHERE [[wiki_parent]].[[id]] = {:parentId} AND [[wiki_row]].[[workspace_id]] = {:workspaceId}
+			WHERE [[wiki_parent]].[[id]] = json_extract([[above]].[[value]], '$[0]') AND ` + workspaceExportScopeAfterSQL + ` AND [[wiki_row]].[[workspace_id]] = {:workspaceId}
 				AND [[wiki_row]].[[owner]] = {:ownerId} AND ` + pageWithoutOwnDeletionFenceSQL("[[page]].[[id]]")
 }
 

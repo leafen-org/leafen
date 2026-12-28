@@ -5,7 +5,8 @@
 // that something was left at the earlier one (leftAtEarlier.ts). They ask
 // nothing and stop nothing: no cover, no focus taken.
 import { closeMark } from "./closeMark";
-import { languageRead, wordsFrom } from "./sharedWords";
+import { standCard } from "./languageKnown";
+import { wordsFrom } from "./sharedWords";
 import en from "./locales/en/earlierAddress.json";
 import "./newBuildCard.css";
 import "./earlierAddressCards.css";
@@ -45,7 +46,6 @@ function card(language: string, line: string, presses: Press[], close: { said: s
     event.stopPropagation();
     if (event.key === "Escape") close.press();
   });
-  document.body.append(box);
   return box;
 }
 
@@ -55,12 +55,14 @@ let putAway = false;
 /** Says that some of what this browser keeps here hasn't gone, with the parts of Leafen that keep it to open. Answers how to take it away. */
 export function saysWhatStays<Part extends "pages" | "messenger" | "drive" | "office">(parts: Part[], opens: Record<Part, string>, goOn: () => void): () => void {
   if (putAway) return () => undefined;
-  const language = languageRead(), words = wordsIn(language);
-  const box = card(language, words("stays"), [
-    ...parts.map((part) => ({ said: words("opens").replace("{{part}}", words(part)), press: () => window.location.assign(opens[part]) })),
-    { said: words("goOn"), press: goOn },
-  ], { said: words("dismiss"), press: () => { putAway = true; box.remove(); } });
-  return () => box.remove();
+  const away = standCard((language) => {
+    const words = wordsIn(language);
+    return card(language, words("stays"), [
+      ...parts.map((part) => ({ said: words("opens").replace("{{part}}", words(part)), press: () => window.location.assign(opens[part]) })),
+      { said: words("goOn"), press: goOn },
+    ], { said: words("dismiss"), press: () => { putAway = true; away(); } });
+  });
+  return away;
 }
 
 /**
@@ -68,8 +70,8 @@ export function saysWhatStays<Part extends "pages" | "messenger" | "drive" | "of
  * the Leafen app couldn't bring along yet. Answers how to take it away.
  */
 export function saysWhatWasLeftAt(address: string, open: (() => void) | null, forget: () => void): () => void {
-  const language = languageRead(), words = wordsIn(language);
-  const line = words(open ? "left" : "leftInApp").replace("{{address}}", new URL(address).host);
-  const box = card(language, line, open ? [{ said: words("openEarlier"), press: open }] : [], { said: words("dismiss"), press: forget });
-  return () => box.remove();
+  return standCard((language) => {
+    const words = wordsIn(language), line = words(open ? "left" : "leftInApp").replace("{{address}}", new URL(address).host);
+    return card(language, line, open ? [{ said: words("openEarlier"), press: open }] : [], { said: words("dismiss"), press: forget });
+  });
 }

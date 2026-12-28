@@ -11,6 +11,7 @@ import {
 } from "@/blockMoveWire.generated";
 import { createDurableJobMemory } from "@/lib/durableJobMemory";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
+import { serverReadsNoField } from "@/lib/earlierServer";
 import { newId } from "@/lib/ids";
 import { holdingHere } from "@/lib/pageBusy";
 import { pageTextStored } from "@/lib/pageTextStored";
@@ -81,6 +82,8 @@ export type BlockMoveRequest = {
   departureChange?: GraphOperation[];
   /** Blocks of the same page that go with it, after it in this order, as one move: all of them or none. */
   followingBlockIds?: readonly string[];
+  /** Those of a copy's blocks that stand inside another where they go: their copies keep their names. */
+  carriedBlockIds?: readonly string[];
   /**
    * Into a database as its rows: its data source, the page holding it the
    * destination (block_move_rows.go); the checkbox a to-do's check makes when it has none.
@@ -366,7 +369,7 @@ export function createBlockMoveService(
       // the server may answer, which answers the move it took or takes it then — never told refused while the server
       // moves the blocks (2026-12-10, NAS-class server under load: a long page's start taken in 35.6 s after it went,
       // past the 30 s a write's answer is waited for; its lines came back with "couldn't move", then went with the move).
-      let askedBefore = Boolean(retryIntent);
+      let askedBefore = Boolean(retryIntent), carried = request.carriedBlockIds;
       const unansweredTries = triesInRow();
       const start = (): Promise<BlockMoveResponse> => dependencies.transport.start(
         session,
@@ -377,10 +380,15 @@ export function createBlockMoveService(
           arrivalChange: request.arrivalChange?.length ? JSON.stringify(request.arrivalChange) : "",
           departureChange: request.departureChange?.length ? JSON.stringify(request.departureChange) : "",
           followingBlockIds: [...request.followingBlockIds ?? []], dataSourceId: request.dataSourceId ?? "",
-          checkedPropertyId: request.checkedPropertyId ?? "", parts: 0 },
+          checkedPropertyId: request.checkedPropertyId ?? "", parts: 0, ...(carried?.length ? { carriedBlockIds: [...carried] } : {}) },
         controller.signal,
         askedBefore,
       ).catch(async (error: unknown) => {
+        // A server of an earlier release names every copy as one.
+        if (carried?.length && serverReadsNoField(error, "carriedBlockIds")) {
+          carried = undefined;
+          return start();
+        }
         if (controller.signal.aborted || !requestUnanswered(error)) throw error;
         askedBefore = true;
         await serverMayAnswerAgain(controller.signal, () => new DOMException("Aborted", "AbortError"), unansweredTries);

@@ -33,8 +33,8 @@
 :global([data-sticky-heads]) .calendarWeekday[data-sticky-head] {
   background: var(--table-surface, var(--bg-app));
 }
-:global([data-sticky-heads]) .calendarToolbar[data-sticky-head] {
-  box-shadow: 0 2px 0 var(--table-surface, var(--bg-app)), 0 -1px 0 var(--table-surface, var(--bg-app));
+:global([data-sticky-heads]) .calendarWeekday[data-sticky-head] {
+  --sticky-head-over: 2px;
 }
 /* The month 8px in, the "오늘" between its arrows at the row's end. */
 .calendarTitle {

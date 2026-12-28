@@ -104,6 +104,9 @@
     "replyKeptInPageField": "Cuộc thảo luận này đã bị xóa ở nơi khác trong lúc đó, nên câu trả lời bạn đang viết đã được chuyển vào ô ‘Thêm bình luận’ của trang.",
     "resolvedMeanwhile": "Cuộc thảo luận này đã được giải quyết ở nơi khác trong lúc đó.",
     "reopenedMeanwhile": "Cuộc thảo luận này đã được mở lại ở nơi khác trong lúc đó.",
+    "changedMeanwhile": "Bình luận này đã được thay đổi ở nơi khác trong lúc đó nên vẫn giữ nguyên như cũ.",
+    "deletedStays": "Bình luận đã xóa không thể khôi phục.",
+    "settlingStays": "Trang hoặc thảo luận này đã thay đổi trong lúc đó nên không thể hoàn tác. Trang vẫn không đổi.",
     "failed": "Không thể thay đổi cuộc thảo luận. Vui lòng thử lại.",
     "suggestFailed": "Không thể để lại đề xuất. Vui lòng thử lại.",
     "loadFailed": "Không tải được bình luận. Vui lòng thử lại."

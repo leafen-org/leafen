@@ -88,6 +88,12 @@
   > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 1px;
 }
+/* On a phone that line is 28 for every block under it (EditorText), so what
+   doesn't carry the run on goes no further up. */
+:global([data-phone="true"]) .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup:not([data-run]) {
+  margin-top: 0;
+}
 /* A synced block is no line: its own blocks stand at its top and foot under
    a line too (its text 0px into it in a
    toggle as on the page); the synced block itself moves as a child does. */
@@ -228,6 +234,13 @@
   z-index: 1;
   display: flex;
   align-items: flex-start;
+}
+/* A column's block with marks past its end, and what holds it, stands over
+   the blocks of the columns beside it, whose handles reach where the marks
+   stand; between two such, the one whose marks reach over the other
+   (columnMarks.ts, ColumnListContent's --columns-past). */
+.blockRow[data-holds-marks] {
+  z-index: calc(2 + var(--columns-past, 0));
 }
 /* A row holding an open picker, menu or card rises over the rows after it,
    which the picker hangs over: any open dialog, menu or list inside it, as

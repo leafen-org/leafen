@@ -35,6 +35,7 @@ import { styles } from "./topBarStyles";
 import { serverUrl } from "@/lib/serverOrigin";
 import { absolutePageUrl } from "@/lib/navigation";
 import { pushRoute } from "@/lib/router";
+import { useFullAccessReason } from "@/lib/pageActionAccessContext";
 import { usePageLinkCopyNotice } from "@/lib/usePageLinkCopyNotice";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { confirmAction } from "@/components/ConfirmActionDialog";
@@ -42,13 +43,14 @@ import { askDiscardInvite } from "./shareDiscardQuestion";
 import { sharePermissionLabel, shareRoleRank } from "./TopBarSharePermissionPicker";
 import { PageIconGlyph } from "./PageIcon";
 import { questionOverShare, shareLayerUnder, underQuestion, useFocusBackFromQuestion } from "./shareUnderQuestion";
-import { pageTitle, shareParentTitle, topOfPagesAbove, type ShareMutationOutcome as MutationOutcome, type SharePage } from "./topBarShareModel";
+import { pageTitle, shareParentTitle, shareTeamspaceName, topOfPagesAbove, type ShareMutationOutcome as MutationOutcome, type SharePage } from "./topBarShareModel";
 import { listWorkspaceApps } from "../settings/WorkspaceAppAccounts";
 import { shareSubjectOf, useShareRules } from "./useShareRules";
 import { tellShareEditedPage } from "./shareEditsPage";
 import { sharesThroughDevice, shareThroughDevice } from "./shareThroughDevice";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { pagesAddress } from "@/lib/pagesAddressSpace.mjs";
+import { isClosedName } from "@/lib/closedMentions";
 
 type ShareTab = "share" | "publish";
 /** Unlinking a page's sharing from its parent's, or linking it again; or who may connect agents. */
@@ -106,7 +108,7 @@ function ShareWindow({
   const dialogRef = useRef<HTMLDivElement>(null);
   const inviteInputRef = useRef<HTMLInputElement>(null);
   // No button on its notice: this window is the share window.
-  const notifyPageLinkCopied = usePageLinkCopyNotice(session, page.id);
+  const notifyPageLinkCopied = usePageLinkCopyNotice(session, page.id), held = useFullAccessReason(page.id, "");
   const backdropRef = useRef<HTMLDivElement>(null);
   const operationRef = useRef<AbortController | null>(null);
   // What was last heard of the page's sharing draws the first frame — its people and how it is open — and the read below brings the server's.
@@ -115,7 +117,8 @@ function ShareWindow({
   // The latest state, so invites sent one after another each carry the
   // revision the one before left.
   const stateRef = useRef<PublicMutationState | null>(state);
-  const setState = (next: PublicMutationState | null) => { stateRef.current = next; setStateValue(next); };
+  // The site's values go with it: a publish names the state's revision, which says they are the site's of then.
+  const setState = (next: PublicMutationState | null) => { stateRef.current = next; setStateValue(next); if (next) site.hear(next); };
   const [activeShareTab, setActiveShareTab] = useState<ShareTab>(initialTab);
   const [advanced, setAdvanced] = useState(false);
   const loadApps = useCallback((signal: AbortSignal) => listWorkspaceApps(session, page.workspaceId, signal),
@@ -125,7 +128,7 @@ function ShareWindow({
   const rules = useShareRules(session, page, state, stateRef, setState), pageRules = rules.pageRules;
   const site = useShareSiteDraft(page, untitled, onStatus, t);
   // "게시" opens with the last heard site too, before the first paint.
-  useLayoutEffect(() => { if (stateRef.current) site.hydrate(stateRef.current); }, []);
+  useLayoutEffect(() => { if (stateRef.current) site.hear(stateRef.current); }, []);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState("");
@@ -138,13 +141,6 @@ function ShareWindow({
   // elsewhere: the window reads what the server holds again, after its own change on its way (useShareReadAgain).
   const readAgain = useShareReadAgain(busy);
   const [copied, setCopied] = useState<"web" | "site" | "page" | null>(null);
-
-  // A publish from the site editor that didn't take, or wasn't answered,
-  // keeps what is being edited there (shareChangeTook).
-  function hydrate(next: PublicMutationState, keepSiteDraft = false) {
-    setState(next);
-    if (!keepSiteDraft) site.hydrate(next);
-  }
 
   useEffect(() => () => {
     const controller = operationRef.current;
@@ -182,9 +178,7 @@ function ShareWindow({
           if (operationRef.current === controller && !controller.signal.aborted) setState(next);
         })).then(({ state: next }) => {
         if (operationRef.current !== controller || controller.signal.aborted) return null;
-        // Read again while the site editor is open (its publish unanswered,
-        // then answered), what is being edited there stays, as after a refusal.
-        hydrate(next, site.styling);
+        setState(next);
         setErrorCode(said => promisesReadAgain(said) ? "" : said);
         return next;
       }, (error: unknown) => {
@@ -249,7 +243,7 @@ function ShareWindow({
           { ...input, requestId: newId(), expectedRevision: current.revision }, controller.signal, onWindow);
       if (operationRef.current !== controller) return "failed";
       if (controller.signal.aborted || page.id !== pageID || session.user.id !== userID) return "failed";
-      hydrate(result.state);
+      setState(result.state);
       window.dispatchEvent(new Event(PUBLIC_CONTENT_CHANGED_EVENT));
       tellShareEditedPage(pageID, input, current, userID);
       if (successMessage) onStatus(successMessage, "default");
@@ -267,7 +261,7 @@ function ShareWindow({
         const recovered = await publicMutationService.state(session, subject, controller.signal);
         if (operationRef.current !== controller || controller.signal.aborted) return "failed";
         if (page.id !== pageID || session.user.id !== userID) return "failed";
-        hydrate(recovered.state, site.styling);
+        setState(recovered.state);
         return "recovered";
       } catch {
         return "failed";
@@ -333,7 +327,7 @@ function ShareWindow({
     // (an untitled database above as "새 데이터베이스", shareParentTitle); else it just goes, its row leaving the list
     // with no notice after it.
     if (other) {
-      const source = other.source === "teamspace" ? t("topBar:otherAccessTeamspace", { name: other.label })
+      const source = other.source === "teamspace" ? isClosedName(other.label) ? shareTeamspaceName(other.label) : t("topBar:otherAccessTeamspace", { name: other.label })
         : other.source === "page" ? shareParentTitle({ title: other.label, database: other.database })
         : other.label ? t("topBar:everyoneInWorkspace", { name: other.label }) : untitled;
       const remove = await confirmAction({
@@ -424,7 +418,7 @@ function ShareWindow({
             {tab === "publish" && state?.site?.published ? <span className={styles.shareTabDot} aria-hidden="true" /> : null}</Tab>)}
         </TabList></TopBarShareHead>
         <TabPanel id="share">
-          <TopBarShareAccessPanel state={rules.state} currentUser={session.user} disabled={controlsDisabled} busy={busy} pageRowsFixed={subject !== page.id}
+          <TopBarShareAccessPanel held={held} state={rules.state} currentUser={session.user} disabled={controlsDisabled} busy={busy} pageRowsFixed={subject !== page.id}
             visible={Boolean(placement)} policyRefused={policyRefused} loading={loading}
             inTrash={state?.inTrash === true && !restoring}
             dialogRef={dialogRef} {...invite.panel} onPermission={updatePermission}
@@ -462,11 +456,11 @@ function ShareWindow({
           {invite.linkedClosed}
         </TabPanel>
         <TabPanel id="publish" className={fill.panel}>
-          <TopBarSharePublishTab site={site} state={state} session={session} page={page} pages={pages} untitled={untitled} busy={busy}
+          <TopBarSharePublishTab held={held} site={site} state={state} session={session} page={page} pages={pages} untitled={untitled} busy={busy}
             controlsDisabled={controlsDisabled} copied={copied === "site"} errorCode={errorCode} setErrorCode={setErrorCode}
             onCopy={siteLink => void copyLink("site", siteLink)} runMutation={runMutation} inTrash={state?.inTrash === true && !restoring}
             onRestore={onRestore ? () => { setRestoring(true); void onRestore().then(ok => ok ? setLoadAttempt(value => value + 1) : setRestoring(false)); } : undefined}
-            hydrate={next => hydrate(next)} close={close} closeNow={closeNow} t={t} />
+            close={close} closeNow={closeNow} t={t} />
           {phone ? null : <ShareHelpFoot />}
         </TabPanel>
       </Tabs>

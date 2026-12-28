@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Dette arbejdsområde administreres af en app. De personer, der kan bruge appen, ser denne side, og organisationens ejer eller IT-administrator vælger dem.",
   "noAccessOpenApp": "Åbn pluginnet",
   "noAccessOpenPlatform": "Åbn appen",
+  "noAccessUnproven": "<name>{{account}}</name> er endnu ikke bekræftet som din, så en invitation til den adresse åbner ingen sider for dig. Kom ind via det invitationslink, du har fået, eller bed den person, der delte siden, om at dele den med dig personligt.",
   "noAccessAccount": "Logget ind som <name>{{account}}</name>",
   "noAccessAddAccount": "Tilføj en anden konto",
   "requestAccess": "Anmod om adgang",

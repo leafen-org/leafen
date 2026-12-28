@@ -298,6 +298,8 @@ export interface PropertyConfig {
   button?: DatabaseButtonActionDocument;
   /** A button's own name, which its cells show, once one is given in its automation's head (databaseButtonLabel). */
   buttonLabel?: string;
+  /** That name was given there, and isn't its property's kept by an older version. */
+  buttonLabelGiven?: boolean;
   /** An app that draws and enters the property's cells; the value keeps the property's type. */
   appEditor?: { app: string; editor: string };
   /** A URL's "전체 URL 표시": its values read whole wherever they show (urlDisplay.ts). */
@@ -344,4 +346,6 @@ export interface DbProperty extends Timestamped {
   sprintManaged?: string;
   /** Where its API lists it, as the server marks it (GraphProperty, inPublicOrder). */
   publicOrder?: number;
+  /** Its values are closed to the reader, whose steps and conditions can't use it. */
+  valuesClosed?: true;
 }

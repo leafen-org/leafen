@@ -2,10 +2,10 @@
 // chosen one, and what a page asks of the sheet shown. A row the view passed has its height and its number; its cells
 // are drawn once the view is near it: with every row's drawn, a sheet scrolled far down and then across had a cell for
 // each of its rows in each of its columns, hundreds of thousands of them.
-import { dressCell, placeWords, wordsFromTop } from "./light-looks.js";
 import { showUnreadable } from "./light-sheet-book.js";
+import { cellDrawer, wordsOf } from "./light-sheet-cell.js";
 import { hiddenRowsOf, shownRows } from "./light-sheet-hidden.js";
-import { WRAP_INSIDE, lettersOf, rowsByWords } from "./light-sheet-rows.js";
+import { lettersOf, rowsByWords } from "./light-sheet-rows.js";
 import { wordsIn } from "./light-sheet-tools.js";
 import { unreadRows } from "./light-sheet-unread.js";
 
@@ -52,7 +52,7 @@ export function afterFrame() {
 export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = false, folded = null, google = false) {
   if (!ws) {
     showUnreadable(grid, say);
-    return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, holds: () => false, drawUsed: async () => {}, chosen: () => null, choose: () => null };
+    return { zoom() {}, stop() {}, find: () => [], cell: () => null, reach: () => null, holds: () => false, drawUsed: async () => {}, chosen: () => null, choose: () => null, corner: () => null };
   }
   grid.classList.remove("unreadable");
   // A sheet the file has from the right (light-sheet.js).
@@ -60,11 +60,13 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   const range = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : { e: { r: -1, c: -1 } };
   const allRows = range.e.r + 1;
   const allColumns = range.e.c + 1;
-  const sheetRows = used ? Math.max(allRows, USED_ROWS) : SHEET_ROWS;
+  // What stands over the cells (sizes.end, light-sheet-more.js) may end after them.
+  const [endRows, endColumns] = [Math.max(allRows, (sizes.end?.r ?? -1) + 1), Math.max(allColumns, (sizes.end?.c ?? -1) + 1)];
+  const sheetRows = used ? Math.max(endRows, USED_ROWS) : SHEET_ROWS;
   const hidden = hiddenRowsOf(ws, sheetRows);
   const lines = folded ? folded(allRows, ws) : shownRows(sheetRows, hidden, ws["!merges"] ?? []);
   const lastRows = lines.count;
-  const lastColumns = used ? Math.max(allColumns, USED_COLUMNS) : SHEET_COLUMNS;
+  const lastColumns = used ? Math.max(endColumns, USED_COLUMNS) : SHEET_COLUMNS;
   const data = ws["!data"] ?? [];
   const covered = new Map();
   // A merged cell spans the lines of its rows, and covers its other cells.
@@ -101,13 +103,17 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   // and the rows drawn.
   let tableWidth = numbersPx;
   let tableHeight = google ? GOOGLE_LETTERS_PX : LETTERS_PX;
+  const lettersPx = tableHeight;
+  const lefts = [0];
   let zoom = 1;
 
   const columnPx = columnPixels(sizes.columnWidth, sizes.digit);
   const rowPx = rowPixels(sizes.rowPoints);
   // A cell's format, by the place its part names (markFormats), the first for one that names none; none for a
   // cell the sheet doesn't have.
-  const lookOf = (r, c) => (looks && r >= 0 && c >= 0 && data[r]?.[c] ? looks.looks[data[r][c].xf ?? 0] ?? null : null);
+  const ownLook = (r, c) => (looks && r >= 0 && c >= 0 && data[r]?.[c] ? looks.looks[data[r][c].xf ?? 0] ?? null : null);
+  // With what the sheet's rules give the cell, which may have nothing in it (light-sheet-rules.js).
+  const lookOf = sizes.ruled ? (r, c) => sizes.ruled(r, c, ownLook(r, c)) : ownLook;
   // The sheet's letters are those of its first format, which a cell's own stand over.
   const basePoints = looks?.base?.font.size ?? 11;
   if (looks?.base) Object.assign(table.style, looks.base.font.css);
@@ -122,7 +128,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   };
   // A row the file gives no height of its own is as tall as its words need (light-sheet-rows.js), or the sheet's rows'
   // height where that is more.
-  const byWords = rowsByWords({ grid, data, lookOf, base: looks?.base ?? null, basePoints, spans, columnWidth, google, fixed: !google && sizes.rowsFixed, letters });
+  const byWords = rowsByWords({ grid, data, lookOf: ownLook, base: looks?.base ?? null, basePoints, spans, columnWidth, google, fixed: !google && sizes.rowsFixed, letters });
   const rowHeight = (r) => {
     const row = ws["!rows"]?.[r];
     return row?.hidden ? 0 : row?.hpt == null ? Math.max(rowPx, looks ? byWords.of(r) : 0) : rowPixels(row.hpt);
@@ -131,71 +137,13 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     const row = ws["!rows"]?.[r];
     return row?.hidden ? 0 : row?.hpt == null ? rowPx : rowPixels(row.hpt);
   };
-  // What a cell's words say.
-  const wordsOf = (value) => (value && value.t !== "z" ? value.w ?? (value.v == null ? "" : String(value.v)) : "");
   // A cell with a formula holds something even where the file keeps no value of it.
   const empty = (r, c) => {
     const value = data[r]?.[c];
     return !covered.has(`${r},${c}`) && !spans.has(`${r},${c}`) && (!value || (value.t === "z" && !value.f));
   };
-  // A cell's words sit at its foot and are cut at its edges, so a row keeps its height and a column its width; a
-  // number too wide shows its end. Words run on over the empty cells after theirs, up to the next cell with
-  // something in it, as Excel's do.
-  const cell = (r, c) => {
-    const td = document.createElement("td");
-    const value = data[r]?.[c];
-    const span = spans.get(`${r},${c}`);
-    if (span) [td.rowSpan, td.colSpan] = span;
-    td.dataset.r = String(r);
-    td.dataset.c = String(c);
-    cells.set(`${r},${c}`, td);
-    // A hidden column's cells hold nothing, as it is none wide; one merged across columns shown is drawn.
-    if (!columnWidth(c) && !(span?.[1] > 1)) return td;
-    const look = lookOf(r, c);
-    if (looks) dressCell(td, look, lookOf(r, c - 1), lookOf(r - 1, c));
-    let tall = 0;
-    for (let i = 0; i < (span?.[0] ?? 1); i += 1) tall += rowHeight(lines.rowAt(lines.lineOf(r) + i));
-    // What its words and the line over them leave the row at its height: a thick line takes of the words, not of the row.
-    const line = td.style.borderBlockStartWidth;
-    const over = line ? `max(${line}, var(--cell-over))` : "var(--cell-over)";
-    const wordsRoom = `calc(${tall}px - ${over})`;
-    // Its own letters, where its format's aren't the sheet's.
-    if (look && look !== looks.base && ((value && value.t !== "z") || value?.f)) Object.assign(td.style, look.font.css);
-    // A formula cell keeps its formula, which the view of formulas (the root's show-formulas, light.css) shows in
-    // its place, cut at the same height as its words.
-    if (value?.f) {
-      td.dataset.formula = `=${value.f}`;
-      td.style.setProperty("--formula-room", wordsRoom);
-    }
-    if (value && value.t !== "z") {
-      const words = Object.assign(document.createElement("span"), { textContent: wordsOf(value) });
-      // Words read their own way in a sheet from the right, an English line with its full stop at its end.
-      if (fromRight) words.replaceChildren(Object.assign(document.createElement("bdi"), { textContent: words.textContent }));
-      td.dataset.t = value.t;
-      td.append(words);
-      words.style.maxHeight = wordsRoom;
-      // Words placed in their cell or wrapped in it stay in it.
-      const stays = look && (look.wrap || (look.horizontal && look.horizontal !== "left" && look.horizontal !== "general"));
-      let room = 0;
-      for (let next = c + 1; value.t === "s" && !span && !stays && words.textContent && next < lastColumns && empty(r, next) && room < 4096; next += 1) {
-        room += columnWidth(next);
-      }
-      if (room) {
-        words.style.maxWidth = `${columnWidth(c) - 3 + room}px`;
-        td.classList.add("spill");
-      }
-      if (look) placeWords(td, words, look);
-      // Words on more lines than one step down by whole pixels, and the office's sheets wrap them 7px narrower than
-      // their column (light-sheet-rows.js).
-      const points = look?.font.size ?? basePoints;
-      const lined = Boolean(look) && value.t === "s" && (look.wrap || words.textContent.includes("\n"));
-      const pitch = letters.pitch(points, look);
-      if (lined) words.style.lineHeight = `${pitch}px`;
-      if (lined && google && look.wrap) words.style.marginInlineEnd = WRAP_INSIDE;
-      if (google) wordsFromTop(words, look?.vertical, lined, (lined ? pitch : used ? letters.row(points, look) - 1 : (points * 4 / 3) * 1.2) + letters.below, tall, over);
-    }
-    return td;
-  };
+  // One of them, drawn (light-sheet-cell.js).
+  const cell = cellDrawer({ data, spans, cells, lines, looks, lookOf, basePoints, rowHeight, columnWidth, empty, lastColumns, letters, byWords, fromRight, google, used, dress: sizes.dress });
   const addColumns = (count) => {
     for (; columnCount < count; columnCount += 1) {
       const c = columnCount;
@@ -222,7 +170,8 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     if (unread) later.mark(rowCount, count);
     for (; rowCount < count; rowCount += 1) {
       const r = lines.rowAt(rowCount);
-      const row = body.insertRow();
+      // Not insertRow, which walks the rows there are for each one added: 21 s to the 45,000th.
+      const row = body.appendChild(document.createElement("tr"));
       rows.push(row);
       filled.push(r < 0 ? Infinity : 0);
       const tall = r < 0 ? rowPx : unread ? fileHeight(r) : rowHeight(r);
@@ -428,9 +377,10 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
   };
   // A cell to be shown is drawn with a view's worth past it, so that it can be scrolled to wherever in the view.
   const reach = (r, c) => {
-    const [line, view] = [lines.lineOf(r), Math.ceil(grid.clientHeight / zoom / Math.max(rowPx, 8))];
+    // Both asked before a row is added: asked after, the grid would lay them all out once more.
+    const [line, view, across] = [lines.lineOf(r), Math.ceil(grid.clientHeight / zoom / Math.max(rowPx, 8)), Math.ceil(grid.clientWidth / zoom / Math.max(columnPx, 8))];
     addRowsTo(Math.min(lastRows, line + 1 + view), line);
-    addColumns(Math.min(lastColumns, c + 1 + Math.ceil(grid.clientWidth / zoom / Math.max(columnPx, 8))));
+    addColumns(Math.min(lastColumns, c + 1 + across));
     if (line >= 0) fillLines(line - view, line + view);
     return drawnCell(r, c);
   };
@@ -445,6 +395,7 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     zoom(value) {
       zoom = value;
       table.style.zoom = String(value);
+      grid.style.setProperty("--sheet-zoom", String(value));
       table.style.setProperty("--cell-over", `calc(var(--grid-line) / ${Math.min(1, value)})`);
       fill();
     },
@@ -454,12 +405,22 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
     holds: () => data.some((row) => row?.some((value) => value && value.t !== "z")),
     cell: drawnCell,
     reach,
-    // The rows drawn that hold cells given their values since (light-sheet-formulas.js), drawn again: words beside them
-    // no longer run on over them.
-    redraw(given) {
+    // Where a cell starts and how large it is, in the sheet's pixels from its first cell's corner; null for one in a row
+    // far past those drawn. A hidden row's is where the next one shown starts, and none tall.
+    corner(r, c) {
+      while (lefts.length <= c + 1) lefts.push(lefts.at(-1) + columnWidth(lefts.length - 1));
+      const line = lines.lineOf(r) < 0 ? lines.lineOf(lines.step(r, 1)) : lines.lineOf(r);
+      if (line < 0 || line - rowCount > FAR_ROWS) return null;
+      let y = line < rowCount ? rows[line].offsetTop - lettersPx : tableHeight - lettersPx;
+      for (let at = rowCount; at < line; at += 1) y += rowHeight(lines.rowAt(at));
+      return { x: lefts[c], y, wide: columnWidth(c), tall: lines.lineOf(r) < 0 ? 0 : rowHeight(r) };
+    },
+    // The rows drawn that `wanted` names, those that hold cells given their values since (light-sheet-formulas.js) or what
+    // rules take now, drawn again: words beside them no longer run on over them.
+    redraw(wanted) {
       for (let line = 0; line < rowCount; line += 1) {
         const r = lines.rowAt(line);
-        if (!data[r]?.some((value) => given.has(value))) continue;
+        if (r < 0 || !wanted(r)) continue;
         if (later.has(line)) {
           byWords.forget(r);
           continue;
@@ -468,18 +429,27 @@ export function sheetGrid(XLSX, ws, say, grid, choose, sizes, looks, used = fals
         byWords.forget(r);
         tableHeight += rowHeight(r);
         body.rows[line].style.height = `${rowHeight(r)}px`;
-        for (let c = 0; c < filled[line]; c += 1) cells.get(`${r},${c}`)?.replaceWith(cell(r, c));
+        for (let c = 0; c < filled[line]; c += 1) {
+          const old = cells.get(`${r},${c}`);
+          if (!old) continue;
+          const td = cell(r, c);
+          old.replaceWith(td);
+          if (ranged.includes(old)) (td.classList.add("in-range"), ranged.splice(ranged.indexOf(old), 1, td));
+        }
       }
       if (chosen && !chosen.isConnected) choosePlace(Number(chosen.dataset.r), Number(chosen.dataset.c));
     },
-    // Every row and column the sheet uses drawn, as printing it on paper wants: in long turns, few frames between, as it is waited for.
-    async drawUsed() {
+    // Every row and column the sheet uses drawn, as printing it on paper wants: in long turns, few frames between, as it
+    // is waited for; `atOnce` with none between, for what prints now.
+    async drawUsed(atOnce = false) {
+      const turn = atOnce ? Infinity : SLICE_MS * 40;
+      table.dataset.columns = String(endColumns);
       // The lines of the rows it uses, those it hides none of them.
-      const usedLines = Math.min(lastRows, allRows - (folded ? 0 : hidden.filter((r) => r < allRows).length));
-      for (aheadRows = Math.max(aheadRows, usedLines), aheadColumns = Math.max(aheadColumns, allColumns); !stopped && !drawAhead(SLICE_MS * 40);) await afterFrame();
+      const usedLines = Math.min(lastRows, endRows - (folded ? 0 : hidden.filter((r) => r < endRows).length));
+      for (aheadRows = Math.max(aheadRows, usedLines), aheadColumns = Math.max(aheadColumns, endColumns); !stopped && !drawAhead(turn);) await afterFrame();
       for (let line = 0, from = performance.now(); line < Math.min(usedLines, rowCount) && !stopped; line += 1) {
         fillLine(line);
-        if (performance.now() - from < SLICE_MS * 40) continue;
+        if (performance.now() - from < turn) continue;
         await afterFrame();
         from = performance.now();
       }

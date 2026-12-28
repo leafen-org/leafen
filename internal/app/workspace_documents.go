@@ -173,7 +173,7 @@ func listWorkspaceDocumentsRoute(event *core.RequestEvent) error {
 	}
 
 	result := workspaceDocumentsWire{Documents: []workspaceDocumentWire{}, Actors: []workspaceDocumentActorWire{}}
-	creators := []string{}
+	creators, sight := []string{}, newDatabaseValueSight(event.App, user.Id)
 	scanned, finished := 0, false
 	var tree *workspaceDocumentsTree
 	if filter.PageID != "" {
@@ -209,6 +209,14 @@ func listWorkspaceDocumentsRoute(event *core.RequestEvent) error {
 			content, parseErr := parseGraphFileBlockContent(json.RawMessage(stored.Content))
 			if !page.Readable || parseErr != nil || content.FileID == "" {
 				continue
+			}
+			// Nor one in a property whose value they don't see (product_file_closed_values.go).
+			if stored.PropertyID != "" {
+				if shown, err := sight.shows(stored.PageID, stored.PropertyID); err != nil {
+					return workspaceDocumentsFailure(event, err)
+				} else if !shown {
+					continue
+				}
 			}
 			// A file property's document is the database page's to change, not an app's.
 			result.Documents = append(result.Documents, workspaceDocumentWire{

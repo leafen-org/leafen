@@ -24,6 +24,19 @@ func (renderer *workspaceExportRenderer) calloutHTML(block *workspaceExportDocBl
 	if color != "" {
 		class, background = "block-color-"+color+" callout", ` data-notion-callout-background="`+color+`"`
 	}
+	// What it holds is written before its icon, which places its picture
+	// after the files among them.
+	var text, held string
+	if children := renderer.children[block.ID]; len(block.Runs) == 0 && len(children) > 0 && children[0].Type == graphBlockTypeParagraph &&
+		workspaceExportBlockColor(children[0]) == "" && len(renderer.children[children[0].ID]) == 0 {
+		if renderer.goesOn(children[0]) {
+			text = renderer.runsHTML(children[0].Runs)
+			held = renderer.blocksHTML(children[1:])
+		}
+	} else {
+		held = renderer.blocksHTML(children)
+		text = renderer.runsHTML(block.Runs)
+	}
 	named, iconHTML := renderer.calloutIcon(block)
 	if named != "" {
 		named = ` data-notion-callout-icon="` + workspaceExportEscape(named) + `"`
@@ -31,14 +44,9 @@ func (renderer *workspaceExportRenderer) calloutHTML(block *workspaceExportDocBl
 	if iconHTML != "" {
 		iconHTML = `<div style="font-size:1.5em">` + iconHTML + "</div>"
 	}
-	text, children := renderer.runsHTML(block.Runs), renderer.children[block.ID]
-	if len(block.Runs) == 0 && len(children) > 0 && children[0].Type == graphBlockTypeParagraph &&
-		workspaceExportBlockColor(children[0]) == "" && len(renderer.children[children[0].ID]) == 0 {
-		text, children = renderer.runsHTML(children[0].Runs), children[1:]
-	}
 	return `<aside class="` + class + `" data-notion-callout=""` + named + background +
 		` style="white-space:pre-wrap;display:flex" id="` + workspaceExportEscape(block.ID) + `" dir="ltr">` + iconHTML +
-		`<div style="width:100%">` + text + renderer.blocksHTML(children) + "</div></aside>"
+		`<div style="width:100%">` + text + held + "</div></aside>"
 }
 
 // calloutIcon is the name a callout's icon is given in its attribute and
@@ -60,7 +68,7 @@ func (renderer *workspaceExportRenderer) calloutIcon(block *workspaceExportDocBl
 		return "", ""
 	case graphCalloutIconTypeImage:
 		if fileID := graphCalloutIconFileIDOf(block.Type, block.Content); fileID != "" {
-			return "", workspaceExportPictureIcon(renderer.fileHref(fileID, block.Type)).HTML()
+			return "", workspaceExportPictureIcon(renderer.pictureHref(fileID, renderer.folder, true)).HTML()
 		}
 		return "", ""
 	}
@@ -102,6 +110,9 @@ func (renderer *workspaceExportRenderer) columnListHTML(block *workspaceExportDo
 	var builder strings.Builder
 	builder.WriteString(`<div ` + strings.Replace(workspaceExportBlockAttrs(block.ID, "column-list", ""), ` dir=`, ` data-notion-column-list="" dir=`, 1) + `>`)
 	for index, column := range columns {
+		if !renderer.goesOn(column) {
+			break
+		}
 		ratio, style := "1", "width:100%"
 		if !even {
 			ratio = strconv.FormatFloat(math.Round(widths[index]*10000)/10000, 'f', -1, 64)
@@ -114,27 +125,39 @@ func (renderer *workspaceExportRenderer) columnListHTML(block *workspaceExportDo
 	return builder.String()
 }
 
-func (renderer *workspaceExportRenderer) syncedHTML(block *workspaceExportDocBlock, children string) string {
-	sourceID := mapString(block.Content, "syncedBlockId")
-	source := renderer.document.BlockByID[sourceID]
-	if sourceID == "" || source == nil {
-		return children
+// syncedHTML writes what a synced block shows.
+func (renderer *workspaceExportRenderer) syncedHTML(block *workspaceExportDocBlock) string {
+	return renderer.synced(block, renderer.blocksHTML)
+}
+
+// synced writes what a synced block shows: an original's own blocks, and a
+// copy's its original's — its own, of none, where the export holds no
+// original — unless those are being written around it already
+// (synced_copies_written.go).
+func (renderer *workspaceExportRenderer) synced(
+	block *workspaceExportDocBlock, blocks func([]*workspaceExportDocBlock) string,
+) string {
+	written := ""
+	copies := renderer.document.drawn().copies
+	source := renderer.document.BlockByID[mapString(block.Content, "syncedBlockId")]
+	if source == nil {
+		copies.original(block.ID, func() { written = blocks(renderer.children[block.ID]) })
+		return written
 	}
-	sourceChildren := []*workspaceExportDocBlock{}
-	for _, candidate := range renderer.document.Blocks[source.PageID] {
-		if candidate.ParentID == source.ID {
-			sourceChildren = append(sourceChildren, candidate)
+	copies.copy(source.ID, func() {
+		held, read := renderer.pages[source.PageID]
+		if !read {
+			held = workspaceExportBlocksHeld(renderer.document.Blocks[source.PageID])
+			if renderer.pages != nil {
+				renderer.pages[source.PageID] = held
+			}
 		}
-	}
-	saved, savedBlocks := renderer.children, renderer.blocks
-	renderer.children, renderer.blocks = map[string][]*workspaceExportDocBlock{}, map[string]*workspaceExportDocBlock{}
-	for _, candidate := range renderer.document.Blocks[source.PageID] {
-		renderer.children[candidate.ParentID] = append(renderer.children[candidate.ParentID], candidate)
-		renderer.blocks[candidate.ID] = candidate
-	}
-	rendered := renderer.blocksHTML(sourceChildren)
-	renderer.children, renderer.blocks = saved, savedBlocks
-	return rendered
+		saved, savedBlocks := renderer.children, renderer.blocks
+		renderer.children, renderer.blocks = held.children, held.blocks
+		written = blocks(held.children[source.ID])
+		renderer.children, renderer.blocks = saved, savedBlocks
+	})
+	return written
 }
 
 // tableHTML writes a simple table:
@@ -151,6 +174,9 @@ func (renderer *workspaceExportRenderer) tableHTML(block *workspaceExportDocBloc
 	var builder strings.Builder
 	builder.WriteString(`<table id="` + workspaceExportEscape(block.ID) + `" class="simple-table" dir="ltr">`)
 	for rowIndex, row := range rows {
+		if !renderer.goesOn(row) {
+			break
+		}
 		switch {
 		case rowIndex == 0 && columnHeader:
 			builder.WriteString(`<thead class="simple-table-header">`)

@@ -118,6 +118,7 @@ func registerProductRoutes(
 	event.Router.POST(apiRoot+blockMoveStartPath, startBlockMove).Bind(blockMoveBodyLimit())
 	event.Router.GET(apiRoot+blockMoveReadPath, readBlockMove)
 	registerBlockMovePartRoutes(event)
+	registerCopiedStepsRoute(event)
 	event.Router.POST(apiRoot+wikiMutationStartPath, startWikiMutation).
 		Bind(requestBodyLimit(wikiMutationMaxBodyBytes))
 	event.Router.GET(apiRoot+wikiMutationReadPath, readWikiMutation)
@@ -278,8 +279,8 @@ func readPage(event *core.RequestEvent) error {
 	}
 	// A page's title naming a page closed to its reader (content_graph_reader_mentions.go).
 	pageResponseAsRead(app, user.Id, &response)
-	// One in the trash says whether its reader may bring it back (page_trash_restore_access.go).
-	if response.RestoreClosed, err = pageInTrashRestoreClosedTo(app, user.Id, authorization.Page.Id); err != nil {
+	// One in the trash says whether its reader may bring it back, or delete it for good (page_trash_restore_access.go).
+	if err := markPageReadInTrashClosed(app, user.Id, &response); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
 	}
 	return event.JSON(http.StatusOK, response)

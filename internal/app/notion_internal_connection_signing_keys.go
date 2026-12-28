@@ -147,13 +147,22 @@ func revokeInternalConnectionSigningKey(event *core.RequestEvent) error {
 	if err != nil {
 		return internalConnectionError(event, err, "key")
 	}
+	keyID, stands := strings.TrimSpace(event.Request.PathValue("keyId")), false
+	if err := event.App.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{` + internalConnectionSigningKeysTable + `}}
+		WHERE [[connection_id]] = {:id} AND [[id]] = {:keyId} AND [[revoked_at]] = 0)`).
+		Bind(dbx.Params{"id": stored.ID, "keyId": keyID}).Row(&stands); err != nil {
+		return internalConnectionError(event, err, "key")
+	}
+	if !stands {
+		return internalConnectionError(event, errInternalConnectionNotFound, "key")
+	}
 	// A key's call asks its person once the key is found (user_key_acting_ask.go).
 	if asked, err := askBeforeActing(event); asked {
 		return err
 	}
 	result, err := event.App.DB().NewQuery(`UPDATE {{` + internalConnectionSigningKeysTable + `}} SET [[revoked_at]] = {:now}
 		WHERE [[connection_id]] = {:id} AND [[id]] = {:keyId} AND [[revoked_at]] = 0`).Bind(dbx.Params{
-		"now": time.Now().UTC().UnixMilli(), "id": stored.ID, "keyId": strings.TrimSpace(event.Request.PathValue("keyId")),
+		"now": time.Now().UTC().UnixMilli(), "id": stored.ID, "keyId": keyID,
 	}).Execute()
 	if err != nil {
 		return internalConnectionError(event, err, "key")

@@ -34,10 +34,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appServers } from './app-repositories.mjs'
 import { relativeSlashPath } from './source-paths.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const sources = ['internal', 'organization']
+const sources = ['internal', 'organization', ...appServers]
 const hangul = /[가-힣]/u
 
 // Files whose English beside Korean isn't the server's words for people: the

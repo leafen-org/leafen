@@ -32,6 +32,14 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 		if err != nil {
 			return err
 		}
+		return nameRowPageCopiesOf(txApp, actorID, pageID, completed)
+	})
+}
+
+// nameRowPageCopiesOf points what a database page's body names of the pages
+// the page duplications jobIDs copied at their copies.
+func nameRowPageCopiesOf(app core.App, actorID, pageID string, jobIDs []string) error {
+	return app.RunInTransaction(func(txApp core.App) error {
 		page, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
 			return err
@@ -51,9 +59,9 @@ func nameRowPageSubPageCopies(app core.App, actorID, pageID string, jobIDs []str
 		}
 		sort.Strings(ids)
 		mappings := func(pageIDs, blockIDs map[string]struct{}) (map[string]string, map[string]string, error) {
-			return rowPageSubPageCopyMappings(txApp, completed, pageIDs, blockIDs)
+			return rowPageSubPageCopyMappings(txApp, jobIDs, pageIDs, blockIDs)
 		}
-		operations, err := rowPageSubPageCopyNameOperations(txApp, pageID, page.GetString("owner"), ids, completed, metadata, mappings)
+		operations, err := rowPageSubPageCopyNameOperations(txApp, pageID, page.GetString("owner"), ids, jobIDs, metadata, mappings)
 		if err != nil {
 			return err
 		}

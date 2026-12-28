@@ -1,3 +1,4 @@
+import type { GraphOperation } from "@/contentGraph";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "@/lib/errorField";
 import type { NativeGraphLaneEvent, NativeGraphMutation } from "./nativePageLaneEntries";
@@ -14,9 +15,15 @@ export type RemakesGraph = (input: NativeGraphMutation, refusal: unknown, signal
 /** Whether the server refused a graph change for naming what its page doesn't hold. */
 export const refusedForWhatItNames = (error: unknown) => errorField(error, "code") === graphWireErrorCodes.referenceInvalid;
 
+/** Whether the server refused a graph change for a block's content, or a database's name or description, someone else changed since it was read here. */
+export const refusedForChangedContent = (error: unknown, operations: readonly unknown[]) => errorField(error, "code") === graphWireErrorCodes.revisionConflict
+  && (operations as readonly GraphOperation[]).some((operation) => operation.kind === "upsertBlock" && operation.block.baseContent !== undefined
+    || operation.kind === "upsertDataSource" && operation.dataSource.base !== undefined);
+
 /**
  * A graph change's sending with its making again in it: refused for naming
- * what the page doesn't hold, it is refused for good only once it can't be
+ * what the page doesn't hold, or for a block's content changed elsewhere
+ * since, it is refused for good only once it can't be
  * made again, and one made again that meets a server busy or out of reach
  * fails as that sending, so that it waits, kept, as any change does.
  * What of it was left out is told as a change of that refused (`tell`), so the
@@ -27,7 +34,7 @@ export const refusedForWhatItNames = (error: unknown) => errorField(error, "code
 export function madeAgainWhenRefused(send: SendsGraph, remake: RemakesGraph | undefined, tell: (event: NativeGraphLaneEvent) => void,
   goesBehind?: () => boolean): SendsGraph {
   return (input, signal) => send(input, signal).catch((error: unknown) => {
-    if (!refusedForWhatItNames(error) || goesBehind?.() || !remake) throw error;
+    if (!remake || !refusedForChangedContent(error, input.operations) && (!refusedForWhatItNames(error) || goesBehind?.())) throw error;
     return remake(input, error, signal, (operations) => tell({ error, kind: "rejected", pageId: input.pageId, written: { ...input, operations } }));
   });
 }

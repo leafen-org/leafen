@@ -195,6 +195,9 @@ func enterPersonStep(event *core.RequestEvent) error {
 	if err := endPersonStep(event.App, step.ID, personStepDone, now); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePersonStepInvalid, "Couldn’t save the step.", err)
 	}
+	if err := followPersonSteps(event.App, step, operation, body, answer); err != nil {
+		event.App.Logger().Warn("leafen person steps beside one done didn't follow it", "step", step.ID, "error", err)
+	}
 	step.State, step.FailureCode, step.Failure = personStepDone, "", ""
 	entered := personStepEntered{PersonStep: personStepViewOf(event.App, step, operation, language, now, false)}
 	if json.Valid(answer) {

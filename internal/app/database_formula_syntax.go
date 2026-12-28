@@ -170,6 +170,8 @@ type databaseFormulaNode struct {
 	text     string
 	number   float64
 	children []*databaseFormulaNode
+	// bare is a method named without parentheses ("1.abs").
+	bare bool
 }
 
 type databaseFormulaSyntax struct {

@@ -95,8 +95,9 @@
     "workspaceMoved": "Ruang kerja halaman ini dipindahkan ke server lain, sehingga tidak dapat diedit di sini.",
     "workspaceSending": "Ruang kerja halaman ini sedang dipindahkan ke server lain, sehingga tidak dapat diedit di sini.",
     "workspaceMoving": "Halaman ini sedang dipindahkan ke ruang kerja lain, jadi untuk sementara tidak dapat dibuka. Halaman akan terbuka lagi setelah dipindahkan.",
-    "movingBack": "Untuk sementara halaman ini hanya dapat dibaca, karena blok yang dipindahkan antara halaman ini dan halaman lain macet saat dikembalikan. Tidak ada yang hilang. Anda dapat mengedit lagi setelah blok itu kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskan halaman ini di Admin server → Cadangan.",
-    "workspaceMovingBack": "Untuk sementara halaman ini hanya dapat dibaca, karena macet saat dikembalikan dari ruang kerja lain. Tidak ada yang hilang. Anda dapat mengedit lagi setelah halaman ini kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskannya di Admin server → Cadangan."
+    "movingBack": "Untuk sementara ini hanya dapat dibaca, karena blok atau database yang dipindahkan ke halaman lain macet saat dikembalikan. Tidak ada yang hilang. Anda dapat mengedit lagi setelah semuanya kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskannya di Admin server → Cadangan.",
+    "workspaceMovingBack": "Untuk sementara halaman ini hanya dapat dibaca, karena macet saat dikembalikan dari ruang kerja lain. Tidak ada yang hilang. Anda dapat mengedit lagi setelah halaman ini kembali; jika tetap macet sekitar sehari, administrator server dapat membebaskannya di Admin server → Cadangan.",
+    "databaseMovingBack": "Database yang sedang dipindahkan macet saat dikembalikan, jadi untuk sementara tidak dapat diubah, dan halaman ini tidak dapat dipindahkan, diduplikatkan, dibagikan, atau dihapus secara utuh. Tidak ada yang hilang, dan Anda tetap dapat mengedit teks dan database lainnya. Jika tetap macet sekitar sehari, administrator server dapat membebaskannya di Admin server → Cadangan."
   },
   "offlinePill": {
     "label": "Offline",
@@ -106,6 +107,13 @@
     "retryHint": "Tekan untuk mencoba menghubungkan sekarang",
     "heldLabel": "Tidak tersimpan",
     "heldHint": "Tekan untuk melihat pemberitahuan lagi"
+  },
+  "liveLost": {
+    "label": "Tidak ada koneksi langsung",
+    "tip": "Anda terhubung ke server, tetapi koneksi langsung tidak terbuka. Yang Anda ketik di halaman ini disimpan di perangkat ini dan dikirim begitu koneksi langsung terbuka. Jaringan Anda, atau proksi di depan server, mungkin memblokirnya.",
+    "tipReadOnly": "Anda terhubung ke server, tetapi koneksi langsung tidak terbuka, jadi perubahan orang lain tidak langsung terlihat. Jaringan Anda, atau proksi di depan server, mungkin memblokirnya.",
+    "notice": "Tidak ada koneksi langsung · Yang Anda ketik di halaman ini disimpan di perangkat ini dan dikirim begitu ada",
+    "noticeReadOnly": "Tidak ada koneksi langsung · Perubahan orang lain tidak langsung terlihat"
   },
   "unsavedMark": {
     "saving": "Menyimpan…",

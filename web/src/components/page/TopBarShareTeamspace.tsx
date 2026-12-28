@@ -9,6 +9,8 @@ import inherited from "./TopBarShareInherited.module.css";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { nameInitial } from "@/lib/nameInitial";
 import { ShareRowTip, ShareRowTipPage } from "./ShareRowTip";
+import { shareTeamspaceName } from "./topBarShareModel";
+import { isClosedName } from "@/lib/closedMentions";
 
 export type TeamspaceShareGroup = "owner" | "member";
 
@@ -49,7 +51,7 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
 }) {
   const { t } = useTranslation("topBar");
   const tips = useTeamspaceRowTips(teamspace, linked);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), name = shareTeamspaceName(teamspace.name);
   const overview = teamspaceOverviewRole(teamspace);
   const groups: { group: TeamspaceShareGroup; label: string; count: string; role: ShareRoleChoice }[] = [
     { group: "owner", label: t("teamspaceOwners"), count: t("teamspaceOwnerCount", { count: teamspace.ownerCount }), role: teamspace.ownerRole },
@@ -63,10 +65,10 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
       <span className={inherited.groupLead} aria-hidden="true">
         <ChevronRight size="regular" className={`${inherited.groupChevron} ${inherited.teamspaceChevron}`} />
         <span className={`${access.teamspaceIcon} ${inherited.teamspaceLeadIcon}`}>
-          <KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(teamspace.name)} />
+          <KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(name)} />
         </span>
       </span>
-      <ShareRowTip className={styles.shareText} text={tips.head}><span className={inherited.groupTitle}>{t("teamspaceMembers", { name: teamspace.name })}</span>
+      <ShareRowTip className={styles.shareText} text={tips.head}><span className={inherited.groupTitle}>{t("teamspaceMembers", { name })}</span>
         <span>{t("teamspacePeople", { count: teamspace.memberCount })}</span></ShareRowTip>
       {open ? null : <span className={`${styles.sharePermission} ${inherited.teamspaceRole}`}>
         {overview === "mixed" ? t("teamspaceMixedAccess") : overview === "limited" ? t("teamspaceLimitedAccess")
@@ -93,12 +95,13 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
  */
 export function useTeamspaceRowTips(teamspace: Pick<PublicMutationTeamspace, "name" | "icon">, linked: boolean) {
   const { t } = useTranslation("topBar");
-  const page = <ShareRowTipPage icon={<KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(teamspace.name)} />} />;
-  const values = { title: teamspace.name };
+  const title = shareTeamspaceName(teamspace.name), values = { title };
+  const page = <ShareRowTipPage icon={<KeptIconGlyph icon={teamspace.icon} fallback={nameInitial(title)} />} />;
   const inheritedTip = <Trans t={t} i18nKey="topBar:rowTipInherited" values={values} components={{ page }} />;
   if (linked) return { head: inheritedTip, owner: inheritedTip, member: inheritedTip, workspace: inheritedTip };
   return {
-    head: <Trans t={t} i18nKey="topBar:rowTipTeamspacePeople" values={values} components={{ page }} />,
+    // Called a teamspace alone, its people are its owners and members, not those of "〈a teamspace〉 teamspace".
+    head: <Trans t={t} i18nKey={isClosedName(teamspace.name) ? "topBar:rowTipTeamspaceMembers" : "topBar:rowTipTeamspacePeople"} values={values} components={{ page }} />,
     owner: <Trans t={t} i18nKey="topBar:rowTipTeamspaceOwners" values={values} components={{ page }} />,
     member: <Trans t={t} i18nKey="topBar:rowTipTeamspaceMembers" values={values} components={{ page }} />,
     workspace: undefined,

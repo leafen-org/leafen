@@ -298,6 +298,9 @@ func serveAppFrameFile(event *core.RequestEvent) error {
 			if appScreenEntry(manifest, filePath) {
 				handed = strings.TrimPrefix(appFrameKeptPath, appPackageTopFolderUI)
 			}
+			if manifest.Realtime != nil {
+				file.Data = appframe.WithFirstScript(file.Data, appFramePrefix+ticket+"/"+appFrameLivePath)
+			}
 			file.Data = appframe.WithAhead(file.Data, appFramePrefix+ticket+"/"+appPackageTopFolderUI,
 				strings.TrimPrefix(appFrameFirstScriptPath(webrtc), appPackageTopFolderUI), handed, modules)
 		} else if !file.inRow() && !kept {

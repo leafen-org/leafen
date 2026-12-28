@@ -171,7 +171,11 @@ func (outbox *MailOutbox) Turn(ctx context.Context, now time.Time) (Turn, error)
 		return Turn{Next: -1}, err
 	}
 	if outbox.queue.Behind != nil {
-		return outbox.turnBehind(ctx, now)
+		turn, err := outbox.turnBehind(ctx, now)
+		if also := outbox.line.also; also >= 0 && (turn.Next < 0 || also < turn.Next) {
+			turn.Next = also
+		}
+		return turn, err
 	}
 	turn := Turn{Next: -1}
 	if err := outbox.releaseLapsedClaims(ctx, now); err != nil {

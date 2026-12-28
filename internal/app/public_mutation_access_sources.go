@@ -61,6 +61,12 @@ func populatePublicMutationAccessSources(
 			return err
 		}
 		if err == nil && stored.ArchivedAt == 0 {
+			// Named, with its icon, to who sees it in the workspace.
+			if named, err := teamspaceNamedTo(app, authorization.Workspace.PrincipalID, state.WorkspaceID, stored.ID); err != nil {
+				return err
+			} else if !named {
+				stored.Name, stored.Icon = closedNameAbove, ""
+			}
 			teamspace = &stored
 			summaries, err := readTeamspaceSummaries(ctx, app, state.WorkspaceID, []string{stored.ID})
 			if err != nil {
@@ -200,8 +206,9 @@ func publicMutationOtherAccessFor(
 }
 
 // publicMutationPageParent names the page above a page: its ID, its title,
-// as readerID reads it, and whether it is a database, which an untitled one
-// is called by.
+// as readerID reads it — one closed to them by the closed mark alone
+// (nameClosedAbove) — and whether it is a database, which an untitled one is
+// called by.
 func publicMutationPageParent(ctx context.Context, app core.App, readerID, workspaceID, pageID string) (string, string, bool, error) {
 	row := struct {
 		ParentID       string `db:"parent_id"`
@@ -222,5 +229,9 @@ func publicMutationPageParent(ctx context.Context, app core.App, readerID, works
 	if err != nil {
 		return "", "", false, err
 	}
-	return row.ParentID, rowTitleAsRead(app, readerID, row.ParentID, row.ParentTitle), row.ParentDatabase, nil
+	title := map[string]string{row.ParentID: rowTitleAsRead(app, readerID, row.ParentID, row.ParentTitle)}
+	if err := nameClosedAbove(app, readerID, title); err != nil {
+		return "", "", false, err
+	}
+	return row.ParentID, title[row.ParentID], row.ParentDatabase, nil
 }

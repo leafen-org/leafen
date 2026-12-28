@@ -62,7 +62,7 @@ export function PdfBlock({ adapter, block, nested = false }: { adapter: NativeEd
     fileActions={fileActions} />;
 
   return <figure ref={figureRef} className={styles.pdfBlock} contentEditable={false} data-file-source={managed ? "managed" : "external"}
-    data-align={align} data-upload-box={uploadedFrameBox(block, managed, width, align)} data-resizing={dragged ? "true" : undefined}
+    data-align={align} data-upload-box={uploadedFrameBox(block, managed, width, align)} data-sized={width ? "true" : undefined} data-resizing={dragged ? "true" : undefined}
     style={frameShareStyle(width, "pdf")}
     aria-busy={loading || undefined}>
     <div ref={frameRef} className={styles.pdfFrame}>

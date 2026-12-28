@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import { onWorkspaceRemembered } from "@/lib/landingWorkspace";
+import { useQuickSearchWithoutWorkspace } from "@/lib/quickSearchWindow";
 import { askServer, serverAway } from "@/lib/serverAnswers";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 
@@ -13,7 +15,8 @@ const LONGEST_ASK_MS = 10_000;
  *
  * None left ("none", the server's answer): every so often while the tab is
  * in sight, on coming back online and on coming back to the tab, so a page
- * shared again brings the app back by itself.
+ * shared again brings the app back by itself; and, in sight or not, as
+ * another tab or window here opens one, made or joined there.
  *
  * None read ("unread" — the server didn't answer as the page opened, and
  * this device kept no copy of the list): as soon as the server may answer
@@ -29,6 +32,8 @@ const LONGEST_ASK_MS = 10_000;
 export function useNoWorkspaceRetry(waiting: "none" | "unread" | undefined, refresh: () => void) {
   const latest = useRef(refresh);
   latest.current = refresh;
+  // The command search's window has nothing to search in meanwhile.
+  useQuickSearchWithoutWorkspace(waiting !== undefined, refresh);
   useEffect(() => {
     if (!waiting) return undefined;
     const again = () => latest.current();
@@ -52,7 +57,9 @@ export function useNoWorkspaceRetry(waiting: "none" | "unread" | undefined, refr
     const timer = window.setInterval(visible, RETRY_MS);
     window.addEventListener("online", again);
     document.addEventListener("visibilitychange", visible);
+    const stopOpened = onWorkspaceRemembered(again);
     return () => {
+      stopOpened();
       window.clearInterval(timer);
       window.removeEventListener("online", again);
       document.removeEventListener("visibilitychange", visible);

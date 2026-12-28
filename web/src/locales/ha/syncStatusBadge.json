@@ -101,8 +101,9 @@
     "workspaceMoved": "An matsar da wurin aikin wannan shafin zuwa wata sabar, don haka ba za a iya gyara shi a nan ba.",
     "workspaceSending": "Ana matsar da wurin aikin wannan shafin zuwa wata sabar, don haka ba za a iya gyara shi a nan ba.",
     "workspaceMoving": "Ana matsar da wannan shafin zuwa wani wurin aiki, don haka ba za a iya buɗe shi na ɗan lokaci ba. Zai sake buɗewa da zarar ya isa can.",
-    "movingBack": "Ana iya karanta wannan shafi kawai a yanzu, saboda tubalan da aka matsar tsakaninsa da wani shafi sun makale a hanyar komawa. Ba a rasa komai ba. Kuna iya sake gyarawa da zarar sun dawo; idan sun kasance a makale kusan yini guda, mai gudanar da sabar zai iya buɗe shafin a Gudanar da sabar → Kwafin ajiya.",
-    "workspaceMovingBack": "Ana iya karanta wannan shafi kawai a yanzu, saboda ya makale a hanyar komawa daga wani wurin aiki. Ba a rasa komai ba. Kuna iya sake gyarawa da zarar ya dawo; idan ya kasance a makale kusan yini guda, mai gudanar da sabar zai iya buɗe shi a Gudanar da sabar → Kwafin ajiya."
+    "movingBack": "Ana iya karanta wannan kawai a yanzu, saboda tubalai ko rumbun bayanai da aka matsar zuwa wani shafi sun makale a hanyar komawa. Ba a rasa komai ba. Kuna iya sake gyarawa da zarar sun dawo; idan sun kasance a makale kusan yini guda, mai gudanar da sabar zai iya sakin su don a sake gyara su a Gudanar da sabar → Kwafin ajiya.",
+    "workspaceMovingBack": "Ana iya karanta wannan shafi kawai a yanzu, saboda ya makale a hanyar komawa daga wani wurin aiki. Ba a rasa komai ba. Kuna iya sake gyarawa da zarar ya dawo; idan ya kasance a makale kusan yini guda, mai gudanar da sabar zai iya buɗe shi a Gudanar da sabar → Kwafin ajiya.",
+    "databaseMovingBack": "Rumbun bayanan da ake matsarwa ya makale a hanyar komawa, don haka ba za a iya canza shi a yanzu ba, kuma ba za a iya matsar da wannan shafin gaba ɗaya, yin kwafinsa, raba shi ko goge shi ba. Ba a rasa komai ba, kuma har yanzu kuna iya gyara rubutun da sauran rumbunan bayanai. Idan ya kasance a makale kusan yini guda, mai gudanar da sabar zai iya sakin sa don a sake gyara shi a Gudanar da sabar → Kwafin ajiya."
   },
   "offlinePill": {
     "label": "Ba a kan layi ba",
@@ -113,6 +114,13 @@
     "retryHint": "Danna don gwada haɗawa yanzu",
     "heldLabel": "Ba a ajiye ba",
     "heldHint": "Danna don sake ganin sanarwar"
+  },
+  "liveLost": {
+    "label": "Babu haɗin kai tsaye",
+    "tip": "Kuna da haɗi da sabar, amma haɗin kai tsaye ba sa buɗewa. Abin da kuke rubutawa a wannan shafi ana ajiye shi a wannan na'urar kuma za a aika shi da zarar an buɗe ɗaya. Cibiyar sadarwarku, ko proxy ɗin da ke gaban sabar, na iya toshe su.",
+    "tipReadOnly": "Kuna da haɗi da sabar, amma haɗin kai tsaye ba sa buɗewa, don haka abin da wasu ke canzawa ba ya bayyana nan take. Cibiyar sadarwarku, ko proxy ɗin da ke gaban sabar, na iya toshe su.",
+    "notice": "Babu haɗin kai tsaye · Abin da kuke rubutawa a wannan shafi ana ajiye shi a wannan na'urar kuma za a aika shi da zarar an samu ɗaya",
+    "noticeReadOnly": "Babu haɗin kai tsaye · Abin da wasu ke canzawa ba ya bayyana nan take"
   },
   "unsavedMark": {
     "saving": "Ana ajiyewa…",

@@ -66,6 +66,10 @@
     "exportsOff": "Eksport er slået fra af din organisation eller denne sides teamområde.",
     "move": "Flytning af denne side kræver fuld adgang til den.",
     "moveAbove": "At flytte denne side kræver redigeringsadgang til siden ovenover.",
+    "moveTeamspace": "Det kræver redigeringsadgang til teamområdet at flytte denne side.",
+    "moveSome": "Nogle af disse kræver mere adgang for at blive flyttet: {{names}}",
+    "moveSomeMore_one": "Nogle af disse kræver mere adgang for at blive flyttet: {{names}} og {{count}} mere",
+    "moveSomeMore_other": "Nogle af disse kræver mere adgang for at blive flyttet: {{names}} og {{count}} mere",
     "trash": "For at flytte denne side til papirkurven skal du have redigeringsadgang til siden ovenover."
   },
   "customize": {

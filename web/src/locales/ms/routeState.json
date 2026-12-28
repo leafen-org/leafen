@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ruang kerja ini diuruskan oleh aplikasi. Orang yang boleh menggunakan aplikasi itu dapat melihat halaman ini, dan pemilik organisasi atau pentadbir IT memilih mereka.",
   "noAccessOpenApp": "Buka pemalam",
   "noAccessOpenPlatform": "Buka aplikasi",
+  "noAccessUnproven": "<name>{{account}}</name> belum disahkan sebagai milik anda, jadi jemputan ke alamat itu tidak membuka halaman kepada anda. Masuk melalui pautan jemputan yang diberikan kepada anda, atau minta orang yang mengongsi halaman itu mengongsinya dengan anda mengikut nama.",
   "noAccessAccount": "Log masuk sebagai <name>{{account}}</name>",
   "noAccessAddAccount": "Tambah akaun lain",
   "requestAccess": "Minta akses",

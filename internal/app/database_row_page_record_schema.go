@@ -201,6 +201,12 @@ func decideRowPageRole(
 			}
 		}
 	}
+	// A held way back holds the item only with its own database.
+	if pageHoldLeavesReading(containerHeld) {
+		if containerHeld, err = heldAbove(app, rowPage); err != nil {
+			return pageAuthorization{}, false, err
+		}
+	}
 	role := max(containerRole, grantRole)
 	if role < minimum {
 		return pageAuthorization{}, false, permissionDenied()

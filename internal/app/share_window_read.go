@@ -18,6 +18,9 @@ import (
 type shareWindowRead struct {
 	Permission, Principal, Words string
 	Of                           shareLinesOf
+	// Server are the server's people Words finds for the reader
+	// (serverPeopleFound); nil while nothing is typed.
+	Server *[]ServerPerson
 }
 
 // shareLinesOf names a person or an address whose own lines of a page's
@@ -56,6 +59,13 @@ func askedShareWindowRead(event *core.RequestEvent) (shareWindowRead, error) {
 	}
 	if utf8.RuneCountInString(read.Words) > organizationPeopleQueryRunes {
 		return read, publicMutationRefused("principalQuery is a name or an address, or a part of one")
+	}
+	if read.Words != "" {
+		found, err := serverPeopleFound(event, read.Words)
+		if err != nil {
+			return read, err
+		}
+		read.Server = &found
 	}
 	return read, nil
 }

@@ -64,7 +64,7 @@ var desktopPdfFile = &PdfFile{}
 // pageServices are what the pages shown in the app's window ask of the app
 // beside what every window does (service_window.go).
 func pageServices() []application.Service {
-	return []application.Service{application.NewService(desktopPdfFile), application.NewService(&PageKeys{}),
+	return []application.Service{application.NewService(desktopPdfFile),
 		application.NewService(&Pasteboard{}), application.NewService(&TextMenu{})}
 }
 

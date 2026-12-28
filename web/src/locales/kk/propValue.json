@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} бетін ашу",
   "openOrDownloadFile": "{{name}} файлын ашу немесе жүктеп алу",
+  "computing": "Есептелуде",
   "noAccess": "Рұқсат жоқ",
   "formulaError": "Қате"
 }

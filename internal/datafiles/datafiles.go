@@ -101,6 +101,14 @@ type File struct {
 	// Names, when set, names the other files of the set its records say there
 	// are, as the platform's its apps': a copy that lacks one can tell.
 	Names func(ctx context.Context, db *sql.DB) ([]string, error)
+	// Holds is what people keep in the file, by the words they count it in: what
+	// the server says it holds (Holding). An empty list, not nil, for a file with
+	// nothing people count, or whose things another file's service counts: one that
+	// says nothing here is told of as holding something unknown, never as empty.
+	Holds []Counted
+	// Whole, when set, counts what is in the file where two copies of it are held
+	// against each other (Whole), for one whose things Holds leaves to another's.
+	Whole func(ctx context.Context, db *sql.DB) ([]Held, error)
 	// Made, when set, tells this making of the file from another: what it
 	// answers is the same in every copy of it, however either went on, and new
 	// in one made afresh. Used is whether anyone's is in it.

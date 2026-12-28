@@ -4,6 +4,7 @@ import { i18next } from "@/i18n";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { inlineStartX, readsRightToLeft } from "@/lib/readingDirection";
 import type { Page } from "@/types";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { AnchoredIconPicker, PICKER_WIDTH } from "../page/AnchoredEmojiPicker";
 import { PageRenamePopover, RENAME_WIDTH } from "../page/PageRenamePopover";
@@ -55,7 +56,7 @@ export function ViewBlockNameEditor({ editing, at, blockId, workspaceId, uploadP
   titleSpans?: readonly TextSpan[];
   icon: string;
   iconType: IconType;
-  onTitleChange(title: string, spans?: TextSpan[]): void;
+  onTitleChange(title: string, spans?: TextSpan[], typedOn?: TitleValue): void;
   onIconChange(icon: string, iconType: IconType): void;
   onClose(): void;
 }) {

@@ -9,6 +9,7 @@
 // arrows move through the list and Enter chooses, as in any field that
 // completes what is typed.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { fieldEnter, imeComposing } from "@leafen/shared-web/fieldKeyBoundary";
 import { initials } from "@leafen/shared-web/initials";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
@@ -64,6 +65,8 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
   choose.type = cancel.type = "button";
 
   let shown: Listed[] = [], active = -1, asked = 0, timer = 0;
+  // The words the list is of, whether the arrows chose in it since, and whether Enter waits for the list of those typed now.
+  let foundOf: string | null = null, moved = false, enters = false;
   let close = () => {};
 
   const count = () => {
@@ -78,6 +81,8 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
       chip.addEventListener("click", () => { toggle(person); find.focus(); });
       return chip;
     }));
+    // In a low window they stand in one line (styles.css): the last chosen is in sight.
+    chips.scrollLeft = document.dir === "rtl" ? -chips.scrollWidth : chips.scrollWidth;
   };
   const mark = (index: number) => {
     active = index;
@@ -141,14 +146,20 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
     window.clearTimeout(timer);
     const turn = ++asked;
     timer = window.setTimeout(() => {
-      void fetchSignedIn(`/a/${app.slug}/_/people?find=${encodeURIComponent(find.value.trim())}`, {}, session)
+      const words = find.value.trim();
+      void fetchSignedIn(`/a/${app.slug}/_/people?find=${encodeURIComponent(words)}`, {}, session)
         .then(async (response) => {
           if (!response.ok) throw new Error(String(response.status));
           const answer = (await response.json()) as Answer;
-          if (turn === asked) draw(answer);
+          if (turn !== asked) return;
+          foundOf = words;
+          draw(answer);
+          if (enters) take(shown[active]);
+          enters = false;
         })
         .catch(() => {
           if (turn !== asked) return;
+          enters = false;
           const again = element("button", wordsIn(language, "main").again);
           again.type = "button";
           again.addEventListener("click", () => { said.textContent = text.reading; read(); find.focus(); });
@@ -163,17 +174,23 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
       if (shown[at]?.may) return mark(at);
     }
   };
-  find.addEventListener("input", read);
+  find.addEventListener("input", () => {
+    moved = enters = false;
+    read();
+  });
   find.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
+    if (imeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      moved = true;
       move(event.key === "ArrowDown" ? 1 : -1);
-    } else if (event.key === "Enter") {
+    } else if (fieldEnter(event)) {
       event.preventDefault();
       // With ⌘ or Ctrl it is done choosing.
       if ((event.metaKey || event.ctrlKey) && chosen.size > 0) choose.click();
-      else take(shown[active]);
+      // The list still those the letters before found: its first is someone else, and who is meant comes with the next.
+      else if (foundOf === find.value.trim() || moved) take(shown[active]);
+      else enters = true;
     } else if (event.key === "Backspace" && find.value === "" && chosen.size > 0) {
       toggle([...chosen.values()].at(-1) as Picked);
     }
@@ -188,7 +205,7 @@ export async function pickPeople(app: { slug: string; name: string }, most: numb
     const acts = element("div", undefined, "acts");
     acts.append(...(many ? [choose] : []), cancel);
     over.card.classList.add("pick-window");
-    over.card.append(element("h2", title), ...(many ? [element("p", withNames(text.upTo, { count: String(most) }), "muted")] : []), chips, find, list, said, acts);
+    over.card.append(element("h2", title), ...(many ? [element("p", withNames(text.upTo, { count: String(most) }), "muted pick-most")] : []), chips, find, list, said, acts);
     count();
     read();
   } });

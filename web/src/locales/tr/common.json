@@ -165,6 +165,8 @@
     "retry": "Tekrar dene",
     "openLink": "Eklenti Leafen dışındaki {{host}} sitesini açmak istiyor. Açılsın mı?",
     "openLinkAction": "Aç",
+    "openSignIn": "Eklenti bir hesap bağlamak için oturum açma penceresi açmak istiyor. Açılsın mı?",
+    "openTab": "Eklenti yeni bir sekmede sayfa açmak istiyor. Açılsın mı?",
     "by": "{{developer}} tarafından",
     "openWorkspace": "Eklentinin çalışma alanını aç",
     "more": "Daha fazla",

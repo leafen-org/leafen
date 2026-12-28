@@ -20,18 +20,20 @@ const windowMinWidth, windowMinHeight = 640, 480
 // its window then leaves as the person left it (background_desktop.go).
 var appWindowAsked atomic.Bool
 
-// showAppWindow brings the app's window forward, as asked; one brought back
-// from out of sight fits its screen first, which may have changed meanwhile
-// (window_on_screen.go).
+// showAppWindow brings the app's window forward, as asked, once it is made
+// (window_made.go); one brought back from out of sight fits its screen first,
+// which may have changed meanwhile (window_on_screen.go).
 func showAppWindow(window *application.WebviewWindow) {
 	appWindowAsked.Store(true)
-	takeFrontToken(window)
-	dressForTabs(window)
-	if !window.IsVisible() {
-		fitOnScreen(window)
-	}
-	window.Show()
-	window.Focus()
+	onceMade(window, func() {
+		takeFrontToken(window)
+		dressForTabs(window)
+		if !window.IsVisible() {
+			fitOnScreen(window)
+		}
+		window.Show()
+		window.Focus()
+	})
 }
 
 // windowsAsksLeftToApp has Wails give nothing a page in an app window asks

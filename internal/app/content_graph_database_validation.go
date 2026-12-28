@@ -233,7 +233,7 @@ func normalizeGraphProperty(property *graphProperty) error {
 	if _, ok := graphValueTypes[property.Type]; !ok {
 		return graphRefused(errorCodeGraphInvalid, "Unsupported property type.", "type %q isn't one of %s", property.Type, graphNamesList(graphValueTypes))
 	}
-	property.Name = strings.TrimSpace(property.Name)
+	property.Name = writtenPropertyName(property.Name)
 	if err := graphNameField("Check the property name.", "name", property.Name, graphPropertyNamed(property.Type)); err != nil {
 		return err
 	}
@@ -251,7 +251,7 @@ func normalizeGraphRow(row *graphDatabaseRow, runtimeWritablePropertyIDs map[str
 	row.Icon = ""
 	row.IconType = ""
 	row.Cover, row.CoverPosition = "", 0
-	row.CreatedAt, row.CreatedBy, row.UpdatedAt, row.LastEditedBy = "", "", "", ""
+	row.CreatedAt, row.MadeAt, row.CreatedBy, row.UpdatedAt, row.LastEditedBy = "", "", "", "", ""
 	row.HasContent, row.BodyRevision, row.FullWidth, row.SmallText = false, 0, false, false
 	row.ID, err = graphIDField("id", row.ID)
 	if err != nil {

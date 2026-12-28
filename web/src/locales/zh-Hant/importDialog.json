@@ -131,6 +131,7 @@
     "pdfNoText": "此 PDF 沒有可匯入的文字，例如掃描文件。",
     "pdfUnreadable": "無法讀取此 PDF 的文字。",
     "pdfOmitted_other": "此 PDF 中有 {{count}} 個部分因過於密集或巢狀層級過深而無法讀取，已略過。",
+    "pdfUnreadPages_other": "字型未指明個別字母的字詞無法讀取，已在第 {{pages}} 頁略過。",
     "filesLeftOut_other": "其使用的 {{count}} 個檔案無法匯入：{{names}}",
     "moreNames_other": "{{names}} 及其他 {{count}} 個",
     "filesMissing_other": "{{count}} 個頁面使用的檔案未能一併匯入：{{names}}。它們在各頁面上的位置已留空，可在那裡重新加入。",
@@ -228,6 +229,22 @@
       "morePages_other": "還有 {{count}} 個",
       "template": "範本「{{name}}」",
       "templateUnnamed": "範本",
+      "page_other": "{{count}} 個頁面：{{why}}",
+      "page_or_database_other": "{{count}} 個頁面或資料庫：{{why}}",
+      "moved_other": "{{count}} 個先前已移動的頁面：{{why}}",
+      "synced_block_other": "{{count}} 個同步區塊：{{why}}",
+      "page_link_other": "{{count}} 個頁面連結：{{why}}",
+      "database_template_other": "{{count}} 個資料庫範本：{{why}}",
+      "what": {
+        "page": "頁面",
+        "page_or_database": "頁面或資料庫",
+        "database": "資料庫",
+        "linked_database": "連結的資料庫",
+        "synced_block": "同步區塊",
+        "page_link": "頁面連結",
+        "database_template": "資料庫範本",
+        "block": "區塊"
+      },
       "why": {
         "unsupported_block_type": "Leafen 沒有這種區塊類型，已略過",
         "block_not_given": "此區塊的內容 Notion 不會提供給連接，因此已略過",
@@ -267,9 +284,19 @@
         "stale_hidden_view_property_setting_ignored": "已略過不存在屬性的隱藏設定",
         "view_row_order_unavailable": "Notion 未提供手動設定的順序",
         "view_subitems_relation_unknown": "Notion 沒有說明哪個關聯會將子項目歸入其下；請在 Leafen 中該資料庫的「更多設定」開啟「子項目」，並選擇該關聯",
-        "property_values_preserved": "依計畫的選擇，以 Notion 顯示的文字形式保留"
+        "property_values_preserved": "依計畫的選擇，以 Notion 顯示的文字形式保留",
+        "page_not_given": "Notion 未將其提供給此連接，因此未納入",
+        "content_not_given": "Notion 未將其中的內容提供給此連接，因此留空",
+        "moved_not_given": "這次 Notion 未將其提供給此連接，因此維持先前移動後的狀態",
+        "synced_block_not_given": "Notion 未將其原始區塊提供給此連接，因此未納入",
+        "link_target_not_given": "Notion 未將其指向的頁面提供給此連接，因此未納入",
+        "template_not_given": "Notion 未將其提供給此連接，因此未納入"
       }
-    }
+    },
+    "notGiven_other": "Notion 未提供給此連接的內容：{{count}} 項。請在停用 Notion 之前查看。",
+    "notGivenHint": "在 Notion 中，於該頁面（若為同步區塊，則為其原始頁面）的「連接」下新增此連接，然後重新匯入，這些內容就會出現在原本的位置。",
+    "mentionedIn": "在「{{line}}」中提及",
+    "openInNotion": "在 Notion 中開啟"
   },
   "job": {
     "completed": "匯入完成",
@@ -285,6 +312,21 @@
     "goToImport": "前往匯入",
     "fileTooLarge": "{{kind}} 檔案上限為 50 MiB",
     "requestTooLarge": "此 {{kind}} 檔案太大，無法傳送。請分割檔案後再試一次。"
+  },
+  "leftOutKinds": {
+    "refusedFiles_other": "{{count}} 個檔案無法上傳：其位置已留空",
+    "absentFiles_other": "{{count}} 張圖片或檔案不在這些檔案中",
+    "brokenLinks_other": "{{count}} 個連結指向不在這些檔案中的內容：已保留為文字",
+    "footnotes_other": "{{count}} 個註腳與尾註未匯入",
+    "footnoteMarks_other": "{{count}} 個註腳標記：已保留為文字",
+    "comments_other": "{{count}} 則留言未匯入",
+    "headers_other": "{{count}} 個頁首和頁尾未匯入",
+    "textBoxes_other": "{{count}} 個文字方塊未匯入",
+    "charts_other": "{{count}} 個圖表和圖案未匯入",
+    "media_other": "{{count}} 個影片、音訊和嵌入內容未匯入",
+    "drawings_other": "{{count}} 個繪圖未匯入",
+    "formValues_other": "{{count}} 個表單欄位中輸入的值未匯入",
+    "pdfParts_other": "{{count}} 個 PDF 的部分內容無法讀取"
   },
   "archive": {
     "targetNotFresh": "Leafen 檔案只能匯入空白的工作空間。請在工作空間選單中選擇「新增工作空間」，再選擇「從其他 Leafen 匯入」，檔案就會匯入該工作空間。",
@@ -372,6 +414,8 @@
     "dayOrderMixedMonth": "「{{column}}」中的日期有些日在前，有些月在前。每個日期都會依唯一符合的順序讀取；兩種順序都符合的，則以月在前的順序讀取。",
     "dayOrderHint": "日期格式若為日/月/年或月/日/年，就會依該順序讀取。",
     "numbersUnread_other": "「{{column}}」中有 {{count}} 個儲存格無法讀取為數字，因此將留空。",
+    "datesUnread_other": "「{{column}}」欄有 {{count}} 個儲存格無法辨識為日期，因此會留空。",
+    "checkboxesUnread_other": "「{{column}}」欄有 {{count}} 個儲存格無法辨識為核取方塊，因此不會勾選。",
     "automationsNotRun_other": "此 CSV 檔案的列數超過 {{count}} 列，因此不會為新增的列觸發資料庫自動化。"
   },
   "tabs": {
@@ -498,7 +542,7 @@
     "scanStoppedAgent": "請告訴代理程式要移動哪些頁面或資料庫：它會只以這些項目重新開始，掃描也只會讀取這些項目。",
     "reading": "正在讀取草稿…",
     "draftTitle": "依原樣匯入",
-    "draftLead": "所有內容都會依 Notion 中的原樣匯入。請確認要移動的內容和目的地。",
+    "draftLead": "你的頁面和資料庫會連同內容一起移動。分享設定、版本紀錄和自動化不會移動，其他無法原樣移動的內容會列在匯入報告中。請確認要移動的內容和目的地。",
     "moving": "將移動：頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}",
     "rowsCapped": "（列數僅計至上限）",
     "place": "匯入位置",
@@ -603,7 +647,7 @@
     "moved": "已移動頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}",
     "movedPlanned": "計畫包含頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}。",
     "movedFewer": "比計畫少的部分，是 Notion 沒有提供給此次執行的內容：掃描後在 Notion 中遭刪除或移動，或是未與此連接分享的來源。",
-    "movedMore": "比計畫多的部分，是此次執行在掃描之外找到的內容：它會讀取列的內文，從中找到了掃描沒找到的頁面和資料庫，或是掃描後才在 Notion 中建立的。",
+    "movedMore": "比計畫多的部分，是此次執行在掃描之外找到的內容：它會讀取列的內文，從中找到了掃描沒找到的頁面和資料庫，或是掃描後才在 Notion 中建立或新增至此連接的。",
     "commentsUnavailable": "Notion 未提供留言，因此留言未移動。",
     "commentsUnreadable_other": "Notion 未提供 {{count}} 個頁面或區塊的留言，因此這些留言未移動。",
     "filesSkipped_other": "{{count}} 個檔案留在 Notion。",
@@ -631,7 +675,7 @@
     "agentWorking": "你的代理程式正在處理。你可以關閉此視窗。",
     "agentRunning": "Leafen 正在自行匯入。你可以關閉此視窗和你的代理程式。完成後會透過收件匣通知你；屆時請告訴代理程式「完成了」，它會檢查結果並回報。",
     "agentDone": "請告訴你的代理程式「完成了」，它會檢查結果並回報。",
-    "afterDone": "如果你繼續在 Notion 中撰寫內容，可以用「已完成」›「再次匯入變更」只匯入新增或有變動的內容。全部移動完成後，請將 Notion 設為唯讀或停止使用，因為你在 Leafen 中撰寫的內容不會回到 Notion。",
+    "afterDone": "如果你繼續在 Notion 中撰寫內容，可以用「已完成」 → 「再次匯入變更」只匯入新增或有變動的內容。全部移動完成後，請將 Notion 設為唯讀或停止使用，因為你在 Leafen 中撰寫的內容不會回到 Notion。",
     "agentPlanning": "正在與你的代理程式規劃",
     "agentPlanningLead": "你的代理程式會在對話中顯示計畫，你核准後 Leafen 就會開始移動。",
     "stopComments": "停止帶入留言",
@@ -640,7 +684,9 @@
     "phaseBodies_other": "已讀取 {{read}}/{{count}} 個內文",
     "phaseInner_other": "已讀取其內約 {{count}} 個區塊中的 {{read}} 個",
     "phaseTrashedRows_other": "Notion 垃圾桶中有 {{count}} 列",
-    "phaseTemplates_other": "{{count}} 個範本（不計入列數）"
+    "phaseTemplates_other": "{{count}} 個範本（不計入列數）",
+    "notGiven_other": "Notion 未提供給此連接的內容：{{count}} 項",
+    "notGivenHint": "匯入之前，請在 Notion 中，於該頁面（若為同步區塊，則為其原始頁面）的「連接」下新增此連接，這些內容就會一併匯入。"
   },
   "useAnotherToken": "使用其他權杖",
   "window": {
@@ -731,7 +777,7 @@
     "scanning": "正在讀取 {{name}} 套件包…",
     "scanContinues": "你可以關閉此視窗。Leafen 會繼續讀取 {{name}} 套件包；再次開啟即可查看要移動的內容。",
     "scanFailed": "讀取套件包時中斷。請從外掛程式重新傳送。",
-    "draftLead": "將 {{name}} 的內容原樣全部移動。請確認要移動的內容及其目的地。",
+    "draftLead": "移動來自 {{name}} 的內容。無法原樣移動的內容會列在匯入報告中。請確認要移動的內容及其目的地。",
     "filesSkipped_other": "有 {{count}} 個檔案無法移動。",
     "phaseReading": "正在讀取 {{name}}…",
     "phaseCopying_other": "正在從 {{name}} 複製 {{count}} 個檔案",

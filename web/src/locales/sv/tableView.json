@@ -10,6 +10,7 @@
   "editProperty": "Redigera egenskap",
   "verified": "Verifierad",
   "verifiedUntil": "Till {{date}}",
+  "verificationExpiredAgo": "Gick ut {{ago}}",
   "verifiedForTip": "Verifierad av <name>{{name}}</name> från {{start}} till {{end}} ({{time}})",
   "verifiedOnTip": "Verifierad av <name>{{name}}</name> den {{date}}",
   "verificationFilterVerified": "Verifierad",

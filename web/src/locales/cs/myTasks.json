@@ -8,7 +8,7 @@
   "taskSources": "Zdroje úkolů",
   "newPersonalTaskDatabase": "Nová soukromá databáze úkolů",
   "missingTasks": "Nevidíte své úkoly?",
-  "missingTasksHelp": "Jako zdroj mohou sloužit jen databáze úkolů. V Nastavení zobrazení databáze zvolte Struktura a zdroj › Převést na › „Převést na databázi úkolů“ a přiřaďte úkol sobě.",
+  "missingTasksHelp": "Jako zdroj mohou sloužit jen databáze úkolů. V Nastavení zobrazení databáze zvolte Struktura a zdroj → Převést na → „Převést na databázi úkolů“ a přiřaďte úkol sobě.",
   "dueDate": "Termín",
   "status": "Stav",
   "group": {

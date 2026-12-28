@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Ugrás az előző napra",
     "nextDay": "Ugrás a következő napra",
+    "noItems": "Nincs elem",
     "newItem": "Új elem"
   }
 }

@@ -11,6 +11,7 @@ import { editorBlockById } from "./editorBlockIndex";
 import { choosePageBlocks } from "./pageUndo";
 import { pasteSyncedCopy, syncsHere } from "./pastedSyncedCopy";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { undoesPasteUnderMenu } from "./pasteMenuUndo";
 import type { SlashMenuAnchor } from "./SlashMenu";
 import type { PastedBlocksMenuRequest } from "./textBlockClipboardModel";
 import styles from "./editorStyles.generated.module.css";
@@ -76,7 +77,8 @@ export function PastedBlocksMenu({ adapter, request, anchor, onClose, run = chan
     <div {...picker.menuProps} ref={menuRef} className={`${styles.pastedUrlMenu} ${styles.pastedBlocksMenu}`} data-ringless="true"
       style={{ ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}
       onMouseDown={(event) => event.preventDefault()} onKeyDown={event => {
-        picker.menuProps.onKeyDown?.(event); layer.onKeyDown(event); event.stopPropagation();
+        if (!undoesPasteUnderMenu(event, adapter.pageId, onClose)) { picker.menuProps.onKeyDown?.(event); layer.onKeyDown(event); }
+        event.stopPropagation();
       }}>
       {actions.map(item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} data-pasted-blocks-option={item.id}>
         {({ labelProps }) => <span {...labelProps}>{item.label}</span>}

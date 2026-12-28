@@ -403,7 +403,6 @@ iframe.videoPlayer {
   line-height: normal;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  -webkit-font-smoothing: auto;
 }
 /* Another file's embed is its row at the frame's top (its mark 3.5px in and
    6px down). */

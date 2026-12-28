@@ -266,9 +266,9 @@ export function ImportedPeopleMapping({
   const leftPages = ownPagesOnly ? null : <LeftPeoplePages key="left" left={left} onChange={takeWaits}
     part={importedShown ? undefined : IMPORTED_PEOPLE_PART} service={service} workspaceId={workspaceId} />;
   if (!importedShown) return <>{leftPages}</>;
+  // The finished Notion import and its report open the settings here
+  // (IMPORTED_PEOPLE_PART), where people kept by their Notion name are mapped.
   return <>
-    // The finished Notion import and its report open the settings here
-    // (IMPORTED_PEOPLE_PART), where people kept by their Notion name are mapped.
     <div className={responsiveStyles.subsection} data-testid="imported-people-mapping" data-settings-part={IMPORTED_PEOPLE_PART}
       aria-busy={lookingFirst || undefined}>
       <div className={chromeStyles.sectionHeader}>

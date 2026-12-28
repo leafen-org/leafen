@@ -11,6 +11,8 @@ import { evaluateRollupGroupingValue } from "./rollup";
 import type { GroupPage } from "./GroupPageGlyph";
 import { galleryPresentationPage, galleryPresentationProperty } from "./galleryViewModel";
 import { cellWordsNow } from "./textCellValueNow";
+import { numberFormatForProperty } from "./numberFormat";
+import { shownNumberConfig } from "./rollupNumberDisplay";
 import { valueAsRead } from "./valueAsRead";
 
 /**
@@ -84,6 +86,8 @@ export function tableGroupPages(
   properties: readonly GraphProperty[],
   rows: readonly GraphRow[],
   pagesById?: Readonly<Record<string, Page>>,
+  /** The properties of the databases a rollup reads, as its values are read with (tableGroupValueReader). */
+  propsByDb?: Readonly<Record<string, readonly DbProperty[]>>,
 ) {
   const titleProperty = properties.find((candidate) => candidate.type === "title");
   // Made when a group asks for a page's title (a relation's), not for every grouping.
@@ -97,6 +101,11 @@ export function tableGroupPages(
   };
   const unseen = (pageId: string) => pagesById && !rowGoneHere(pageId) ? "unseen" as const : undefined;
   return {
+    numberFormat: (property: GraphProperty) => {
+      const shown = property.type === "rollup" ? properties.map(galleryPresentationProperty) : [];
+      const own = shown.find((candidate) => candidate.id === property.id);
+      return numberFormatForProperty(own ? { config: shownNumberConfig(own, shown, propsByDb) } : property);
+    },
     textNow: (text: string) => {
       renamed ??= new Map(rows.flatMap((row) => Object.values(row.values).flatMap((cell): [string, string][] => {
         if (cell.type !== "title" && cell.type !== "rich_text") return [];

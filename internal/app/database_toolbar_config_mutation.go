@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -34,6 +35,9 @@ type databaseToolbarMutationState struct {
 	// what the source has, as a row in the trash takes it
 	// (notion_import_templates.go).
 	InTrash bool
+	// CopiesTemplate says a new template takes what another of the database
+	// keeps, whose files its maker gives nothing of.
+	CopiesTemplate bool
 }
 
 // mutateDatabaseToolbarConfig changes a data source's settings; sub-items
@@ -86,7 +90,7 @@ func mutateDatabaseToolbarConfigWith(event *core.RequestEvent, ygo *pocketBaseYg
 	} else if conversion != nil {
 		mutationErr = databaseToolbarRefused("madeProperties can't be made on this server")
 	} else {
-		response, mutationErr = applyDatabaseToolbarConfigMutation(event.App, user.Id, pageID, dataSourceID, input)
+		response, mutationErr = applyDatabaseToolbarConfigMutationContext(ctx, event.App, user.Id, pageID, dataSourceID, input)
 	}
 	if mutationErr != nil {
 		return writeDatabaseToolbarConfigError(event, mutationErr)
@@ -159,12 +163,30 @@ func applyDatabaseToolbarConfigMutation(
 	principalID, pageID, dataSourceID string,
 	input databaseToolbarConfigMutationInput,
 ) (databaseToolbarConfigMutationResponse, error) {
+	return applyDatabaseToolbarConfigMutationContext(context.Background(), app, principalID, pageID, dataSourceID, input)
+}
+
+// applyDatabaseToolbarConfigMutationContext is that change made by a request,
+// whose context names the connection it came through (recordConnectionPageEdit).
+func applyDatabaseToolbarConfigMutationContext(
+	ctx context.Context,
+	app core.App,
+	principalID, pageID, dataSourceID string,
+	input databaseToolbarConfigMutationInput,
+) (databaseToolbarConfigMutationResponse, error) {
 	response := databaseToolbarConfigMutationResponse{}
 	requestHash, err := databaseToolbarMutationHash(input)
 	if err != nil {
 		return response, err
 	}
 	err = app.RunInTransaction(func(txApp core.App) error {
+		// Its templates change beside another database held there; its task
+		// settings wait, as the pairs they ask for are made after this change.
+		if !databaseToolbarMutationConfiguresTasks(input) {
+			if err := openBesideHeldDatabaseOf(txApp, pageID, dataSourceID); err != nil {
+				return err
+			}
+		}
 		authority, err := authorizeDatabaseToolbarConfig(
 			txApp, principalID, pageID, dataSourceID, permissionWorkspaceWrite,
 		)
@@ -192,6 +214,11 @@ func applyDatabaseToolbarConfigMutation(
 			if err := applyDatabaseToolbarOperation(txApp, authority, operation, &state); err != nil {
 				return refusalAt(err, fmt.Sprintf("operations[%d].", index))
 			}
+		}
+		// A template made, changed or taken away edits its database's page (database_template_edits.go).
+		pageEditedAt, err := noteDatabaseTemplatesEdited(ctx, txApp, authority.PageID, principalID, input)
+		if err != nil {
+			return err
 		}
 		// Its page's open screens read the settings again once it is committed (database_settings_room_word.go).
 		announceDatabaseSettingsAfterCommit(txApp, authority.PageID, authority.DataSourceID, databaseToolbarMutationTemplates(input))
@@ -227,6 +254,7 @@ func applyDatabaseToolbarConfigMutation(
 			SnapshotIdentity: databaseToolbarSnapshotIdentity(
 				authority, workspaceRevision, state.ConfigurationRevision,
 			),
+			PageEditedAt: pageEditedAt,
 		}
 		if err := storeDatabaseToolbarConfigReceipt(
 			txApp, principalID, requestHash, authority, response,

@@ -2,8 +2,10 @@
    Printing a page — the one place it is set.
    A page on paper is the page alone: its cover, icon, title, properties and blocks in the
    page's own column, without the window's frame around it (the sidebar, the
-   top bar, the bands and panels beside the page, the floating outline,
-   notices), and in the light theme (lib/theme.ts). It runs on over as many
+   top bar, a published site's bar and foot, the bands and panels beside the
+   page, the floating outline, notices), whoever prints it — a member, or a
+   visitor by a link, whose window has no page area to find the bar in —
+   and in the light theme (lib/theme.ts). It runs on over as many
    sheets as it takes rather than the one screen the window shows. The Mac
    app's File › Print and the browser's print both draw this.
    ============================================================ */
@@ -13,8 +15,10 @@
   [data-mobile-sidebar-scrim],
   [data-app-band],
   [data-app-main] > header,
+  [data-topbar-bar],
+  [data-site-frame],
   [data-app-main][data-page-scroll-host="true"] > :not([data-page-scroll]),
-  [data-row-peek-panel][data-mode="side"],
+  [data-mode="side"]:is([data-row-peek-panel], [data-page-peek], [data-person-peek], [data-people-peek]),
   [data-row-peek-top],
   [data-floating-page-outline],
   [data-toast-stack] {
@@ -65,6 +69,40 @@
   #app-main-content[data-row-page-over="true"] {
     display: none !important;
   }
+  /* One opened in the center, a page or a person there too, lies on its shade
+     over the page it was opened on, in a box of the window's height. On paper
+     it is the page as one opened whole is, and nothing of what is under it is
+     printed: it printed over that page, cut where its box ends. */
+  :root[data-page-in-center="true"] :is(#app-main-content, [data-row-peek-panel][data-mode="full"]),
+  [data-backdrop][data-mode="center"],
+  [data-backdrop][data-mode="center"] + aside > :not(.nscroll) {
+    display: none !important;
+  }
+  [data-backdrop][data-mode="center"] + aside {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  [data-backdrop][data-mode="center"] + aside > .nscroll {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  /* Its column and its head's room, as they are where it is opened whole. */
+  [data-backdrop][data-mode="center"] + aside [data-row-page="true"] {
+    padding-inline: 104px !important;
+  }
+  [data-backdrop][data-mode="center"] + aside [data-peek-mode] {
+    padding-inline: 96px !important;
+  }
+  [data-backdrop][data-mode="center"] + aside :is([data-row-page="true"], [data-peek-mode])[data-has-cover="false"] {
+    padding-block-start: 60px !important;
+  }
 
   /* What the screen offers to work on the page isn't the page either, as a
      page's PDF export holds none of it (workspace_export_print_sheets.go):
@@ -91,11 +129,9 @@
   [data-row-property-comments-chip] {
     display: none !important;
   }
-  /* A database page opened whole has its own top bar, "+ 속성 추가" under
-     its properties (the line that holds it, by its own mark), and an empty
-     body's "Enter로 빈 페이지…" or template choice: the window's, as a
-     page's are. */
-  [data-row-peek-panel][data-mode="full"] [data-topbar-bar],
+  /* A database page has "+ 속성 추가" under its properties (the line that
+     holds it, by its own mark), and an empty body's "Enter로 빈 페이지…" or
+     template choice: the window's, as its top bar is. */
   [data-row-add-property-line],
   [data-row-page-template-prompt] {
     display: none !important;
@@ -134,6 +170,12 @@
      every sheet. */
   [role="tooltip"] {
     display: none !important;
+  }
+  /* Nor is the caret, printed where it stood: at the title of a page just opened. */
+  [contenteditable="true"],
+  input,
+  textarea {
+    caret-color: transparent !important;
   }
   [data-empty="true"][data-placeholder]:not([data-page-title-editor])::before {
     content: none !important;
@@ -198,11 +240,32 @@
   }
   [data-simple-table-scroller] {
     overflow: visible !important;
+    mask-image: none !important;
   }
 
-  /* The room the window leaves under a page to scroll its end up is not the
-     page's, so no blank sheet follows it. */
-  [data-page-search-root] {
+  /* The room the window leaves under a page to scroll its end up, and the
+     height an empty body keeps to be pressed in, are not the page's, so no
+     blank sheet follows it: a page's, or one's opened whole or in the center
+     over the window's page area, a database page's body with it. Its foot is a share of the
+     window's height, on paper of the sheet's: a last line in a sheet's lower
+     third had a sheet with nothing on it after it. */
+  [data-page-search-root],
+  :is([data-row-peek-panel][data-mode="full"], [data-backdrop][data-mode="center"] + aside) :is([data-row-page="true"], [data-peek-mode], [data-row-page-body]) {
+    padding-block-end: 0 !important;
+  }
+  :is([data-page-search-root], [data-row-peek-panel][data-mode="full"], [data-backdrop][data-mode="center"] + aside) :is([data-row-page-body], [data-editor-page], [data-editor-tail]) {
+    min-height: 0 !important;
+    padding-block-end: 0 !important;
+  }
+  /* A body with nothing in it takes no room, nor the space over it: its
+     blank first line, only there to be typed in, had a sheet of its own under
+     properties that fill one. One that couldn't be read says so. */
+  [data-page-search-root] > [data-editor-page]:not([data-page-body-populated="true"], [data-loading="true"]),
+  [data-row-page-body]:has(> [data-editor-page]:not([data-page-body-populated="true"], [data-loading="true"])) {
+    display: none !important;
+  }
+  [data-row-page="true"]:has([data-row-page-body] > [data-editor-page]:not([data-page-body-populated="true"], [data-loading="true"])) > [data-head-room="start"] {
+    margin-block-end: 0 !important;
     padding-block-end: 0 !important;
   }
 }

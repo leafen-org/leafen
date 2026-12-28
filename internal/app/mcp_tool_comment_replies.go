@@ -43,6 +43,11 @@ func authorizeMCPReplyTarget(
 	} else if row.TargetID != "" {
 		target = nativePageCommentTarget(row.TargetID)
 	}
+	if err := refuseClosedComment(app, authority.PrincipalID, commentID); errors.Is(err, errCommentNotFound) {
+		return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(named, kind)
+	} else if err != nil {
+		return mcpCommentTargetAuthorization{}, failedBecause(errMCPToolFailed, err)
+	}
 	if _, err := authorizeMCPCommentTargetCurrent(app, authority, target, permissionWorkspaceRead); err != nil {
 		if errors.Is(err, errMCPScopeDenied) {
 			return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(named, kind)

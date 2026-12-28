@@ -89,9 +89,7 @@ func (service *Service) adminOutside(response http.ResponseWriter, request *http
 	}
 	service.appsChanged()
 	if !*asked.Closed {
-		for _, app := range service.installedApps() {
-			service.doorsAnswered(context.WithoutCancel(request.Context()), app, identity.UserID)
-		}
+		service.ServerSet(context.WithoutCancel(request.Context()), identity.UserID)
 	}
 	answer(response, map[string]any{"ok": true, "closed": *asked.Closed})
 }

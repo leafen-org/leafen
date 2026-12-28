@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FileBlank } from "@/icons/leafen";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { onceHeldRests } from "@/lib/heldInPlace";
 import type { DbProperty, Page } from "@/lib/types";
 import { DotsHorizontal, SidePeekIcon } from "../icons";
 import { CardPropertySlots } from "./CardPropertySlots";
@@ -51,6 +52,8 @@ export function BoardDraftCard({ draft, cardSize, slots }: { draft: BoardDraft; 
   // A slot's editor open over the card: the title's leaving does not end it.
   const editingRef = useRef(false);
   const name = useRowNameTyped(draft.rowId);
+  // What is typed from the press on keeps the focus till it rests (heldInPlace.ts).
+  useLayoutEffect(() => onceHeldRests(() => input.current, () => input.current?.focus()), []);
   function typed(value: string, composing = false) {
     if (done.current) return;
     name.typed(value.trim(), composing);
@@ -76,7 +79,7 @@ export function BoardDraftCard({ draft, cardSize, slots }: { draft: BoardDraft; 
         <span className={`${styles.cardTitle} ${titleStyles.title}`} data-board-draft-title>
           {draft.templateIcon?.trim() ? <span className={styles.cardTitleIcon} aria-hidden="true"><TemplateIconGlyph icon={draft.templateIcon} pixels={18} /></span>
             : <span className={`${styles.cardTitleIcon} ${styles.cardEditingIcon}`} aria-hidden="true"><FileBlank pixels={18} /></span>}
-          <input ref={input} className={styles.boardDraftTitle} autoFocus placeholder={t("draftTitle")} aria-label={t("draftTitle")} defaultValue={draft.title}
+          <input ref={input} className={styles.boardDraftTitle} placeholder={t("draftTitle")} aria-label={t("draftTitle")} defaultValue={draft.title}
             onChange={(event) => typed(event.currentTarget.value, imeComposing(event.nativeEvent as InputEvent))} onCompositionEnd={(event) => typed(event.currentTarget.value)}
             onBlur={() => { if (!editingRef.current) hand((title) => draft.onDone(title, false)); }}
             onKeyDown={(event) => {

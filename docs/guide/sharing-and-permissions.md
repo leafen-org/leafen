@@ -104,9 +104,9 @@ workspace becomes a **guest**: an invitation is made for their email and sent
 by mail where the server sends mail. Their row says **Guest**; where no mail
 went ("No email sent"), or it waits its turn past the server's limit on
 invitation mail ("Email goes around 3:20 PM"), **Copy invite link** on the row
-gives the link to pass on. Whoever opens it sees **You're invited**, types a name over the one filled
-in and chooses **Join**, then the language Leafen uses (one already chosen
-in that browser is kept without asking); the page opens, and
+gives the link to pass on. Whoever opens it chooses the language Leafen uses (one already chosen
+in that browser is kept without asking), sees **You're invited**, types a
+name over the one filled in and chooses **Join**; the page opens, and
 their sidebar lists under **Shared** only the pages shared with them. A
 copied link makes the email theirs only inside this workspace; the link in
 the server's own mail makes it theirs on the whole server. Where an
@@ -147,6 +147,12 @@ only whole: its code is the part from `#invitation=` on, which never reaches
 the server in a request. Pasted without it (some chat apps cut it off), it is
 just the page's address, and the sign-in screen and the no-access card there
 say that an invite link opens only whole, at every page's address alike.
+
+A link shares its pages as whoever made it, so it stops while they can't
+invite guests to them: their account is turned off, they no longer have full
+access, or only owners may invite. The list in **Guest invite links** says so
+under the link. It works again once that is over; **Turn off link** ends it for
+good.
 
 Whether members may invite guests, and whether owners must approve, is set
 in Settings › **Requests** › **Controls**
@@ -290,9 +296,9 @@ names them by their invitation, or by the server or tool they came from — and
 a rule would open pages to them by it, the database stays as it is and the
 workspace's owner is asked: a band at the top of the app, and Settings →
 **People** → **Members** → **Imported people**, which says whom, in which
-database and how many pages. **Correct names** names them there and opens
+database and how many pages. **Fix names** names them there and opens
 those pages; **Leave as is** keeps the database as it is, and can be changed
-to **Correct names** later in the same place. Taking the rule away ends the
+to **Fix names** later in the same place. Taking the rule away ends the
 question.
 
 Up to version 0.10.2, leaving didn't close what a rule had given. The update
@@ -373,7 +379,10 @@ the page around it, or any of its rows.
 
 Settings › **Public pages** lists every site, form and link a workspace has
 published, a database's site by the database's name. An organization can turn publishing off, and a teamspace can
-(**Disable publishing sites, forms, and public links**). The server must be
+(**Disable publishing sites, forms, and public links**). What was published
+before is offline meanwhile and opens again, at the same addresses, once
+publishing is allowed; whoever allows it is first asked, with how many pages
+and forms open again. The server must be
 reachable from outside for a site to be seen by others
 ([Outside address](outside-address.md)). While it opens only on its own
 computer or network, the **Publish** tab says so in a yellow box at its top,

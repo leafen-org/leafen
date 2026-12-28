@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Den här arbetsytan hanteras av en app. De som kan använda appen ser den här sidan, och organisationens ägare eller IT-administratör väljer vilka de är.",
   "noAccessOpenApp": "Öppna tillägget",
   "noAccessOpenPlatform": "Öppna appen",
+  "noAccessUnproven": "<name>{{account}}</name> är ännu inte bekräftad som din, så en inbjudan till den adressen öppnar inga sidor för dig. Kom in via inbjudningslänken du har fått, eller be den som delade sidan att dela den med dig personligen.",
   "noAccessAccount": "Inloggad som <name>{{account}}</name>",
   "noAccessAddAccount": "Lägg till ett annat konto",
   "requestAccess": "Begär åtkomst",

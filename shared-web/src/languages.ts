@@ -14,7 +14,7 @@
 // detection would pass over it, the server would refuse it, and an account
 // that chose it before would be shown English; dropping the mark and running
 // `node scripts/generate-auth-wire.mjs` offers it again.
-import { selectableAccountLanguagePreferences } from "./authWire.generated";
+import { languageVarieties, selectableAccountLanguagePreferences } from "./authWire.generated";
 import { inPhoneApp } from "./packagedOrigins";
 
 export interface LanguageOption {
@@ -128,48 +128,32 @@ export function canonicalLanguageTag(language: string): string {
   }
 }
 
-function supportedLanguageForCandidate(
-  candidate: string,
-  supportedLower: ReadonlyMap<string, string>,
-): string | undefined {
-  const canonical = canonicalLanguageTag(candidate);
-  const lower = canonical.toLowerCase();
-  if (!lower) return undefined;
+// Leafen's languages and the varieties of them, by their tags in lower case.
+const spoken = new Map<string, string>(
+  [...CATALOG_LANGUAGE_OPTIONS.map(({ value }) => [value, value]), ...Object.entries(languageVarieties)].map(([tag, value]) => [tag.toLowerCase(), value]),
+);
 
-  const exact = supportedLower.get(lower);
-  if (exact) return exact;
-
-  const [base, ...subtags] = lower.split("-");
-  if (base === "zh") {
-    const traditional = subtags.includes("hant") || subtags.some((part) =>
-      part === "tw" || part === "hk" || part === "mo"
-    );
-    if (traditional) {
-      // Traditional Chinese (zh-Hant, or a Taiwan, Hong Kong or Macau region)
-      // reads zh-Hant, never Simplified Chinese; a list without zh-Hant goes on
-      // to the next requested language, and at last to English.
-      return supportedLower.get("zh-hant");
-    }
-    return supportedLower.get("zh-hans");
+// The language of Leafen's a tag names: its own (ko-KR is ko), or the one it
+// is a variety of (nn is nb, pt-AO pt-PT, zh-TW zh-Hant), and none for one
+// Leafen doesn't speak, however close another of Leafen's is. The server reads
+// a tag by the same rule from the same list (internal/appwords/spoken.go,
+// contracts/auth-wire.json languageVarieties), so what it writes a person, and
+// what it tells an app of them, is in the language of the screen before them.
+function languageOfTag(tag: string): string | undefined {
+  for (let part = canonicalLanguageTag(tag).toLowerCase(); part; part = part.slice(0, Math.max(part.lastIndexOf("-"), 0))) {
+    const known = spoken.get(part);
+    if (known) return selectable.has(known) ? known : undefined;
   }
-
-  if (base === "pt" && subtags.length === 0) {
-    return supportedLower.get("pt-br") ?? supportedLower.get("pt");
-  }
-
-  return supportedLower.get(base);
+  return undefined;
 }
 
-export function resolveSupportedLanguage(
-  requested: readonly string[],
-  supported: readonly string[] = SUPPORTED_LANGUAGES,
-): string {
-  const supportedLower = new Map(supported.map((language) => [language.toLowerCase(), language]));
+/** The first of the languages asked for that Leafen speaks, else English. */
+export function resolveSupportedLanguage(requested: readonly string[]): string {
   for (const candidate of requested) {
-    const resolved = supportedLanguageForCandidate(candidate, supportedLower);
+    const resolved = languageOfTag(candidate);
     if (resolved) return resolved;
   }
-  return supportedLower.get("en") ?? (supported[0] ?? "en");
+  return "en";
 }
 
 const hiddenLanguagesLower = new Set(HIDDEN_LANGUAGES.map((language) => language.toLowerCase()));
@@ -185,10 +169,7 @@ function hiddenLanguage(pref: string): boolean {
 
 export function normalizeLanguagePreference(pref: string): string | undefined {
   if (pref === "system") return "system";
-  const supportedLower = new Map(
-    SUPPORTED_LANGUAGES.map((language) => [language.toLowerCase(), language]),
-  );
-  return supportedLanguageForCandidate(pref, supportedLower) ?? (hiddenLanguage(pref) ? "en" : undefined);
+  return languageOfTag(pref) ?? (hiddenLanguage(pref) ? "en" : undefined);
 }
 
 /** Whether a language preference is one a person can choose now: "system" or an offered language. */
@@ -216,12 +197,18 @@ export function storedLanguagePreference(userId = ""): string | undefined {
  * language the page was written with, 2026-12-07).
  */
 export function browserLanguage(): string {
-  const requested: string[] = [];
-  if (typeof navigator !== "undefined") {
-    if (Array.isArray(navigator.languages)) requested.push(...navigator.languages);
-    if (navigator.language) requested.push(navigator.language);
-  }
-  return resolveSupportedLanguage(requested.length > 0 ? requested : ["en"]);
+  return resolveSupportedLanguage(languagesAsked());
+}
+
+/** The same language as the browser itself names it, its region with it (ko-KR, zh-TW); the browser's first where Leafen speaks none of them. */
+export function browserLanguageTag(): string {
+  const asked = languagesAsked();
+  return asked.find((tag) => languageOfTag(tag)) ?? asked[0] ?? "en";
+}
+
+function languagesAsked(): string[] {
+  if (typeof navigator === "undefined") return [];
+  return [...(Array.isArray(navigator.languages) ? navigator.languages : []), ...(navigator.language ? [navigator.language] : [])];
 }
 
 const RTL_LANGUAGE_BASES = new Set(["ar", "dv", "fa", "he", "ku", "ps", "ur", "yi"]);
@@ -262,8 +249,30 @@ export function cacheLanguagePreference(userId: string, pref: string): boolean {
   if (!userId || !resolved) return false;
   try {
     localStorage.setItem(languageStorageKey(userId), resolved);
-    return true;
   } catch {
     return false;
   }
+  for (const heard of [...hearsKept]) heard();
+  return true;
+}
+
+// The accounts read on this page that chose no language, as one that came by an invitation to a file has none.
+const choseNone = new Set<string>();
+
+/** Keeps for this page that an account's language was read and it chose none: it reads in the browser's. */
+export function keepNoLanguageChosen(userId: string): void {
+  if (choseNone.has(userId)) return;
+  choseNone.add(userId);
+  for (const heard of [...hearsKept]) heard();
+}
+
+/** Whether the language an account reads in is known on this page: kept by this browser, or read here with none chosen. */
+export const accountLanguageKnown = (userId: string): boolean => hasCachedLanguagePreference(userId) || choseNone.has(userId);
+
+const hearsKept = new Set<() => void>();
+
+/** Hears each time an account's language is known anew on this page, read or chosen (another tab's is read here too: accountLanguage.ts). Answers the way to stop. */
+export function onLanguageKept(heard: () => void): () => void {
+  hearsKept.add(heard);
+  return () => void hearsKept.delete(heard);
 }

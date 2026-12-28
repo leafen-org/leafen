@@ -113,7 +113,7 @@ the same `WriteQueueKey`, as a screen whose connection broke comes back with
 the client it had before the server knows the last one is gone
 (`provider/websocket/awareness_holders.go`); the pages' rooms
 (`internal/app/ygo_authorization.go`) and the messenger's canvases
-(`internal/messenger/canvas_rooms.go`) are held to it too; an empty answer of
+(`leafen-messenger/messenger/canvas_rooms.go`) are held to it too; an empty answer of
 `ConnectionConfig.AwarenessState`, which leaves an entry out with the client's
 state as it was; `ConnectionConfig.AwarenessView`
 (`provider/websocket/awareness_view.go`), which shows some of a room's peers its

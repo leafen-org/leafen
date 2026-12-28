@@ -165,5 +165,5 @@ const PEOPLE_READ_ONLY_VIEWS: NativeDatabaseViewProductAdapter = {
   createView: async () => null, updateViews: async () => {}, deleteView: async () => {}, restoreView: async () => {},
   addDashboardWidget: async () => null, duplicateDashboardWidget: async () => null,
   retypeDashboardWidget: async () => {}, removeDashboardWidget: async () => null, arrangeDashboard: async () => {},
-  turnViewIntoDashboard: async () => false, turnDashboardInto: async () => false,
+  turnViewIntoDashboard: async () => false,
 };

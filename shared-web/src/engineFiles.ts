@@ -1,5 +1,5 @@
 // A file of an editors' package, read by a page of the server's own: for itself, or to hand to a frame with no origin
-// (frameFiles.ts). Its address names the package as it is (internal/drive/engine.go), and the browser is told to keep
+// (frameFiles.ts). Its address names the package as it is (leafen-drive/drive/engine.go), and the browser is told to keep
 // what it reads there for good — but its cache is shared with every site it opens and drops what was read longest
 // ago, and keeps no answer larger than a share of its size (an eighth in Chrome, 10 MB in WebKit): an engine of tens of
 // megabytes came again every so often in a busy browser, or at every opening, and the fonts of some megabytes with it;
@@ -7,7 +7,7 @@
 // So the page keeps all but the least itself, in the browser's caches, which it keeps apart from every other site's and
 // lets go of only when the disk runs short: by the package and the file's name; those of a package the server has no
 // more go as one of the new one is kept. A page that has no such caches (one not served over https, but the
-// computer's own) leaves them to the browser; and one whose worker keeps them, with offline on (drive-web/public/sw.js),
+// computer's own) leaves them to the browser; and one whose worker keeps them, with offline on (leafen-drive/drive-web/public/sw.js),
 // leaves them to that, which keeps the same files whole: twice over they were half a gigabyte.
 
 import { putWhole } from "./keptWhole";

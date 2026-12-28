@@ -1,6 +1,7 @@
-import { undoDepth } from "@tiptap/pm/history";
 import { createPageTitleEngine, type PageTitleEngine } from "./pageTitleEngine";
+import { createPageTitleSteps } from "./pageTitleSteps";
 import { usePageTitleMentions } from "./usePageTitleMentions";
+import { usePageTitleLinks } from "./usePageTitleLinks";
 import { graphWireBounds } from "@/contentGraphWire.generated";
 import { focusEditorNow, independentTiptapSelection } from "../editor/nativeTiptapFocus";
 import { caretDownFromTitle } from "../editor/titleBodyCaret";
@@ -8,18 +9,18 @@ import { CommentIcon, type GlyphFrame, PhotoIcon, SmileyIcon } from "@/icons/lea
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { countText } from "@/lib/i18n";
-import { focusNextFrame, isCaretAtEnd, isEditableFullySelected, placeCaret, registerEditable, selectEditableContents } from "@/components/editor/focus";
+import { focusNextFrame, isCaretAtEnd, placeCaret, registerEditable, selectEditableContents } from "@/components/editor/focus";
 import { lineArrowStep } from "@/lib/readingDirection";
 import { pasteAtBodyStart, splitIntoBodyStart } from "@/components/editor/pageBodyStart";
-import { notePageHistoryStep, requestPageUndo } from "@/components/editor/pageUndo";
+import { requestPageUndo } from "@/components/editor/pageUndo";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { addNextCover } from "./coverAdded";
 import { useEmptyPageTitleCaret } from "@/lib/emptyPageTitleCaret";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { waitForHeldToRest } from "@/lib/heldInPlace";
 import { type BodyFocus, consumePageTitleFocus, enterBodyFromTitle, PAGE_TITLE_FOCUS_EVENT, scrollPastPageOptionsOnPhone,
-  typeHeldTypingIntoTitle, waitForHeldComposition, whenPageTitleCanTakeFocus } from "@/lib/pageTitleFocus";
+  typeHeldTypingIntoTitle, whenPageTitleCanTakeFocus } from "@/lib/pageTitleFocus";
 import { useOptionalProductToast } from "@/lib/productToast";
-import { letViewRowsGo } from "@/lib/stepRowChoice";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import { useSidebarLayout } from "../shell/AppShell";
@@ -124,11 +125,12 @@ function PageHeaderBody({
   const coreRef = useRef<PageTitleEngine | null>(null);
   const titleLease = useRef<{ active: boolean; core: PageTitleEngine } | null>(null);
   const titleMentions = usePageTitleMentions(page, readOnly, () => coreRef.current);
+  const titleLinks = usePageTitleLinks(page, readOnly, () => coreRef.current);
   const latest = useRef({ readOnly, staticReadOnlySemantics, untitled, label: t("pageTitle"), onTitleTyped });
   latest.current = { readOnly, staticReadOnlySemantics, untitled, label: t("pageTitle"), onTitleTyped };
   const comment = onStartComment ?? onOpenComments;
-  const callbacks = useRef({ keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, comment });
-  callbacks.current = { keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, comment };
+  const callbacks = useRef({ keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, links: titleLinks, comment });
+  callbacks.current = { keyDown: onTitleKeyDown, paste: onTitlePaste, commit: commitTitle, typed: typedTitle, shown: shownTitle, menus: titleMentions, links: titleLinks, comment };
   const focusBody = useRef(onFocusBody);
   focusBody.current = onFocusBody;
   const toast = useOptionalProductToast();
@@ -160,47 +162,25 @@ function PageHeaderBody({
     return !core || readOnly || page.kind === "database" ? null : {
       title: normalizedTitleText(),
       set(text: string, caret?: number, undo?: () => void) {
-        core.replace(text, caret, true);
-        titleSaving.save();
+        titleSteps.write(text, caret);
         if (caret === undefined) return;
         undoJoin.current = undo ?? null;
         core.editor.view.focus();
       },
+      typed(text: string) {
+        core.replace(text, text.length);
+        core.editor.view.focus();
+      },
       caretAtEnd() { focusEditorNow(core.editor, "end"); },
       caretAtStart() { focusEditorNow(core.editor, "start"); },
-      undoTyped() {
-        if (!core.editor.can().undo()) return false;
-        core.editor.view.focus();
-        core.editor.commands.undo();
-        titleSaving.save();
-        return true;
-      },
+      undoTyped: () => titleSteps.takeTyped(),
     };
   });
   // A title is kept as typed, the spaces at its ends too (titleMerge.ts).
   function normalizedTitle() { return normalizedTitleText(); }
-  // Each step of the title's history goes in the page's when it is made.
-  const titleSteps = useRef({ depth: 0, stepping: false });
-  function titleStep(forward: boolean) {
-    const core = coreRef.current, steps = titleSteps.current;
-    if (!core) return Promise.resolve(false);
-    steps.stepping = true;
-    core.editor.view.focus(); letViewRowsGo();
-    const stepped = forward ? core.editor.commands.redo() : core.editor.commands.undo();
-    steps.stepping = false;
-    steps.depth = undoDepth(core.editor.state);
-    titleSaving.save();
-    return Promise.resolve(stepped);
-  }
+  const [titleSteps] = useState(() => createPageTitleSteps(() => coreRef.current, () => titleSaving.save()));
   function shownTitle() { const typed = coreRef.current?.read(); if (typed !== undefined) latest.current.onTitleTyped?.(typed); }
-  function typedTitle() {
-    titleSaving.typed(); shownTitle();
-    const core = coreRef.current, steps = titleSteps.current;
-    if (!core || steps.stepping) return;
-    const depth = undoDepth(core.editor.state);
-    if (depth > steps.depth) notePageHistoryStep(page.id, `title:${page.id}:${depth}:${Date.now()}`, titleStep);
-    steps.depth = depth;
-  }
+  function typedTitle() { titleSaving.typed(); shownTitle(); titleSteps.typed(page.id); }
   useLayoutEffect(() => {
     const element = titleRef.current;
     if (!element) return;
@@ -216,6 +196,7 @@ function PageHeaderBody({
       keyDown: event => callbacks.current.keyDown(event), paste: event => callbacks.current.paste(event),
       updated: (remap) => callbacks.current.menus.updated(remap),
       datePressed: mention => callbacks.current.menus.datePressed(mention, titleRef.current ?? mention),
+      linkRequested: () => callbacks.current.links.requested(),
       });
       held = Object.assign(lease, { core }); titleLease.current = held;
     }
@@ -263,7 +244,7 @@ function PageHeaderBody({
     const take = () => {
       stop();
       stop = whenPageTitleCanTakeFocus(page.id, () => titleRef.current, (title) => {
-        if (waitForHeldComposition(take) || !consumePageTitleFocus(page.id)) return;
+        if (waitForHeldToRest(() => title, take, page.id) || !consumePageTitleFocus(page.id)) return;
         placeCaret(title, "end");
         scrollPastPageOptionsOnPhone(title);
         // What was typed while the page was being made goes in as typed here.
@@ -329,16 +310,10 @@ function PageHeaderBody({
       openRename(title);
       return;
     }
+    // ⌘A chooses the title's words and stays with them however often it is pressed: what is typed next is the title.
     if (primaryModifier(event) && !event.shiftKey && !event.altKey && chordLetter(event) === "a") {
-      const element = titleRef.current;
-      if (!element) return;
       event.preventDefault();
-      if (normalizedTitle() === "" || isEditableFullySelected(element)) {
-        element.blur();
-        onFocusBody("select");
-      } else {
-        selectEditableContents(element);
-      }
+      if (titleRef.current) selectEditableContents(titleRef.current);
     } else if (fieldEnter(event)) {
       event.preventDefault();
       // A full-page database's title has no line to go to.
@@ -370,8 +345,7 @@ function PageHeaderBody({
     const selection = element ? independentTiptapSelection(element) : null;
     const start = selection?.start ?? text.length, end = selection?.end ?? start;
     if (start < text.length && element && splitIntoBodyStart(page.id, text.slice(end), { before: text, after: text.slice(0, start) }, element)) {
-      coreRef.current?.replace(text.slice(0, start), start, true);
-      titleSaving.save();
+      titleSteps.write(text.slice(0, start), start);
       return;
     }
     if (start < text.length) {
@@ -582,6 +556,7 @@ function PageHeaderBody({
         </h1>
       </div>
       {titleMentions.element}
+      {titleLinks.element}
       {renaming !== null ? (
         <PageRenamePopover page={page} title={renaming} titleSpans={renamingSpans.current} untitled={untitled}
           onTitleChange={(title, spans) => databaseName && spans ? databaseName.onChange(title, spans) : onTitleChange(title, undefined, spans)}

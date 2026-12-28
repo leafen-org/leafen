@@ -36,6 +36,7 @@
     "ownAway": "此计算机的服务器没有响应",
     "server": "已连接到 {{server}}",
     "serverAway": "{{server}} 没有响应。恢复响应后即可打开。",
+    "serverAwayFiles": "{{server}} 没有响应。在云端硬盘和办公套件中，此设备上的文件仍可打开。",
     "thisComputer": "此计算机",
     "addServer": "添加另一个服务器",
     "openOwnSpace": "在此计算机上打开我的专属空间",
@@ -53,9 +54,7 @@
     "updates_other": "{{count}} 个更新",
     "more": "更多",
     "addApp": "添加应用",
-    "featuredInstall": "安装",
-    "featuredAbout": "安装后，它会出现在此服务器所有人的开始屏幕上。只有管理员能看到此内容。",
-    "setAside": "忽略",
+    "offeredAbout": "尚未开启。只有管理员能看到。",
     "praise": {
       "title": "留下鼓励的话",
       "about": "这对我们意义重大",
@@ -84,6 +83,7 @@
     "about": "应用详情和权限",
     "update": "更新",
     "hide": "从我的开始屏幕中隐藏",
+    "turnOn": "开启…",
     "show": "再次显示",
     "turnOff": "在此服务器上关闭…",
     "removeApp": "从此服务器中移除…",
@@ -104,6 +104,29 @@
       "apps": "在重新开启之前，以下应用无法使用其文件：{{names}}",
       "restarts": "服务器会短暂重启。",
       "manual": "此操作将在服务器重启时生效。"
+    },
+    "on": {
+      "title": {
+        "messenger": "要开启即时通讯吗？",
+        "drive": "要开启云端硬盘吗？",
+        "office": "要开启办公套件吗？"
+      },
+      "messenger": "在频道和私信中交流，并分享文件。",
+      "drive": "把文件和文件夹集中在一处，并分享。",
+      "office": "在浏览器中创建和编辑文档、电子表格和演示文稿。",
+      "withDrive": "云端硬盘也已开启。",
+      "turning": "正在开启…",
+      "slow": "它的数据正在更新到此版本，这需要一些时间。关闭此窗口后，开启仍会继续。",
+      "failed": {
+        "staysOff": "无法开启。它仍处于关闭状态，和之前一样。",
+        "noRoom": "服务器的磁盘没有足够空间容纳它。",
+        "noWrite": "服务器无法写入其数据文件夹。",
+        "noCopy": "服务器无法保留更新前的数据副本。",
+        "newer": "较新版本的 Leafen 已更新其数据。请先更新此服务器。",
+        "step": "无法将其数据更新到此版本。",
+        "accounts": "无法纳入它在关闭期间发生变更的账号。",
+        "stopping": "服务器正在停止或重启。请稍后再开启。"
+      }
     },
     "remove": {
       "title": "是否移除 {{name}}？",
@@ -132,6 +155,7 @@
     "installedApp": "已安装的应用",
     "on": "已开启",
     "off": "已关闭",
+    "neverOn": "从未开启",
     "alwaysOn": "始终开启",
     "everyone": "所有人",
     "everyoneAndGuests": "所有人（含访客）",
@@ -142,7 +166,7 @@
     "remove": "移除",
     "update": "更新",
     "bySettings": "已被服务器设置关闭",
-    "needsDrive": "开启云端硬盘后即可使用",
+    "withDrive": "云端硬盘也已开启",
     "keptMessenger": "对话仍会保留",
     "keptDrive": "文件仍会保留",
     "keptOffice": "文档仍会保留在云端硬盘中",

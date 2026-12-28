@@ -8,7 +8,7 @@
   "taskSources": "Mga pinagmulan ng gawain",
   "newPersonalTaskDatabase": "Bagong pribadong database ng gawain",
   "missingTasks": "Hindi mo ba nakikita ang iyong mga gawain?",
-  "missingTasksHelp": "Mga database ng gawain lang ang puwedeng maging source. Sa Mga setting ng view ng isang database, piliin ang Istruktura at source › Gawing › “Gawing database ng gawain”, at italaga ang sarili mo sa gawain.",
+  "missingTasksHelp": "Mga database ng gawain lang ang puwedeng maging source. Sa Mga setting ng view ng isang database, piliin ang Istruktura at source → Gawing → “Gawing database ng gawain”, at italaga ang sarili mo sa gawain.",
   "dueDate": "Takdang petsa",
   "status": "Status",
   "group": {

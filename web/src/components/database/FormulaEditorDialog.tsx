@@ -9,6 +9,7 @@ import { placeAround, popoverPlacementStyle, usePopoverPlacement, type PopoverRe
 import { CheckIcon, ChevronDown, FileText, X } from "@/components/icons";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { RichTextCellText } from "./RichTextCellText";
+import { withFormulaClosedReads } from "./formulaClosedReads";
 import { formulaEditorPieces, formulaUnderlined, useFormulaPreviewRows } from "./formulaEditorPieces";
 import { formulaNameProblems, formulaNamedProblems } from "./formulaDraftProblems";
 import { evaluateFormulaRun, formulaDisplay, formulaItemText, type FormulaBounds } from "./formula";
@@ -39,6 +40,8 @@ import { formulaEnclosingCall } from "./formulaHelperContext";
 import { FOOT_PLACEMENT } from "./PropertyCellMenu";
 import { FormulaInput, type FormulaInputHandle } from "./FormulaInput";
 import { useFormulaDraft } from "./useFormulaDraft";
+import { useFormulaDraftReads } from "./formulaDraftReads";
+import { ComputedWaitMark } from "./ComputedWaitMark";
 import codeStyles from "./FormulaCode.module.css";
 import styles from "./FormulaEditor.module.css";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
@@ -146,29 +149,33 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
 
   const { row, rows } = useFormulaPreviewRows(pagesById, prop.databaseId, { openedOn: rowId, chosen: previewRowId, listed: pickerOpen, readRows });
   const draftProp = useMemo(() => ({ ...prop, config: { ...prop.config, formula: draft } }), [prop, draft]);
+  const reads = useFormulaDraftReads({ draft: draftProp, row, pagesById, propsByDb, bounds: bounds.rollup });
+  // What its names are read among: what is closed to its reader is there as such (formulaClosedReads.ts).
+  const read = useMemo(() => withFormulaClosedReads(prop, props, reads.propsByDb, t("closedProperty")), [prop, props, reads.propsByDb, t]);
 
   // What keeps it from being read, after the problems of what it reads (formulaSyntaxProblems.ts).
   const reading = useMemo(() => formulaSyntaxProblems(draft), [draft]), syntax = reading.problems.length > 0;
-  const warnings = useMemo(() => formulaNameProblems(draft, props, bounds, new Set(names.map((name) => name.name)), reading),
-    [draft, props, bounds, names, reading]);
+  const warnings = useMemo(() => formulaNameProblems(draft, read.props, bounds, new Set(names.map((name) => name.name)), reading),
+    [draft, read, bounds, names, reading]);
   // Values whose types don't fit are named, among the names it doesn't know.
-  const typeProblems = useMemo(() => reading.alone ? [] : formulaTypeProblemsOf(draft, props, propsByDb, names), [draft, props, propsByDb, names, reading]);
+  const typeProblems = useMemo(() => reading.alone ? [] : formulaTypeProblemsOf(draft, read.props, read.propsByDb, names), [draft, read, names, reading]);
   // Read, it may still give what its value can't take, over the whole formula.
   const result = useMemo(() => syntax || !draft.trim() ? null : resultProblem?.(draft) ?? null, [draft, syntax, resultProblem]);
   const preview = useMemo(() => {
-    if (!row || syntax || typeProblems.length || !draft.trim()) return null;
+    if (!row || syntax || typeProblems.length || !draft.trim() || reads.waits) return null;
     try {
       // Its own name reads the property as saved, as the preview does.
-      const { value, run, own } = evaluateFormulaRun({ row, prop: { ...draftProp, id: `${prop.id}\u0000draft` }, props, pagesById, propsByDb, bounds });
+      const { value, run, own } = evaluateFormulaRun({ row, prop: { ...draftProp, id: `${prop.id}\u0000draft` }, props, pagesById: reads.pagesById, propsByDb: reads.propsByDb, bounds });
       return { value, run, own, display: formulaDisplay(row, draftProp, bounds, untitledPageDisplayTitle("page"), () => value) };
     } catch {
       return null;
     }
-  }, [row, syntax, typeProblems, draft, draftProp, props, pagesById, propsByDb, bounds, t]);
+  }, [row, syntax, typeProblems, draft, draftProp, props, reads.pagesById, reads.propsByDb, reads.waits, bounds, t]);
+  const waits = reads.waits && !syntax && !typeProblems.length;
   // A prop("Name") naming a property or page field is written as a chip, a page's too (formulaEditorPieces.ts).
-  const piecesOf = (text: string) => formulaEditorPieces(text, props, names, propsByDb);
+  const piecesOf = (text: string) => formulaEditorPieces(text, read.props, names, read.propsByDb);
   const unpreviewed = names.length > 0;
-  const pieces = useMemo(() => piecesOf(draft), [draft, props, names, propsByDb]);
+  const pieces = useMemo(() => piecesOf(draft), [draft, read, names]);
   // Where the problem is is written after its words, as "[start,end]", counting a chip as one
   // letter. Every problem is underlined in the formula, the first three on their lines (FORMULA_SHOWN_LINES).
   // What kept it from working out on the previewed page, named as the
@@ -181,9 +188,9 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
     return { key: preview.run.key, values: preview.run.values, start: at(preview.run.start), end: at(preview.run.end), raw: !preview.own };
   }, [preview, draft]);
   const problems = useMemo(() => {
-    const named = formulaNamedProblems({ reading, names: warnings, types: typeProblems, result, draft, props, propsByDb });
+    const named = formulaNamedProblems({ reading, names: warnings, types: typeProblems, result, draft, ...read });
     return !named.length && run ? [run] : named;
-  }, [reading, warnings, typeProblems, result, run, draft, props, propsByDb]);
+  }, [reading, warnings, typeProblems, result, run, draft, read]);
   const problem = problems[0] ?? null;
   const shown = (offset: number | undefined) => offset === undefined ? undefined : formulaShownOffset(pieces, offset);
   // In debug mode a result comes with a line under it, in amber, for each call
@@ -195,16 +202,16 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
   const knownNames = useMemo(() => new Set(names.map((name) => name.name)), [names]);
   const emptyCalls = useMemo((): { start: number; end: number; warning: true; line: string; kind: string }[] => {
     if (!debug || (!preview && !problems.length)) return [];
-    const unknown = formulaUnknownTypeCalls(draft, props, knownNames);
+    const unknown = formulaUnknownTypeCalls(draft, read.props, knownNames);
     if (unknown.length) {
       return unknown.map((call) => ({ start: call.start, end: call.kind === "target" ? call.end : formulaEmptyCallEnd(draft, pieces, call.end),
         warning: true, kind: call.kind === "target" ? "unknownTarget" : "unknownArgument",
         line: t(call.kind === "target" ? "unknownTargetCall" : "unknownArgumentCall", { type: call.type, name: call.name }) }));
     }
     if (problems.length) return [];
-    return formulaEmptyValueCalls(draft, props).map(({ start, end }) => ({ start, end: formulaEmptyCallEnd(draft, pieces, end), warning: true,
+    return formulaEmptyValueCalls(draft, read.props).map(({ start, end }) => ({ start, end: formulaEmptyCallEnd(draft, pieces, end), warning: true,
       kind: "emptyValue", line: t("emptyValueCall") }));
-  }, [debug, preview, problems.length, draft, props, pieces, knownNames, t]);
+  }, [debug, preview, problems.length, draft, read, pieces, knownNames, t]);
   const marks = useMemo(() => [...problems.map((item) => formulaUnderlined(pieces, item)), ...emptyCalls], [problems, emptyCalls, pieces]);
   // After a page name's "." a property may follow too.
   const afterPage = problem?.key === "method" && names.some((name) => name.page
@@ -225,15 +232,15 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
   // With no page to run it on it is checked alone: valid, of its type, a list's by its items'.
   const validLine = (type: string) => <><span className={styles.resultValue}><span className={styles.valid}>{t("valid")}</span></span>
     <span className={styles.typeBadge} data-formula-type>{t("typeLabel", { type })}</span></>;
-  const alone = !row && !unpreviewed ? formulaStaticResult(draft, props, names, propsByDb) : null;
+  const alone = !row && !unpreviewed ? formulaStaticResult(draft, read.props, names, read.propsByDb) : null;
   const aloneName = !alone ? "" : alone.type === "list" && alone.items && !["unknown", "undefined"].includes(alone.items)
     ? t(`listTypes.${alone.items}`) : t(`types.${alone.type}`);
   // A result with nothing in it is named by the formula's own type.
   const empty = preview ? formulaResultEmpty(preview.value) : false;
   // Whatever it gives, it is named by its own type.
   // Its own name is of the type it has as saved.
-  const shape = formulaStaticResult(draft, props, names, propsByDb);
-  const resultType = preview ? (shape ? shape.type : formulaResultType(preview.value)) : null;
+  const shape = formulaStaticResult(draft, read.props, names, read.propsByDb);
+  const resultType = preview ? (shape ? shape.type : formulaResultType(preview.value)) : waits ? shape?.type ?? null : null;
   const shapeItems = shape?.items && !["unknown", "undefined"].includes(shape.items) ? shape.items : shape ? formulaLoneListItems(draft, props) : undefined;
   const itemType = shape ? shapeItems ?? null : preview ? formulaListItemType(preview.value) : null;
   const typeName = resultType === "list" && itemType ? t(`listTypes.${itemType}`) : resultType ? t(`types.${resultType}`) : null;
@@ -457,7 +464,10 @@ export function FormulaEditorDialog({ prop, props, pagesById, readRows, propsByD
                 </span>
                 {typeName ? <span className={styles.typeBadge} data-formula-type>{t("typeLabel", { type: typeName })}</span> : null}
               </>
-            ) : !draft.trim() ? (
+            ) : waits ? <>
+              <span className={styles.resultValue}><ComputedWaitMark /></span>
+              {typeName ? <span className={styles.typeBadge} data-formula-type>{t("typeLabel", { type: typeName })}</span> : null}
+            </> : !draft.trim() ? (
               // An empty formula gives nothing, of a type not known.
               <>
                 <span className={styles.resultValue}><span className={styles.muted}>{t("noOutput")}</span></span>

@@ -4,7 +4,6 @@ import { databaseRedoCaret } from "./databaseRedoCaret";
 import { focusEditableNextFrame } from "./focus";
 import { bodyUnseen } from "./pageBodyFrame";
 import { showPastedBlocks } from "./pastedBlocksShown";
-import { newId } from "@/lib/ids";
 import { linesTitleMade } from "./pageUndo";
 import { keepFreshDatabasesThroughStep } from "@/lib/freshDatabases";
 import { invalidateNativeDomSelection } from "@/lib/tiptapDomSelection";
@@ -26,6 +25,8 @@ import { NativeTiptapKeys } from "./nativeTiptapKeys";
 import { AppleTouchPlainText } from "./appleTouchPlainText";
 import { CompositionEndKey } from "./compositionEndKey";
 import { NativeTiptapWidgetSelection } from "./nativeTiptapWidgetSelection";
+import { CaretLetsBlocksGo } from "./caretLetsBlocksGo";
+import { caretOutOfClosedToggle } from "./closedToggleLines";
 import { NativeTiptapDomRead } from "./nativeTiptapDomRead";
 import { NativeTiptapCaretScroll } from "./nativeTiptapCaretScroll";
 import { keyLineSteps, typedUndoStart, typingOverLines } from "./nativeTiptapUndoStart";
@@ -36,20 +37,18 @@ import { NativeTiptapFieldKeys } from "./nativeTiptapFieldKeys";
 import { NativeTiptapSyncedCopyBackspace } from "./syncedCopyBackspace";
 import { NativeTiptapStructureKeys } from "./nativeTiptapStructureKeys";
 import { NativeTiptapEngineKeymap, NativeTiptapMergeKeys } from "./nativeTiptapMergeKeys";
-import { isEditorBlockDrag } from "./editorDragModel";
-import { externalDragHasFiles, FILE_DROP_BOUNDS } from "./fileDrop";
-import { PAGE_DRAG_TYPE } from "@/components/dndTypes";
+import { landsBesideBlocks } from "./nativeTiptapDropCursor";
 import { NATIVE_PASTE_RULES, NativeTiptapClipboard, pasteAtDocStart } from "./nativeTiptapClipboard";
 import { NativeTiptapCopiedWords } from "./nativeTiptapCopiedWords";
 import type { PastedBlock } from "./markdownPaste";
 import type { TitleSplit } from "./pageBodyStart";
-import { dispatchPastedBlocksMenu, type PastedBlocksMenuRequest } from "./textBlockClipboardModel";
 import { newNativeTiptapAttrs } from "./nativeTiptapIdentity";
-import { copiedLines, copyPastedDatabases, pasteBlocksAfter, pastedSpot, pastePlace, pastesCut, pastesServerBlocks, placePastedLines, standsAt } from "./blockClipboard";
-import { blockItemText } from "./blockItemLabels";
+import { copiedLines } from "./blockClipboard";
+import { pasteServerBlocks, type ServerPastePlace } from "./nativeTiptapServerPaste";
+import { pastesServerBlocks } from "./serverPastedBlocks";
 import { nativeTiptapExtensions } from "./nativeTiptapSchema";
 import { reconcileNativeTiptapProjection } from "./nativeTiptapProjection";
-import { NativeTiptapCopyIndicator, requestEditorCopyIndicators } from "./nativeTiptapCopyIndicator";
+import { NativeTiptapCopyIndicator } from "./nativeTiptapCopyIndicator";
 import { NativeTiptapCommentPending } from "./nativeTiptapCommentPending";
 import { NativeTiptapLinkTarget } from "./nativeTiptapLinkTarget";
 import { NativeTiptapEquationDraft } from "./nativeTiptapEquationDraft";
@@ -65,7 +64,6 @@ import type { SuggestingMode } from "./suggestingMode";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { CARET_SCROLL_MARGIN, CARET_SCROLL_THRESHOLD, keepCaretClear } from "./nativeTiptapCaretClear";
 import { caretFromField, pressesFromFields } from "./pressedFromField";
-import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { letViewRowsGo } from "@/lib/stepRowChoice";
 
 /**
@@ -131,7 +129,7 @@ export function createNativeTiptapController(
     owner = createNativeEditorUndoOwner<Held>(getAdapter, saved => {
       sync();
       if (!saved || !isCurrent() || databaseRedo.placed()) return;
-      if (saved.text) editor.view.dispatch(restoreNativeTiptapSelection(editor.state.tr, document, saved.text, saved.marks)
+      if (saved.text) editor.view.dispatch(caretOutOfClosedToggle(restoreNativeTiptapSelection(editor.state.tr, document, saved.text, saved.marks))
         .setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false));
       options.chooseBlocks?.(saved.chosen);
       if (saved.chosen.length || !saved.text) letGoOfText();
@@ -161,83 +159,9 @@ export function createNativeTiptapController(
     editor.view.focus();
     return true;
   }
-  /**
-   * A paste with blocks the server makes (copied databases): what the page
-   * makes itself goes in at once, in order, chosen, each of the server's
-   * holding its place with "불러오는 중..." until it comes there, one step of
-   * the page's history with them; one ⌘Z
-   * before it came takes it away as it comes. Waiting for them all first
-   * showed nothing for seconds, then each at the page's end (2026-11-08).
-   */
-  function pasteDatabases(blocks: readonly PastedBlock[], afterId: string | null, emptyLine: boolean, source?: PastedBlocksMenuRequest["source"] | null) {
-    if (!canWrite()) return;
-    const status = getAdapter().moveContext?.onStatus, place = pastePlace(getAdapter(), afterId, emptyLine);
-    let placed: (string | null)[] = blocks.map(() => null), gone = false;
-    const waiting = new Map<number, string>(blocks.flatMap((block, index) => pastesServerBlocks([block]) ? [[index, ""]] : [])), indicators = newId();
-    // Each one still to come holds its place after the block it will follow, till it is drawn there.
-    const holdPlaces = () => requestEditorCopyIndicators(indicators, gone ? [] : [...waiting].flatMap(([index, until]) => {
-      const after = pastedSpot(getAdapter(), place, placed, index).afterId;
-      return after ? [{ after, ...(until ? { until } : {}) }] : [];
-    }));
-    const stands = (id: string | null): id is string => !!id && getAdapter().graph.blocks.some((block) => block.id === id);
-    const made = () => placed.filter(stands);
-    const after = () => ({ caret: false, chosen: made() });
-    // The empty line pasted on goes once a block takes its place.
-    const takePlace = () => { if (stands(place.replacing) && made().length) getAdapter().remove([place.replacing]); };
-    const start = held();
-    let step = owner?.run(() => { placed = placePastedLines(getAdapter(), place, blocks); takePlace(); }, true, start, after) ?? null;
-    let chosen = made();
-    if (chosen.length) choosePasted(chosen, true);
-    holdPlaces();
-    const arrived = (index: number, id: string | null) => {
-      waiting.delete(index);
-      if (!canWrite()) return;
-      sync();
-      const put = () => {
-        const spot = pastedSpot(getAdapter(), place, placed, index), adapter = getAdapter();
-        // A page not copied is linked to, moved to its spot as a copy is (put in after nothing, it was last on the page).
-        const made = id ?? pasteBlocksAfter(adapter, spot.afterId, [blocks[index]])[0] ?? null;
-        if (id) owner?.adoptServerBlocks([id]);
-        if (made && !standsAt(getAdapter().graph, made, spot)) getAdapter().move(made, spot.parentId, spot.afterId);
-        placed[index] = made;
-        takePlace();
-      };
-      const taken = step ? owner?.follow(step, put, after) : owner?.run(put, true, start, after);
-      if (taken === null && step) {
-        // Undone before it came: it goes, as the rest of the paste did.
-        gone = true;
-        holdPlaces();
-        // It goes from the page, and so from the server's, once the page has it.
-        const goes = (tries: number) => {
-          if (stands(id)) owner?.aside(() => getAdapter().remove([id]));
-          else if (tries > 0 && canWrite()) window.setTimeout(() => goes(tries - 1), 100);
-        };
-        if (id) goes(50);
-        return;
-      }
-      step = taken ?? step;
-      holdPlaces();
-      // Still chosen as they were left, the paste's blocks are chosen with it.
-      const now = options.chosenBlocks?.();
-      if (!chosen.length || now?.size === chosen.length && chosen.every((one) => now.has(one))) choosePasted(chosen = made());
-    };
-    const spot = (index: number, id: string | null) => {
-      if (id) {
-        waiting.set(index, id);
-        holdPlaces();
-      }
-      return pastedSpot(getAdapter(), place, placed, index);
-    };
-    // Undone before they all came, the paste starts no more of them.
-    void copyPastedDatabases(getAdapter, blocks, spot, arrived, () => !gone && canWrite() && (!step || owner?.holds(step) !== false))
-      .then(() => {
-        // From another page they offer to sync with or link to where they came from, as other blocks do;
-        // cut, nothing is left there to sync with, and nothing is offered.
-        if (!gone && made().length && source && !pastesCut(blocks)) dispatchPastedBlocksMenu({ blockIds: made(), source });
-      }).catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) status?.(heldRefusalReason(error) || blockItemText("database.duplicateFailed"), "error");
-      }).finally(() => requestEditorCopyIndicators(indicators, []));
-  }
+  /** A paste with blocks the server makes: copied or cut databases and pages (nativeTiptapServerPaste.ts). */
+  const pasteDatabases = (blocks: readonly PastedBlock[], place: ServerPastePlace) => pasteServerBlocks<Held>({ adapter: getAdapter, owner: () => owner, canWrite, held,
+    choosing: (chosen) => ({ caret: false, chosen }), sync, choosePasted, chosenBlocks: () => options.chosenBlocks?.() }, blocks, place);
   /**
    * Chosen blocks leave no caret and no chosen words showing. The text
    * loses the focus at once; its range, which
@@ -327,9 +251,7 @@ export function createNativeTiptapController(
         // layer, and a sidebar page is not text. Consume PM's default
         // UUID/plain-text insertion while leaving the event available to
         // that native graph/history owner.
-        drop: (_view, event) => !!event.dataTransfer && (isEditorBlockDrag(event.dataTransfer)
-          || event.dataTransfer.types.includes(PAGE_DRAG_TYPE)
-          || externalDragHasFiles(Array.from(event.dataTransfer.types), FILE_DROP_BOUNDS)),
+        drop: (_view, event) => !!event.dataTransfer && landsBesideBlocks(event.dataTransfer),
         // A native drag source (a block handle, a tab) belongs to its drop
         // targets; the engine must not start a text drag of its own from it.
         dragstart: (_view, event) => event.target instanceof Element && !!event.target.closest("[data-native-drag-source]"),
@@ -350,6 +272,7 @@ export function createNativeTiptapController(
     enableCoreExtensions: { keymap: false, clipboardTextSerializer: false, delete: false },
     extensions: [NativeTiptapEngineKeymap, TiptapReadOnlyMark, ...nativeTiptapExtensions(options.nodeViews, options.linkHref),
       NativeTiptapKeys, NativeTiptapWidgetSelection, AppleTouchPlainText, CompositionEndKey, NativeTiptapDomRead,
+      CaretLetsBlocksGo.configure({ chosen: options.chosenBlocks, letGo: () => options.chooseBlocks?.([]) }),
       NativeTiptapCaretScroll, NativeTiptapCodeColors, NativeTiptapCaretLine, NativeTiptapChosenAtoms, NativeTiptapCopyIndicator,
       NativeTiptapCommentPending, NativeTiptapLinkTarget, NativeTiptapEquationDraft, NativeTiptapQuoteHolder,
       NativeTiptapBlockRuns, NativeTiptapFieldKeys, NativeTiptapSyncedCopyBackspace.configure({ adapter: getAdapter, rootId }),
@@ -358,7 +281,7 @@ export function createNativeTiptapController(
         removeWith: (blockId, change) => heldRun(() => { change(); getAdapter().remove([blockId]); }), withNextUndo: step => owner?.withNext(step) }),
       NativeTiptapInputRules.configure({ enabled: () => !suggestions.active() }), NativeTiptapClipboard.configure({
         ...(options.onPasteRefused ? { onRefused: options.onPasteRefused } : {}), onBlocksPasted: choosePasted, onDatabasesPasted: pasteDatabases, workspaceId: () => getAdapter().workspaceId }),
-      NativeTiptapCopiedWords.configure({ linesCopy: lines => copiedLines(getAdapter(), lines) }), access, suggestions.extension,
+      NativeTiptapCopiedWords.configure({ linesCopy: (lines, cut) => copiedLines(getAdapter(), lines, cut) }), access, suggestions.extension,
       nativeTiptapProductKeys({ adapter: getAdapter, selectBlocks: options.selectBlocks, chooseBlocks: options.chooseBlocks, chosenBlocks: options.chosenBlocks,
         choosePasted, run: heldRun, follow: (change, step) => canWrite() ? owner?.followOrRun(change, step) ?? null : null,
         rootId }),
@@ -465,6 +388,7 @@ export function createNativeTiptapController(
     pasteAtStart(blocks: readonly PastedBlock[], titleStep: (forward: boolean) => void) {
       if (!canWrite()) return null;
       sync();
+      if (pastesServerBlocks(blocks)) return pasteDatabases(blocks, { afterId: null, titleStep });
       try {
         const { tr, blockIds } = pasteAtDocStart(editor.state, blocks); owner?.withNext((forward) => queueMicrotask(() => titleStep(forward)));
         editor.view.dispatch(tr); owner?.noteAfter({ caret: false, chosen: blockIds });

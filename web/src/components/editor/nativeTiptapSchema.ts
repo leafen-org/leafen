@@ -8,10 +8,12 @@ import { newId } from "@/lib/ids";
 import { absolutePageUrl } from "@/lib/navigation";
 import { clipboardServer, otherClipboardServer, withoutThreadMarks } from "@/lib/clipboardServer";
 import { bigFontSize } from "@/lib/clipboardHtml";
+import { copiedLinkWords } from "./addressWords";
 import { dateMentionCopyText, dateMentionShownCopyText } from "./dateMentions";
-import { DOMSerializer, Fragment, type DOMOutputSpec, type Schema } from "@tiptap/pm/model";
+import { DOMSerializer, Fragment, type DOMOutputSpec, type Node as ModelNode, type Schema } from "@tiptap/pm/model";
 import { nativeProjectionMeta } from "./nativeTiptapBinding";
 import { blocksWithOwnIdsMeta } from "./nativeTiptapIdentity";
+import { NativeTiptapDropCursor } from "./nativeTiptapDropCursor";
 import { NativeTiptapLineKeys } from "./nativeTiptapLineKeys";
 import { TitleBodyChoiceKeys } from "./titleBodyChoiceKeys";
 import { NativeTiptapClipboardSelection } from "./nativeTiptapClipboardSelection";
@@ -20,6 +22,7 @@ import { NativeTiptapPressFocus } from "./nativeTiptapPressFocus";
 import { NativeTiptapChosenAtoms } from "./nativeTiptapChosenAtoms";
 import { FieldTypedRuns } from "./fieldTypedRuns";
 import { FieldTypedSpaces } from "./fieldTypedSpaces";
+import { FieldOwnWords, PageFieldOwnWords } from "./fieldOwnWords";
 import { TEXT_UNDO_CAPTURE_MS } from "@/lib/blockTextEditing";
 import { NativeTiptapCaptionBound } from "./nativeTiptapCaptionBound";
 import { textLinkHref } from "./richtextUrlPolicy";
@@ -235,10 +238,18 @@ export function nativeAtomShownText(attrs: { text?: unknown; payload?: unknown }
   return nativeAtomCopyText(attrs);
 }
 
+/** The address a piece of text links to, if any. */
+export const nodeLink = (node: ModelNode): unknown => node.marks.find(mark => mark.type.name === "link")?.attrs.href;
+
 /** Text of words copied from within one line, each atom as nativeAtomShownText gives it; a hard break a new line. */
 export function shownWordsText(content: Fragment) {
-  return content.textBetween(0, content.size, "", node =>
-    node.type.name === "nativeAtom" ? nativeAtomShownText(node.attrs) : node.type.name === "hardBreak" ? "\n" : "");
+  let words = "";
+  content.descendants(node => {
+    if (node.isText) words += copiedLinkWords(node.text!, nodeLink(node));
+    else if (node.type.name === "nativeAtom") words += nativeAtomShownText(node.attrs);
+    else if (node.type.name === "hardBreak") words += "\n";
+  });
+  return words;
 }
 
 /** Markup of words copied from within one line, each atom as nativeAtomShownText gives it. */
@@ -327,7 +338,7 @@ function nativeInlineExtensions(history: boolean, linkHref: (href: string) => st
       // The body's own paste links chosen words, the caret after them (nativeTiptapClipboard).
       link: { openOnClick: false, autolink: false, linkOnPaste: false },
     }),
-    NativeAtom, NativeAnnotation, NativeColor, NativeBackground, NativeTiptapLineKeys, NativeTiptapClipboardSelection, NativeTiptapTypedLines,
+    NativeTiptapDropCursor, NativeAtom, NativeAnnotation, NativeColor, NativeBackground, NativeTiptapLineKeys, NativeTiptapClipboardSelection, NativeTiptapTypedLines,
     NativeTiptapPressFocus, Code.extend({ excludes: "", addKeyboardShortcuts() {
       return { ...this.parent?.(), "Mod-e": () => this.editor.commands.toggleCode() };
     } }),
@@ -351,7 +362,7 @@ const NativeFieldShownWords = Extension.create({
 export function nativeInlineFieldExtensions(atomView?: NodeViewRenderer): Extensions {
   // A field's mentions a selection passes over show its highlight, as the
   // page's do (2026-11-10: a rename box's ⌘A).
-  return [NativeTiptapChosenAtoms, NativeFieldShownWords, FieldTypedRuns, FieldTypedSpaces, Node.create({ name: "doc", topNode: true, content: "nativePropertyText" }),
+  return [NativeTiptapChosenAtoms, NativeFieldShownWords, FieldTypedRuns, FieldTypedSpaces, FieldOwnWords, Node.create({ name: "doc", topNode: true, content: "nativePropertyText" }),
     Node.create({ name: "nativePropertyText", content: "inline*", group: "block", defining: true,
       parseHTML: () => [{ tag: "span[data-native-property-text]" }, { tag: "p" }],
       renderHTML: () => ["span", { "data-native-property-text": "true", style: "display:block;white-space:inherit" }, 0],
@@ -365,7 +376,7 @@ export function nativeTiptapExtensions(nodeViews: Readonly<Record<string, NodeVi
   const extensions: Extensions = [
     ...nativeInlineExtensions(false, linkHref),
     NativeDocument, NativeBlock, NativeChildren, NativeText, NativeCode, NativeWidget,
-    NativeCaption, NativeTiptapCaptionBound, NativeTableCells, NativeTableCell, TitleBodyChoiceKeys,
+    NativeCaption, NativeTiptapCaptionBound, NativeTableCells, NativeTableCell, PageFieldOwnWords, TitleBodyChoiceKeys,
     UniqueID.configure({
       types: ["nativeBlock"], generateID: () => newId(),
       filterTransaction: transaction => !transaction.getMeta(nativeProjectionMeta) && !transaction.getMeta(blocksWithOwnIdsMeta),

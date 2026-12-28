@@ -146,10 +146,15 @@ func deleteOrphanedDashboardWidgets(
 	if err != nil {
 		return err
 	}
+	// Of a database being taken back, a dashboard may stand on the other page still.
+	held, err := heldDatabasesOn(app, pageID)
+	if err != nil {
+		return err
+	}
 	orphaned := []graphOperation{}
 	for id, stored := range views {
 		dashboardID, _ := stored.Config["dashboardViewId"].(string)
-		if dashboardID == "" {
+		if dashboardID == "" || held[stored.DataSourceID] {
 			continue
 		}
 		if _, live := views[dashboardID]; live {

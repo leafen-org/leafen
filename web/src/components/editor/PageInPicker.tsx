@@ -20,6 +20,7 @@ import { inlineEndKey, inlineStartKey } from "@/lib/readingDirection";
 import { pageMapOf } from "@/lib/pageIndex";
 import { usePageEditRefused } from "@/lib/pageActionAccessContext";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { pointedAwayFrom, useFocusLeftToPointedMenu } from "@/lib/submenuHoverHold";
 
 const WIDTH = 400;
 const HEIGHT = 420;
@@ -66,7 +67,9 @@ export function PageInPicker({
     { top: row.top, bottom: row.bottom, left: menu.left, right: menu.right }, size, viewport,
     { gap: -OVERLAP, offsetTop: -OVERLAP, cap: HEIGHT },
   ), [row.top, row.bottom, menu.left, menu.right], undefined,
-    { kind: "picker", onEscape: () => onClose(), onOutsidePress: () => onClose(true), returnFocusRef });
+    { kind: "picker", onEscape: () => onClose(), onOutsidePress: () => onClose(true), returnFocusRef,
+      shouldRestoreFocus: () => !pointedAwayFrom(returnFocusRef?.current) });
+  useFocusLeftToPointedMenu(pickerRef, useCallback(() => returnFocusRef?.current, [returnFocusRef]));
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [privateOpen, setPrivateOpen] = useState(false);
@@ -76,7 +79,7 @@ export function PageInPicker({
   const workspace = productPages?.workspaces?.find(({ id }) => id === workspaceId);
   const privatePages = !workspace?.guest || workspace.pendingPrivatePages === true;
   const owner = session.user.name.trim() || session.user.email;
-  const [found, setFound] = useState<readonly Page[]>([]);
+  const [{ words, found }, setFound] = useState<{ words: string; found: readonly Page[] }>({ words: "", found: [] });
   const visits = usePageVisits(session, workspaceId);
   const [shownPageIds, setShownPageIds] = useState("");
   const editRefused = usePageEditRefused(useMemo(() => shownPageIds.split(" ").filter(Boolean), [shownPageIds]));
@@ -92,7 +95,7 @@ export function PageInPicker({
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void searchWorkspacePages(session, trimmed, PAGE_IN_FOUND, workspaceId, { signal: controller.signal, places: true })
-        .then(result => { if (!controller.signal.aborted) setFound(result.pages); })
+        .then(result => { if (!controller.signal.aborted) setFound({ words: trimmed, found: result.pages }); })
         .catch(() => {
           // The pages already known still answer the search.
         });
@@ -157,6 +160,8 @@ export function PageInPicker({
     // closes the window and the turn list. A search lights its first page,
     // Enter choosing it, and the search cleared the list's first row.
     highlightFirst: "searched", onEnterNone: (event) => { event.preventDefault(); onClose(true); },
+    // Every row found holds all the words: Enter waits only where none is yet.
+    finding: { going: Boolean(query.trim()) && words !== query.trim(), answers: () => true },
     keyOf: choice => choice.key, textOf: choice => choice.label,
     disabledKeys: choices.filter(choice => !isPageInPrivateRow(choice.row) && choice.row.reason).map(choice => choice.key),
     onPick: choice => {

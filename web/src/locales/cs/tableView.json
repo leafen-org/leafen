@@ -10,6 +10,7 @@
   "editProperty": "Upravit vlastnost",
   "verified": "Ověřeno",
   "verifiedUntil": "Do {{date}}",
+  "verificationExpiredAgo": "Vypršelo {{ago}}",
   "verifiedForTip": "Ověřeno uživatelem <name>{{name}}</name> od {{start}} do {{end}} ({{time}})",
   "verifiedOnTip": "Ověřeno uživatelem <name>{{name}}</name> dne {{date}}",
   "verificationFilterVerified": "Ověřeno",

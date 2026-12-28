@@ -8,7 +8,7 @@
   "taskSources": "Sources de tâches",
   "newPersonalTaskDatabase": "Nouvelle base de données de tâches privée",
   "missingTasks": "Vous ne voyez pas vos tâches ?",
-  "missingTasksHelp": "Seules les bases de données de tâches peuvent servir de source. Dans les paramètres de la vue d’une base de données, choisissez Structure et source › Convertir en › « Convertir en base de données de tâches », puis désignez-vous comme personne assignée à la tâche.",
+  "missingTasksHelp": "Seules les bases de données de tâches peuvent servir de source. Dans les paramètres de la vue d’une base de données, choisissez Structure et source → Convertir en → « Convertir en base de données de tâches », puis désignez-vous comme personne assignée à la tâche.",
   "dueDate": "Échéance",
   "status": "État",
   "group": {

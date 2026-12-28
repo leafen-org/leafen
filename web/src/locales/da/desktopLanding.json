@@ -37,6 +37,7 @@
     "ownAway": "Denne computers server svarer ikke",
     "server": "Forbundet til {{server}}",
     "serverAway": "{{server}} svarer ikke. Når den svarer igen, kan du åbne den.",
+    "serverAwayFiles": "{{server}} svarer ikke. I Drev og Office kan filerne på denne enhed stadig åbnes.",
     "thisComputer": "Denne computer",
     "addServer": "Tilføj endnu en server",
     "openOwnSpace": "Åbn mit eget område på denne computer",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} opdateringer",
     "more": "Mere",
     "addApp": "Tilføj app",
-    "featuredInstall": "Installér",
-    "featuredAbout": "Når den er installeret, står den på startskærmen hos alle på denne server. Kun administratorer kan se dette.",
-    "setAside": "Luk",
+    "offeredAbout": "Stadig slået fra. Kun administratorer ser det.",
     "praise": {
       "title": "Skriv et par pæne ord",
       "about": "Det betyder meget for os",
@@ -88,6 +87,7 @@
     "about": "Appdetaljer og tilladelser",
     "update": "Opdater",
     "hide": "Skjul fra min skærm",
+    "turnOn": "Slå til …",
     "show": "Vis igen",
     "turnOff": "Slå fra på denne server …",
     "removeApp": "Fjern fra denne server …",
@@ -109,6 +109,29 @@
       "apps": "Disse apps kan ikke bruge deres filer, før det er slået til igen: {{names}}",
       "restarts": "Serveren genstarter et øjeblik.",
       "manual": "Det gælder, når serveren genstarter."
+    },
+    "on": {
+      "title": {
+        "messenger": "Vil du slå Messenger til?",
+        "drive": "Vil du slå Drev til?",
+        "office": "Slå Office til?"
+      },
+      "messenger": "Tal i kanaler og direkte beskeder, og del filer.",
+      "drive": "Opbevar filer og mapper ét sted, og del dem.",
+      "office": "Opret og rediger dokumenter, regneark og slides i browseren.",
+      "withDrive": "Drive er også slået til.",
+      "turning": "Slår til …",
+      "slow": "Dataene bliver opdateret til denne version, og det tager lidt tid. Det fortsætter, hvis du lukker dette vindue.",
+      "failed": {
+        "staysOff": "Kunne ikke slå den til. Den er slået fra, som før.",
+        "noRoom": "Serverens disk har ikke plads til den.",
+        "noWrite": "Serveren kan ikke skrive til sin datamappe.",
+        "noCopy": "Serveren kunne ikke beholde en kopi af sine data fra før opdateringen.",
+        "newer": "En nyere version af Leafen har opdateret dens data. Opdater denne server først.",
+        "step": "Dens data kunne ikke opdateres til denne version.",
+        "accounts": "Den kunne ikke tage imod de konti, der ændrede sig, mens den var slået fra.",
+        "stopping": "Serveren stopper eller genstarter. Slå den til igen om et øjeblik."
+      }
     },
     "remove": {
       "title": "Fjern {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Installeret app",
     "on": "Til",
     "off": "Fra",
+    "neverOn": "Aldrig slået til",
     "alwaysOn": "Altid til",
     "everyone": "Alle",
     "everyoneAndGuests": "Alle, også gæster",
@@ -147,7 +171,7 @@
     "remove": "Fjern",
     "update": "Opdater",
     "bySettings": "Slået fra af serverens indstillinger",
-    "needsDrive": "Tilgængelig, når drevet er slået til",
+    "withDrive": "Drive er også slået til",
     "keptMessenger": "dens samtaler bevares",
     "keptDrive": "dets filer bevares",
     "keptOffice": "dokumenterne bevares i drevet",

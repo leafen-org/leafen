@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Imeshindwa kuunda hifadhidata",
   "pasteRefused": "Maudhui ya ubao wa kunakili ni makubwa mno, yana viwango vingi mno vya ndani, au hayatumiki. Hakuna kilichobandikwa. Nakili sehemu ndogo zaidi na ujaribu tena.",
+  "pasteOnDatabasePage": "Ni vipengee vilivyonakiliwa kutoka hifadhidata hii pekee vinavyoweza kubandikwa hapa. Ili kubandika kitu kingine, fungua ukurasa na ubandike ndani.",
   "pasteTooLarge": "Hakuna kilichobandikwa: ubandikaji mmoja unachukua hadi mistari {{lines}}. Bandika kwa vipande, au ingiza kama faili.",
   "pasteLimits": "Tazama vikomo",
   "starter": {

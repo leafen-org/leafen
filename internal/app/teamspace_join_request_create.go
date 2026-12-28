@@ -26,8 +26,11 @@ func teamspaceJoinMessage(raw string) (string, bool) {
 	return message, utf8.ValidString(message) && utf8.RuneCountInString(message) <= maxTeamspaceJoinMessageRunes
 }
 
-// createTeamspaceJoinRequest asks to join, with why when the person says
-// (one asked again after a refusal says the new message, or none).
+// createTeamspaceJoinRequest asks to join, with why when the person says.
+// Someone keeps one request for a teamspace, so one asked again says the new
+// message, or none, and starts over: after a refusal, or — the caller having
+// seen that they are not in it — after an approval, once they left or were
+// taken out. Only one still waiting is refused.
 func createTeamspaceJoinRequest(
 	app core.App, authority teamspaceAuthority, teamspaceID, message string, now int64,
 ) (*teamspaceJoinRequestWire, error) {
@@ -46,14 +49,14 @@ func createTeamspaceJoinRequest(
 			[[workspace_member_id]]=excluded.[[workspace_member_id]],[[status]]='pending',
 			[[revision]]=[[revision]]+1,[[decided_by]]='',[[decided_at]]=0,[[updated_at]]=excluded.[[updated_at]],
 			[[message]]=excluded.[[message]]
-		WHERE [[status]]='denied'
+		WHERE [[status]]<>'pending'
 		RETURNING ` + teamspaceJoinRequestColumns + `
 	`).Bind(dbx.Params{
 		"id": row.ID, "workspaceId": row.WorkspaceID, "teamspaceId": row.TeamspaceID,
 		"userId": row.UserID, "memberId": row.WorkspaceMemberID, "now": now, "message": message,
 	}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, teamspaceStateRefused("your request to join this teamspace is waiting for its owners already, or was approved")
+		return nil, teamspaceStateRefused("your request to join this teamspace is waiting for its owners already")
 	}
 	value := projectTeamspaceJoinRequest(row)
 	return &value, err

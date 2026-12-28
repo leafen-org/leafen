@@ -343,6 +343,10 @@
       "lossCanvasWhy": "Zachowane jako pliki",
       "lossExcalidraw": "Rysunki Excalidraw",
       "lossExcalidrawWhy": "Zachowane jako pliki",
+      "lossCellFiles": "Obrazy i pliki w komórkach tabeli",
+      "lossCellFilesWhy": "Umieszczone bezpośrednio po tabeli",
+      "lossTitleFiles": "Obrazy i pliki w tytule wyróżnienia",
+      "lossTitleFilesWhy": "Umieszczone na górze wewnątrz wyróżnienia",
       "lossKept": "Pliki, których Leafen nie przechowuje (SVG, HTML, puste pliki)",
       "lossKeptWhy": "Nie przeniesiono"
     },
@@ -397,6 +401,7 @@
   },
   "hwp-viewer": {
     "loading": "Otwieranie dokumentu…",
+    "opening": "Otwieranie edytora… To, co wpiszesz, trafi do dokumentu po jego otwarciu.",
     "failed": "Nie udało się otworzyć tego dokumentu.",
     "none": "Kliknij plik HWP lub HWPX na stronie, aby otworzyć go tutaj.",
     "page": "Strona {{at}} z {{of}}",
@@ -408,6 +413,7 @@
     "notSavedNotice": "Nie udało się zapisać pliku. Spróbuj ponownie.",
     "printFailed": "Nie udało się wydrukować. Spróbuj ponownie.",
     "downloadFailed": "Nie udało się pobrać pliku. Spróbuj ponownie.",
+    "linkNowhere": "Ten link nie prowadzi do strony internetowej ani do adresu e-mail, więc nie można go tutaj otworzyć.",
     "savedAsHwpx": "Tego pliku HWP nie udało się zapisać w całości, więc został zapisany jako HWPX.",
     "noEditor": "Nie udało się uruchomić edytora, więc dokument jest wyświetlany tylko do czytania.",
     "touch": "Na ekranie dotykowym najpierw wyświetlany tylko do czytania.",
@@ -427,7 +433,11 @@
       "open": "Otwórz",
       "unknown": "Plików Hangul chronionych w ten sposób nie można jeszcze tutaj otworzyć. Usuń hasło w Hancom Office, zapisz plik i załącz go ponownie.",
       "distribution": "Ten plik .hwpx zapisano do rozpowszechniania, więc nie można go tu otworzyć. Pobierz go i otwórz w programie Hancom Office.",
-      "short": "Plik otwarto tylko do odczytu: nie można go ponownie zapisać z tym samym hasłem, bo ma ono mniej niż pięć znaków."
+      "short": "Plik otwarto tylko do odczytu: nie można go ponownie zapisać z tym samym hasłem, bo ma ono mniej niż pięć znaków.",
+      "leftOff": "Plik zostanie zapisany bez hasła",
+      "leftOffWhat": "Tego formatu nie można zabezpieczyć hasłem, więc każdy, kto ma zapisany plik, może go otworzyć.",
+      "cancel": "Anuluj",
+      "download": "Pobierz"
     }
   },
   "import-toolbox": {
@@ -442,7 +452,7 @@
       "item4": "Narzędzia Markdown — skarbiec Obsidian lub eksporty Markdown z Bear, Joplin, Craft, Roam i innych"
     },
     "markdownPick": "Prześlij eksport Markdown (.zip)",
-    "markdownLead": "W przypadku skarbca Obsidian spakuj folder skarbca do ZIP i wybierz go. W innych narzędziach wyeksportuj notatki jako Markdown (Bear: Eksportuj notatki › Markdown lub TextBundle; Joplin: Eksportuj › MD; Craft: Eksportuj › Markdown; Roam: Eksportuj wszystko › Markdown), spakuj folder do ZIP i wybierz go.",
+    "markdownLead": "W przypadku skarbca Obsidian spakuj folder skarbca do ZIP i wybierz go. W innych narzędziach wyeksportuj notatki jako Markdown (Bear: Eksportuj notatki → Markdown lub TextBundle; Joplin: Eksportuj → MD; Craft: Eksportuj → Markdown; Roam: Eksportuj wszystko → Markdown), spakuj folder do ZIP i wybierz go.",
     "markdownReading": "Odczytywanie notatek… {{done}} z {{total}}",
     "markdownAgain": "Ten eksport był już tu przenoszony: trafi tu tylko to, co zmieniło się od tego czasu.",
     "obsidianAgain": "Ten skarbiec był już tu wcześniej przenoszony: trafi tu tylko to, co zmieniło się od tamtej pory.",
@@ -488,7 +498,7 @@
       "lossTagsWhy": "Zachowane jako tekst, a nie jako wybór wielokrotny"
     },
     "siyuanPick": "Prześlij notatniki SiYuan (.zip)",
-    "siyuanLead": "Spakuj folder data przestrzeni roboczej (SiYuan › Ustawienia › Informacje pokazuje, gdzie się znajduje) lub wybierz w notatniku Eksportuj › SiYuan .sy.zip. Każdy notatnik stanie się stroną, a jego dokumenty znajdą się pod nią.",
+    "siyuanLead": "Spakuj folder data przestrzeni roboczej (SiYuan → Ustawienia → Informacje pokazuje, gdzie się znajduje) lub wybierz w notatniku Eksportuj → SiYuan .sy.zip. Każdy notatnik stanie się stroną, a jego dokumenty znajdą się pod nią.",
     "siyuanReading": "Odczytywanie dokumentów… {{done}} z {{total}}",
     "siyuanAgain": "Te notatniki były już tu przenoszone: trafi tu tylko to, co zmieniło się od tego czasu.",
     "noSiyuan": "Ten ZIP nie zawiera dokumentów SiYuan (.sy).",
@@ -506,7 +516,7 @@
     "evernoteChosen_few": "{{count}} pliki",
     "evernoteChosen_many": "{{count}} plików",
     "evernoteChosen_other": "{{count}} plików",
-    "evernoteLead": "W Evernote: ⋯ notatnika › Eksportuj notatnik… › ENEX. Wybierz pliki kilku notatników naraz albo ich archiwum ZIP. Każdy notatnik staje się bazą danych.",
+    "evernoteLead": "W Evernote: ⋯ notatnika → Eksportuj notatnik… → ENEX. Wybierz pliki kilku notatników naraz albo ich archiwum ZIP. Każdy notatnik staje się bazą danych.",
     "evernoteReading": "Odczytywanie notatek… {{done}}",
     "evernoteAgain": "Dane z Evernote były już tu przenoszone: te notatniki są dalszym ciągiem tamtego przenoszenia.",
     "noEnex": "Brak plików ENEX wśród nich.",
@@ -533,7 +543,7 @@
     "loadingSpaces": "Odczytywanie przestrzeni witryny…",
     "noSpaces": "To konto nie ma dostępu do żadnej przestrzeni w witrynie.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Utwórz token API na id.atlassian.com › Bezpieczeństwo › Tokeny API — wystarczy też token o ograniczonym zakresie, który może odczytywać Confluence. Przenoszone są strony, ich drzewo, załączniki i komentarze.",
+    "apiLead": "Utwórz token API na id.atlassian.com → Bezpieczeństwo → Tokeny API — wystarczy też token o ograniczonym zakresie, który może odczytywać Confluence. Przenoszone są strony, ich drzewo, załączniki i komentarze.",
     "siteMissing": "Najpierw wpisz adres witryny.",
     "authFailed": "Confluence nie zaakceptował adresu e-mail i tokenu API.",
     "siteFailed": "Nie udało się połączyć z tą witryną Confluence.",
@@ -544,7 +554,7 @@
     "pick": "Prześlij eksport Confluence (.zip)",
     "choose": "Wybierz plik",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "W Confluence: Ustawienia przestrzeni › Eksportuj przestrzeń › HTML. Wpisy bloga i komentarze nie trafiają do tego eksportu.",
+    "confluenceLead": "W Confluence: Ustawienia przestrzeni → Eksportuj przestrzeń → HTML. Wpisy bloga i komentarze nie trafiają do tego eksportu.",
     "go": "Importuj",
     "reading_one": "Odczytywanie eksportu… {{done}} z {{count}} strony",
     "reading_few": "Odczytywanie eksportu… {{done}} z {{count}} stron",
@@ -589,8 +599,12 @@
     "lossMissingFileWhy": "Eksport ich nie zawierał",
     "lossOutsideImage": "Obrazy z innych witryn",
     "lossOutsideImageWhy": "Zostają jako zakładki do ich adresu",
-    "lossCellBlocks": "Obrazy, listy i kod w komórkach tabeli",
-    "lossCellBlocksWhy": "Komórki zachowują tylko tekst",
+    "lossCellBlocks": "Listy, kod i tabele w komórkach tabeli",
+    "lossCellBlocksWhy": "Listy i kod zachowane jako tekst komórki, tabele umieszczone bezpośrednio po niej",
+    "lossCellFiles": "Obrazy i pliki w komórkach tabeli",
+    "lossCellFilesWhy": "Umieszczone bezpośrednio po tabeli",
+    "lossTitleFiles": "Obrazy i pliki w tytule wyróżnienia",
+    "lossTitleFilesWhy": "Umieszczone na górze wewnątrz wyróżnienia",
     "lossOtherPage": "Linki do stron poza przestrzenią",
     "lossOtherPageWhy": "Zostaje jako tekst",
     "lossResolvedComments": "Rozwiązane komentarze",
@@ -692,7 +706,7 @@
   },
   "office-editor": {
     "loading": "Otwieranie dokumentu…",
-    "opening": "Otwieranie edytora… Do tego czasu tylko do odczytu.",
+    "opening": "Otwieranie edytora… To, co wpiszesz, trafi do dokumentu po jego otwarciu.",
     "failed": "Nie udało się otworzyć tego dokumentu.",
     "none": "Kliknij plik docx, xlsx lub pptx na stronie, aby otworzyć go tutaj.",
     "reading": "Tylko do odczytu",
@@ -711,6 +725,7 @@
     "downloadFailed": "Nie udało się pobrać",
     "undo": "Cofnij",
     "redo": "Ponów",
+    "font": "Czcionka",
     "openElsewhere": "Inne pliki otwiera się z ich stron: to okno edytuje tylko plik otwarty tutaj.",
     "pressWhere": "Nie znaleziono miejsca, w które kliknięto. Kliknij tam, gdzie chcesz pisać.",
     "newElsewhere": "Nowe dokumenty tworzy się w Bibliotece Leafen → Dokumenty za pomocą „Nowy dokument”: to okno edytuje plik otwarty tutaj.",
@@ -728,12 +743,62 @@
     "sealedWrong": "Nieprawidłowe hasło. Spróbuj ponownie.",
     "sealedPassword": "Hasło",
     "sealedOpen": "Otwórz",
-    "sealedUnknown": "Plików chronionych w ten sposób nie można jeszcze tutaj otworzyć. Usuń hasło w programie Word, Excel lub PowerPoint, zapisz plik i załącz go ponownie."
+    "sealedUnknown": "Plików chronionych w ten sposób nie można jeszcze tutaj otworzyć. Usuń hasło w programie Word, Excel lub PowerPoint, zapisz plik i załącz go ponownie.",
+    "sealedLeftOff": "Plik zostanie zapisany bez hasła",
+    "sealedLeftOffWhat": "Tego formatu nie można zabezpieczyć hasłem, więc każdy, kto ma zapisany plik, może go otworzyć.",
+    "sealedCancel": "Anuluj",
+    "sealedDownload": "Pobierz",
+    "refuses": {
+      "other": "Nie można tego tutaj zrobić.",
+      "protected": "Ten arkusz jest chroniony, więc nie można go zmienić.",
+      "workbook": "Arkusze tego pliku są chronione, więc nie można ich dodawać, przenosić ani zmieniać nazw.",
+      "array": "Nie można zmienić części wyniku formuły tablicowej. Zaznacz całą tablicę, aby ją zmienić.",
+      "arrayInTable": "Tabela nie może zawierać formuły tablicowej wypełniającej kilka komórek.",
+      "name": "To nie jest prawidłowa nazwa ani adres komórki.",
+      "nameTaken": "Ta nazwa jest już używana. Wpisz inną.",
+      "cutSize": "Wycięte komórki i zakres, do którego wklejasz, mają różne rozmiary. Zaznacz jedną komórkę lub zakres o tym samym rozmiarze.",
+      "cutHidden": "Nie można wkleić wyciętych komórek do wierszy ukrytych przez filtr.",
+      "cutInside": "Nie można wstawić wyciętych wierszy lub kolumn wewnątrz nich samych.",
+      "merged": "To działa tylko wtedy, gdy wszystkie scalone komórki mają taki sam rozmiar.",
+      "pushedOff": "Spowoduje to wypchnięcie komórek z zawartością poza arkusz.",
+      "tableShift": "Spowoduje to przesunięcie komórek tabeli na tym arkuszu.",
+      "several": "To nie działa, gdy zaznaczono kilka zakresów.",
+      "tooLarge": "Zakres jest zbyt duży, aby go wypełnić.",
+      "longFormula": "Formuła jest zbyt długa.",
+      "unchecked": "Tutaj sprawdzana jest pisownia tylko w języku angielskim. Tekst w innych językach nie został sprawdzony."
+    },
+    "unlike": {
+      "gone": "Zapis pomija to, czego ten edytor nie obsługuje: {{things}}.",
+      "some": "Ten plik używa funkcji, których ten edytor nie obsługuje, więc zapis może pominąć część jego zawartości.",
+      "kept": "Te elementy nie działają w tym edytorze, ale zostają w pliku: {{things}}.",
+      "things": {
+        "slicers": "fragmentatory",
+        "timelines": "osie czasu",
+        "model": "model danych i połączenia danych",
+        "formatting": "część formatowania warunkowego",
+        "pivots": "niektóre tabele przestawne (ich wartości zostają)",
+        "macros": "makra",
+        "controls": "kontrolki formularzy i obiekty osadzone",
+        "headerPictures": "obrazy w nagłówkach i stopkach",
+        "links": "łącza do innych plików",
+        "sheets": "niektóre arkusze",
+        "charts": "niektóre wykresy",
+        "objects": "obiekty, takie jak pogrupowane kształty i SmartArt",
+        "formulas": "niektóre formuły (ich wartości zostają)",
+        "values": "wartości komórek, których nie udało się odczytać",
+        "other": "inne funkcje"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Włącz Tailscale (bezpłatny publiczny adres) w sekcji Administracja serwera → Dostęp z zewnątrz: Leafen otrzyma adres https, a ten adres zmieni się na niego.",
     "member": "Gdy administrator serwera włączy opcję Administracja serwera → Dostęp z zewnątrz, Leafen otrzyma adres https, a ten zmieni się na niego. Poproś administratora, aby to zrobił.",
     "turnOn": "Włącz dostęp z zewnątrz"
+  },
+  "typedAhead": {
+    "notYet": "Otwieranie edytora… Możesz wkleić, gdy się otworzy.",
+    "where": "Nie wiadomo, gdzie ma trafić „{{words}}”. Kliknij w miejscu, w którym ma się znaleźć, a tam trafi.",
+    "field": "Tekst, który zostanie wpisany po otwarciu edytora"
   },
   "unopened": {
     "damaged": {
@@ -742,7 +807,8 @@
       "pptx": "Plik jest uszkodzony lub nie jest prezentacją programu PowerPoint.",
       "hangul": "Plik jest uszkodzony lub nie jest dokumentem Hangul."
     },
-    "next": "Pobierz go, aby otworzyć w innej aplikacji."
+    "next": "Pobierz go, aby otworzyć w innej aplikacji.",
+    "partly": "Część pliku jest uszkodzona, więc plik jest wyświetlany tylko do odczytu. Uszkodzona część może się nie wyświetlać."
   },
   "appFailure": {
     "codes": {

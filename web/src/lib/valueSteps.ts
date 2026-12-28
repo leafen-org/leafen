@@ -1,4 +1,5 @@
 import { newId } from "@/lib/ids";
+import { isTextField } from "@/lib/menuKeyboard";
 
 /** How long after a value was saved its next save still joins the same ⌘Z step. */
 export const TYPED_VALUE_MS = 2000;
@@ -28,6 +29,28 @@ export const sameValue = (left: HeldValue, right: HeldValue) => (
 /** Two values hold the same, an empty one as any other empty one. */
 export const sameCell = (left: HeldValue, right: HeldValue) => (emptyValue(left) && emptyValue(right)) || sameValue(left, right);
 
+/**
+ * A value ⌘Z or ⌘⇧Z writes back, said to be one its row held (`restored`):
+ * several people or pages held from before their column was limited to one
+ * come back whole, where any other write of them is kept to the limit
+ * (database_relation_limit.go). Said on the write alone, never on what is
+ * shown (valuesAsShown): copied from there, it would pass the limit elsewhere.
+ */
+export const givenBack = <V extends { type: string; value?: unknown }>(value: V): V => (
+  (value.type === "person" || value.type === "relation") && Array.isArray(value.value) && value.value.length > 1 ? { ...value, restored: true } : value
+);
+
+/** Values written as a screen shows them, none said to be given back (givenBack). */
+export function valuesAsShown<V extends { restored?: boolean } | undefined>(values: Record<string, V>): Record<string, V> {
+  if (!Object.values(values).some((value) => value?.restored)) return values;
+  return Object.fromEntries(Object.entries(values).map(([id, value]) => {
+    if (!value?.restored) return [id, value];
+    const shown = { ...value };
+    delete shown.restored;
+    return [id, shown];
+  }));
+}
+
 // Each field typed in is one run of typing until it lets go of the focus —
 // Enter, Escape, Tab or a press elsewhere ending it, its last save made by
 // then — so a value typed again right after, the same cell's too, is a step
@@ -43,11 +66,18 @@ function editableField(target: EventTarget | null) {
 export function typingRun() {
   if (!typingHeard && typeof document !== "undefined") {
     typingHeard = true;
-    // Saves its leaving makes, as it blurs or as its own focusout is heard, come first: the run ends after them.
-    document.addEventListener("focusout", (event) => { if (editableField(event.target)) queueMicrotask(() => { typingRuns += 1; }); });
+    // Saves its leaving makes, as it blurs or as its own focusout is heard, come first: the run ends after them. A field
+    // moved in the page with its row, by the first digit typed in it (a sort, a filter: useHeldCellEditor), has the focus
+    // again by then and is typed in on: "27.5" sorted down a digit at a time goes back whole at one ⌘Z.
+    document.addEventListener("focusout", (event) => {
+      if (editableField(event.target)) queueMicrotask(() => { if (document.activeElement !== event.target) typingRuns += 1; });
+    });
   }
   return typingRuns;
 }
+
+/** Whether a field is being typed in, whose saves in a row are one step. */
+export const typingNow = () => typeof document !== "undefined" && isTextField(document.activeElement);
 
 /**
  * Saves of values as steps of a page's ⌘Z, wherever a row's values are
@@ -57,22 +87,27 @@ export function typingRun() {
  * yet). A value saved again as it is typed in joins its step, so a typed
  * value goes back at once, while that step is still the
  * history's last, the save before came within TYPED_VALUE_MS and both
- * were typed in one run (typingRun). What a save gives back takes its
+ * were typed in one run (typingRun), the value as that save left it: over
+ * one saved elsewhere since, it is a step of its own, which takes back what
+ * was typed here alone. What a save gives back takes its
  * step out again — or, typed, its part of it — for a save the server
  * refused. The history keeps `changes` as they are when the step is taken.
+ * Values saved with dates are one step with them (`withDates`,
+ * useDatabaseDateCommandHistory recordWithDates).
  */
-export function valueStepRecorder<Change extends { after: unknown }>(history: {
+export function valueStepRecorder<Change extends { before: HeldValue; after: HeldValue }>(history: {
   /** The value a change saves, which a change of one value types on. */
   cell(change: Change): string;
-  record(key: string, changes: readonly Change[]): void;
+  record(key: string, changes: readonly Change[], withDates: boolean): void;
   isLatest(key: string): boolean;
   drop(key: string): void;
 }) {
   let typed: { key: string; cell: string; at: number; run: number; changes: Change[] } | null = null;
-  return (changes: readonly Change[]) => {
+  return (changes: readonly Change[], withDates = false) => {
     const cell = changes.length === 1 ? history.cell(changes[0]) : "", run = typingRun();
     const last = typed;
-    if (cell && last?.cell === cell && last.run === run && Date.now() - last.at < TYPED_VALUE_MS && history.isLatest(last.key)) {
+    if (cell && last?.cell === cell && last.run === run && Date.now() - last.at < TYPED_VALUE_MS
+      && sameCell(changes[0].before, last.changes[0].after) && history.isLatest(last.key)) {
       const before = last.changes[0].after;
       last.changes[0] = { ...last.changes[0], after: changes[0].after };
       last.at = Date.now();
@@ -80,8 +115,11 @@ export function valueStepRecorder<Change extends { after: unknown }>(history: {
     }
     const step = { key: `values/${newId()}`, cell, at: Date.now(), run, changes: [...changes] };
     typed = step;
-    history.record(step.key, step.changes);
-    return () => {
+    history.record(step.key, step.changes, withDates);
+    // Refused, the step leaves; of a change of many the server took in part, the values it didn't take do.
+    return (refused?: (change: Change) => boolean) => {
+      const kept = refused ? step.changes.filter((change) => !refused(change)) : [];
+      if (kept.length) { step.changes.splice(0, step.changes.length, ...kept); return; }
       history.drop(step.key);
       if (typed === step) typed = null;
     };

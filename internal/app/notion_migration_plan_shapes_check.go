@@ -81,10 +81,7 @@ func (c *notionMigrationPlanChecker) checkSplitColumns(
 		if !known || entry.Action != "map" && entry.Action != "preserve" && entry.Action != "object" || strings.TrimSpace(entry.Into) != "" {
 			continue
 		}
-		name := strings.TrimSpace(entry.Name)
-		if name == "" {
-			name = property.Name
-		}
+		name := notionMigrationPlannedName(entry.Name, property.Name)
 		kind, from := strings.TrimSpace(entry.Type), property.LeafenType
 		switch entry.Action {
 		case "preserve":
@@ -108,7 +105,7 @@ func (c *notionMigrationPlanChecker) checkSplitColumns(
 				target = into
 			}
 		}
-		folded := strings.ToLower(name)
+		folded := strings.ToLower(strings.TrimSpace(name))
 		if column, ok := columns[folded]; ok {
 			if column.conflicts(name, kind, from, target) {
 				c.problem(notionMigrationProblemMergeTypeConflict, database.SourceID, entry.SourceID, name)

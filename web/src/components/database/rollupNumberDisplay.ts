@@ -32,35 +32,53 @@ export function rollupNumberText(
   return shown;
 }
 
-function presentationProperty(
+/**
+ * The property whose format a rollup's numbers show in: the one it rolls up,
+ * through rollups of rollups, up to one with a format of its own; itself when
+ * none on the way has one.
+ */
+export function rollupFormatProperty(
   property: DbProperty, properties: readonly DbProperty[],
-  byDatabase: Readonly<Record<string, readonly DbProperty[]>>, visited: Set<string>, shows: (format: string) => boolean,
+  byDatabase: Readonly<Record<string, readonly DbProperty[]>> = {}, visited: ReadonlySet<string> = new Set(),
 ): DbProperty {
-  if (property.type !== "rollup" || visited.has(property.id)
+  if (property.type !== "rollup" || visited.has(property.id) || ownNumberFormat(property)
     || !(ARITHMETIC.has(property.config?.rollupFunction ?? "") || ORIGINALS.has(rollupShownFunction(property.config) ?? ""))) return property;
   const relation = properties.find(candidate => candidate.id === property.config?.rollupRelationPropertyId);
   const targetId = relation?.config?.relationDatabaseId;
   const targetProperties = targetId === property.databaseId ? properties : byDatabase[targetId ?? ""] ?? [];
   const target = targetProperties.find(candidate => candidate.id === property.config?.rollupTargetPropertyId);
   if (!target) return property;
-  const resolved = presentationProperty(target, targetProperties, byDatabase, new Set([...visited, property.id]), shows);
-  return shows(numberFormatForProperty({ config: { ...resolved.config } })) ? resolved : property;
+  const resolved = rollupFormatProperty(target, targetProperties, byDatabase, new Set([...visited, property.id]));
+  return numberFormatForProperty({ config: { ...resolved.config } }) !== "number" ? resolved : property;
 }
 
-/** Numeric summaries inherit a percent rollup's target without changing their raw value. */
-export function percentPresentationProperty(
-  property: DbProperty, properties: readonly DbProperty[],
-  byDatabase: Readonly<Record<string, readonly DbProperty[]>> = {},
-): DbProperty {
-  return presentationProperty(property, properties, byDatabase, new Set(), (format) => format === "percent");
+function ownNumberFormat(property: DbProperty) {
+  return (property.config as { numberFormat?: unknown } | undefined)?.numberFormat !== undefined;
 }
 
-/** The property whose format a rollup's numbers show in, through rollups of rollups. */
-export function rollupFormatProperty(
+/**
+ * The number settings a property's cells write their numbers with, which
+ * whatever is worked out of them writes its own with too: a column's
+ * calculation, a group's name and its head's, a chart's values and axis, and
+ * the property's settings. They are its own; a rollup's are those of the
+ * property it rolls up until it has its own, as its cells' are
+ * (rollupNumberShown, rollupNumberText): its own decimal places go with the
+ * format it takes, an average has two, and a share is a percent.
+ */
+export function shownNumberConfig(
   property: DbProperty, properties: readonly DbProperty[],
   byDatabase: Readonly<Record<string, readonly DbProperty[]>> = {},
-): DbProperty {
-  return presentationProperty(property, properties, byDatabase, new Set(), (format) => format !== "number");
+): Record<string, unknown> {
+  const own = { ...property.config } as Record<string, unknown>;
+  if (property.type !== "rollup") return own;
+  const fn = String(rollupShownFunction(property.config) ?? "");
+  if (PERCENT_ROLLUPS.has(fn) || rollupStatusGroupOf(property.config)) return { ...own, numberFormat: "percent", decimalPlaces: 2 };
+  if (!ARITHMETIC.has(fn) && !ORIGINALS.has(fn) || ownNumberFormat(property)) return own;
+  const { numberFormat: _format, decimalPlaces: ownPlaces, ...shown } = own;
+  const holder = rollupFormatProperty(property, properties, byDatabase);
+  const format = holder === property ? undefined : numberFormatForProperty({ config: { ...holder.config } });
+  const places = ownPlaces ?? (fn === "average" ? 2 : (holder.config as { decimalPlaces?: unknown } | undefined)?.decimalPlaces);
+  return { ...shown, ...(format ? { numberFormat: format } : {}), ...(places === undefined ? {} : { decimalPlaces: places }) };
 }
 
 const COUNTS = new Set(["count", "count_values", "unique", "empty", "not_empty", "checked", "unchecked"]);

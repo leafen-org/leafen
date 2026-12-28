@@ -7,7 +7,8 @@
 // draw it to read, loaded only when a file of their kind opens.
 import { readyFor, script } from "./light-ready.js";
 import { keepHangulFace } from "./light-hangul.js";
-import { linesAhead, wearEditorFonts, wearKeptFirst } from "./light-fonts.js";
+import { linesAhead, wearAll, wearEditorFonts, wearKeptFirst } from "./light-fonts.js";
+import { followLinked } from "./light-linked.js";
 
 const vendor = new URL("./vendor/", import.meta.url);
 
@@ -15,12 +16,16 @@ export const lightWords = {
   en: {
     unreadable: "This sheet can't be shown here.", unreadableWhy: "The file is damaged or isn't an Excel workbook.", noSlides: "This presentation has no slides to show.",
     pickCell: "Select a cell to see its value", sheetsLeft: "Scroll sheets left", sheetsRight: "Scroll sheets right",
+    unseenHere: "This sheet has things that can't be shown here:", unseenCharts: "some charts", unseenPictures: "some pictures", unseenShapes: "some shapes", unseenSlicers: "slicers",
+    unseenControls: "buttons and other form controls", unseenObjects: "some objects", unseenRules: "some conditional formatting", chartSeries: "Series",
     zoom: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out",
     slide: (at, of) => `Slide ${at} of ${of}`,
   },
   ko: {
     unreadable: "이 시트는 여기서 보여 줄 수 없습니다.", unreadableWhy: "파일이 손상되었거나 Excel 통합 문서가 아닙니다.", noSlides: "이 프레젠테이션에는 보여 줄 슬라이드가 없습니다.",
     pickCell: "셀을 선택하여 값을 확인하세요", sheetsLeft: "시트 목록을 왼쪽으로", sheetsRight: "시트 목록을 오른쪽으로",
+    unseenHere: "이 시트에는 여기에 표시할 수 없는 것이 있습니다:", unseenCharts: "일부 차트", unseenPictures: "일부 그림", unseenShapes: "일부 도형", unseenSlicers: "슬라이서",
+    unseenControls: "단추 같은 양식 컨트롤", unseenObjects: "일부 개체", unseenRules: "일부 조건부 서식", chartSeries: "계열",
     zoom: "확대/축소", zoomIn: "확대", zoomOut: "축소",
     slide: (at, of) => `슬라이드 ${at} / ${of}`,
   },
@@ -33,8 +38,10 @@ export const lightWords = {
 // which the page reading it shows as it chooses); "rejected" draws it without them, as it was before, and
 // "accepted", as without it, as if they were all accepted (light-settled.js). region has a workbook's numbers written as its region writes them, as the editor's engine
 // draws them ({ locale: "de-DE", date: "dd.mm.yyyy" }, light-number-words.js); without it, as SheetJS does.
-export async function showLight(ext, data, say, { root, tabs, place, name, editorFonts = false, changes = false, region = null }) {
+// links is told what of a document or a sheet links but the browser doesn't follow, as it is pointed at or pressed (light-linked.js).
+export async function showLight(ext, data, say, { root, tabs, place, name, editorFonts = false, changes = false, region = null, links = null }) {
   root.hidden = false;
+  if (links && ext !== "pptx") followLinked(root, links);
   // An italic run's Hangul stays in the face its upright Hangul is drawn in (light-hangul.js), and a document's or a
   // deck's text set in a font with serifs is in one from the start (light-serif.js).
   keepHangulFace(root, { serifs: ext === "docx" || ext === "pptx" });
@@ -54,17 +61,24 @@ export async function showLight(ext, data, say, { root, tabs, place, name, edito
     const { showXLSX } = await import("./light-sheet.js");
     return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null, Boolean(editorFonts), ext === "xlsx" ? region : null);
   }
-  return showPPTX(data, say, root, place);
+  // Its slides to be printed are drawn apart from those shown (light-deck-paper.js), in the same faces.
+  return showPPTX(data, say, root, place, (stage) => {
+    keepHangulFace(stage, { serifs: true });
+    if (!editorFonts) return () => Promise.resolve();
+    void wearEditorFonts(stage, typeof editorFonts === "string" ? editorFonts : undefined, undefined, { kind: ext, bytes: data });
+    return () => wearAll(stage);
+  });
 }
 
 // What draws each kind is loaded as light-ready.js has it, which a page may load ahead.
 export { readyFor, script } from "./light-ready.js";
 
 async function showDOCX(given, root, changes, settles = false) {
-  const pages = Promise.all([import("./light-pages.js"), import("./light-page-heads.js"), import("./light-crops.js"), import("./light-lines.js"), import("./light-notes.js"), import("./light-table-look.js")]);
+  const pages = Promise.all([import("./light-pages.js"), import("./light-page-heads.js"), import("./light-crops.js"), import("./light-lines.js"), import("./light-notes.js"), import("./light-table-look.js"), import("./light-cell-looks.js"),
+    import("./light-letters.js"), import("./light-breaks.js"), import("./light-tabs.js"), import("./light-page-borders.js")]);
   await script("jszip-3.10.2/jszip.min.js");
   await script("docx-preview-0.4.1/docx-preview.min.js");
-  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }, { linesFromRunFonts, spacedWhole, spaceLinesAsWord, wearUsual }, { standNotes }, { tableStyles }] = await pages;
+  const [{ cutPages }, { markModel, pageHeads, wholeFields }, { picturesAsShown }, { linesFromRunFonts, spacedWhole, spaceLinesAsWord, wearUsual }, { standNotes }, { tableStyles }, { looksWorn }, { symbolLetter }, { joinSections, partPages, standParts }, { standTabs }, { nameBordered }] = await pages;
   // A cropped picture stands as what it shows (light-crops.js).
   const way = changes === "rejected" ? "rejected" : changes === true ? null : "accepted";
   // Changes the page can't show or hide by itself, being more than words (a row, a page's size): drawn again for that.
@@ -73,17 +87,20 @@ async function showDOCX(given, root, changes, settles = false) {
   root.classList.add("docx");
   const { docx } = globalThis;
   const options = {
-    className: "docx", inWrapper: true, ignoreLastRenderedPageBreak: true, useBase64URL: true,
+    className: "docx", inWrapper: true, ignoreLastRenderedPageBreak: false, useBase64URL: true,
     renderChanges: !way, renderComments: false,
   };
   const tableStyle = tableStyles(told.styles);
+  const worn = new Set();
   const read = async () => {
     const model = await docx.parseAsync(data, options);
-    markModel(model, tableStyle);
+    markModel(model, tableStyle, worn);
     return model;
   };
   const model = await read();
   await spacedWhole(model, data);
+  partPages(model);
+  nameBordered(model, told.borders);
   const drawn = await docx.renderDocument(model, options);
   // What the document drawn here before it asked for is no more.
   root.wordRead = undefined;
@@ -91,34 +108,56 @@ async function showDOCX(given, root, changes, settles = false) {
   const seen = root.style.visibility;
   root.style.visibility = "hidden";
   let space;
+  let tabs;
   try {
-    root.replaceChildren(...drawn);
+    root.replaceChildren(looksWorn(worn), ...drawn);
+    joinSections([...root.querySelectorAll("section.docx")]);
     wearUsual(root);
+    standParts(root);
     standNotes(root, model);
     await placeTablesAsWord(data, root);
-    await listsAsWord(data, root);
+    await listsAsWord(data, root, symbolLetter);
     await wearKeptFirst(root);
-    space = spaceLinesAsWord(root, await linesAhead(root), await linesFromRunFonts(data));
+    const lines = spaceLinesAsWord(root, await linesAhead(root), await linesFromRunFonts(data));
+    // The pages' text; their headers and footers as each page gets its own (light-page-heads.js).
+    tabs = () => standTabs([...root.querySelectorAll("section.docx > :is(article, ol)")]);
+    tabs();
+    space = () => (lines(), tabs());
   } finally {
     root.style.visibility = seen;
   }
   const heads = await pageHeads(model, root, async (change) => {
     const bare = await read();
+    partPages(bare);
     change(bare);
-    return (await docx.renderDocument(bare, options)).flatMap((node) => [...(node.querySelectorAll?.("section.docx") ?? [])]);
-  });
+    return joinSections((await docx.renderDocument(bare, options)).flatMap((node) => [...(node.querySelectorAll?.("section.docx") ?? [])]));
+  }, told.borders);
   const fit = () => fitPages(root, [...root.querySelectorAll("section.docx")]);
   const cut = cutPages(root, heads, fit);
   // What a page asks of the document drawn: its pages cut again as its faces have come, its paragraphs read whole, and
   // its suggested changes shown (true) or settled ("accepted", "rejected") where that takes drawing it again.
   root.wordRead = {
-    again: () => root.isConnected && cut.again(space), whole: cut.whole,
+    again: () => root.isConnected && cut.again(space), whole: (run) => cut.whole(() => {
+      try {
+        return run();
+      } finally {
+        tabs(); // words may have been put before one
+      }
+    }),
     settle: told.more ? (to) => {
       const at = root.scrollTop;
       return showDOCX(given, root, to, true).then(() => void (root.scrollTop = at));
     } : undefined,
   };
   addEventListener("resize", fit);
+  standsFor(root, () => removeEventListener("resize", fit));
+}
+
+// standsFor lets go of what was drawn in the same place before, and keeps how what is drawn now is let go of: a file
+// followed as it changes is drawn there again and again. A moment later, as a page shows the one before till then.
+function standsFor(root, gone) {
+  if (root.drawnGone) setTimeout(root.drawnGone, 5_000);
+  root.drawnGone = gone;
 }
 
 // placeTablesAsWord sets each table where the Word a document was laid out
@@ -155,26 +194,20 @@ async function placeTablesAsWord(data, root) {
   });
 }
 
-// A symbol face's private letters (U+F0xx, its own byte) that lists use as
-// bullets, as the letters they draw: no browser face has them at that place,
-// so docx-preview drew a box where "•" belongs (2026-11-15).
-const SYMBOL_LETTERS = {
-  symbol: { "\uf0b7": "\u2022" },
-  wingdings: { "\uf0a7": "\u25aa", "\uf0a8": "\u25fb", "\uf06e": "\u25a0", "\uf076": "\u2756", "\uf0d8": "\u27a2", "\uf0fc": "\u2713" },
-};
-
 // listsAsWord draws a list as Word does where docx-preview doesn't: a bullet
 // written in a symbol face as the letter it stands for, and a style's
 // contextual spacing — no space between two paragraphs of that same style,
 // as Word's "List Bullet" — so the items of a list stand close together
 // (2026-11-15: 19px apart where docx-preview left each one's 10pt after).
-async function listsAsWord(data, root) {
+async function listsAsWord(data, root, symbolLetter) {
   for (const sheet of [...root.querySelectorAll("style")].map((element) => element.sheet).filter(Boolean)) {
     for (const rule of sheet.cssRules) {
       if (!rule.style?.content || !rule.selectorText?.endsWith(":before")) continue;
-      const letters = SYMBOL_LETTERS[(rule.style.fontFamily ?? "").replace(/["']/g, "").trim().toLowerCase()];
-      if (letters && /[\uf020-\uf0ff]/u.test(rule.style.content)) {
-        rule.style.content = rule.style.content.replace(/[\uf020-\uf0ff]/gu, (letter) => letters[letter] ?? letter);
+      // A symbol face's private letters (U+F0xx, its own byte) that lists use as bullets: no browser face has them there,
+      // so docx-preview drew a box where "•" belongs (2026-11-15).
+      if (/[\uf020-\uf0ff]/u.test(rule.style.content)) {
+        const font = (rule.style.fontFamily ?? "").replace(/["']/g, "");
+        rule.style.content = rule.style.content.replace(/[\uf020-\uf0ff]/gu, (letter) => symbolLetter(font, letter.charCodeAt(0) & 0xff) || letter);
       }
       // A number or bullet followed by a tab, Word's usual, reaches the
       // paragraph's indent before its words start: the mark takes its
@@ -287,12 +320,9 @@ export function note(text) {
   return element;
 }
 
-async function showPPTX(given, say, root, place) {
-  const [{ PptxViewer, RECOMMENDED_ZIP_LIMITS }, { picturesAsShown }] = await Promise.all([
-    import(new URL("pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js", vendor).href), import("./light-crops.js"), script("jszip-3.10.2/jszip.min.js"),
-  ]);
-  // A cropped picture, and a shape filled with one, stand as what they show (light-crops.js).
-  const data = await picturesAsShown(given, "pptx");
+async function showPPTX(given, say, root, place, dress) {
+  const [{ openDeck }, { deckPaper, picturesAhead }] = await Promise.all([import("./light-deck.js"), import("./light-deck-paper.js")]);
+  root.deckRead = undefined;
   root.classList.add("pptx");
   let count = 0;
   // pptx-renderer fits slides to its container's whole width, so it gets one
@@ -306,21 +336,24 @@ async function showPPTX(given, say, root, place) {
   // a few in each frame put a 45-slide deck's first slide 11 frames off —, the
   // first slide is drawn in it, and those in view after it as they come into
   // view, from the next frame on.
-  let viewer;
+  let opened;
   try {
-    viewer = await PptxViewer.open(data, stage, {
-      zipLimits: RECOMMENDED_ZIP_LIMITS, lazyMedia: true, lazySlides: true, pdfjs: false, fitMode: "contain",
-      listOptions: { windowed: true, initialSlides: 1, batchSize: 100_000 },
+    opened = await openDeck(given, stage, {
+      list: { windowed: true, initialSlides: 1, batchSize: 100_000 },
       onSlideChange: (index) => { if (count) place(say.slide(index + 1, count)); },
     });
     await wearKeptFirst(root);
   } finally {
     root.style.visibility = seen;
   }
+  const { viewer, draw } = opened;
   count = viewer.slideCount;
   if (!count) {
     root.replaceChildren(note(say.noSlides));
     return;
   }
   place(say.slide(viewer.currentSlideIndex + 1, count));
+  root.deckRead = deckPaper({ count, wide: Math.round(viewer.slideWidth), tall: Math.round(viewer.slideHeight), dress, draw });
+  void picturesAhead(viewer.presentationData.mediaResolver, () => stage.isConnected);
+  standsFor(root, () => viewer.destroy());
 }

@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Bu iş sahəsi bir tətbiq tərəfindən idarə olunur. Bu səhifəni tətbiqdən istifadə edə bilən şəxslər görür və onları təşkilatın sahibi və ya IT administratoru seçir.",
   "noAccessOpenApp": "Plagini aç",
   "noAccessOpenPlatform": "Tətbiqi aç",
+  "noAccessUnproven": "<name>{{account}}</name> ünvanının sizə aid olduğu hələ təsdiqlənməyib, ona görə həmin ünvana göndərilən dəvət sizə səhifə açmır. Sizə verilən dəvət linki ilə daxil olun və ya səhifəni paylaşan şəxsdən onu adınızı seçərək sizinlə paylaşmasını xahiş edin.",
   "noAccessAccount": "<name>{{account}}</name> kimi daxil olmusunuz",
   "noAccessAddAccount": "Başqa hesab əlavə et",
   "requestAccess": "Giriş icazəsi istə",

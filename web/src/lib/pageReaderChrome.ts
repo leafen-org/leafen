@@ -1,4 +1,5 @@
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
+import type { Page } from "@/types";
 
 /**
  * What a page's bar and "⋯" offer one who may only read it or comment on it,
@@ -97,9 +98,9 @@ export function movesFromPage(fullAccess: boolean): boolean {
 
 /**
  * Whether a page's copy goes to the top of one's private pages rather than
- * beside the page: a copy beside it takes leave to edit the page above
- * (page_move_access.go), so where that page is closed to a member
- * (usePageLeavesAbove) every menu of the page — its "⋯", its sidebar row's,
+ * beside the page: a copy beside it takes leave to edit the page above, or
+ * the teamspace the page tops (page_move_access.go), so where that is closed
+ * to a member (usePageLeavesAbove) every menu of the page — its "⋯", its sidebar row's,
  * a phone's sheets — offers "개인 페이지로 복제" in place of "복제", with no ⌘D.
  * So does a member's sidebar row heading their Shared section, and a phone's
  * sheet of it (`sharedHead`): its copy is theirs, kept with their own pages;
@@ -108,6 +109,18 @@ export function movesFromPage(fullAccess: boolean): boolean {
  */
 export function duplicatesToPrivate(guest: boolean, aboveClosed: boolean, sharedHead = false): boolean {
   return !guest && (aboveClosed || sharedHead);
+}
+
+/**
+ * Whether a page's menus — its "⋯", its sidebar row's, a phone's sheets, the
+ * library's chosen rows' — have "휴지통으로 이동": none for a member on a page
+ * at the top of a teamspace they may not edit in, however the page itself is
+ * shared with them, which the server keeps from their trash
+ * (page_move_access.go). Under a page closed to them the row stays, dimmed,
+ * its tip saying why (usePageMenuDimmedTips), as a guest's does.
+ */
+export function offersPageTrash(page: Pick<Page, "parentId">, guest: boolean, aboveClosed: boolean): boolean {
+  return guest || !aboveClosed || Boolean(page.parentId);
 }
 
 /**

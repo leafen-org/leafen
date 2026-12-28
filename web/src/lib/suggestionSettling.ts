@@ -71,12 +71,18 @@ export function showSuggestionSettling(pageId: string, suggestionId: string, ent
   const end = () => {
     if (ended) return;
     ended = true;
-    mark(pageId, suggestionId, null);
+    // Taken back and settled again since, it is drawn as that settles it.
+    if (settling.get(pageId)?.get(suggestionId) === entry) mark(pageId, suggestionId, null);
   };
   return {
     landed: () => void afterSettledDrawn(pageId, suggestionId, entry).then(end),
     refused: end,
   };
+}
+
+/** A settling being taken back is drawn as the page holds it: suggested, once the server's words and blocks say so. */
+export function endSuggestionSettling(pageId: string, suggestionId: string) {
+  if (settling.get(pageId)?.has(suggestionId)) mark(pageId, suggestionId, null);
 }
 
 function subscribe(listener: () => void) {

@@ -26,15 +26,25 @@ export class EmailListRefused extends LocalizedError {
   }
 }
 
+/** What a list named by email is: a connection's group's people, the server's own group's, or a connection's administrators. */
+export type EmailList = "group" | "serverGroup" | "administrators";
+
+const refusedWords = {
+  group: "workspaceSettingsDialog:serverSSO.groupMembersRefused",
+  serverGroup: "workspaceSettingsDialog:serverSSO.ownGroupMembersRefused",
+  administrators: "workspaceSettingsDialog:serverSSO.administratorsRefused",
+} as const;
+
 /**
  * A change to a list named by email — a company group's people, a
  * connection's administrators — refused for the lines it puts on that can't
  * be on it, said with those lines and the rule each line goes by: the server
  * names each line by its place in the add list sent, and the emails sent say
- * which they are. Any other failure is handed on as it came.
+ * which they are — one named by their account's ID, the name they were
+ * picked by. Any other failure is handed on as it came.
  */
-export function emailListRefusal(error: unknown, emails: string[], list: "group" | "administrators"): unknown {
-  const code = list === "group" ? enterpriseSAMLErrorCodes.companyGroupMembersInvalid : enterpriseSAMLErrorCodes.administratorInvalid;
+export function emailListRefusal(error: unknown, { add: emails, known = [] }: EmailListChange, list: EmailList): unknown {
+  const code = list === "administrators" ? enterpriseSAMLErrorCodes.administratorInvalid : enterpriseSAMLErrorCodes.companyGroupMembersInvalid;
   if (errorField(error, "code") !== code) return error;
   const fields = errorField(error, "fields");
   const places = Array.isArray(fields) ? fields.flatMap((name: unknown) => {
@@ -43,13 +53,11 @@ export function emailListRefusal(error: unknown, emails: string[], list: "group"
     return emails[index]?.trim() ? [index] : [];
   }) : [];
   if (!places.length) return error;
-  const lines = places.map((index) => emails[index].trim());
+  const lines = places.map((index) => known.find((person) => !person.email && person.userId === emails[index])?.name || emails[index].trim());
   const named = listed(lines.slice(0, EMAILS_NAMED));
   const more = lines.length - EMAILS_NAMED;
   const said = more > 0 ? i18next.t("workspaceSettingsDialog:serverSSO.refusedEmailsMore", { emails: named, count: more }) : named;
-  return new EmailListRefused(i18next.t(list === "group"
-    ? "workspaceSettingsDialog:serverSSO.groupMembersRefused"
-    : "workspaceSettingsDialog:serverSSO.administratorsRefused", { emails: said }), places, { cause: error });
+  return new EmailListRefused(i18next.t(refusedWords[list], { emails: said }), places, { cause: error });
 }
 
 /**
@@ -70,8 +78,15 @@ export function emailListEntries(text: string): { emails: string[]; spans: Array
   return { emails, spans };
 }
 
-/** Who a save of a list named by email puts on it and takes off it; the rest stays as the list holds them then. */
-export type EmailListChange = { add: string[]; remove: string[] };
+/** One on such a list, as the server names them; one with no email ("") goes by their account's ID. */
+export type ListedPerson = { userId: string; name: string; email: string; /** A guest of the server. */ guest?: boolean };
+
+/**
+ * Who a save of a list named by email puts on it and takes off it, one with
+ * no email by their account's ID; the rest stays as the list holds them then.
+ * known is whom the dialog showed by name, for what is said of the save.
+ */
+export type EmailListChange = { add: string[]; remove: string[]; known?: ListedPerson[] };
 
 /**
  * What a list's text changes against the list as it was read, compared
@@ -80,7 +95,7 @@ export type EmailListChange = { add: string[]; remove: string[] };
  * longer names. Sent alone, they leave whoever another administrator put on
  * or took off meanwhile as that left them.
  */
-export function emailListChange(read: string[], text: string): EmailListChange & { spans: Array<[number, number]> } {
+export function emailListChange(read: string[], text: string): { add: string[]; remove: string[]; spans: Array<[number, number]> } {
   const { emails, spans } = emailListEntries(text);
   const seen = new Set(read.map((email) => email.trim().toLowerCase()));
   const named = new Set<string>();

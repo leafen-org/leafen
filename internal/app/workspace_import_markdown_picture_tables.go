@@ -215,7 +215,7 @@ func (reader *workspaceImportMarkdownReader) pictureTableColumn(
 		for row := range cells {
 			words[row] = cells[row][index].plain
 		}
-		typed.dayFirst = reader.reading.dayFirst(column.name, words, "")
+		typed.dayOrder = reader.reading.dayOrder(column.name, words, "")
 	}
 	for row := range cells {
 		cell := cells[row][index]

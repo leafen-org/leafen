@@ -21,7 +21,7 @@ const SIDE_HEIGHT = 362;
  * A line's ":" emoji menu: under the line,
  * the emoji whose names hold what follows ":", in their groups with the
  * group bar below and the first one marked. The arrow keys move the mark,
- * Enter puts the marked emoji in the ":" text's place and Escape closes the
+ * Enter or Tab puts the marked emoji in the ":" text's place and Escape closes the
  * menu, leaving the text; with no match it says so. The workspace's own emoji
  * come with them, and "이모지 추가" adds one.
  * A few matches come alone, in rows under the line, with a "+" after them,

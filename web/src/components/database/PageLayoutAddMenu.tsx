@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } 
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
-import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
+import { keysMovedHighlight, pointerTakenRow, pointerTakes } from "@/lib/pointerHover";
 import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { PropertyType } from "@/lib/types";
 import { Search } from "@/icons/leafen";
@@ -199,10 +199,10 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
         <input value={query} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} autoFocus={fieldFocusOnOpen()} onKeyDown={onKeyDown}
           onChange={(event) => { setQuery(event.target.value); setMarked(0); }} data-layout-add-search />
       </label>
-      <div ref={rowsRef} className={styles.groups} onPointerMove={(event) => {
+      <div ref={rowsRef} className={styles.groups} {...pointerTakes((event) => {
         const taken = pointerTakenRow(event);
         if (taken !== null && Number(taken) !== marked) setMarked(Number(taken));
-      }}>
+      })}>
         {existingRows.length > 0 ? <div className={styles.group}><div className={styles.label}>{t("useExisting")}</div>{existingRows}{moreExisting}</div> : null}
         {typeRows.length > 0 ? <div className={styles.group}><div className={styles.label}>{t("newProperty")}</div>{typeRows}{moreTypes}</div> : null}
       </div>

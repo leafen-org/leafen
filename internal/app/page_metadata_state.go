@@ -90,6 +90,25 @@ func pageMetadataMoves(page *core.Record, actorID string, input pageMetadataInpu
 	return place != pagePlaceOf(page)
 }
 
+// pageMetadataBesideHeldDatabase opens a change refused (err) because a
+// database of its page alone is stuck being moved back
+// (undo_hold_database_lock.go): its title, icon and look go on beside that
+// database, its place, trash and archive don't, nor the name of a page that
+// is a database.
+func pageMetadataBesideHeldDatabase(app core.App, err error, pageID string, input pageMetadataInput) bool {
+	if pageAccessHeld(err) != pageBusyDatabaseMovingBack {
+		return false
+	}
+	page, err := findRecordRemembered(app, pagesCollection, pageID)
+	// dropped read: unread, the change stays refused as held
+	if err != nil || isFullPageDatabase(page) || input.ParentID != page.GetString("parent_id") || input.TeamspaceID != nil ||
+		input.Position != nil || input.InTrash != page.GetBool("in_trash") || input.IsArchived != nil {
+		return false
+	}
+	openBesideHeldDatabase(app)
+	return true
+}
+
 // pageMetadataStateAlone reports whether a change is of the parts of the
 // page's state alone, each said how long ago it was made.
 func pageMetadataStateAlone(page *core.Record, input pageMetadataInput) bool {

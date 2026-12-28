@@ -16,7 +16,7 @@ import {
 import { DEFAULT_DATABASE_TITLE, linkedDatabaseName } from "@/components/editor/databaseTitles";
 import { moveEditorBlock, placeNewDatabase, type EditorDatabaseChoice } from "@/components/editor/editorGraphModel";
 import type { EditorDatabaseStartActions, EditorPageStarterActions } from "@/components/editor/editorRuntimeTypes";
-import { caretAsks, focusEditable, getEditable, selectEditableContents } from "@/components/editor/focus";
+import { caretAsks, focusEditable, getEditable } from "@/components/editor/focus";
 import { changeReached } from "@/components/editor/editorPagesMadeHere";
 import { loadInlineDatabase } from "@/components/editor/InlineDatabaseBlock";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
@@ -85,30 +85,13 @@ export function useAuthenticatedEditorActions({
   setGraph: Dispatch<SetStateAction<ContentGraph>>;
   setMessage: ProductStatusSink;
 }) {
-  function focusParagraph(blockId: string, selection: BodyFocus) {
-    const focused = focusEditable(blockId, "start");
-    if (selection !== "select") return;
-    let remaining = 12;
-    const select = () => {
-      const editable = getEditable(blockId);
-      if (editable) {
-        selectEditableContents(editable);
-        return;
-      }
-      remaining -= 1;
-      if (remaining > 0) window.requestAnimationFrame(select);
-    };
-    if (focused) select();
-    else window.requestAnimationFrame(select);
-  }
-
-  function addParagraph(selection: BodyFocus = "start") {
+  function addParagraph() {
     const graph = readGraph();
     if (!selectedPage) return;
     const created = createParagraph(graph.blocks);
     setGraph((current) => ({ ...current, blocks: [...current.blocks, created.block] }));
     graphWrites.queue(selectedPage.id, created.operations);
-    focusParagraph(created.block.id, selection);
+    focusEditable(created.block.id, "start");
     return created.block.id;
   }
 
@@ -129,7 +112,7 @@ export function useAuthenticatedEditorActions({
     // A step of the page's ⌘Z, between what is written under it and the title's words.
     notePageGraphChange({ pageId: page.id, before: graph, after: withLine(graph), operations, titleLine: created.block.id,
       unwritten: pressed ? created.block.id : undefined });
-    if (caret) { focusParagraph(created.block.id, "start"); keepCaretThroughRebuild(created.block.id); }
+    if (caret) { focusEditable(created.block.id, "start"); keepCaretThroughRebuild(created.block.id); }
     return created.block.id;
   }
 
@@ -171,7 +154,7 @@ export function useAuthenticatedEditorActions({
     const made = titleEnterLine.current;
     if (selection === "room") { addFirstParagraph(selectedPage, true, true); return; }
     if (selection === "again" && made?.pageId === selectedPage.id) {
-      focusParagraph(made.blockId, "start");
+      focusEditable(made.blockId, "start");
       return;
     }
     if (selection === "new" || selection === "again" || selection === "unseen") {
@@ -182,10 +165,10 @@ export function useAuthenticatedEditorActions({
     // typed letter hides it.
     const firstParagraph = graph.blocks.find((block) => block.type === "paragraph");
     if (firstParagraph) {
-      focusParagraph(firstParagraph.id, selection);
+      focusEditable(firstParagraph.id, "start");
       return;
     }
-    addParagraph(selection);
+    addParagraph();
   }
 
   // The line a menu chose the database for, while the chooser is open.
@@ -450,12 +433,11 @@ export function useAuthenticatedEditorActions({
     const pageId = selectedPage.id;
     const block = graph.blocks.find((candidate) => candidate.id === blockId);
     if (!block) return Promise.resolve(false);
-    // The panel closes at the press, the linked view in the block's place (linkShownHere), a step of ⌘Z once saved.
+    // The panel closes at the press, the linked view in the block's place (linkShownHere), a step of ⌘Z from then on.
     const linking = (viewId ? linkViewInPlaceOperations(block, graph, viewId, source) : null) ?? linkSourceInPlaceOperations(block, graph, source);
-    void linkShownHere(pageId, linking, source, (current) => overlayPendingGraphOperations(current, linking)).then((taken) => {
-      if (taken && currentPage.current === pageId) noteSourceLinkStep(pageId, source, graph, linking, { graph: readGraph, setGraph,
-        commit: (writes) => graphWrites.commitStepping(pageId, writes), reread: () => graphWrites.reread(pageId) });
-    }, () => undefined);
+    const saved = linkShownHere(pageId, linking, source, (current) => overlayPendingGraphOperations(current, linking));
+    noteSourceLinkStep(pageId, source, graph, linking, saved, { graph: readGraph, setGraph,
+      commit: (writes) => graphWrites.commitStepping(pageId, writes), reread: () => graphWrites.reread(pageId) });
     return Promise.resolve(true);
   }
 

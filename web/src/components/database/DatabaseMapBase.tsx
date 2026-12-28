@@ -11,10 +11,10 @@ import {
   mercator,
   projectToScreen,
   visibleTiles,
-  worldSize,
   type MapCamera,
   type MapViewport,
 } from "./mapViewModel";
+import { bordersInView, landInView, worldLines } from "./mapOutlineInView";
 import styles from "./DatabaseMapView.module.css";
 
 /** The tile settings the server gives every browser, off until they load. */
@@ -35,8 +35,6 @@ export function useRuntimeMapConfig() {
   return config;
 }
 
-const OUTLINE_UNITS = 4096;
-
 type MapOutline = typeof import("./mapOutline.generated").mapOutline;
 
 let outlineLoad: Promise<MapOutline> | null = null;
@@ -52,18 +50,6 @@ function useMapOutline(needed: boolean): MapOutline | null {
     return () => { live = false; };
   }, [needed, outline]);
   return outline;
-}
-
-function outlinePath(rings: readonly (readonly number[])[], closed: boolean) {
-  let path = "";
-  for (const ring of rings) {
-    for (let index = 0; index + 1 < ring.length; index += 2) {
-      const point = mercator(ring[index + 1], ring[index]);
-      path += `${index === 0 ? "M" : "L"}${(point.x * OUTLINE_UNITS).toFixed(1)} ${(point.y * OUTLINE_UNITS).toFixed(1)}`;
-    }
-    if (closed) path += "Z";
-  }
-  return path;
 }
 
 /**
@@ -89,13 +75,9 @@ export function MapBaseLayer({
   const tiles = config.tilesEnabled ? visibleTiles(camera, viewport) : [];
   const fallback = !config.tilesEnabled || tiles.some((tile) => failed.has(tile.key));
   const outline = useMapOutline(fallback);
-  const paths = useMemo(() => outline ? {
-    land: outlinePath(outline.land, true),
-    borders: outlinePath(outline.borders, false),
-  } : null, [outline]);
-  const size = worldSize(camera.zoom);
-  const transform = `translate(${viewport.width / 2 - camera.x * size} ${viewport.height / 2 - camera.y * size}) `
-    + `scale(${size / OUTLINE_UNITS})`;
+  const lines = useMemo(() => outline ? { land: worldLines(outline.land), borders: worldLines(outline.borders) } : null, [outline]);
+  const land = useMemo(() => fallback && lines ? landInView(lines.land, camera, viewport) : "", [fallback, lines, camera, viewport]);
+  const borders = useMemo(() => fallback && lines ? bordersInView(lines.borders, camera, viewport) : null, [fallback, lines, camera, viewport]);
   const outlineDrawn = fallback && outline !== null && outline.source !== "";
   // No label is drawn over another or under the credit in its corner.
   const credit = useRef<HTMLParagraphElement>(null);
@@ -124,12 +106,9 @@ export function MapBaseLayer({
     <>
       {fallback ? (
         <svg className={styles.outline} width={viewport.width} height={viewport.height} aria-hidden="true" data-map-outline>
-          {paths ? (
-            <g transform={transform}>
-              <path className={styles.land} d={paths.land} />
-              <path className={styles.border} d={paths.borders} vectorEffect="non-scaling-stroke" />
-            </g>
-          ) : null}
+          <path className={styles.land} d={land} />
+          {borders ? <path className={styles.border} d={borders.whole} /> : null}
+          {borders?.cut.map(({ path, before }, index) => <path key={index} className={styles.border} d={path} strokeDashoffset={before} />)}
           {places.map((place) => (
             <g key={`${place.name}:${place.lon}:${place.lat}`} className={styles.place}>
               <circle cx={place.left} cy={place.top} r={2} />
@@ -146,9 +125,9 @@ export function MapBaseLayer({
               key={tile.key}
               src={mapTileSource(config.tileUrl, tile)}
               alt=""
-              width={tile.size}
-              height={tile.size}
-              style={{ left: `${tile.left}px`, top: `${tile.top}px`, width: `${tile.size}px`, height: `${tile.size}px` }}
+              width={tile.width}
+              height={tile.height}
+              style={{ left: `${tile.left}px`, top: `${tile.top}px`, width: `${tile.width}px`, height: `${tile.height}px` }}
               referrerPolicy="strict-origin-when-cross-origin"
               decoding="async"
               draggable={false}

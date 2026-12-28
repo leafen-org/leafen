@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Ma’lumotlar bazasini yaratib bo‘lmadi",
   "pasteRefused": "Buferdagi ma’lumot juda katta, juda ko‘p ichma-ich joylashgan yoki qo‘llab-quvvatlanmaydi. Hech narsa qo‘yilmadi. Kichikroq qismini nusxalab, qayta urinib ko‘ring.",
+  "pasteOnDatabasePage": "Bu yerga faqat shu ma’lumotlar bazasidan nusxalangan yozuvlarni joylashtirish mumkin. Boshqa narsani joylashtirish uchun sahifani oching va ichiga joylashtiring.",
   "pasteTooLarge": "Hech narsa qo‘yilmadi: bir martada {{lines}} qatorgacha qo‘yish mumkin. Bo‘lib qo‘ying yoki fayl sifatida import qiling.",
   "pasteLimits": "Limitlarni ko‘rish",
   "starter": {

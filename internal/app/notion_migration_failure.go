@@ -78,28 +78,23 @@ func notionImportStage(app core.App, job storedJob, payload notionImportJobPaylo
 	return "make"
 }
 
-// notionImportStageNames name the steps for the agent, and in the report and
-// the notice in the person's language.
-var notionImportStageNames = map[string]map[string]string{
-	accountLanguageKo: {
-		"read": "Notion 읽기", "make": "리펜에 만들기", "link": "관계·롤업 잇기", "publish": "페이지 보이기",
-		"plan": "계획대로 속성 바꾸기", "comments": "댓글 옮기기", "moves": "계획대로 페이지 옮기기", "people": "사람 잇기",
-		"rerun": "다시 실행에서 옮기고 지운 블록 정리", "formats": "Notion 화면대로 너비·레이아웃·보기 맞추기", "ledger": "옮긴 것 기록", "verify": "원본과 대조", "report": "보고서 쓰기", "finish": "템플릿과 행의 Notion 기록 마무리",
-	},
-	accountLanguageEn: {
-		"read": "reading Notion", "make": "making it in Leafen", "link": "linking relations and rollups", "publish": "showing the pages",
-		"plan": "changing properties as planned", "comments": "moving comments", "moves": "moving pages as planned", "people": "matching people",
-		"rerun": "placing and removing the blocks Notion moved or deleted", "formats": "matching widths, layouts and views to Notion’s screen", "ledger": "recording what moved", "verify": "checking it against Notion", "report": "writing the report",
-		"finish": "finishing templates and rows’ Notion history",
-	},
+// notionImportStages name the steps for the agent, and in the report and the
+// notice in the person's language.
+var notionImportStages = map[string]saidWords{
+	"read": saysStagesRead, "make": saysStagesMake, "link": saysStagesLink, "publish": saysStagesPublish, "plan": saysStagesPlan,
+	"comments": saysStagesComments, "moves": saysStagesMoves, "people": saysStagesPeople, "rerun": saysStagesRerun, "formats": saysStagesFormats,
+	"ledger": saysStagesLedger, "verify": saysStagesVerify, "report": saysStagesReport, "finish": saysStagesFinish,
+}
+
+func notionImportStageSaid(stage string) saidWords {
+	if said, ok := notionImportStages[stage]; ok {
+		return said
+	}
+	return saysStagesMake
 }
 
 func notionImportStageName(language, stage string) string {
-	names := notionImportStageNames[language]
-	if names == nil {
-		names = notionImportStageNames[accountLanguageEn]
-	}
-	return cmpOr(names[stage], names["make"])
+	return notionImportStageSaid(stage).in(language)
 }
 
 // notionImportFailureCauseReason says in words what a cause the job's own
@@ -229,13 +224,13 @@ func notifyNotionMigrationFailure(app core.App, job storedJob, migrationID strin
 	}
 	// Opened in the migration's workspace, whichever the app shows then (person_links.go).
 	target = workspacePath(app, job.WorkspaceID, target)
-	text := notionMigrationFailureText(language, failure)
+	title, line := notionMigrationStoppedNotice(failure)
 	stamp := strconv.FormatInt(failure.At, 10)
-	_, err = upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
+	_, err = upsertProductNotifications(context.Background(), app, []productNotificationProjection{productNotificationProjection{
 		ID: appNoticeID("notion-migration-failed", migrationID, job.ID, stamp), EventID: appNoticeID("notion-migration-failed-event", job.ID, stamp),
 		WorkspaceID: job.WorkspaceID, UserID: job.Owner, ActivityKey: "notion-migration-failed:" + migrationID + ":" + stamp,
-		Kind: "system", PageID: pageID, Title: text.Title, Preview: text.Line, Target: target, OccurredAt: failure.At, Personal: true,
-	}}, failure.At)
+		Kind: "system", PageID: pageID, Target: target, OccurredAt: failure.At, Personal: true,
+	}.saying(language, title, line, moveSourceTool(app, migrationID))}, failure.At)
 	return err
 }
 
@@ -253,64 +248,70 @@ func notionMigrationFailureCallout(language string, failure notionMigrationRunFa
 	return callout
 }
 
-// notionMigrationFailureText is a stop as the report's top and the notice say
-// it, in the person's language.
+// notionMigrationFailureText is a stop as the report's top says it, in the
+// person's language: as their notice does (notionMigrationStoppedNotice), and
+// in English with what the agent reads of it, which has more to it.
 func notionMigrationFailureText(language string, failure notionMigrationRunFailure) notionMigrationFailureWords {
-	stage := notionImportStageName(language, failure.Stage)
+	title, line := notionMigrationStoppedNotice(failure)
 	if language == accountLanguageKo {
-		line := fmt.Sprintf("%s 단계에서 멈췄습니다: %s.", stage, notionMigrationFailureReasonKo(failure))
-		if failure.RetrySafe {
-			line += " 다시 시도하면 이 단계부터 이어 가고, 이미 옮긴 것은 그대로이며 앞 단계는 Notion에서 다시 읽지 않습니다."
-		} else {
-			line += " 그대로 다시 시도하면 같은 곳에서 멈춥니다 — 먼저 까닭을 해결해 주세요."
-		}
-		return notionMigrationFailureWords{Title: "Notion 옮기기가 끝나지 못했습니다", Line: line}
+		return notionMigrationFailureWords{Title: title.in(language), Line: line.in(language)}
 	}
-	line := fmt.Sprintf("It stopped while %s: %s.", stage, failure.Reason)
+	said := fmt.Sprintf("It stopped while %s: %s.", notionImportStageName(accountLanguageEn, failure.Stage), failure.Reason)
 	if failure.RetrySafe {
-		line += " Trying again goes on from this step; what moved stays, and nothing before it is read from Notion again."
+		said += " " + saysMigrationGoesOnLine.in(language)
 	} else {
-		line += " Trying again as things are stops at the same place — " + failure.Retry
+		said += " Trying again as things are stops at the same place — " + failure.Retry
 	}
-	return notionMigrationFailureWords{Title: "The Notion move didn’t finish", Line: line}
+	return notionMigrationFailureWords{Title: title.in(language), Line: said}
 }
 
-// notionMigrationFailureReasonKo is a stop's reason in Korean, as the import
-// screen says it (importDialog:migration.failure).
-func notionMigrationFailureReasonKo(failure notionMigrationRunFailure) string {
+// notionMigrationStoppedNotice is a stop as the person's notice says it:
+// where, why, and what trying again does.
+func notionMigrationStoppedNotice(failure notionMigrationRunFailure) (title, line saidWords) {
+	again := saysMigrationStopsAgainLine
+	if failure.RetrySafe {
+		again = saysMigrationGoesOnLine
+	}
+	return saysMigrationStopped, saidSentences(saysMigrationStoppedLine(notionImportStageSaid(failure.Stage), notionMigrationStoppedWhy(failure)), again)
+}
+
+// notionMigrationStoppedWhy is a stop's reason, as the import window says its
+// failures; its code picks it, as the run report keeps the reason in English
+// for the agent.
+func notionMigrationStoppedWhy(failure notionMigrationRunFailure) saidWords {
 	switch failure.CauseCode {
 	case errorCodeDatabaseRowPageInTrash, errorCodePageInTrash:
 		if failure.Code == errorCodeJobRunnerFailed {
-			return "실행하는 동안 바꾸던 페이지나 행이 휴지통으로 옮겨졌습니다"
+			return saysStoppedTrashed
 		}
 	case errorCodeDatabaseRowPageNotFound, errorCodePageNotFound:
 		if failure.Code == errorCodeJobRunnerFailed {
-			return "실행하는 동안 바꾸던 페이지나 행이 지워졌습니다"
+			return saysStoppedDeleted
 		}
 	}
 	switch failure.Code {
 	case errorCodeNotionImportProviderFailed:
-		return "Notion이 요청을 거부하거나 답하지 않았습니다"
+		return saysStoppedProvider
 	case errorCodeNotionImportProviderBlocked:
-		return "Notion이 이 연결의 API 접근을 막았습니다 — 다시 시도해도 풀리지 않으니 Notion 지원팀에 문의하세요"
+		return saysStoppedBlocked
 	case errorCodeNotionImportTokenRejected:
-		return "Notion이 연결의 토큰을 더 이상 받지 않습니다(토큰이 만료되었거나 Notion에서 새로 만들어졌을 수 있습니다) — 가져오기 화면에서 다시 연결하세요"
+		return saysStoppedToken
 	case errorCodeNotionImportConnectionFailed, errorCodeNotionImportConnectionNotFound:
-		return "Notion 연결을 쓸 수 없습니다 — 다시 연결하세요"
+		return saysStoppedConnection
 	case errorCodeNotionImportScopeFailed:
-		return "Notion이 선택한 페이지를 읽게 하지 않았습니다 — 연결에 다시 공유하세요"
+		return saysStoppedScope
 	case errorCodeNotionImportFileCopyRequired, errorCodeNotionImportFilePermanent:
-		return "Notion에 있는 파일 하나를 복사하지 못했습니다"
+		return saysStoppedFile
 	case errorCodeNotionMigrationPlanConflict:
-		return "실행하는 동안 계획이 바뀌었습니다 — 계획을 다시 확인하세요"
+		return saysStoppedPlanChanged
 	case errorCodeNotionMigrationPlanBlocked, errorCodeNotionMigrationInvalid:
-		return "계획대로 할 수 없습니다 — 계획을 다시 확인하세요"
+		return saysStoppedPlanBlocked
 	case errorCodeImportedPeopleMappingFailed:
-		return "Notion 사람을 멤버와 잇다가 멈췄습니다"
+		return saysStoppedPeople
 	case errorCodeNotionImportCreateFailed, errorCodeNotionMigrationFailed:
-		return "리펜이 가져온 것을 만들지 못했습니다"
+		return saysStoppedCreate
 	}
-	return "리펜이 가져오는 도중 멈췄습니다"
+	return saysStoppedLeafen
 }
 
 // notionMigrationStoppedNext is what a stopped run's status tells the agent

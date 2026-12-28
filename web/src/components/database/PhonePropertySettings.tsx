@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useMemo, useState, type ButtonHTMLAttributes, type ReactNode, type Ref, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, iconAtSize, Plus } from "@/icons/leafen";
 import { PhoneSheetGroup, PhoneSheetMenu, phoneSheetStyles } from "../shell/PhoneSheet";
@@ -43,9 +43,11 @@ export function PhonePropertyTypeGroup({ rows, settings }: { rows?: ReactNode; s
  * at the end over the option rows in white, the group's foot round, or
  * "표시 옵션" over its cards on the sheet's own colour (`plain`).
  */
-export function PhonePropertySection({ label, add, plain = false, children, data }: {
+export function PhonePropertySection({ label, add, head, plain = false, children, data }: {
   label: ReactNode;
   add?: { label: string; onPress(button: HTMLButtonElement): void; data?: Record<`data-${string}`, string> };
+  /** What its name is to a drag of the rows (useDragReorder's `head`). */
+  head?: { ref: Ref<HTMLDivElement> };
   plain?: boolean;
   children: ReactNode;
   data?: Record<`data-${string}`, string | undefined>;
@@ -53,7 +55,7 @@ export function PhonePropertySection({ label, add, plain = false, children, data
   const place = useContext(PhonePropertySettingsContext);
   const section = (
     <section className={styles.section} data-plain={plain ? "true" : undefined} data-phone-type-section="" {...data}>
-      <div className={styles.sectionHead}>
+      <div className={styles.sectionHead} {...head}>
         <span>{label}</span>
         {add ? (
           <button type="button" className={styles.sectionAdd} aria-label={add.label} title={add.label} {...add.data}

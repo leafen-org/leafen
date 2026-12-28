@@ -163,9 +163,10 @@ func (carried *workspaceExportCarriedCustomEmojis) use(item workspaceExportInven
 
 // write puts the emoji the archive's items use, with their pictures, in the
 // archive as carried ones (each came back carried, custom_emoji_carried.go):
-// those of the workspace, its own or carried, whose pictures it has.
+// those of the workspace, its own or carried, whose pictures it has, noted in
+// named as the files the archive's items name are.
 func (carried *workspaceExportCarriedCustomEmojis) write(
-	app core.App, job storedJob, entities *workspaceExportStreamWriter, counts map[string]int,
+	app core.App, job storedJob, entities *workspaceExportStreamWriter, counts map[string]int, named map[string]struct{},
 ) error {
 	if !carried.carries || len(carried.ids) == 0 {
 		return nil
@@ -192,9 +193,11 @@ func (carried *workspaceExportCarriedCustomEmojis) write(
 	for _, item := range items {
 		// One whose picture is gone or still arriving stays out, as its
 		// text then reads it.
-		if fileID, _ := item.Value["fileId"].(string); fileID == "" {
+		fileID, _ := item.Value["fileId"].(string)
+		if fileID == "" {
 			continue
 		}
+		named[fileID] = struct{}{}
 		rewriteWorkspaceExportReferencesV2(item.Value, "")
 		counts[item.Kind]++
 		if err := entities.writeJSONLine(workspaceExportEntityLine{Kind: item.Kind, Value: item.Value}); err != nil {

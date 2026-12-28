@@ -58,6 +58,8 @@ func announceGraphReadersAfterCommit(app core.App, pageID string) {
 	note := func() {
 		// The screens drawing the page in their sidebars are told too (workspace_change_graphs.go).
 		noteWatchedGraphChange(pageID)
+		// And the visitors following it, or a page reading it (public_content_follow_signals.go).
+		publicPagesHearGraph(app, pageID)
 		// The change's own app may be a transaction's, done by the look.
 		authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)
 		if !ok || authorization.server == nil || authorization.app == nil {
@@ -161,7 +163,8 @@ func (watch *graphReaderWatch) look(authorization *ygoRoomAuthorization) {
 
 // graphReaderRooms sorts the open rooms into rows' own pages, by the page
 // holding their database, and the pages whose graphs may read other pages:
-// the rooms that aren't rows, and the pages holding the open rows.
+// every open room, a row's page as any other for the databases in its body,
+// and the pages holding the open rows.
 func graphReaderRooms(app core.App, rooms []string) (map[string]string, []string, error) {
 	encoded, err := json.Marshal(rooms)
 	if err != nil {
@@ -184,9 +187,7 @@ func graphReaderRooms(app core.App, rooms []string) (map[string]string, []string
 		readers[row.Page] = struct{}{}
 	}
 	for _, room := range rooms {
-		if _, isRow := rowRooms[room]; !isRow {
-			readers[room] = struct{}{}
-		}
+		readers[room] = struct{}{}
 	}
 	return rowRooms, workspaceExportSortedKeys(readers), nil
 }

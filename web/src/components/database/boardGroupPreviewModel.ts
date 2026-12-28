@@ -1,9 +1,35 @@
 import type { GraphProperty, GraphView } from "@/contentGraph";
-import type { FilterGroup, Page, ViewFilter } from "@/lib/types";
+import type { DbProperty, FilterGroup, Page, ViewFilter } from "@/lib/types";
 import type { BoardGroupPreviewFilters } from "./BoardGroupPreview";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { QueryBounds } from "./query";
 import { cardSubitemFilter } from "./subitemFilterScope";
+import { tableColumnSettings } from "./tablePropertyMenuModel";
+import { projectVisibleProperties, tableColumnWidth } from "./tableViewModel";
+
+/** A column of a group's preview and how wide it is. */
+export type BoardGroupPreviewColumn = { property: DbProperty; width: number };
+
+/**
+ * The columns of a group's preview: those its source's first table view
+ * (`table`, its settings) shows, in that table's order and widths, the
+ * group's own property right after the title whatever the table says of it.
+ * It is how the rows are looked at, no guard: a property the table hides is
+ * read wherever else it shows. Where the source has no table, every property
+ * in the database's order, 200px wide and the title 276.
+ */
+export function boardGroupPreviewColumns(
+  properties: readonly DbProperty[], groupPropertyId: string | undefined, table: Readonly<Record<string, unknown>> | undefined,
+): BoardGroupPreviewColumn[] {
+  const byId = new Map(properties.map((property) => [property.id, property]));
+  const shown = table ? projectVisibleProperties({ ...tableColumnSettings(table), properties: properties.map((property) => ({ ...property, position: String(property.position) })) })
+    .flatMap(({ id }) => byId.get(id) ?? []) : [...properties].sort((left, right) => Number(right.type === "title") - Number(left.type === "title"));
+  const group = groupPropertyId ? byId.get(groupPropertyId) : undefined;
+  const ordered = group && group.type !== "title" ? shown.filter((property) => property !== group) : shown;
+  if (ordered !== shown && group) ordered.splice(ordered.findIndex((property) => property.type === "title") + 1, 0, group);
+  return ordered.map((property) => ({ property,
+    width: table ? tableColumnWidth(table, property.id, property.type) : property.type === "title" ? 276 : 200 }));
+}
 
 /**
  * The rule that keeps a board group's rows, as the group preview shows

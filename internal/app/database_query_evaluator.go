@@ -16,6 +16,9 @@ type databaseQueryContext struct {
 	ViewConfig       json.RawMessage
 	// NaturalOrder orders the rows when the query has no sorts.
 	NaturalOrder databaseNaturalOrder
+	// TextOrder orders the text a sort goes by as its reader's screen does; nil
+	// orders it as the public API does (database_text_reader_order.go).
+	TextOrder *databaseReaderTextOrder
 	// PropertiesByNameBySource names the properties of each data source the
 	// query reads, so a formula resolves names within its own source.
 	PropertiesByNameBySource map[string]map[string]storedDatabaseQueryProperty
@@ -43,6 +46,9 @@ type databaseQueryContext struct {
 	// People names the people they read.
 	FormulaTime databaseFormulaTime
 	People      *databaseFormulaPeople
+	// FormulaFaults keeps which formulas have a problem their editor names,
+	// and so no value (database_formula_faults.go); nil keeps none.
+	FormulaFaults *databaseFormulaFaults
 	// Access is the source's property access rules for the person
 	// querying (database_property_access.go); nil where it has none.
 	Access       *databasePropertyAccessReader
@@ -269,13 +275,13 @@ func evaluateDatabaseQueryRow(
 		CreatedAt: databaseQueryRowTime(stored.RowCreated), CreatedBy: stored.CreatedBy,
 		UpdatedAt: databaseQueryRowTime(stored.Updated), LastEditedBy: stored.LastEditedBy,
 	}
-	visible := databaseQueryRowWithTimestamps(row, stored, context)
+	visible := context.rowAsCompared(databaseQueryRowWithTimestamps(row, stored, context), plan)
 	if matched, err := databaseQueryRowMatches(visible, row, context, plan, principalID, pageID); err != nil || !matched {
 		return databaseQueryEvaluatedRow{}, false, err
 	}
 	row.Values = stored.Values
 	return databaseQueryEvaluatedRow{
-		Row: row, SortKey: databaseQuerySortKey(databaseQueryRowAsSorted(visible, stored, context), plan.Sorts, plan.FloatingClock, context) + context.NaturalOrder.placeOf(stored).sortKey(),
+		Row: row, SortKey: databaseQuerySortKey(visible, plan.Sorts, plan.FloatingClock, context) + context.NaturalOrder.placeOf(stored).sortKey(),
 	}, true, nil
 }
 
@@ -284,7 +290,7 @@ func databaseQueryRowTime(milliseconds int64) string {
 	if milliseconds <= 0 {
 		return ""
 	}
-	return time.UnixMilli(milliseconds).UTC().Format("2006-01-02T15:04:05.000Z")
+	return time.UnixMilli(milliseconds).UTC().Format(databaseQueryMomentLayout)
 }
 
 func databaseQueryOptionalID(value string) *string {

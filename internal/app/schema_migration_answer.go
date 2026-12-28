@@ -129,18 +129,18 @@ func currentMigrationAnswer() *migrationAnswer {
 }
 
 type migrationAnswer struct {
-	socket   *net.TCPListener
-	early    *earlyListener
-	server   *http.Server
-	from, to int
-	since    time.Time
-	asked    atomic.Bool
+	socket *net.TCPListener
+	early  *earlyListener
+	server *http.Server
+	since  time.Time
+	asked  atomic.Bool
 	// served closes once the answer's server stopped taking connections.
 	served chan struct{}
 
-	mu     sync.Mutex
-	step   string
-	failed string
+	mu       sync.Mutex
+	from, to int
+	step     string
+	failed   string
 }
 
 // startMigrationAnswer answers on the serve address while the data is
@@ -149,6 +149,9 @@ type migrationAnswer struct {
 func startMigrationAnswer(from, to int, step string) *migrationAnswer {
 	if !serveCommandLine || serveEarlyAddress == "" {
 		return nil
+	}
+	if current := currentMigrationAnswer(); current != nil && current.takesOver(from, to, step) {
+		return current
 	}
 	listener, err := net.Listen("tcp", serveEarlyAddress)
 	if err != nil {
@@ -170,8 +173,11 @@ func startMigrationAnswer(from, to int, step string) *migrationAnswer {
 	migrationAnswers.current = answer
 	migrationAnswers.mu.Unlock()
 	while := "the data is brought up to date"
-	if step == updateStepWaiting {
+	switch step {
+	case updateStepWaiting:
 		while = "the start waits"
+	case updateStepOpening:
+		while = "the data is opened"
 	}
 	fmt.Fprintf(os.Stderr, "leafen: answering on %s while %s\n", serveEarlyAddress, while)
 	return answer
@@ -259,6 +265,7 @@ func registerMigrationAnswerHandOver(app core.App) {
 		Id:       "leafenMigrationAnswerHandOver",
 		Priority: 1 << 20,
 		Func: func(event *core.ServeEvent) error {
+			longStartOver()
 			if answer := currentMigrationAnswer(); answer != nil && event.Listener == nil {
 				event.Listener = answer.handOver()
 			}
@@ -291,8 +298,9 @@ func (listener *earlyListener) Close() error {
 func (answer *migrationAnswer) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	answer.asked.Store(true)
 	answer.mu.Lock()
-	step, failed := answer.step, answer.failed
+	step, failed, from, to := answer.step, answer.failed, answer.from, answer.to
 	answer.mu.Unlock()
+	starts := step == updateStepWaiting || step == updateStepOpening
 	header := response.Header()
 	// The app's service worker shows the page rather than its kept shell
 	// (web/public/sw.js).
@@ -320,9 +328,9 @@ func (answer *migrationAnswer) ServeHTTP(response http.ResponseWriter, request *
 		return
 	}
 	if path == apiRoot+"/health" {
-		body := map[string]any{"status": "migrating", "step": step, "fromSchema": answer.from, "toSchema": answer.to,
+		body := map[string]any{"status": "migrating", "step": step, "fromSchema": from, "toSchema": to,
 			"since": answer.since.UTC().Format(time.RFC3339), "generation": 2}
-		if step == updateStepWaiting {
+		if starts {
 			body = map[string]any{"status": "starting", "step": step, "since": body["since"], "generation": 2}
 		}
 		if failed != "" {
@@ -337,7 +345,7 @@ func (answer *migrationAnswer) ServeHTTP(response http.ResponseWriter, request *
 	if strings.HasPrefix(path, "/api/") {
 		message := "Leafen is updating; try again in a moment."
 		code := errorCodeServerUpdating
-		if step == updateStepWaiting {
+		if starts {
 			message = "Leafen is starting; try again in a moment."
 		}
 		if failed != "" {
@@ -362,6 +370,8 @@ var migrationAnswerWords = map[string][2]string{
 	"waiting":      {"Leafen is starting", "리펜을 시작하는 중입니다"},
 	"waitingBody": {"It waits for another program to finish with its data, such as a backup made from the command line. This page opens Leafen once it has started.",
 		"다른 프로그램(예: 명령줄에서 만드는 백업)이 리펜 데이터를 다 쓸 때까지 기다립니다. 시작되면 이 페이지에서 리펜이 열립니다."},
+	"openingBody": {"It is opening its data, which takes longer after a lot has changed or on a slow disk. This page opens Leafen once it has started.",
+		"데이터를 여는 중입니다. 많은 것을 바꾼 뒤이거나 디스크가 느리면 더 걸립니다. 시작되면 이 페이지에서 리펜이 열립니다."},
 	"failed": {"Leafen couldn’t finish updating", "리펜 업데이트를 마치지 못했습니다"},
 	"failedBody": {"The person who runs this server sees why with leafen update-failure on it (with Docker: docker compose exec leafen leafen update-failure).",
 		"이 서버를 운영하는 사람은 서버에서 leafen update-failure를 실행하면 이유를 봅니다(Docker: docker compose exec leafen leafen update-failure)."},
@@ -384,8 +394,11 @@ func writeMigrationAnswerPage(response http.ResponseWriter, request *http.Reques
 		failedBody = "failedBodyDesktop"
 	}
 	title, body := word("updating"), word("updatingBody")
-	if step == updateStepWaiting {
+	switch step {
+	case updateStepWaiting:
 		title, body = word("waiting"), word("waitingBody")
+	case updateStepOpening:
+		title, body = word("waiting"), word("openingBody")
 	}
 	if failed {
 		title, body = word("failed"), word(failedBody)

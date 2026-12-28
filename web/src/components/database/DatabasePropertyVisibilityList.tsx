@@ -155,7 +155,7 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
               <button type="button" className={styles.eye} aria-pressed={isShown} disabled={!writable || keptTitle(property)}
                 aria-label={labels.togglePropertyShown(property.name)} onMouseDown={keepFocusAtPress}
                 onClick={() => update(viewConfigAfterPropertyShown(listed, properties, property.id, !isShown))}>
-                {isShown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
+                {isShown ? <EyeIcon size="small" aria-hidden="true" /> : <EyeSlashIcon size="small" aria-hidden="true" />}
               </button>
               {onOpenProperty ? (
                 <button type="button" className={styles.open} aria-label={labels.propertySettingsOf(property.name)}

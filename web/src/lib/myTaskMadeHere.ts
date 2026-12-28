@@ -57,7 +57,7 @@ export async function makeMyTaskHere(session: Session, workspaceId: string, sour
     rowId: row.id, pageId: source.pageId, dataSourceId: source.dataSourceId, databaseTitle: source.title,
     title: "", icon: "", iconType: "none",
     databaseIcon: source.icon, databaseIconType: source.iconType, ...(source.onlyReader ? { databaseOnlyReader: true } : {}), canEdit: true,
-    statusName: status?.name ?? "", statusColor: status?.color ?? "", statusGroup: "todo", done: false,
+    statusName: status?.name ?? "", statusColor: status?.color ?? "", statusGroup: "todo", done: false, hasContent: false,
     dueStart: "", dueEnd: "",
     titlePropertyId: source.titlePropertyId, dueDatePropertyId: source.dueDatePropertyId, assignees: [me],
     ...(source.untitledName ? { untitledName: source.untitledName } : {}),

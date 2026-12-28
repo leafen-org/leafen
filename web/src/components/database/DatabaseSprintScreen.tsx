@@ -111,7 +111,8 @@ export function DatabaseSprintScreen({
     setBusy(true);
     setRefusal(null);
     const settings = { ...saved, ...patch, timeZone: surface.timeZone };
-    const outcome = await surface.run(action === "disable" ? { action } : { action, settings });
+    // Turned on, they show in the table they are turned on from.
+    const outcome = await surface.run(action === "disable" ? { action } : { action, settings, ...(action === "enable" && activeViewId ? { viewId: activeViewId } : {}) });
     setBusy(false);
     // Unanswered, it was said (useDatabaseSprintSurface), and what landed
     // shows once read again: sprints turned on open their board then.
@@ -216,7 +217,7 @@ export function DatabaseSprintScreen({
             <ButtonClickIcon size="regular" aria-hidden="true" /><span>{t("manageSprintsInView")}</span>
           </button>
         )}
-        <button type="button" className={`${styles.turnOffRow} ${sprintStyles.sprintRow}`} disabled={!writable || busy}
+        <button type="button" className={`${styles.turnOffRow} ${sprintStyles.sprintRow} ${writable ? "" : styles.readOnlyRow}`} disabled={!writable || busy}
           onClick={() => void turnOff()}>
           <Trash size="regular" aria-hidden="true" /><span>{t("turnOffSprints")}</span>
         </button>

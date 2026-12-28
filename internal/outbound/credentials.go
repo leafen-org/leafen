@@ -18,7 +18,8 @@ import (
 // fields marked secret are masked in what comes back (a user name, often in
 // the mail itself, isn't). |quoted and |base64 after the field give it as a
 // protocol needs it (an IMAP quoted string, SMTP's base64), and two fields
-// joined, KEY.USER:PASSWORD|base64, give HTTP Basic's.
+// joined, KEY.USER:PASSWORD|base64, give HTTP Basic's. One of several accounts
+// a person gave is KEY:NAME.FIELD (accounts_named.go).
 
 // SecretMin is the fewest characters a secret field holds: one shorter
 // isn't masked, as it would mask the same letters everywhere. The windows'
@@ -26,7 +27,7 @@ import (
 const SecretMin = 4
 
 var (
-	credentialPattern = regexp.MustCompile(`\{\{credential:([a-z][a-zA-Z0-9_-]{0,47})\.([a-z][a-zA-Z0-9_-]{0,47})(?::([a-z][a-zA-Z0-9_-]{0,47}))?(?:\|(quoted|base64))?\}\}`)
+	credentialPattern = regexp.MustCompile(`\{\{credential:(` + namedKey + `(?:` + nameApart + namedAs + `)?)\.(` + namedKey + `)(?::(` + namedKey + `))?(?:\|(quoted|base64))?\}\}`)
 
 	// ErrCredentialRefused is a credential a run may not use where it asked.
 	ErrCredentialRefused = errors.New("the credential can't be used here")
@@ -38,8 +39,9 @@ func Mentions(text string) bool { return strings.Contains(text, "{{credential:")
 // Credentials fills a run's credentials and masks what it filled.
 type Credentials struct {
 	// Open is a credential's values by field for the person the run is
-	// for, once the caller found the app declares it, the administrator let
-	// people give it and the person gave it; it notes the use.
+	// for, by what the app names it (KEY, or KEY:NAME), once the caller
+	// found the app declares it, the administrator let people give it and
+	// the person gave it; it notes the use.
 	Open func(key string) (map[string]string, error)
 	// Secret says a credential's field is marked secret.
 	Secret func(key, field string) bool
@@ -74,12 +76,12 @@ func (filler *Credentials) fill(text string, allowed []string, plainOnly bool) (
 	}
 	filler.mu.Lock()
 	defer filler.mu.Unlock()
-	secret := func(key, field string) bool { return filler.Secret != nil && filler.Secret(key, field) }
+	secret := func(key, field string) bool { return filler.Secret != nil && filler.Secret(keyOf(key), field) }
 	var failure error
 	filled := credentialPattern.ReplaceAllStringFunc(text, func(match string) string {
 		parts := credentialPattern.FindStringSubmatch(match)
 		key, field, paired, form := parts[1], parts[2], parts[3], parts[4]
-		if !oneOf(key, allowed) {
+		if !oneOf(keyOf(key), allowed) {
 			failure = fmt.Errorf("%w: this address doesn't take the %s credential", ErrCredentialRefused, key)
 			return ""
 		}

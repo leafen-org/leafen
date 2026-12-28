@@ -3,6 +3,7 @@ package litestream
 // Leafen changed this file: see LEAFEN_UPSTREAM.md.
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"database/sql"
@@ -200,6 +201,11 @@ type DB struct {
 	// Used by heartbeat monitoring to determine if a ping should be sent.
 	lastSuccessfulSyncMu sync.RWMutex
 	lastSuccessfulSyncAt time.Time
+
+	// DiskFree is the room on the disk a folder is on, false where that can't be
+	// told (Leafen: stage_again.go).
+	DiskFree func(folder string) (free uint64, known bool)
+	staging  stageFailure
 
 	// Where to send log messages, defaults to global slog with database epath.
 	Logger *slog.Logger
@@ -2374,7 +2380,9 @@ func (db *DB) sync(ctx context.Context, checkpointing bool, exec *syncExecutor, 
 		"salt2", rd.salt2)
 
 	timestamp := time.Now()
-	enc, err := ltx.NewEncoder(ltxFile)
+	// The encoder writes each page in several small pieces (Leafen: l0_writer.go).
+	ltxWriter := bufio.NewWriterSize(ltxFile, ltxWriterSize)
+	enc, err := ltx.NewEncoder(ltxWriter)
 	if err != nil {
 		return result, fmt.Errorf("new ltx encoder: %w", err)
 	}
@@ -2445,7 +2453,7 @@ func (db *DB) sync(ctx context.Context, checkpointing bool, exec *syncExecutor, 
 		s.txID = txID
 		s.walSize = sz
 	})
-	if err := enc.Close(); err != nil {
+	if err := errors.Join(enc.Close(), ltxWriter.Flush()); err != nil {
 		if isDiskFullError(err) {
 			return result, NewLTXError("stage-write", tmpFilename, 0, uint64(txID), uint64(txID), fmt.Errorf("%w: %w", ErrDiskFull, err))
 		}
@@ -3520,6 +3528,7 @@ func (db *DB) monitor() {
 	var backoff time.Duration
 	var lastLogTime time.Time
 	var consecutiveErrs int
+	var waiting stageWait // Leafen: stage_again.go
 
 	for {
 		// Wait for ticker or context close.
@@ -3530,12 +3539,8 @@ func (db *DB) monitor() {
 		}
 
 		// If in backoff mode, wait additional time before retrying.
-		if backoff > 0 {
-			select {
-			case <-db.ctx.Done():
-				return
-			case <-time.After(backoff):
-			}
+		if backoff > 0 && !waiting.wait(db, backoff) {
+			return
 		}
 
 		// Sync the database to the shadow WAL. Sync() loops over bounded
@@ -3544,7 +3549,9 @@ func (db *DB) monitor() {
 		// end so checkpointIfNeeded() runs. A single bounded chunk per
 		// tick would cap drain throughput and starve the TruncatePageN
 		// emergency checkpoint while behind, growing the WAL unbounded.
-		if err := db.Sync(db.ctx); err != nil && !isShutdownError(db.ctx, err) {
+		err := db.Sync(db.ctx)
+		waiting.failed(db, err)
+		if err != nil && !isShutdownError(db.ctx, err) {
 			consecutiveErrs++
 
 			// Exponential backoff: MonitorInterval -> 2x -> 4x -> ... -> max

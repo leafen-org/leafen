@@ -11,7 +11,8 @@ Leafen is made by one person, so for now we take part in it this way:
   ```
 
   The [bug report guide](docs/bug-reports.md) is the same document a person
-  can follow by hand.
+  can follow by hand. A problem in an app installed on a server goes to
+  [that app's repository](docs/bug-reports.md#a-problem-in-an-installed-app).
 - **Questions and ideas** go to the repository's GitHub Discussions.
 - **Pull requests** are welcome under the same rule as bug reports, as
   [Pull requests](#pull-requests) below describes. Translation fixes come as
@@ -53,6 +54,14 @@ A pull request follows the same rule as a bug report:
 - Keep to one problem in each pull request and, where you can, add a public
   test that fails before your change and passes after it ([Checks](#checks)
   says where the public tests are and how to run them).
+- The messenger, the drive and the office are repositories of their own
+  ([leafen-messenger](https://github.com/leafen-org/leafen-messenger),
+  [leafen-drive](https://github.com/leafen-org/leafen-drive),
+  [leafen-office](https://github.com/leafen-org/leafen-office)): send the pull
+  request to the one whose files it changes, and where a change needs two, one
+  to each that names the other. They are built and tried inside Leafen
+  ([how](docs/development.md#the-messenger-the-drive-and-the-office)); leave
+  `APP_COMMITS`, which says which commits go together, to the maintainer.
 - Bigger changes and new features start in Discussions first; a large pull
   request nobody agreed on beforehand may be closed.
 
@@ -74,7 +83,8 @@ The interface is written in English and Korean, and the other languages are
 translated from the English. To fix a line that reads wrong in your
 language, change it in that language's files under
 [`web/src/locales/`](web/src/locales) (the messenger's, the drive's and the
-office's are under `messenger-web/`, `drive-web/` and `office-web/`) — keep
+office's are in their own repositories, in `src/locales/` of `messenger-web/`,
+`drive-web/` and `office-web/`) — keep
 `{{placeholders}}` and tags as they are, and leave `_meta.json` alone — and
 send a pull request. A line that counts has a key for each form your language
 gives a number, `_one`, `_other` and any of `_zero`, `_two`, `_few` and
@@ -93,7 +103,8 @@ yet, your fix stands as it is.
 ## Checks
 
 The public CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds
-Leafen from this repository, checks that its generated files are up to date,
+Leafen from this repository, with the messenger, the drive and the office at the
+commits `APP_COMMITS` names, checks that its generated files are up to date,
 and runs the public tests, which hold Leafen to its own promises. The smoke
 tests in [`internal/smoke`](internal/smoke) run the built server as its own
 process and reach it only as a person's commands and an agent's API and MCP
@@ -110,7 +121,8 @@ brought in on the import screen.
 A fix or a feature comes with the public test that holds its behaviour: for
 the server, the API and MCP in `internal/smoke`, for the screens in `e2e`.
 
-To run the public tests on your computer:
+To run the public tests on your computer, in a clone where `sh scripts/apps.sh`
+was run once (it fetches the messenger, the drive and the office):
 
 - Smoke tests: `npm --prefix web run build`, then `go test ./internal/smoke`.
   It builds the server from the checkout; `LEAFEN_SMOKE_BINARY` names one
@@ -120,6 +132,9 @@ To run the public tests on your computer:
   to serve on instead of free ones: `<http>,<door>`, which the tests take
   one at a time, or more such pairs in a row, one for each test that runs at
   once.
+- The messenger's and the drive's own tests, which lie in their repositories,
+  from the top of this one:
+  `go test leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/...`.
 - Browser walks: after the web build, `go build -o dist/leafen ./cmd/leafen`;
   in `e2e/`, `npm ci --ignore-scripts` and
   `npx playwright-core install --only-shell chromium`; then
@@ -159,7 +174,8 @@ second comment — the sentence again, or `recheck` — records it.
 
 Leafen — its server, web client, desktop apps and built-in apps — is licensed
 under the GNU Affero General Public License, version 3 only
-(see [LICENSE](LICENSE)). The app SDK (`sdk/`), the connection contracts
-(`contracts/`), the examples (`examples/`), the benchmark tools (`bench/`) and
+(see [LICENSE](LICENSE)), and so are the messenger, the drive and the office in
+their repositories. The app SDK (`sdk/`), the connection contracts
+(`contracts/`, there too), the examples (`examples/`), the benchmark tools (`bench/`) and
 the documents for building on Leafen are licensed under the Apache License 2.0,
 each with that license's text beside it; [NOTICE](NOTICE) lists them.

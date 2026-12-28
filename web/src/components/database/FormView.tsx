@@ -2,7 +2,7 @@
 
 import { useProductPages } from "@/components/product/productPagesContext";
 import { useFormTitleFocus } from "./formTitleFocus";
-import { Fragment, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, FormBlockIcon, FormPreviewEyeIcon, Plus, TableIcon } from "@/icons/leafen";
@@ -46,8 +46,10 @@ import { FormConditionGroupView } from "./FormConditionGroup";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { FormPreviewDialog } from "./FormPreviewDialog";
 import { useFormPreview } from "./useFormPreview";
+import { useFormQuestionMoves } from "./useFormQuestionMoves";
 import { FormUnavailableNotice } from "../PublicFormView";
-import { FormQuestionCard, type FormQuestionKind, type FormQuestionMove } from "./FormQuestionCard";
+import { FormQuestionCard, type FormQuestionKind } from "./FormQuestionCard";
+import { FormQuestionLevel } from "./FormQuestionLevel";
 import { FormQuestionGap, FormQuestionSlot } from "./FormQuestionGap";
 import { FormQuestionWithoutProperty } from "./FormQuestionWithoutProperty";
 import { FormShareMenu } from "./FormShareMenu";
@@ -270,26 +272,10 @@ export function FormView({
     }));
   }
 
-  // A question moves with its condition groups, among the questions at its level.
-  function moveQuestion(id: string, to: FormQuestionMove) {
-    changeTree((tree) => {
-      const reorder = (nodes: FormQuestionNode[]): FormQuestionNode[] => {
-        const index = nodes.findIndex((node) => node.question.id === id);
-        if (index < 0) return nodes.map((node) => ({ ...node, groups: node.groups.map((entry) => ({ ...entry, nodes: reorder(entry.nodes) })) }));
-        const nextIndex = to === "first" ? 0 : to === "last" ? nodes.length - 1 : index + to;
-        if (nextIndex < 0 || nextIndex >= nodes.length || nextIndex === index) return nodes;
-        const next = nodes.slice();
-        const [moved] = next.splice(index, 1);
-        next.splice(nextIndex, 0, moved);
-        return next;
-      };
-      return reorder(tree);
-    });
-  }
-
   function changeTree(change: (tree: FormQuestionNode[]) => FormQuestionNode[]) {
     changeDraft((current) => formFromTree(current, change(formQuestionTree(current))));
   }
+  const moveQuestion = useFormQuestionMoves(pageId, draft, changeTree);
 
   // "조건부 로직 추가": a new group under its question, an option's branch with that option chosen, and its choice of a question opens.
   function addConditionGroup(question: FormViewQuestion, optionId?: string) {
@@ -504,50 +490,49 @@ export function FormView({
         onNew={(type) => void addNewQuestion(type, at)} onClose={() => setGapAt(null)} />
     )} />
   );
-  const renderNodes = (nodes: readonly FormQuestionNode[], gaps = false) => nodes.map(({ question, groups }, index) => {
-    const property = propertiesById.get(question.propertyId);
-    return (
-      <Fragment key={question.id}>
-        {gaps && canAdd ? gapBefore(index) : null}
-        {property ? questionCard(question, property, { index, count: nodes.length })
+  const renderNodes = (nodes: readonly FormQuestionNode[], top = false) => (
+    <FormQuestionLevel nodes={nodes} whole={top} before={top && !startPending && canAdd ? gapBefore : undefined} moves={({ question }) => propertiesById.has(question.propertyId)}
+      onPlace={(id, beside, side) => moveQuestion(id, { beside, side })}
+      card={({ question }, index) => {
+        const property = propertiesById.get(question.propertyId);
+        return property ? questionCard(question, property, { index, count: nodes.length })
           : <FormQuestionWithoutProperty question={question} atOnce={!drawnOnce.current} properties={availableProperties} labels={availablePropertyLabels}
             onChange={(patch) => updateQuestion(question.id, patch)} onLink={(target) => linkQuestion(question, target)}
-            onRemove={() => changeTree((current) => formTreeWithout(current, question.id).tree)} />}
-        {groups.map(({ group, nodes: inner }) => (
-          <FormConditionGroupView key={group.id} group={group} property={property} count={inner.length} adding={addingGroupId === group.id}
-            onChange={(patch) => changeDraft((form) => ({
-              ...form,
-              conditionGroups: form.conditionGroups?.map((item) => {
-                if (item.id !== group.id) return item;
-                const next = { ...item, ...patch };
-                if (next.checked === undefined) delete next.checked;
-                if (next.matchAll !== true) delete next.matchAll;
-                return next;
-              }),
-            }))}
-            // The bin takes the group and the questions in it.
-            onRemove={() => changeTree((current) => formTreeMapGroups(current, (entry) => entry.group.id === group.id ? null : entry))}
-            onAdding={(open) => setAddingGroup([open ? group.id : "", false])}
-            addMenu={(anchor) => (
-              <FormAddQuestionMenu anchor={anchor} beside givesFocusBack={!branchAdding} properties={availableProperties} labels={availablePropertyLabels}
-                canCreate={Boolean(onAddProperty)} questions={groupCandidates(group, inner)}
-                onQuestion={(id) => {
-                  const moving = draft.questions.find((item) => item.id === id);
-                  if (moving) intoGroup(group.id, moving);
-                }}
-                onExisting={(propertyId) => {
-                  const target = propertiesById.get(propertyId);
-                  if (target) intoGroup(group.id, createExistingFormQuestion(target, 0, draft.questions));
-                }}
-                onNew={(type) => void addNewToGroup(group.id, type)}
-                onClose={() => setAddingGroup(["", false])} />
-            )}>
-            {renderNodes(inner)}
-          </FormConditionGroupView>
-        ))}
-      </Fragment>
-    );
-  });
+            onRemove={() => changeTree((current) => formTreeWithout(current, question.id).tree)} />;
+      }}
+      groups={({ question, groups }) => groups.map(({ group, nodes: inner }) => (
+        <FormConditionGroupView key={group.id} group={group} property={propertiesById.get(question.propertyId)} count={inner.length} adding={addingGroupId === group.id}
+          onChange={(patch) => changeDraft((form) => ({
+            ...form,
+            conditionGroups: form.conditionGroups?.map((item) => {
+              if (item.id !== group.id) return item;
+              const next = { ...item, ...patch };
+              if (next.checked === undefined) delete next.checked;
+              if (next.matchAll !== true) delete next.matchAll;
+              return next;
+            }),
+          }))}
+          // The bin takes the group and the questions in it.
+          onRemove={() => changeTree((current) => formTreeMapGroups(current, (entry) => entry.group.id === group.id ? null : entry))}
+          onAdding={(open) => setAddingGroup([open ? group.id : "", false])}
+          addMenu={(anchor) => (
+            <FormAddQuestionMenu anchor={anchor} beside givesFocusBack={!branchAdding} properties={availableProperties} labels={availablePropertyLabels}
+              canCreate={Boolean(onAddProperty)} questions={groupCandidates(group, inner)}
+              onQuestion={(id) => {
+                const moving = draft.questions.find((item) => item.id === id);
+                if (moving) intoGroup(group.id, moving);
+              }}
+              onExisting={(propertyId) => {
+                const target = propertiesById.get(propertyId);
+                if (target) intoGroup(group.id, createExistingFormQuestion(target, 0, draft.questions));
+              }}
+              onNew={(type) => void addNewToGroup(group.id, type)}
+              onClose={() => setAddingGroup(["", false])} />
+          )}>
+          {renderNodes(inner)}
+        </FormConditionGroupView>
+      ))} />
+  );
   const questionCard = (question: FormViewQuestion, property: DbProperty, place: { index: number; count: number }) => (
     <FormQuestionCard question={question} property={property} index={place.index} count={place.count}
       canDuplicate={formQuestionTypeMadeHere(property.type) && Boolean(onAddProperty)} focusTitle={question.id === madeQuestionId}
@@ -627,7 +612,7 @@ export function FormView({
           <FormAudienceNotice audience={audience} workspaceName={workspaceName} buttonRef={changeAudienceRef}
             onChange={() => { setShareAnchor("notice"); setShareOpen(true); }} />
           {/* While it asks, its title's question alone shows behind the card. */}
-          {renderNodes(startPending ? tree.filter(({ question }) => propertiesById.get(question.propertyId)?.type === "title") : tree, !startPending)}
+          {renderNodes(startPending ? tree.filter(({ question }) => propertiesById.get(question.propertyId)?.type === "title") : tree, true)}
           {/* Pressed, the "+" gives way to the new question's place, the menu beside it. */}
           {addOpen ? <FormQuestionSlot ref={addSlotRef} /> : (
             <button ref={addButtonRef} type="button" className={styles.addQuestionButton} aria-label={t("formView:addQuestion")}

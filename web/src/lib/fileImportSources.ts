@@ -12,16 +12,21 @@ import { withCsvDataSourceMentions, withDataSourceMentions, withoutNestedDataSou
 import { pageHeadHrefs, pageHeadLine } from "./htmlImportPageHead";
 import { docxToImportMarkdown } from "./docxImportConverter";
 import {
+  importFileLine,
   markdownReferenceHrefs,
+  missingFileReference,
   rewriteMarkdownReferences,
   type ImportAssetUploader,
   type ImportLeftOut,
   type ImportReferenceMap,
 } from "./importReferences";
 import { epubToImportMarkdown, opmlToImportMarkdown } from "./bookImport";
+import { htmlLeftOuts, markdownLeftOuts, workbookLeftOuts } from "./importDocumentLeftOut";
+import { ImportLeftOuts } from "./importLeftOut";
 import { pdfToImportMarkdown } from "./pdfTextExtraction";
 import { spreadsheetSheets, spreadsheetToCsv, type SpreadsheetKind } from "./spreadsheetImport";
-import { readZipDirectory, type ZipFileEntry } from "./zipArchiveReader";
+import { listZipEntries, readZipDirectory, type ZipFileEntry } from "./zipArchiveReader";
+import type { WorkspaceImportBatchLeftOut } from "@/workspaceImportWire.generated";
 
 export type FileImportKind = "markdown" | "csv" | "html" | "docx" | "pdf" | SpreadsheetKind | "epub" | "opml";
 
@@ -81,10 +86,14 @@ export type FileImportConversionContext = {
 export type FileImportConversion = {
   format: "markdown" | "csv";
   content: string;
-  /** Parts of the file left out (a PDF page past what is read of one). */
+  /** Parts of the file left out: what of a PDF page is past what is read of one, and its unread pages. */
   omitted?: number;
+  /** The PDF's pages, by number, some of whose words couldn't be read. */
+  unreadPages?: number[];
   /** Files the document uses that weren't brought in, by name. */
   leftOut?: string[];
+  /** Everything of it that couldn't come in as it was, those files too, by kind (importLeftOut.ts). */
+  lost?: WorkspaceImportBatchLeftOut[];
 };
 
 /**
@@ -400,28 +409,44 @@ export async function convertFileImportSource(
   const blob = await source.blob();
   if (blob.size > FILE_IMPORT_SOURCE_MAX_BYTES) throw new FileImportTooLargeError("The file is too large to import.");
   const leftOut: ImportLeftOut = new Set();
-  const converted = await convertBlob(source, blob, leftOut, context);
-  return leftOut.size ? { ...converted, leftOut: [...leftOut] } : converted;
+  const left = new ImportLeftOuts();
+  const converted = await convertBlob(source, blob, leftOut, left, context);
+  left.add("refusedFiles", [...leftOut]);
+  left.add("pdfParts", converted.omitted ?? 0);
+  const lost = left.list();
+  return { ...converted, ...(leftOut.size ? { leftOut: [...leftOut] } : {}), ...(lost.length ? { lost } : {}) };
 }
 
 async function convertBlob(
   source: FileImportSource,
   blob: Blob,
   leftOut: ImportLeftOut,
+  left: ImportLeftOuts,
   context?: FileImportConversionContext,
 ): Promise<FileImportConversion> {
   switch (source.kind) {
     case "docx":
-      return { format: "markdown", content: await docxToImportMarkdown(blob, context?.uploadAsset, leftOut) };
+      return { format: "markdown", content: await docxToImportMarkdown(blob, context?.uploadAsset, leftOut, left) };
     case "pdf": {
-      const { markdown, omitted } = await pdfToImportMarkdown(blob);
-      return { format: "markdown", content: markdown, ...(omitted ? { omitted } : {}) };
+      const { markdown, omitted, unreadPages } = await pdfToImportMarkdown(blob);
+      const lost = omitted + unreadPages.length;
+      if (!lost) return { format: "markdown", content: markdown };
+      // What couldn't be read of it is still in the file itself, which its page begins with.
+      const named = source.name.split("/").pop()!;
+      const name = /\.pdf$/i.test(named) ? named : `${named}.pdf`;
+      const file = context?.uploadAsset ? await context.uploadAsset(name, blob) ?? missingFileReference(name) : null;
+      if (file && "missing" in file) leftOut.add(name);
+      return {
+        format: "markdown", omitted: lost, ...(unreadPages.length ? { unreadPages } : {}),
+        content: file && file.kind !== "page" ? `${importFileLine(file, name)}\n\n${markdown}` : markdown,
+      };
     }
     case "html": {
       const text = await readImportText(blob);
       const own = withExportedCommentsAsBlocks(context?.rowProperties ? withoutRowPropertyTable(text) : text);
       const html = context?.databaseHref ? withNotionDatabaseLinks(own, context.databaseHref) : own;
       const references = context ? await context.references(htmlReferenceHrefs(html), leftOut) : undefined;
+      htmlLeftOuts(html, references ?? new Map(), left);
       const markdown = withDataSourceMentions(htmlToImportMarkdown(html, references), context?.importedDatabase);
       const body = context?.exportedTitle ? withoutTitleHeading(markdown, context.exportedTitle, Boolean(context.rowProperties)) : markdown;
       // An exported page's icon and cover open its Markdown as its own line.
@@ -442,9 +467,11 @@ async function convertBlob(
     case "xlsx":
     case "xls":
     case "ods":
+      // A workbook's drawings are its own, said once, with its first sheet.
+      if (source.kind === "xlsx" && !source.sheet) await workbookLeftOuts(await listZipEntries(blob), left);
       return { format: "csv", content: await spreadsheetToCsv(blob, source.kind, source.sheet ?? 0) };
     case "epub":
-      return { format: "markdown", content: await epubToImportMarkdown(blob, context?.uploadAsset, leftOut) };
+      return { format: "markdown", content: await epubToImportMarkdown(blob, context?.uploadAsset, leftOut, left) };
     case "opml":
       return { format: "markdown", content: opmlToImportMarkdown(await readImportText(blob)) };
     default: {
@@ -452,7 +479,9 @@ async function convertBlob(
       if (!context) return { format: "markdown", content: text };
       const titled = context.exportedTitle ? withoutTitleHeading(text, context.exportedTitle, Boolean(context.rowProperties)) : text;
       const markdown = withoutNestedDataSourceLinks(context.rowProperties ? withoutRowProperties(titled, context.rowProperties) : titled);
-      const referenced = rewriteMarkdownReferences(markdown, await context.references(markdownReferenceHrefs(markdown), leftOut));
+      const references = await context.references(markdownReferenceHrefs(markdown), leftOut);
+      markdownLeftOuts(markdown, references, left);
+      const referenced = rewriteMarkdownReferences(markdown, references);
       return { format: "markdown", content: withDataSourceMentions(referenced, context.importedDatabase) };
     }
   }

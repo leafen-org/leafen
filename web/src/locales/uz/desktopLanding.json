@@ -37,6 +37,7 @@
     "ownAway": "Bu kompyuterning serveri javob bermayapti",
     "server": "{{server}}ga ulangan",
     "serverAway": "{{server}} javob bermayapti. U javob bergach, ochish mumkin.",
+    "serverAwayFiles": "{{server}} javob bermayapti. Drive va Office da bu qurilmadagi fayllar baribir ochiladi.",
     "thisComputer": "Bu kompyuter",
     "addServer": "Boshqa server qo‘shish",
     "openOwnSpace": "Bu kompyuterda o‘z maydonimni ochish",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} ta yangilanish",
     "more": "Ko‘proq",
     "addApp": "Ilova qo‘shish",
-    "featuredInstall": "O‘rnatish",
-    "featuredAbout": "O‘rnatilgach, u bu serverdagi barcha odamlarning boshlang‘ich ekranida bo‘ladi. Buni faqat administratorlar ko‘radi.",
-    "setAside": "Chetga qo‘yish",
+    "offeredAbout": "Hanuz o‘chiq. Buni faqat administratorlar ko‘radi.",
     "praise": {
       "title": "Yaxshi so‘z qoldiring",
       "about": "Bu biz uchun juda qadrli",
@@ -88,6 +87,7 @@
     "about": "Ilova tafsilotlari va ruxsatlari",
     "update": "Yangilash",
     "hide": "Ekranimdan yashirish",
+    "turnOn": "Yoqish…",
     "show": "Qayta ko‘rsatish",
     "turnOff": "Bu serverda o‘chirib qo‘yish…",
     "removeApp": "Bu serverdan olib tashlash…",
@@ -109,6 +109,29 @@
       "apps": "Disk qayta yoqilmaguncha bu ilovalar o‘z fayllaridan foydalana olmaydi: {{names}}",
       "restarts": "Server bir zumga qayta ishga tushadi.",
       "manual": "U server qayta ishga tushganda amal qiladi."
+    },
+    "on": {
+      "title": {
+        "messenger": "Messenger yoqilsinmi?",
+        "drive": "Drive yoqilsinmi?",
+        "office": "Office’ni yoqamizmi?"
+      },
+      "messenger": "Kanallarda va shaxsiy xabarlarda muloqot qiling va fayllarni ulashing.",
+      "drive": "Fayllar va papkalarni bir joyda saqlang va ularni ulashing.",
+      "office": "Brauzerda hujjatlar, elektron jadvallar va slaydlarni yarating va tahrirlang.",
+      "withDrive": "Drive ham yoqilgan.",
+      "turning": "Yoqilmoqda…",
+      "slow": "Uning ma’lumotlari shu versiyaga yangilanmoqda, bu biroz vaqt oladi. Bu oynani yopsangiz ham davom etadi.",
+      "failed": {
+        "staysOff": "Uni yoqib bo‘lmadi. Avvalgidek o‘chiq.",
+        "noRoom": "Server diskida unga joy yo‘q.",
+        "noWrite": "Server o‘z ma’lumotlar papkasiga yoza olmaydi.",
+        "noCopy": "Server yangilanishdan oldingi ma’lumotlarining nusxasini saqlab qola olmadi.",
+        "newer": "Leafen’ning yangiroq versiyasi uning ma’lumotlarini yangilab qo‘ygan. Avval bu serverni yangilang.",
+        "step": "Uning ma’lumotlarini shu versiyaga yangilab bo‘lmadi.",
+        "accounts": "U o‘chiq bo‘lganida o‘zgargan hisoblarni qabul qila olmadi.",
+        "stopping": "Server to‘xtamoqda yoki qayta ishga tushmoqda. Birozdan so‘ng uni yana yoqing."
+      }
     },
     "remove": {
       "title": "{{name}} olib tashlansinmi?",
@@ -137,6 +160,7 @@
     "installedApp": "O‘rnatilgan ilova",
     "on": "Yoniq",
     "off": "O‘chiq",
+    "neverOn": "Hech qachon yoqilmagan",
     "alwaysOn": "Doim yoniq",
     "everyone": "Hamma",
     "everyoneAndGuests": "Hamma, mehmonlar ham",
@@ -147,7 +171,7 @@
     "remove": "Olib tashlash",
     "update": "Yangilash",
     "bySettings": "Server sozlamalarida o‘chirib qo‘yilgan",
-    "needsDrive": "Disk yoqilgach mavjud bo‘ladi",
+    "withDrive": "Drive ham yoqilgan",
     "keptMessenger": "suhbatlari saqlanadi",
     "keptDrive": "fayllari saqlanadi",
     "keptOffice": "hujjatlari diskda saqlanadi",

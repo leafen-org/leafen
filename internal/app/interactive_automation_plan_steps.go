@@ -46,11 +46,14 @@ func (plan *interactiveAutomationPlan) planStep(run *interactiveAutomationStepsR
 			return err
 		}
 		row := plan.row(source.TriggerRowID, source.TriggerDatabaseID, "", false)
-		cell, err := plan.cellFor(property, action.Value, row, run.variables, run.triggerValues, run.executionTime)
+		cell, sets, err := plan.cellFor(property, action.Value, row, run.variables, run.triggerValues, run.executionTime)
 		if err != nil {
 			return automationFieldAt(err, "value.")
 		}
-		row.Values[property.ID] = cell
+		if sets {
+			row.Values[property.ID] = cell
+		}
+		plan.unplanned(row)
 	case interactiveAutomationActionInsertBlocks:
 		if action.SourceBlockID != "" {
 			return automationUnsupported("sourceBlockId copies a button's own blocks, which only a press of that button does")

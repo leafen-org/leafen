@@ -333,6 +333,10 @@
       "lossCanvasWhy": "Zadržano kao datoteke",
       "lossExcalidraw": "Excalidraw crteži",
       "lossExcalidrawWhy": "Zadržano kao datoteke",
+      "lossCellFiles": "Slike i datoteke u ćelijama tablice",
+      "lossCellFilesWhy": "Smješta se odmah iza tablice",
+      "lossTitleFiles": "Slike i datoteke u naslovu istaknutog okvira",
+      "lossTitleFilesWhy": "Smješta se na vrh unutar istaknutog okvira",
       "lossKept": "Datoteke koje Leafen ne čuva (SVG, HTML, prazne datoteke)",
       "lossKeptWhy": "Nije premješteno"
     },
@@ -385,6 +389,7 @@
   },
   "hwp-viewer": {
     "loading": "Otvaranje dokumenta…",
+    "opening": "Otvaranje uređivača… Ono što upišete umetnut će se kad se otvori.",
     "failed": "Ovaj se dokument nije mogao otvoriti.",
     "none": "Pritisnite HWP ili HWPX datoteku na stranici da biste je otvorili ovdje.",
     "page": "Stranica {{at}} od {{of}}",
@@ -396,6 +401,7 @@
     "notSavedNotice": "Nije moguće spremiti datoteku. Pokušajte ponovno.",
     "printFailed": "Ispis nije uspio. Pokušajte ponovno.",
     "downloadFailed": "Preuzimanje datoteke nije uspjelo. Pokušajte ponovno.",
+    "linkNowhere": "Ova poveznica ne vodi na web-stranicu ni na adresu e-pošte pa se ovdje ne može otvoriti.",
     "savedAsHwpx": "Ovaj se HWP nije mogao u cijelosti ponovno zapisati, pa je spremljen kao HWPX.",
     "noEditor": "Uređivač se ovdje nije mogao pokrenuti pa je dokument prikazan samo za čitanje.",
     "touch": "Na dodirnom se zaslonu najprije prikazuje samo za čitanje.",
@@ -415,7 +421,11 @@
       "open": "Otvori",
       "unknown": "Hangul datoteke zaštićene na ovaj način ovdje se još ne mogu otvoriti. Uklonite lozinku u programu Hancom Office, spremite datoteku i ponovno je priložite.",
       "distribution": "Ova .hwpx datoteka spremljena je za distribuciju, pa se ovdje ne može otvoriti. Preuzmite je i otvorite u programu Hancom Office.",
-      "short": "Ova je datoteka otvorena samo za čitanje: ne može se ponovno spremiti sa svojom lozinkom jer je kraća od pet znakova."
+      "short": "Ova je datoteka otvorena samo za čitanje: ne može se ponovno spremiti sa svojom lozinkom jer je kraća od pet znakova.",
+      "leftOff": "Datoteka će se spremiti bez lozinke",
+      "leftOffWhat": "Ovaj se format ne može zaključati lozinkom, pa spremljenu datoteku može otvoriti svatko tko je ima.",
+      "cancel": "Odustani",
+      "download": "Preuzmi"
     }
   },
   "import-toolbox": {
@@ -430,7 +440,7 @@
       "item4": "Markdown alati – Obsidianov trezor ili Markdown izvozi iz aplikacija Bear, Joplin, Craft, Roam i drugih"
     },
     "markdownPick": "Prenesi Markdown izvoz (.zip)",
-    "markdownLead": "Za Obsidianov trezor spakirajte mapu trezora u ZIP i odaberite je. Iz drugih alata izvezite bilješke kao Markdown (Bear: Izvezi bilješke › Markdown ili TextBundle; Joplin: Izvezi › MD; Craft: Izvezi › Markdown; Roam: Izvezi sve › Markdown), spakirajte mapu u ZIP i odaberite je.",
+    "markdownLead": "Za Obsidianov trezor spakirajte mapu trezora u ZIP i odaberite je. Iz drugih alata izvezite bilješke kao Markdown (Bear: Izvezi bilješke → Markdown ili TextBundle; Joplin: Izvezi → MD; Craft: Izvezi → Markdown; Roam: Izvezi sve → Markdown), spakirajte mapu u ZIP i odaberite je.",
     "markdownReading": "Čitanje bilješki… {{done}} od {{total}}",
     "markdownAgain": "Ovaj je izvoz već prije premješten ovamo: uvozi se samo ono što se od tada promijenilo.",
     "obsidianAgain": "Ovaj je trezor već prije premješten ovamo: uvozi se samo ono što se od tada promijenilo.",
@@ -475,7 +485,7 @@
       "lossTagsWhy": "Zadržano kao tekst, a ne kao višestruki odabir"
     },
     "siyuanPick": "Prenesi SiYuan bilježnice (.zip)",
-    "siyuanLead": "Spakirajte mapu data radnog prostora u ZIP (gdje se nalazi, piše u SiYuan › Postavke › O programu) ili u bilježnici odaberite Izvoz › SiYuan .sy.zip. Svaka bilježnica postaje stranica s dokumentima ispod nje.",
+    "siyuanLead": "Spakirajte mapu data radnog prostora u ZIP (gdje se nalazi, piše u SiYuan → Postavke → O programu) ili u bilježnici odaberite Izvoz → SiYuan .sy.zip. Svaka bilježnica postaje stranica s dokumentima ispod nje.",
     "siyuanReading": "Čitanje dokumenata… {{done}} od {{total}}",
     "siyuanAgain": "Ove su bilježnice već prije premještene ovamo: uvozi se samo ono što se od tada promijenilo.",
     "noSiyuan": "U ovom ZIP-u nema SiYuan dokumenata (.sy).",
@@ -491,7 +501,7 @@
     "evernoteChosen_one": "{{count}} datoteka",
     "evernoteChosen_few": "{{count}} datoteke",
     "evernoteChosen_other": "{{count}} datoteka",
-    "evernoteLead": "U Evernoteu: ⋯ bilježnice › Izvezi bilježnicu… › ENEX. Odaberite datoteke više bilježnica odjednom ili ZIP koji ih sadrži. Svaka bilježnica postaje baza podataka.",
+    "evernoteLead": "U Evernoteu: ⋯ bilježnice → Izvezi bilježnicu… → ENEX. Odaberite datoteke više bilježnica odjednom ili ZIP koji ih sadrži. Svaka bilježnica postaje baza podataka.",
     "evernoteReading": "Čitanje bilješki… {{done}}",
     "evernoteAgain": "Već je prije premješteno iz Evernotea ovamo: ove bilježnice nastavljaju taj prijenos.",
     "noEnex": "Među njima nema ENEX datoteka.",
@@ -518,7 +528,7 @@
     "loadingSpaces": "Čitanje prostora web-mjesta…",
     "noSpaces": "Ovaj račun ne može čitati nijedan prostor na web-mjestu.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Izradite API token na id.atlassian.com › Security › API tokens – dovoljan je i token s ograničenim opsegom koji može čitati Confluence. Prenose se stranice, njihovo stablo, privici i komentari.",
+    "apiLead": "Izradite API token na id.atlassian.com → Security → API tokens – dovoljan je i token s ograničenim opsegom koji može čitati Confluence. Prenose se stranice, njihovo stablo, privici i komentari.",
     "siteMissing": "Najprije upišite adresu web-mjesta.",
     "authFailed": "Confluence nije prihvatio adresu e-pošte i API token.",
     "siteFailed": "Nije moguće doći do tog Confluence web-mjesta.",
@@ -528,7 +538,7 @@
     "pick": "Prenesi Confluence izvoz (.zip)",
     "choose": "Odaberi datoteku",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "U Confluenceu: Postavke prostora › Izvoz prostora › HTML. Objave na blogu i komentari nisu u tom izvozu.",
+    "confluenceLead": "U Confluenceu: Postavke prostora → Izvoz prostora → HTML. Objave na blogu i komentari nisu u tom izvozu.",
     "go": "Uvezi",
     "reading_one": "Čitanje izvoza… {{done}} od {{count}} stranice",
     "reading_few": "Čitanje izvoza… {{done}} od {{count}} stranice",
@@ -568,8 +578,12 @@
     "lossMissingFileWhy": "Izvoz ih nije sadržavao",
     "lossOutsideImage": "Slike s drugih web-stranica",
     "lossOutsideImageWhy": "Zadržano kao knjižne oznake s njihovom adresom",
-    "lossCellBlocks": "Slike, popisi i kod u ćelijama tablice",
-    "lossCellBlocksWhy": "Ćelije zadržavaju samo tekst",
+    "lossCellBlocks": "Popisi, kod i tablice u ćelijama tablice",
+    "lossCellBlocksWhy": "Popisi i kod ostaju kao tekst ćelije, tablice se smještaju odmah iza",
+    "lossCellFiles": "Slike i datoteke u ćelijama tablice",
+    "lossCellFilesWhy": "Smješta se odmah iza tablice",
+    "lossTitleFiles": "Slike i datoteke u naslovu istaknutog okvira",
+    "lossTitleFilesWhy": "Smješta se na vrh unutar istaknutog okvira",
     "lossOtherPage": "Poveznice na stranice izvan prostora",
     "lossOtherPageWhy": "Zadržano kao tekst",
     "lossResolvedComments": "Riješeni komentari",
@@ -668,7 +682,7 @@
   },
   "office-editor": {
     "loading": "Otvaranje dokumenta…",
-    "opening": "Otvaranje uređivača… Do tada je omogućeno samo čitanje.",
+    "opening": "Otvaranje uređivača… Ono što upišete umetnut će se kad se otvori.",
     "failed": "Ovaj dokument nije moguće otvoriti.",
     "none": "Kliknite datoteku docx, xlsx ili pptx na stranici da biste je otvorili ovdje.",
     "reading": "Samo za čitanje",
@@ -687,6 +701,7 @@
     "downloadFailed": "Nije moguće preuzeti",
     "undo": "Poništi",
     "redo": "Ponovi",
+    "font": "Font",
     "openElsewhere": "Druge se datoteke otvaraju sa svojih stranica: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
     "pressWhere": "Pritisnuto mjesto nije pronađeno. Pritisnite ondje gdje želite pisati.",
     "newElsewhere": "Novi se dokumenti stvaraju u Leafenovoj Biblioteci → Dokumenti, pomoću „Novi dokument”: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
@@ -704,12 +719,62 @@
     "sealedWrong": "Lozinka nije ispravna. Pokušajte ponovno.",
     "sealedPassword": "Lozinka",
     "sealedOpen": "Otvori",
-    "sealedUnknown": "Datoteke zaštićene na ovaj način ovdje se još ne mogu otvoriti. Uklonite lozinku u programu Word, Excel ili PowerPoint, spremite datoteku i ponovno je priložite."
+    "sealedUnknown": "Datoteke zaštićene na ovaj način ovdje se još ne mogu otvoriti. Uklonite lozinku u programu Word, Excel ili PowerPoint, spremite datoteku i ponovno je priložite.",
+    "sealedLeftOff": "Datoteka će se spremiti bez lozinke",
+    "sealedLeftOffWhat": "Ovaj se format ne može zaključati lozinkom, pa spremljenu datoteku može otvoriti svatko tko je ima.",
+    "sealedCancel": "Odustani",
+    "sealedDownload": "Preuzmi",
+    "refuses": {
+      "other": "Ovo se ovdje ne može učiniti.",
+      "protected": "Ovaj list je zaštićen pa se ne može mijenjati.",
+      "workbook": "Listovi ove datoteke su zaštićeni pa se ne mogu dodavati, premještati ni preimenovati.",
+      "array": "Ne možete promijeniti dio rezultata formule polja. Odaberite cijelo polje da biste ga promijenili.",
+      "arrayInTable": "Tablica ne može sadržavati formulu polja koja ispunjava nekoliko ćelija.",
+      "name": "To nije valjano ime ni adresa ćelije.",
+      "nameTaken": "To je ime već u upotrebi. Upišite drugo.",
+      "cutSize": "Izrezane ćelije i raspon u koji lijepite različitih su veličina. Odaberite jednu ćeliju ili raspon iste veličine.",
+      "cutHidden": "Izrezane ćelije ne mogu se zalijepiti u retke skrivene filtrom.",
+      "cutInside": "Izrezani retci ili stupci ne mogu se umetnuti unutar samih sebe.",
+      "merged": "Ovo radi samo kad su sve spojene ćelije iste veličine.",
+      "pushedOff": "Time bi se ćelije sa sadržajem izgurnule s lista.",
+      "tableShift": "Time bi se pomaknule ćelije tablice na ovom listu.",
+      "several": "Ovo ne radi kad je odabrano nekoliko raspona.",
+      "tooLarge": "Raspon je prevelik za popunjavanje.",
+      "longFormula": "Formula je preduga.",
+      "unchecked": "Ovdje se pravopis provjerava samo za engleski. Tekst na drugim jezicima nije provjeren."
+    },
+    "unlike": {
+      "gone": "Spremanje izostavlja ono što ovaj uređivač ne podržava: {{things}}.",
+      "some": "Ova datoteka koristi značajke koje ovaj uređivač ne podržava, pa spremanje može izostaviti dio sadržaja.",
+      "kept": "Ovo ne radi u ovom uređivaču, ali ostaje u datoteci: {{things}}.",
+      "things": {
+        "slicers": "Slojnice",
+        "timelines": "Vremenske crte",
+        "model": "Model podataka i veze s podacima",
+        "formatting": "Dio uvjetnog oblikovanja",
+        "pivots": "Neke zaokretne tablice (vrijednosti ostaju)",
+        "macros": "Makronaredbe",
+        "controls": "Kontrole obrasca i ugrađeni objekti",
+        "headerPictures": "Slike u zaglavljima i podnožjima",
+        "links": "Poveznice na druge datoteke",
+        "sheets": "Neki listovi",
+        "charts": "Neki grafikoni",
+        "objects": "Objekti kao što su grupirani oblici i SmartArt",
+        "formulas": "Neke formule (vrijednosti ostaju)",
+        "values": "Vrijednosti ćelija koje se nisu mogle pročitati",
+        "other": "Druge značajke"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Uključite Tailscale (besplatna javna adresa) pod Administracija poslužitelja → Pristup izvana: Leafen dobiva https adresu, a ova se mijenja u nju.",
     "member": "Kad administrator poslužitelja uključi pristup izvana (Administracija poslužitelja → Pristup izvana), Leafen dobiva https adresu, a ova se mijenja u nju. Zamolite ga da to učini.",
     "turnOn": "Uključi pristup izvana"
+  },
+  "typedAhead": {
+    "notYet": "Otvaranje uređivača… Možete zalijepiti kad se otvori.",
+    "where": "Nije jasno kamo ide „{{words}}”. Pritisnite gdje želite i ono će se umetnuti tamo.",
+    "field": "Što se upisuje kad se otvori uređivač"
   },
   "unopened": {
     "damaged": {
@@ -718,7 +783,8 @@
       "pptx": "Datoteka je oštećena ili nije PowerPoint prezentacija.",
       "hangul": "Datoteka je oštećena ili nije Hangul dokument."
     },
-    "next": "Preuzmite datoteku da biste je otvorili u drugoj aplikaciji."
+    "next": "Preuzmite datoteku da biste je otvorili u drugoj aplikaciji.",
+    "partly": "Dio datoteke je oštećen pa se prikazuje samo za čitanje. Oštećeni dio se možda neće prikazati."
   },
   "appFailure": {
     "codes": {

@@ -75,7 +75,7 @@ func checkServiceTakeover(service Service) {
 		return
 	}
 	_, known := handoverApps[over.AppID]
-	taken := slices.ContainsFunc(services, func(mounted Service) bool { return mounted.Takeover.AppID == over.AppID })
+	taken := slices.ContainsFunc(servicesOn(), func(mounted Service) bool { return mounted.Takeover.AppID == over.AppID })
 	if !known || taken || over.Take == nil || over.Moved == nil || over.Slug == "" || over.Endpoint == "" {
 		panic(fmt.Sprintf("leafen: service %q can't take the place of app %q: an app the documents hand over, once, "+
 			"with its slug, endpoint, Take and Moved", service.Name, over.AppID))

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPageTitleFollow, followServerPageTitle, serverPageTitle, type PageTitleBase } from "@/lib/pageTitleFollow";
 import { sameTitle } from "@/lib/titleMerge";
-import { followPageName, typedPageTitle } from "@/lib/pageNames";
+import { namedByHeld } from "@/lib/heldInPlace";
+import { followPageName, typedPageTitle, typingPageTitle } from "@/lib/pageNames";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import type { PageTitleEngine as TitleEngine } from "./pageTitleEngine";
@@ -33,8 +34,12 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
 }) {
   const latest = useRef({ page, onTitleTyped });
   latest.current = { page, onTitleTyped };
-  const state = useRef<{ save: () => void; held: { core: TitleEngine; follow: TitleFollow } | null; typing: ReturnType<typeof typedField> }>({
-    save: () => undefined, held: null, typing: typedField(),
+  const changing = useRef(onTitleChange);
+  changing.current = onTitleChange;
+  const state = useRef<{ save: () => void; held: { core: TitleEngine; follow: TitleFollow } | null; typing: ReturnType<typeof typedField>;
+    /** What is typed in the title's place, not in it yet (lib/heldInPlace.ts): the title it is typed on, and how it is saved if it never goes in. */
+    inPlace: { base: PageTitleBase; save(): void } | null }>({
+    save: () => undefined, held: null, typing: typedField(), inPlace: null,
   });
   const [saving] = useState(() => {
     // What the field holds is kept on the device now, and saved once the typing pauses or ends.
@@ -65,7 +70,22 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
       /** Saves what is new in the title now. */
       save: () => state.current.save(),
       /** The title was typed in: kept, saved after the pause, and what waited for a composition to end comes. */
-      typed: () => { follow(); saveSoon(); follow()?.resume(); },
+      typed: () => { state.current.inPlace = null; follow(); saveSoon(); follow()?.resume(); },
+      /**
+       * Words typed in the title's place are kept on the device at each key as the title's own are: they go in it soon,
+       * under the same change, and should it be gone first, with it (below) — over the title they began on, a name given
+       * it elsewhere meanwhile staying with them.
+       */
+      inPlace: (words: string, change: typeof onTitleChange) => {
+        const { page: now } = latest.current, current = state.current, title = words.split("\n")[0], base = current.inPlace?.base ?? pageTitleBase(now);
+        if (!title) {
+          if (current.inPlace) current.typing.sent();
+          current.inPlace = null;
+          return;
+        }
+        current.typing.record({ recordKey: pageTitleRecord(now.id), kind: "pageTitle", hostPageId: now.id, value: { title, spans: [] }, base: pageTitleDraftBase(now, base) });
+        current.inPlace = { base, save: () => { current.typing.send(() => change(title, base, [])); } };
+      },
     };
   });
 
@@ -87,6 +107,11 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
   // follows once saved, as before: a name typed is plain words.
   useLayoutEffect(() => followPageName(page.id, () => {
     const { page: now } = latest.current;
+    // Taken back to nothing too, whatever the page is named by now.
+    if (namedByHeld(now.id)) {
+      if (!readOnly) saving.inPlace(typingPageTitle(now.id) ?? "", changing.current);
+      return;
+    }
     const typed = typedPageTitle(now.id, now.title);
     const base = pageTitleBase(now);
     if (readOnly || !sameTitle({ title: now.title, spans: now.titleSpans }, { title: now.title })) return;
@@ -110,7 +135,7 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
       // A title of plain words says so: spans it held before go. It goes as
       // the change its typing was kept under; one mid-composition waits.
       if (sending) follow!.sent(sending.value, typing.send(() => change(sending.value.title, sending.base, [...sending.value.spans ?? []])));
-      else if (!follow || !imeComposing(engine.current?.editor.view)) typing.sent();
+      else if (!current.inPlace && (!follow || !imeComposing(engine.current?.editor.view))) typing.sent();
     };
     current.save = save;
     // A write changing what the page is sends the title first (lib/pageKindChange.ts).
@@ -122,6 +147,14 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
     // The handler is this page's: a new title change callback alone doesn't start it over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saving, page.id, readOnly]);
+  // The title gone, or another page's, with words still in its place, whatever took it away: they are its last typing.
+  useEffect(() => {
+    const current = state.current;
+    return () => {
+      current.inPlace?.save();
+      current.inPlace = null;
+    };
+  }, [page.id]);
   return saving;
 }
 

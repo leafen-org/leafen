@@ -38,6 +38,7 @@
 .newProperty:focus { outline: none; }
 .newProperty .typeHead { margin-top: 10px; }
 .newProperty .typeHead + .typeRows > .typeRow:first-child,
+.newProperty [data-type-keys-held] + .typeRows > .typeRow:first-child,
 .newProperty .typeSearch + .typeRows > .typeRow:first-child { margin-top: 4px; }
 .newProperty .typeRow + .typeRow { margin-top: 1px; }
 .nameRow, .typeHead, .typeRow {
@@ -61,7 +62,8 @@
   color: var(--icon-c-gray);
 }
 button.nameType { padding: 0; border: 0; background: none; cursor: pointer; }
-button.nameType:hover, button.nameType:focus-visible { background: var(--bg-hover); outline: none; }
+button.nameType:hover, button.nameType:focus-visible,
+.newProperty:has(> [data-type-keys-held]:focus) button.nameType[data-by-keys] { background: var(--bg-hover); outline: none; }
 .nameField, .typeSearch {
   flex: 1;
   min-width: 0;
@@ -87,7 +89,9 @@ button.nameType:hover, button.nameType:focus-visible { background: var(--bg-hove
   font-size: 12px;
   font-weight: 500;
 }
-.typeHeadPhone { display: inline-flex; align-items: center; gap: 4px; }
+.typeHeadPhone { display: flex; align-items: center; gap: 4px; }
+/* The first part's name is a line of its own under it. */
+.typeHeadPhone:not(:last-child) { margin-block-end: 8px; }
 .typeRow {
   width: 100%;
   border: 0;

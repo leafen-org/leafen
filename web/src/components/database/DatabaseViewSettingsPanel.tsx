@@ -2,7 +2,7 @@ import { popoverAnchorOf } from "@/lib/popoverPlacement";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
 import { SwitchInput } from "@/components/Switch";
 import { i18next } from "@/i18n";
-import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { GraphDataSource, GraphView } from "@/contentGraph";
 import {
   ArchiveIcon, ArrowLeft, BoardIcon, BulletedListIcon, CheckIcon, ChevronRight, DatabaseCylinderIcon, DataPathIcon, ExpandDiagonalIcon,
@@ -48,6 +48,7 @@ import dockColumn from "./dockedPanelColumn.module.css";
 import { LayerBox } from "@/lib/layerBox";
 import { scrollStartBeforePaint } from "@/lib/scrollStartBeforePaint";
 import type { OverlayLayerOptions } from "@/lib/overlayLayer";
+import type { ViewSettingsStartScreen } from "./databaseToolbarModel";
 import { PageLayoutTabActionsContext, usePageLayoutTabMode } from "./pageLayoutTabEnvironment";
 import styles from "./viewSettingsSheet";
 import { setCreatingView } from "./creatingView";
@@ -86,6 +87,7 @@ export function DatabaseViewSettingsPanel({
   locked = false,
   sourceLocked = locked,
   reader = false,
+  layoutKept = false,
   view,
   dataSource,
   shownCount,
@@ -137,6 +139,8 @@ export function DatabaseViewSettingsPanel({
   sourceLocked?: boolean;
   /** A signed-in reader's settings: locked, its sub-items still read. */
   reader?: boolean;
+  /** A dashboard holding widgets keeps its layout: its row is dimmed and says why, and no other is chosen. */
+  layoutKept?: boolean;
   view: GraphView;
   dataSource: GraphDataSource;
   shownCount: number;
@@ -170,9 +174,8 @@ export function DatabaseViewSettingsPanel({
   onRevertTaskDatabase?(): void;
   /** Opens at this property's "속성 편집", whose way back leads to the settings, as from a status cell. */
   startPropertyId?: string;
-  /** Opens at the layout or the properties, as a board or gallery card's menu does. */
-  /** "sprints" opens More settings at the sprints. */
-  startScreen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter";
+  /** Opens at this screen, as a board or gallery card's menu does at the layout and a tab's "소스 ›" at the sources. */
+  startScreen?: ViewSettingsStartScreen;
   /** The source a new view just turned to: the panel opens, or stays, at its views (DatabaseViewSourceViews). */
   sourceViews?: DatabaseContainerSource;
   onSourceViews?(candidate: DatabaseContainerSource | null): void;
@@ -235,6 +238,8 @@ export function DatabaseViewSettingsPanel({
     }
     setScreenShown(next);
   };
+  // A view just turned into a dashboard, or one shown in its place: its layouts give way to the list, whose row says why.
+  useLayoutEffect(() => { if (layoutKept && screen === "layout") setScreen(null); });
   const [templatesAt, setTemplatesAt] = useState<DOMRect | null>(null);
   const [settingsStart, setSettingsStart] = useState<DatabaseSettingsStart>(startScreen === "sprints" ? "sprints" : "subitems");
   // A screen may name the heading while it shows (settingsScreenHead.ts), as grouping's "그룹화 기준".
@@ -371,7 +376,7 @@ export function DatabaseViewSettingsPanel({
   );
   const structureShown = !archiveViewing && !propertiesOnly;
   const rows: ViewSettingsRow[] = [
-    ["layout", <Item icon={<ViewTypeIcon type={view.type as ViewType} size="regular" />} label={labels.layout}
+    ["layout", <Item icon={<ViewTypeIcon type={view.type as ViewType} size="regular" />} label={labels.layout} dimmed={layoutKept ? labels.layoutKept : undefined}
       meta={labels.viewTypes[view.type as keyof typeof labels.viewTypes]} marker="layout" onClick={() => setScreen("layout")} />],
     ["filter", view.type !== "dashboard" && filterRow],
     ["view-link", copyLinkRow],

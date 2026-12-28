@@ -54,24 +54,17 @@ type replicaLeftTaker struct {
 type replicaLeftTaking struct {
 	modified time.Time
 	bytes    int64
-	wanted   []replicaLeftFile
-	asked    bool
-	// starts are the wanted files' contents' name starts, each worked out
-	// once: under backup protection it takes a keyed hash.
-	starts map[string]string
+	wanted   *replicaLeftFiles
+	// from is the first file still wanted, or before it.
+	from  replicaLeftPlace
+	asked bool
 }
 
-// start is the start of the name of a wanted file's content.
-func (taking *replicaLeftTaking) start(key *scheduledBackupKey, path string) string {
-	start, ok := taking.starts[path]
-	if !ok {
-		if taking.starts == nil {
-			taking.starts = map[string]string{}
-		}
-		start = replicaLeftContentStart(key, path)
-		taking.starts[path] = start
-	}
-	return start
+// replicaLeftCame is a wanted file whose content was at the place.
+type replicaLeftCame struct {
+	number  int
+	file    replicaLeftFile
+	content string
 }
 
 // takeLeftBehind takes files in until ctx ends, on a server that took a
@@ -79,6 +72,7 @@ func (taking *replicaLeftTaking) start(key *scheduledBackupKey, path string) str
 func (session *replicationSession) takeLeftBehind(ctx context.Context) {
 	app := session.runner.app
 	taker := &replicaLeftTaker{session: session, began: time.Now(), lists: map[string]*replicaLeftTaking{}}
+	defer taker.drop()
 	for ctx.Err() == nil {
 		pause := replicaLeftTakeSeldom
 		// A defect in one turn is its failure; the next goes on (panic_guard.go).
@@ -123,12 +117,16 @@ func (taker *replicaLeftTaker) turn(ctx context.Context) (time.Duration, error) 
 		if entry.Dir || !ok || !slices.Contains(holder.Succeeds, writer) {
 			continue
 		}
-		wanted, more, err := taker.take(ctx, writer, entry)
-		if failure = errors.Join(failure, err); err == nil && len(wanted) == 0 {
+		more, err := taker.take(ctx, writer, entry)
+		wanted := &replicaLeftFiles{}
+		if taking := taker.lists[writer]; taking != nil {
+			wanted = taking.wanted
+		}
+		if failure = errors.Join(failure, err); err == nil && wanted.in == 0 {
 			failure = errors.Join(failure, noteTakeoverFilesCame(session.runner.app, writer))
 		}
-		left.replicaFilesLeft, left.known = left.and(replicaLeftTotal(wanted)), true
-		waits, full = waits || len(wanted) > 0, full || more
+		left.replicaFilesLeft, left.known = left.and(wanted.left), true
+		waits, full = waits || wanted.in > 0, full || more
 	}
 	if ctx.Err() != nil {
 		return 0, ctx.Err()
@@ -148,85 +146,132 @@ func (taker *replicaLeftTaker) turn(ctx context.Context) (time.Duration, error) 
 	return replicaLeftTakeSeldom, nil
 }
 
+func (taker *replicaLeftTaker) drop() {
+	for _, taking := range taker.lists {
+		taking.wanted.drop()
+	}
+	clear(taker.lists)
+}
+
+// read keeps what this server lacks of a list, as the list is read.
+func (taker *replicaLeftTaker) read(ctx context.Context, entry scheduledBackupStoreEntry) (*replicaLeftTaking, error) {
+	session := taker.session
+	read := &replicaLeftTaking{modified: entry.Modified, bytes: entry.Size, wanted: &replicaLeftFiles{dataDir: session.runner.app.DataDir()}}
+	found, err := readReplicaLeftList(session.store, session.key, scheduledBackupStoreJoin(replicaLeftFolder(), entry.Name), func(file replicaLeftFile) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		wants, err := taker.wants(ctx, file)
+		if err == nil && wants {
+			err = read.wanted.add(file)
+		}
+		return err
+	})
+	if err != nil || !found {
+		read.wanted.drop()
+		return nil, err
+	}
+	return read, nil
+}
+
 // take asks for what this server lacks of one server's list and takes in
-// what of it is at the place, up to its share a turn, answering what is
-// still to come and whether more of it waits there now.
-func (taker *replicaLeftTaker) take(ctx context.Context, writer string, entry scheduledBackupStoreEntry) ([]replicaLeftFile, bool, error) {
+// what of it is at the place, up to its share a turn, answering whether more of
+// it waits there now.
+func (taker *replicaLeftTaker) take(ctx context.Context, writer string, entry scheduledBackupStoreEntry) (more bool, err error) {
 	session := taker.session
 	taking := taker.lists[writer]
 	if taking == nil || !taking.modified.Equal(entry.Modified) || taking.bytes != entry.Size {
-		read := &replicaLeftTaking{modified: entry.Modified, bytes: entry.Size}
-		// Kept as the list is read: only those this server lacks.
-		found, err := readReplicaLeftList(session.store, session.key, scheduledBackupStoreJoin(replicaLeftFolder(), entry.Name), func(file replicaLeftFile) error {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			wants, err := taker.wants(ctx, file)
-			if err == nil && wants {
-				read.wanted = append(read.wanted, file)
-			}
-			return err
-		})
-		if err != nil || !found {
-			return nil, false, err
+		read, err := taker.read(ctx, entry)
+		if err != nil || read == nil {
+			return false, err
+		}
+		if taking != nil {
+			taking.wanted.drop()
 		}
 		taking = read
 		taker.lists[writer] = taking
 	}
-	came, unwanted, more := []string{}, []string{}, false
-	if len(taking.wanted) > 0 {
+	came, unwanted := []replicaLeftCame{}, []string{}
+	if taking.wanted.in > 0 {
 		folder := scheduledBackupStoreJoin(replicaLeftFolder(), writer)
 		contents, err := session.store.List(folder)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return taking.wanted, false, err
+			return false, err
 		}
-		there, still := replicaLeftContents(contents), []replicaLeftFile{}
-		for _, file := range taking.wanted {
-			start := taking.start(session.key, file.Path)
-			name := there[start]
-			delete(there, start)
-			// Once the session ends, or this turn has taken its share, the
-			// rest waits for the next, at once.
-			if name == "" || ctx.Err() != nil || len(came) == replicaLeftTakeMost {
-				more = more || (name != "" && len(came) == replicaLeftTakeMost)
-				still = append(still, file)
-				continue
-			}
-			// One whose record went meanwhile is let go of.
-			wants, err := taker.wants(ctx, file)
-			if err == nil && wants {
-				err = taker.bring(ctx, scheduledBackupStoreJoin(folder, name), name, file)
-			}
-			if err != nil {
-				return taking.wanted, false, fmt.Errorf("taking in %s: %w", file.Path, err)
-			}
-			came = append(came, scheduledBackupStoreJoin(folder, name))
+		if came, unwanted, more, err = taker.bringThose(ctx, taking, folder, replicaLeftContents(contents)); err != nil {
+			return false, err
 		}
-		taking.wanted = still
-		// Those no file it waits for goes by — of one it no longer wants, or
-		// sealed under a key the place no longer has — go too, so they don't
-		// take the room of those that are.
+	}
+	if len(came) == 0 && len(unwanted) == 0 && taking.asked {
+		return more, nil
+	}
+	if err := session.guard(ctx); err != nil {
+		return false, err
+	}
+	for _, one := range came {
+		taking.wanted.takeOut(one.number, one.file)
+		unwanted = append(unwanted, one.content)
+	}
+	// Said before the contents go, so none is sent again.
+	if len(came) > 0 || !taking.asked {
+		taking.asked = false
+		if err := taking.wanted.putAt(session.store, session.key, replicaLeftListPath(session.key, writer, replicaLeftWantedSuffix)); err != nil {
+			return false, err
+		}
+		taking.asked = true
+	}
+	for _, content := range unwanted {
+		_ = session.store.RemoveAll(content)
+	}
+	return more, nil
+}
+
+// bringThose takes in the wanted files whose contents are there, in their
+// order. They are sent in it, so the first of the list are looked at, until each
+// content found its file; those that find none at its end — of one this server
+// no longer wants, or sealed under a key the place no longer has — are unwanted,
+// and go too, so they don't take the room of those that are.
+func (taker *replicaLeftTaker) bringThose(ctx context.Context, taking *replicaLeftTaking, folder string, there map[string]string) (came []replicaLeftCame, unwanted []string, more bool, err error) {
+	first, whole := true, true
+	if len(there) == 0 {
+		return nil, nil, false, nil
+	}
+	err = taking.wanted.each(taking.from, func(at replicaLeftPlace, file replicaLeftFile) (bool, error) {
+		if first {
+			taking.from, first = at, false
+		}
+		// Once the session ends, or this turn has taken its share, the rest
+		// waits for the next, at once.
+		if len(there) == 0 || ctx.Err() != nil || len(came) == replicaLeftTakeMost {
+			whole, more = false, len(there) > 0
+			return false, nil
+		}
+		start := replicaLeftContentStart(taker.session.key, file.Path)
+		name := there[start]
+		if name == "" {
+			return true, nil
+		}
+		delete(there, start)
+		// One whose record went meanwhile is let go of.
+		wants, err := taker.wants(ctx, file)
+		if err == nil && wants {
+			err = taker.bring(ctx, scheduledBackupStoreJoin(folder, name), name, file)
+		}
+		if err != nil {
+			return false, fmt.Errorf("taking in %s: %w", file.Path, err)
+		}
+		came = append(came, replicaLeftCame{at.number, file, scheduledBackupStoreJoin(folder, name)})
+		return true, nil
+	})
+	if err != nil {
+		return nil, nil, false, err
+	}
+	if whole {
 		for _, name := range there {
 			unwanted = append(unwanted, scheduledBackupStoreJoin(folder, name))
 		}
 	}
-	if len(came) == 0 && len(unwanted) == 0 && taking.asked {
-		return taking.wanted, more, nil
-	}
-	if err := session.guard(ctx); err != nil {
-		return taking.wanted, false, err
-	}
-	// Said before the contents go, so none is sent again.
-	if len(came) > 0 || !taking.asked {
-		if err := writeReplicaLeftList(session.store, session.key, replicaLeftListPath(session.key, writer, replicaLeftWantedSuffix), taking.wanted); err != nil {
-			return taking.wanted, false, err
-		}
-		taking.asked = true
-	}
-	for _, content := range append(came, unwanted...) {
-		_ = session.store.RemoveAll(content)
-	}
-	return taking.wanted, more, nil
+	return came, unwanted, more, nil
 }
 
 // wants is whether this server lacks a file its records name.

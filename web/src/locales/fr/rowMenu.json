@@ -66,6 +66,11 @@
     "exportsOff": "Les exportations sont désactivées par votre organisation ou par l’espace d’équipe de cette page.",
     "move": "Déplacer cette page nécessite un accès complet à celle-ci.",
     "moveAbove": "Pour déplacer cette page, il faut l’accès en modification à la page au-dessus.",
+    "moveTeamspace": "Pour déplacer cette page, il faut pouvoir modifier son espace d’équipe.",
+    "moveSome": "Certaines de ces pages nécessitent un accès plus élevé pour être déplacées : {{names}}",
+    "moveSomeMore_one": "Certaines de ces pages nécessitent un accès plus élevé pour être déplacées : {{names}} et {{count}} de plus",
+    "moveSomeMore_many": "Certaines de ces pages nécessitent un accès plus élevé pour être déplacées : {{names}} et {{count}} de plus",
+    "moveSomeMore_other": "Certaines de ces pages nécessitent un accès plus élevé pour être déplacées : {{names}} et {{count}} de plus",
     "trash": "Déplacer cette page dans la corbeille nécessite l’accès en modification à la page parente."
   },
   "customize": {

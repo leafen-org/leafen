@@ -65,6 +65,7 @@ type durableJobWindowMark struct {
 	Size      int64  `json:"size,omitempty"`
 	Memory    int64  `json:"memory,omitempty"`
 	Held      bool   `json:"held,omitempty"`
+	Asked     bool   `json:"asked,omitempty"`
 	Reference string `json:"reference,omitempty"`
 }
 

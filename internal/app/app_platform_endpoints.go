@@ -280,19 +280,11 @@ func serveAppEndpoint(event *core.RequestEvent) error {
 		received = bodyFile.Size
 	}
 	countAppEndpoint(install.ID, now, appEndpointCount{requests: 1, received: received})
-	headers := map[string]string{}
-	for name, values := range event.Request.Header {
-		switch lower := strings.ToLower(name); {
-		case lower == "cookie" || lower == "proxy-authorization":
-		case lower == "authorization" && !public:
-		default:
-			headers[lower] = strings.Join(values, ", ")
-		}
-	}
 	path := "/" + event.Request.PathValue("path")
 	fields := map[string]any{
-		"endpoint": endpoint.Key, "method": method, "path": path, "query": event.Request.URL.RawQuery, "headers": headers,
-		"body": base64.StdEncoding.EncodeToString(body), "person": person.UserID, "tenancy": person.TenancyKey,
+		"endpoint": endpoint.Key, "method": method, "path": path, "query": event.Request.URL.RawQuery,
+		"headers": outbound.EndpointHeaders(event.Request.Header, public),
+		"body":    base64.StdEncoding.EncodeToString(body), "person": person.UserID, "tenancy": person.TenancyKey,
 	}
 	if bodyFile != nil {
 		fields["bodyFile"] = bodyFile

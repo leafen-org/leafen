@@ -27,7 +27,9 @@ const appSettingsPlace = "Server admin › Apps › Installed › the app's sett
 
 // socket answers leafen_socket_open, _write, _read and _close.
 func (host *appWorkerHost) socket(name string, payload []byte) ([]byte, error) {
-	return host.runSockets().Call(host.ctx, name, payload)
+	ctx, done := host.waiting()
+	defer done()
+	return host.runSockets().Call(ctx, name, payload)
 }
 
 // runSockets are the run's sockets: at the addresses its approval lists,

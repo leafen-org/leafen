@@ -82,6 +82,23 @@ func (index notionRowPropertyIndex) find(key string) (storedNotionDatabaseRowPag
 	return property, found
 }
 
+// notionRowPropertiesWritten are the properties of a database page a
+// connection's change may name: those closed to it aren't there to it
+// (database_property_names_written.go).
+func notionRowPropertiesWritten(app core.App, authorization notionDatabaseRowPageAuthorization) ([]storedNotionDatabaseRowPageProperty, error) {
+	container := authorization.Container
+	schema, err := loadStoredNotionDatabaseRowPageProperties(app, databaseRowPageAuthority{
+		OwnerID: container.OwnerID, WorkspaceID: container.WorkspaceID,
+		ContainerPageID: container.PageID, DataSourceID: container.DataSource,
+	})
+	if err != nil {
+		return nil, err
+	}
+	named, _, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, schema,
+		func(property storedNotionDatabaseRowPageProperty) string { return property.ID })
+	return named, err
+}
+
 // notionRowRequestValues reads a request's properties for a database page as
 // Notion's API does, giving each property it sets, by Leafen's ID, its
 // {"kind": value}, in the order they were sent: their values are read in
@@ -96,11 +113,7 @@ func notionRowRequestValues(
 	if properties.count() == 0 {
 		return notionRequestProperties{values: values, isObject: true}, nil
 	}
-	container := authorization.Container
-	schema, err := loadStoredNotionDatabaseRowPageProperties(app, databaseRowPageAuthority{
-		OwnerID: container.OwnerID, WorkspaceID: container.WorkspaceID,
-		ContainerPageID: container.PageID, DataSourceID: container.DataSource,
-	})
+	schema, err := notionRowPropertiesWritten(app, authorization)
 	if err != nil {
 		return notionRequestProperties{}, err
 	}

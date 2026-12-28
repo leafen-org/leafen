@@ -66,6 +66,9 @@
     "exportsOff": "Ekspor dinonaktifkan oleh organisasi Anda atau ruang tim halaman ini.",
     "move": "Memindahkan halaman ini memerlukan akses penuh ke halaman ini.",
     "moveAbove": "Memindahkan halaman ini memerlukan akses edit ke halaman di atasnya.",
+    "moveTeamspace": "Memindahkan halaman ini memerlukan akses edit ke ruang timnya.",
+    "moveSome": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan: {{names}}",
+    "moveSomeMore_other": "Beberapa di antaranya memerlukan akses lebih tinggi untuk dipindahkan: {{names}} dan {{count}} lainnya",
     "trash": "Memindahkan halaman ini ke Tempat Sampah memerlukan akses edit ke halaman di atasnya."
   },
   "customize": {

@@ -19,7 +19,7 @@ func shutdownServices(ctx context.Context) error {
 		shutdown func(context.Context) error
 	}
 	stops := []stop{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Shutdown == nil || seen[service.Name] {
 			continue
 		}

@@ -6,7 +6,10 @@ import type { AdministratorServiceHeir, AdministratorServiceHeirList, Administra
 import styles from "@/components/admin/AdministratorApps.module.css";
 import listStyles from "@/components/admin/AppGrantPeopleDialog.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
+import { giveFocusBack } from "@/lib/focusGiveBack";
+import { activeDateLocale } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { noted } from "@/lib/sentenceGap";
 import { userErrorText } from "@/lib/settingsErrors";
 import { ownWords } from "@/lib/textDirection";
 import type { Session } from "@/types";
@@ -33,6 +36,7 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
   const titleId = useId();
   const overlay = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLElement>(null);
+  const press = useRef<HTMLButtonElement>(null);
   const [workspaces, setWorkspaces] = useState<AdministratorServiceWorkspace[] | null>(null);
   const [chosen, setChosen] = useState<AdministratorServiceWorkspace | null>(null);
   const [heirs, setHeirs] = useState<AdministratorServiceHeirList | null>(null);
@@ -70,14 +74,17 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
   async function handOn(workspace: AdministratorServiceWorkspace, heir: AdministratorServiceHeir, self: boolean) {
     setBusy(true);
     setError("");
+    // Asked, and said done, of the very one the list told apart.
+    const apart = [heir.fullName, heir.joinedAt && joinedAt(heir.joinedAt), heir.apart].filter(Boolean).join(" · ");
+    const name = apart ? noted(heir.name, apart) : heir.name;
     try {
       const { askReauth } = await import("../../../../shared-web/src/reauthWindow");
       const proof = await askReauth({ action: `server.workspace-owner:${service.id}:${workspace.id}:${heir.id}`, danger: true, language: i18n.language,
-        title: t(self ? "services.owners.askSelf" : "services.owners.ask", { name: heir.name, workspace: workspace.name }),
+        title: t(self ? "services.owners.askSelf" : "services.owners.ask", { name, workspace: workspace.name }),
         words: t(self ? "services.owners.askSelfWords" : "services.owners.askWords"), confirm: t("services.owners.action") });
       if (proof === null) return;
       const list = await api.handOnServiceWorkspace(session, service.id, workspace.id, heir.id, proof);
-      onHandedOn(t("services.owners.done", { name: heir.name, workspace: workspace.name }));
+      onHandedOn(t("services.owners.done", { name, workspace: workspace.name }));
       show(null);
       setWorkspaces(list.items);
     } catch (cause) {
@@ -85,11 +92,14 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
       setReadTurn((turn) => turn + 1);
     } finally {
       setBusy(false);
+      // Locked as the person was asked, the button lost the focus: left or refused, it has it back.
+      giveFocusBack({ to: () => press.current, keepScroll: true, when: () => document.activeElement === document.body });
     }
   }
 
   const ownerOf = (one: AdministratorServiceWorkspace) => (one.owner
     ? t(one.ownerActs ? "services.owners.now" : "services.owners.away", { name: one.owner }) : t("services.owners.nobody"));
+  const joinedAt = (at: string) => t("services.owners.joined", { date: new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "medium" }).format(new Date(at)) });
   const found = heirs?.items ?? [];
   return createPortal(
     <div ref={overlay} className={styles.overlay} style={{ zIndex }} data-service-owners={service.id}>
@@ -110,7 +120,11 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
                   <label className={listStyles.person} data-service-heir={heir.id}>
                     <input type="radio" name={titleId} checked={to?.id === heir.id} disabled={busy} onChange={() => setTo(heir)} />
                     <span className={listStyles.name} {...ownWords()}>{heir.name}</span>
-                    <span className={listStyles.email}>{t(ROLES[heir.role as keyof typeof ROLES] ?? ROLES.member)}</span>
+                    {/* Those who go by one name are told apart by their name in full and the day they came, and when those are one too by their account. */}
+                    <span className={listStyles.email}>{t(ROLES[heir.role as keyof typeof ROLES] ?? ROLES.member)}
+                      {heir.fullName ? <>{" · "}<bdi>{heir.fullName}</bdi></> : null}
+                      {heir.joinedAt ? ` · ${joinedAt(heir.joinedAt)}` : null}
+                      {heir.apart ? <>{" · "}<bdi>{heir.apart}</bdi></> : null}</span>
                   </label>
                 </li>
               ))}
@@ -137,7 +151,7 @@ export function ServiceWorkspaceOwners({ session, service, onHandedOn, onClose }
           {chosen ? <button type="button" className={styles.cancel} disabled={busy} onClick={() => show(null)}>{t("services.owners.back")}</button> : null}
           <button type="button" className={styles.cancel} disabled={busy} onClick={onClose}>{t(chosen ? "common:actions.cancel" : "common:actions.close")}</button>
           {chosen ? (
-            <button type="button" className={styles.primary} disabled={busy || !to} data-service-hand-on=""
+            <button ref={press} type="button" className={styles.primary} disabled={busy || !to} data-service-hand-on=""
               onClick={() => { if (to) void handOn(chosen, to, heirs?.alone === true); }}>{t("services.owners.action")}</button>
           ) : null}
         </div>

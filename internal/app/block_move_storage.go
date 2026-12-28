@@ -180,10 +180,10 @@ func admitBlockMoveOf(
 		// into one becomes its row instead, as a page and then the row
 		// (convertPageToDatabaseRow), which the editor asks for.
 		ownPage := sourcePageID == input.DestinationPageID
-		// Only a copy that reads its source crosses workspaces: a database
-		// of a page's own (blockCopyCrossesWorkspaces).
+		// Only a copy crosses workspaces, of a database of a page's own, alone
+		// (blockCopyCrossesWorkspaces): one a page's copy brings, or a paste.
 		crossWorkspace := source.Workspace.WorkspaceID != destination.Workspace.WorkspaceID
-		if crossWorkspace && (!readSource || operation != blockMoveOperationCopy || children || body) ||
+		if crossWorkspace && (operation != blockMoveOperationCopy || children || body || len(input.FollowingBlockIDs) > 0) ||
 			ownPage && input.Operation != blockMoveOperationCopy && (children || body) ||
 			isFullPageDatabase(destination.Page) && input.DataSourceID == "" ||
 			isFullPageDatabase(source.Page) && input.Operation != blockMoveOperationCopy && !body ||
@@ -195,6 +195,9 @@ func admitBlockMoveOf(
 		roots := []storedBlockMoveRoot{{ID: sourcePageID}}
 		if !body {
 			if roots, err = blockMoveRootsOf(txApp, source.Workspace, sourcePageID, blockID, input.FollowingBlockIDs); err != nil {
+				return err
+			}
+			if err := refuseTableRowsAlone(txApp, source.Workspace.OwnerID, sourcePageID, blockID, roots, children); err != nil {
 				return err
 			}
 		}

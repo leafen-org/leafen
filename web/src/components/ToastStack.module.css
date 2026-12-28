@@ -77,6 +77,12 @@
   pointer-events: auto;
   animation: toastIn 140ms ease-out;
 }
+/* Korean goes on to the next line between words, not within one, but for one
+   longer than the line; Japanese and Chinese have no spaces to go on at. */
+.toast:lang(ko),
+.notice:lang(ko) {
+  word-break: keep-all;
+}
 .toast:focus-visible {
   outline: none;
   box-shadow: var(--keyboard-focus-ring);

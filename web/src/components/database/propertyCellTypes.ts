@@ -2,6 +2,7 @@ import type { PlaceSearchResponse } from "@/administratorWire.generated";
 import type { ExecuteDatabaseButtonResult } from "@/lib/buttonExecutionContract";
 import type { SearchOrganizationPeopleInput, SearchOrganizationPeopleResult } from "@/lib/typeaheadSearch";
 import type { UploadProgress } from "@/lib/storage";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { FileDropBounds } from "../editor/fileDrop";
 import type { FormulaBounds } from "./formula";
 import type {
@@ -55,13 +56,14 @@ export interface PropertyCellOperations {
     value: unknown,
     context: PropertyCellOperationContext,
   ) => Promise<void> | void;
-  /** Writes a text value; a title or text value's spans keep its formatting. */
+  /** Writes a text value; a title or text value's spans keep its formatting, and what its field says it was typed on goes with it (lib/rowValuesTyped.ts). */
   setTextValue: (
     rowId: string,
     property: DbProperty,
     value: string,
     context: PropertyCellOperationContext,
     spans?: TextSpan[],
+    typedOn?: TitleValue | null,
   ) => Promise<void> | void;
   updateProperty: (
     propertyId: string,

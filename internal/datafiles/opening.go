@@ -25,8 +25,17 @@ import (
 // more and finishes what it is at (Stop, Stopping); as the file closes, what
 // still runs is cut off (End): the opening is a context, done then, for what
 // the work asks of the file and of others.
+//
+// An opening made as a service is turned on while the server serves (Wake)
+// begins in two steps as well: its work waits (Begun) until the service is
+// open to people, as one a start makes for a service that is yet to hear what
+// it missed does (BeginLater). One turned on in vain — its file open, its
+// handlers made, and then the choice not saved — has so sent nothing, deleted
+// nothing and left nothing running.
 type Opening struct {
 	context.Context
+	// begun is closed once the opening's work may begin.
+	begun    <-chan struct{}
 	cut      context.CancelFunc
 	stopping chan struct{}
 	stopped  sync.Once
@@ -46,6 +55,15 @@ func (opening *Opening) Once(make func()) { opening.made.Do(make) }
 // Stop has the opening's work begin nothing more: the service's part of the
 // server's stop calls it (its Shutdown).
 func (opening *Opening) Stop() { opening.stopped.Do(func() { close(opening.stopping) }) }
+
+// Begun is closed once the opening's work may begin: at once, but for one
+// whose work begins later (beginsBy). At once too for a nil opening.
+func (opening *Opening) Begun() <-chan struct{} {
+	if opening == nil {
+		return already
+	}
+	return opening.begun
+}
 
 // Stopping is closed once the opening's work is to begin nothing more; a
 // loop waits on it beside what it waits for, and returns. Never, for a nil
@@ -68,8 +86,9 @@ func (opening *Opening) Over() bool {
 }
 
 // Go runs work of the opening's beside the requests, by a name an
-// administrator may read in the server's log: End waits for it. It doesn't
-// start once the opening is over. The service guards it against its panics.
+// administrator may read in the server's log: End waits for it. It starts
+// once the opening's work may (Begun), and not once the opening is over. The
+// service guards it against its panics.
 func (opening *Opening) Go(name string, work func()) {
 	opening.mu.Lock()
 	defer opening.mu.Unlock()
@@ -89,6 +108,11 @@ func (opening *Opening) Go(name string, work func()) {
 				opening.quiet = nil
 			}
 		}()
+		select {
+		case <-opening.Begun():
+		case <-opening.Stopping():
+			return
+		}
 		work()
 	}()
 }
@@ -121,24 +145,32 @@ type Openings struct {
 	now *Opening
 }
 
-func begun() *Opening {
+// already is a channel closed from the start.
+var already = func() chan struct{} {
+	closed := make(chan struct{})
+	close(closed)
+	return closed
+}()
+
+func newOpening(begun <-chan struct{}) *Opening {
 	ctx, cut := context.WithCancel(context.Background())
-	return &Opening{Context: ctx, cut: cut, stopping: make(chan struct{}), running: map[string]int{}}
+	return &Opening{Context: ctx, begun: begun, cut: cut, stopping: make(chan struct{}), running: map[string]int{}}
 }
 
 // unopened is the opening of a file that isn't open: over, and cut off.
 var unopened = func() *Opening {
-	opening := begun()
+	opening := newOpening(already)
 	opening.Stop()
 	opening.cut()
 	return opening
 }()
 
-// Begin begins an opening, once the service's file has opened. One begun
-// before that didn't end — the file opened again without closing — is cut
-// off.
-func (openings *Openings) Begin() *Opening {
-	opening := begun()
+// Begin begins an opening, once the service's file has opened, with the ctx
+// the server opened it by (File.Open), which says whether its work waits
+// (beginsBy). One begun before that didn't end — the file opened again without
+// closing — is cut off.
+func (openings *Openings) Begin(ctx context.Context) *Opening {
+	opening := newOpening(beginsBy(ctx))
 	openings.mu.Lock()
 	before := openings.now
 	openings.now = opening

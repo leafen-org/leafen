@@ -60,7 +60,7 @@ func serviceSearchLine(service Service, tool agenttools.Tool) string {
 // all of them, or only those that answer now.
 func serviceKeepers(ctx context.Context, answering bool) []Service {
 	keepers := []Service{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.SearchTool != "" && (!answering || serviceAnswers(ctx, service)) {
 			keepers = append(keepers, service)
 		}

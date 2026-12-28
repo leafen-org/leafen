@@ -25,6 +25,7 @@
     "pickDate": "ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ",
     "untilAction": "ಈ ದಿನದವರೆಗೆ ಪರಿಶೀಲಿಸಿ",
     "verified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    "expired": "ಪರಿಶೀಲನೆ ಅವಧಿ ಮುಗಿದಿದೆ",
     "someone": "ಯಾರೋ",
     "verifiedUntil": "{{date}} ರವರೆಗೆ",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> ಅವರು ಅಂತ್ಯ ದಿನಾಂಕವಿಲ್ಲದೆ ಪರಿಶೀಲಿಸಿದ್ದಾರೆ",

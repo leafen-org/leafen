@@ -1,5 +1,6 @@
 import { CheckIcon, EyeSlashIcon, FileText, TableIcon } from "@/icons/leafen";
 import { csvURLValue, readCSVCheckbox, readCSVImportDate, readCSVImportNumber, type CSVPreviewColumn } from "@/lib/csvImportModel";
+import type { CSVUnreadCells } from "@/lib/csvUnreadCells";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { COLOR_NAMES, chipStyle } from "../database/colors";
@@ -12,6 +13,9 @@ import styles from "./CsvImportPreview.module.css";
 
 /** The colors a preview's chips take: any but the default. */
 const CHIP_COLORS = COLOR_NAMES.filter((color) => color !== "default");
+
+/** What the window says of the cells a column's type reads nothing from. */
+const UNREAD_SAID = { number: "numbersUnread", date: "datesUnread", checkbox: "checkboxesUnread" } as const;
 
 function hashed(text: string) {
   let hash = 0;
@@ -29,14 +33,15 @@ function hashed(text: string) {
  * shows no table but "미리보기 사용 불가" and why.
  * A date column whose days of two numbers its cells don't settle the order of
  * (csvColumnDayOrder) is named above the table with how it reads them.
- * So is a number column holding cells that read as no number in the
- * person's decimal mark (`decimalComma`, csvNumbers.ts), left empty by the
- * import.
+ * So is a number, date or checkbox column holding cells its type can't read
+ * — a number in the person's decimal mark (`decimalComma`, csvNumbers.ts) —
+ * which the import leaves empty (`unread`, csvUnreadCells.ts).
  */
-export function CsvImportPreview({ title, columns, rows, decimalComma = false }: {
+export function CsvImportPreview({ title, columns, unread, rows, decimalComma = false }: {
   title: string;
   /** The table's columns once set; none shows the blank table. */
   columns?: readonly CSVPreviewColumn[];
+  unread: readonly CSVUnreadCells[];
   rows: readonly (readonly string[])[];
   decimalComma?: boolean;
 }) {
@@ -64,7 +69,7 @@ export function CsvImportPreview({ title, columns, rows, decimalComma = false }:
         );
       }
       case "date": {
-        const day = readCSVImportDate(text, column.dayOrder?.dayFirst);
+        const day = readCSVImportDate(text, column.dayOrder);
         return day ? formatDate(day, { dateFormat: "full" }) : "";
       }
       case "select":
@@ -88,13 +93,6 @@ export function CsvImportPreview({ title, columns, rows, decimalComma = false }:
     }
   };
   const unsettled = (columns ?? []).filter((column) => column.dayOrder?.unsettled);
-  const unreadNumbers = (columns ?? []).flatMap((column) => {
-    const count = column.type !== "number" || column.source < 0 ? 0 : rows.filter((row) => {
-      const text = row[column.source] ?? "";
-      return text.trim() !== "" && readCSVImportNumber(text, decimalComma) === null;
-    }).length;
-    return count ? [{ column, count }] : [];
-  });
   if (columns && !columns.some((column) => column.title)) {
     return (
       <section className={styles.preview} aria-label={t("importDialog:csvWindow.preview")} data-csv-preview="true"
@@ -128,10 +126,10 @@ export function CsvImportPreview({ title, columns, rows, decimalComma = false }:
               <p>{t("importDialog:csvWindow.dayOrderHint")}</p>
             </div>
           ) : null}
-          {unreadNumbers.length ? (
-            <div className={styles.dayOrders} data-csv-unread-numbers="true">
-              {unreadNumbers.map(({ column, count }) => (
-                <p key={column.key}>{t("importDialog:csvWindow.numbersUnread", { column: column.name, count })}</p>
+          {unread.length ? (
+            <div className={styles.dayOrders} data-csv-unread-cells="true">
+              {unread.map(({ column, type, count }) => (
+                <p key={column.key}>{t(`importDialog:csvWindow.${UNREAD_SAID[type]}`, { column: column.name, count })}</p>
               ))}
             </div>
           ) : null}

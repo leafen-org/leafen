@@ -22,6 +22,9 @@ type CatalogPackage struct {
 	// it reviewed.
 	Catalog  string
 	Official bool
+	// Repo is where the entry says the app's source is, a GitHub repository's
+	// owner/name, "" where it names none GitHub could have.
+	Repo string
 	// NewerVersion is the app's newest in the catalog, and NewerNeeds the
 	// Leafen it needs, where this server is too old for it and is given the
 	// newest it can run; "" where this is the newest.

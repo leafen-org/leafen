@@ -101,4 +101,47 @@ var undoneLater = map[string][]string{
 	"native_database_row_kept_values_property_index": {
 		"DROP INDEX idx_leafen_database_row_kept_values_property",
 	},
+	// Which services a new server never had on.
+	"native_services_never_on": {
+		"ALTER TABLE leafen_server_settings DROP COLUMN services_never_on",
+	},
+	// Whether each account came as the company's own or from outside, and
+	// when the administrators were told of those only they can say it of.
+	"native_account_belongings": {
+		"DROP TABLE leafen_account_belongings",
+		"ALTER TABLE leafen_server_settings DROP COLUMN belongings_told_at",
+	},
+	// Whose each page plugin's outside login is, and by which client.
+	"native_app_login_account": {
+		"ALTER TABLE leafen_app_oauth_tokens DROP COLUMN client",
+		"ALTER TABLE leafen_app_oauth_tokens DROP COLUMN account",
+	},
+	// Which unproven addresses of accounts another's word gave them.
+	"native_given_account_emails": {
+		"ALTER TABLE leafen_unproven_account_emails DROP COLUMN given",
+	},
+	// By whom each came into a workspace, who started an organization that
+	// passed on, and which accounts were held for an administrator to say.
+	"native_company_word": {
+		"DROP TRIGGER leafen_workspace_let_in_left",
+		"DROP TRIGGER leafen_organization_starters_passed_on",
+		"DROP TABLE leafen_workspace_let_in",
+		"DROP TABLE leafen_organization_starters",
+		"ALTER TABLE leafen_account_belongings DROP COLUMN held",
+	},
+	// Rows of a table that stood on a page by themselves, in tables again; and
+	// what may be a secret in the paths kept of the calls page plugins made.
+	// Neither makes anything of the schema's, and run again finds nothing left
+	// to do: nothing to undo.
+	"native_table_rows_back_in_tables": nil,
+	"native_app_relay_paths_hidden":    nil,
+	// Where the source of each page plugin's package is.
+	"native_app_package_repository": {
+		"ALTER TABLE leafen_app_packages DROP COLUMN repository",
+	},
+	// The index of the files whose words are to be read again. Those it marked
+	// stay marked, and are read once more.
+	"native_pdf_words_read_again": {
+		"DROP INDEX idx_leafen_file_text_extracts_again",
+	},
 }

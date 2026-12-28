@@ -1,5 +1,5 @@
 import { i18next } from "@/i18n";
-import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from "react";
 import type { GraphBlock, GraphTextSpan } from "@/contentGraph";
 import { DragHandleIcon } from "@/icons/leafen";
 import type { PopoverRect } from "@/lib/popoverPlacement";
@@ -12,6 +12,7 @@ import { cellsAfterMove, useSimpleTableLinesMoved, type TableLinesMoved } from "
 import { lineRange, tableRangeSpan, useSimpleTableCellSelection, type TableCellRange } from "./useSimpleTableCellSelection";
 import { simpleTableCellColor, simpleTableListedColor } from "./simpleTableColumns";
 import { mergeSpanAt, mergesWithin, simpleTableGridBoxes, simpleTableMergeSpans, spanWithMerges } from "./simpleTableMerges";
+import { NativeTiptapReactContext, useNativeTiptapBlockChosen } from "./nativeTiptapReactContext";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { readsRightToLeft } from "@/lib/readingDirection";
@@ -70,6 +71,9 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
 }) {
   const [hover, setHover] = useState<{ row: number; column: number; edge?: AddEdge } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const tableChosen = useNativeTiptapBlockChosen(block.id), editorContext = useContext(NativeTiptapReactContext);
+  // A row or column chosen lets the chosen blocks go, the table or what holds it among them.
+  const letBlocksGo = () => editorContext?.setSelection((current) => (current.size ? new Set() : current));
   // Whether the menu, closing, gives the caret's cell the focus back: only where its end leaves a caret to write at.
   const caretBack = useRef(false);
   // A line dragged: where it would go, how far it has come along its way,
@@ -216,6 +220,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   function finishDrag(line: Line, to: number) {
     // `to` counts slots before the items as they stand; the item leaves its own.
     const place = to > line.index ? to - 1 : to;
+    letBlocksGo();
     cells.choose(line.kind === "row" ? lineRange("row", place, lastColumnIndex) : lineRange("column", place, lastRowIndex));
     if (place === line.index) return;
     if (line.kind === "row") {
@@ -241,6 +246,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   }
   // A menu takes the keys: what was chosen is let go while it is open.
   const openMenu = (line: Line, rect: DOMRect) => {
+    letBlocksGo();
     cells.choose(null);
     caretBack.current = false;
     setMenu({ ...line, anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
@@ -309,16 +315,21 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const firstSpan = rangeSpan ?? heldSpan;
   const firstCell = firstSpan ? { row: firstSpan.top, column: firstSpan.left } : cells.caret;
   const gripLines = (...lines: (number | undefined)[]) => [...new Set(lines)].filter((index): index is number => index !== undefined);
-  // A chosen row shows its grip chosen and the column grips only under the
-  // pointer, a chosen column the other way round; a range that merely spans
-  // a row or column keeps the plain grips.
+  // A chosen row or column shows its own grip alone, chosen, and the table
+  // chosen as a block none: no other cell's under the pointer, no "+" bar, no
+  // grip on the outline. One held stays till it is let go. A range that merely
+  // spans a row or column keeps the plain grips. The table chosen, as one just
+  // made is, a "+" bar still shows with the pointer on it, though not from the
+  // cell beside it.
   const chosenRow = cells.range?.line === "row" && rangeSpan ? rangeSpan.top : undefined;
   const chosenColumn = cells.range?.line === "column" && rangeSpan ? rangeSpan.left : undefined;
-  const heldRow = press.current?.rowId;
+  const lineChosen = chosenRow !== undefined || chosenColumn !== undefined, alone = lineChosen || tableChosen;
+  const held = press.current;
+  const heldRow = held?.rowId ? rows.findIndex(({ id }) => id === held.rowId) : undefined;
   const rowLines = lineMenu?.kind === "row" ? [lineMenu.index]
-    : gripLines(chosenColumn === undefined ? firstCell?.row : undefined, hover?.row, heldRow ? rows.findIndex(({ id }) => id === heldRow) : undefined);
+    : alone ? gripLines(chosenRow, heldRow) : gripLines(firstCell?.row, hover?.row, heldRow);
   const columnLines = lineMenu?.kind === "column" ? [lineMenu.index]
-    : gripLines(chosenRow === undefined ? firstCell?.column : undefined, hover?.column);
+    : alone ? gripLines(chosenColumn, held?.kind === "column" ? held.index : undefined) : gripLines(firstCell?.column, hover?.column);
   const selected: Box | null = !lineMenu ? null : lineMenu.kind === "row" && rowBox
     ? { left: shape.left, top: rowBox.top, width: shape.right - shape.left, height: rowBox.height }
     : lineMenu.kind === "column" && columnBox ? { left: columnBox.left, top: shape.top, width: columnBox.width, height: shape.bottom - shape.top } : null;
@@ -369,7 +380,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   return <>
     {cellBox ? <div className={styles.simpleTableSelection} contentEditable={false} aria-hidden="true"
       data-table-cell-selection={rangeBox ? "range" : "caret"} style={cellBox as CSSProperties} /> : null}
-    {cellBox && (menu ? heldSpan : cells.gripProps) ? <span ref={fadesWhileTyping} className={styles.simpleTableRangeGrip} contentEditable={false} aria-hidden="true" data-table-range-grip=""
+    {cellBox && !lineChosen && (menu ? heldSpan : cells.gripProps) ? <span ref={fadesWhileTyping} className={styles.simpleTableRangeGrip} contentEditable={false} aria-hidden="true" data-table-range-grip=""
       data-open={heldSpan ? "true" : undefined}
       style={{ left: cellBox.left + (rtl ? 0 : cellBox.width) - 3.5, top: cellBox.top + cellBox.height / 2 - 6 }} {...(menu ? {} : cells.gripProps)} /> : null}
     {/* A corner's "l" and "r" are its start and end: drawn on the right and left where the table reads from the right. */}
@@ -377,7 +388,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
       aria-hidden="true" data-table-range-corner={corner} style={{ left: cellBox.left + (corner.endsWith("r") !== rtl ? cellBox.width : 0) - 7.5,
         top: cellBox.top + (corner.startsWith("b") ? cellBox.height : 0) - 7.5 }} {...cells.cornerProps(corner)} />) : null}
     <SimpleTableAddBars adapter={adapter} block={block} rows={rows} width={width} shape={shape} rtl={rtl} cellsFor={cellsFor} actions={actions}
-      hoverEdge={hover?.edge} menuOpen={menu !== null} />
+      hoverEdge={tableChosen ? undefined : hover?.edge} menuOpen={menu !== null} unseen={lineChosen} />
     {!lineMenu || lineMenu.kind === "row" ? rowLines.map((index) => shape.rows[index] ? handle({ kind: "row", index },
       { left: (rtl ? shape.right : shape.left) - 7, top: shape.rows[index].top + shape.rows[index].height / 2 - 11, width: 14, height: 22 }, index === chosenRow) : null) : null}
     {!lineMenu || lineMenu.kind === "column" ? columnLines.map((index) => shape.columns[index] ? handle({ kind: "column", index },

@@ -18,10 +18,12 @@ import type { ViewFilterSeedValues } from "@/components/database/query";
 import { writtenDateRange } from "@/components/database/dateUtils";
 import { firstViewDateSource } from "@/components/database/viewDateSource";
 import { newId } from "@/lib/ids";
+import { persistRowParts } from "@/lib/graphChangeParts";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import {
   graphDataSourceAuthorityPageId,
   persistGraphOperationRuns,
+  rowsWithinLimits,
   saveRowsShownAtOnce,
   saveShownAtOnce,
 } from "@/lib/nativeGraphAuthority";
@@ -34,8 +36,9 @@ import { valueChangesOf, type ValueChange } from "@/lib/nativeTableProductAdapte
 import { sameCell } from "@/lib/valueSteps";
 import { viewWriteFollowingTitle } from "@/lib/databaseTitleShown";
 import { rowDatesOnWritersClock } from "@/lib/writerClock";
+import { writtenCell } from "@/lib/writtenCell";
 import { showDependencyShifts } from "@/lib/dependencyShiftShown";
-import { rowsWhoseDatesMove, type RecordDatesShown } from "@/lib/datesShownAhead";
+import { datesMovedBy, type RecordDatesShown } from "@/lib/datesShownAhead";
 
 export type NativeTimelineDependencyRead = {
   cursor: string | null;
@@ -73,13 +76,13 @@ type AdapterOptions = {
   /** A bar made here joins the page's ⌘Z, as a table's row (nativeTableRowSteps.ts). */
   recordRows?: RecordRows;
   /** A value written here other than a date joins it too, as a table's (nativeTableProductAdapter.ts). */
-  recordValues?(changes: readonly ValueChange[]): (() => void) | void;
+  recordValues?(changes: readonly ValueChange[], withDates?: boolean): ((refused?: (change: ValueChange) => boolean) => void) | void;
   /** Its dates moved, a step of it as they show, the server's date command taking them back (useDatabaseDateCommandHistory). */
   recordDates?: RecordDatesShown;
 };
 
 function rowValue(property: GraphProperty, value: unknown): GraphRowValue {
-  return { type: property.type, value: value ?? null };
+  return writtenCell(property.type, value);
 }
 
 export function createNativeTimelineProductAdapter({
@@ -218,7 +221,7 @@ export function createNativeTimelineProductAdapter({
     async moveOrResizeRow(rowId, values, isCurrent, alongside = {}) {
       // Only the values changed go, which the server merges into the row's others; the rows moved
       // with it go in the same write, one date command and one step of ⌘Z (database_date_commands.go).
-      const nexts = Object.entries({ ...alongside, [rowId]: values }).flatMap(([id, written]) => {
+      const nexts = rowsWithinLimits(graph, Object.entries({ ...alongside, [rowId]: values }).flatMap(([id, written]) => {
         const row = graph.rows.find((candidate) => candidate.id === id);
         if (!row) return [];
         const properties = new Map(graph.properties.filter((property) => property.dataSourceId === row.dataSourceId).map((property) => [property.id, property]));
@@ -229,21 +232,22 @@ export function createNativeTimelineProductAdapter({
         }
         // A bar's times are the writer's moments, a moved one on its zone at its new day's offset (writerClock.ts).
         return [rowDatesOnWritersClock({ ...row, values: nextValues })];
-      });
+      }));
       if (!nexts.some((next) => next.id === rowId)) return;
       // A value other than a date — a new bar's title — that changes is a
       // step of the page's ⌘Z as it shows, as a table's: a title typed into
       // a bar just made is taken back first, then the bar; one left as it was (Escape out of an empty title) is
       // none. Its dates are a step as they show too, the server's date command's to undo, a ⌘Z pressed before its answer
-      // waiting for it (recordDatesShown).
+      // waiting for it (recordDatesShown), the same step as the values written with them.
       const steps = valueChangesOf(graph, nexts).filter(({ before, after }) => !sameCell(before, after));
-      const withdraw = steps.length ? recordValues?.(steps) : undefined;
-      const datesAnswered = recordDates?.(rowsWhoseDatesMove(graph, nexts));
+      const datesAnswered = recordDates?.(datesMovedBy(graph, nexts, setGraph));
+      const withdraw = steps.length ? recordValues?.(steps, Boolean(datesAnswered)) : undefined;
       let written = false;
-      const shown = await saveRowsShownAtOnce(graph, pageId, nexts, async (operations) => (written = await persist(operations)),
+      const refused = new Set<string>();
+      const shown = await saveRowsShownAtOnce(graph, pageId, nexts, async (operations) => (written = await persistRowParts(operations, persist, refused)),
         isCurrent, setGraph, session.user.id);
       datesAnswered?.();
-      if (!written) withdraw?.();
+      if (!written) withdraw?.(refused.size ? ({ rowId: id }) => refused.has(id) : undefined);
       if (!shown) return;
       setMessage(i18next.t("databaseView:status.saved"));
     },

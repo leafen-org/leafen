@@ -22,13 +22,17 @@ import (
 // for a composite font without one, a predefined CMap whose codes are
 // Unicode (the UCS-2 and UTF-16 ones Korean, Japanese and Chinese documents
 // name, such as UniKS-UCS2-H) or a legacy one of those languages (EUC-KR and
-// UHC, Shift JIS, GBK, Big5); a simple font through the reader's own
+// UHC, Shift JIS, GBK, Big5); then the letters of the character collection its
+// codes are numbers of (pdf_letters.go); a simple font through the reader's own
 // encodings. A composite font whose codes say nothing of their characters
-// (Identity-H without ToUnicode) gives no words rather than wrong ones. The
+// gives no words rather than wrong ones, and the page they stand on is noted
+// as one not read whole (Reading.UnreadPages). The
 // PDF library alone takes the font's encoding name before its ToUnicode,
 // passes unknown CMaps' bytes through as text, and keeps one font per name
 // across pages.
 
+// pdfTextDecoder reads a font's codes as text; nil is that of a font whose
+// codes can't be read.
 type pdfTextDecoder func(raw string) string
 
 // pdfText reads a PDF's words, page by page.
@@ -52,16 +56,23 @@ func pdfText(source io.ReaderAt, size int64, collected *textCollector) error {
 // stopped short of the rest.
 func pdfPlainText(reader *pdf.Reader, collected *textCollector, limit int) (string, bool) {
 	var text strings.Builder
-	runes, stopped := 0, false
+	runes, stopped, number := 0, false, 0
 	pdfPages(reader, collected, func(page pdf.Value) {
+		number++
 		if runes >= limit {
 			stopped = true
 			return
 		}
+		unread := false
+		defer func() {
+			if unread {
+				collected.unreadPage(number)
+			}
+		}()
 		// A page the reader trips on is left out, the file read in part.
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				collected.cut = true
+				collected.cut, unread = true, true
 			}
 		}()
 		contents := page.Key("Contents")
@@ -75,6 +86,10 @@ func pdfPlainText(reader *pdf.Reader, collected *textCollector, limit int) (stri
 		started := false
 		// A TJ's strings are one run: they join as they stand but at a gap.
 		show := func(raw string, continued bool) {
+			if decode == nil {
+				unread = unread || raw != ""
+				return
+			}
 			words := decode(raw)
 			if words == "" {
 				return
@@ -99,7 +114,9 @@ func pdfPlainText(reader *pdf.Reader, collected *textCollector, limit int) (stri
 			runes += utf8.RuneCountInString(words)
 			text.WriteString(words)
 		}
-		content := collected.part(&pdfContentReader{contents: contents, collected: collected})
+		streams := &pdfContentReader{contents: contents, collected: collected}
+		defer func() { unread = unread || streams.missed }()
+		content := collected.part(streams)
 		pdfInterpret(content, collected, func(op string, args []pdfOperand) bool {
 			switch op {
 			case "BT":
@@ -124,7 +141,7 @@ func pdfPlainText(reader *pdf.Reader, collected *textCollector, limit int) (stri
 				}
 				name := args[0].text
 				if _, read := decoders[name]; !read {
-					decoders[name] = pdfFontDecoder(pdf.Font{V: fonts.Key(name)}, collected)
+					decoders[name] = pdfFontDecoder(pdf.Font{V: fonts.Key(name)}, collected, func() { unread = true })
 				}
 				decode = decoders[name]
 			case "Tj":
@@ -220,11 +237,14 @@ func pdfRunsNeedSpace(before, run string) bool {
 	return true
 }
 
-// pdfFontDecoder reads a font's codes as text.
-func pdfFontDecoder(font pdf.Font, collected *textCollector) pdfTextDecoder {
+// pdfFontDecoder reads a font's codes as text; nil for a font whose codes
+// say nothing of their letters. missed is told of a code that says none among
+// others that do.
+func pdfFontDecoder(font pdf.Font, collected *textCollector, missed func()) pdfTextDecoder {
 	toUnicode := font.V.Key("ToUnicode")
 	if toUnicode.Kind() == pdf.Stream {
-		if cmap := readPDFToUnicode(toUnicode, collected); cmap != nil {
+		// A map that names no letter is as good as none.
+		if cmap := readPDFToUnicode(toUnicode, collected); cmap != nil && len(cmap.chars)+len(cmap.ranges) > 0 {
 			return cmap.decode
 		}
 	}
@@ -240,10 +260,14 @@ func pdfFontDecoder(font pdf.Font, collected *textCollector) pdfTextDecoder {
 	case strings.HasPrefix(name, "Uni") && strings.Contains(name, "UTF8"):
 		return func(raw string) string { return strings.ToValidUTF8(raw, "") }
 	}
+	// Johab is Korean in another order than the rest of KSC's.
+	if strings.HasPrefix(name, "KSC-Johab") {
+		return nil
+	}
 	for prefix, legacy := range map[string]encoding.Encoding{
 		"KSC": korean.EUCKR, "90ms-RKSJ": japanese.ShiftJIS, "90pv-RKSJ": japanese.ShiftJIS, "EUC-": japanese.EUCJP,
 		"GBK": simplifiedchinese.GBK, "GBpc-EUC": simplifiedchinese.GBK, "GB-EUC": simplifiedchinese.GBK,
-		"B5": traditionalchinese.Big5, "ETen-B5": traditionalchinese.Big5, "HKscs-B5": traditionalchinese.Big5,
+		"B5": traditionalchinese.Big5, "ETen": traditionalchinese.Big5, "HKscs-B5": traditionalchinese.Big5,
 	} {
 		if strings.HasPrefix(name, prefix) {
 			decoder := legacy.NewDecoder()
@@ -256,23 +280,22 @@ func pdfFontDecoder(font pdf.Font, collected *textCollector) pdfTextDecoder {
 			}
 		}
 	}
-	// Identity-H and the rest name glyphs, not characters.
-	return func(string) string { return "" }
+	return pdfCollectionDecoder(font.V, name, missed)
 }
 
 // pdfSimpleFontDecoder reads a simple font's one-byte codes through the
 // reader's own encodings. Where the reader would read the font's ToUnicode
 // map itself — one this package could not read — with no bound of its own,
-// the font gives no words; differences are read once into a table, not again
+// the font isn't read; differences are read once into a table, not again
 // for every byte.
 func pdfSimpleFontDecoder(font pdf.Font, unreadMap bool) pdfTextDecoder {
 	encoding := font.V.Key("Encoding")
 	switch {
 	case unreadMap && (encoding.Kind() == pdf.Null || encoding.Kind() == pdf.Name && encoding.Name() == "Identity-H"):
-		return func(string) string { return "" }
+		return nil
 	case encoding.Kind() == pdf.Dict:
 		if encoding.Key("Differences").Len() > pdfMaxDifferences {
-			return func(string) string { return "" }
+			return nil
 		}
 		encoder := font.Encoder()
 		var table [256]string

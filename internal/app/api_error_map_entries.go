@@ -43,7 +43,6 @@ func apiErrorMapEntries(input apiOperationInput, name, entryType string, held ma
 			for _, item := range value {
 				if object, isObject := item.(map[string]any); isObject {
 					apiErrorRecordFields(input, record, name+"."+key+"[].", object, add)
-					break
 				}
 			}
 		}

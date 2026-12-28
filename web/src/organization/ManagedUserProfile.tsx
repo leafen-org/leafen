@@ -20,6 +20,7 @@ import { styles as settingsStyles } from "@/components/settings/workspaceSetting
 import { activeDateLocale } from "@/lib/i18n";
 import { ManagedUserEmails } from "./ManagedUserEmails";
 import { joinSentences } from "@/lib/sentenceGap";
+import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 
 const ERROR_KEYS: Record<string, string> = {
@@ -54,6 +55,8 @@ export function ManagedUserProfile({ session, organizationId, user, onChange, on
 }) {
   const onServer = place === "server";
   const { t } = useTranslation("workspaceSettingsDialog");
+  // Only where the server sends mail does it say that a password reset is told of by mail.
+  const mailed = { context: useRuntimeConfig()?.emailRecoveryAvailable === false ? "noMail" : undefined };
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
@@ -231,11 +234,11 @@ export function ManagedUserProfile({ session, organizationId, user, onChange, on
         <div className={settingsStyles.securityRow}>
           <div className={settingsStyles.securityInstruction}>
             <strong>{t("managedUserPasswordReset")}</strong>
-            <span>{t("managedUserPasswordResetDescription")}</span>
+            <span>{t("managedUserPasswordResetDescription", mailed)}</span>
           </div>
           <button type="button" className={settingsStyles.secondaryButton} disabled={busy} data-managed-user-password
             onClick={() => void asked({ message: t("managedUserPasswordResetQuestion", { name: displayName }),
-              detail: t("managedUserPasswordResetDescription"), confirmLabel: t("managedUserPasswordResetConfirm") }, async () => {
+              detail: t("managedUserPasswordResetDescription", mailed), confirmLabel: t("managedUserPasswordResetConfirm") }, async () => {
               onChange(await resetManagedUserPassword(session, organizationId, user.id));
               return t("managedUserPasswordResetDone", { name: displayName });
             })}>

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useProductToast } from "@/lib/productToast";
-import type { PropertyConversionNotice } from "./useContentGraphWrites";
+import type { PropertyConversionNotice } from "./propertySteps";
 
 // The toast and labels the editor uses to offer undo after a property type
 // change converts cells.

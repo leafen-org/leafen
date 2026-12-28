@@ -263,14 +263,3 @@ void leafenPageZoom(void *native, double zoom) {
 
 // leafenReloadPast loads the shown page again past what is kept.
 void leafenReloadPast(void *native) { [leafenShownPageOf((__bridge NSWindow *)native) reloadFromOrigin]; }
-
-// ---- An editing command for a window's page ----
-
-// leafenEditInFront sends an editing command to a window's page, or, for no
-// window, to what has the focus in the app (app_menu_page_darwin.go).
-void leafenEditInFront(void *native, const char *command) {
-	SEL action = NSSelectorFromString([NSString stringWithUTF8String:command]);
-	id page = native ? leafenShownPageOf((__bridge NSWindow *)native) : nil;
-	if (native && ![page respondsToSelector:action]) return;
-	[NSApp sendAction:action to:page from:nil];
-}

@@ -99,17 +99,24 @@ const PERSON_PICTURE: Record<FilterPickPlace, number> = { row: 20, chip: 16, she
 /**
  * A person filter's people: "나", then everyone with their picture — a
  * pill's editor lists the reader too (`withReader`), a phone's sheet not.
+ * `others` are the chosen the list doesn't hold, a guest no row on the screen
+ * names or someone gone, asked for and named as everywhere, never by their ID.
  */
-export function useFilterPeople(snapshot: DatabaseFilterSnapshot, withReader = true, wanted = true) {
+export function useFilterPeople(snapshot: DatabaseFilterSnapshot, value: unknown, withReader = true, wanted = true) {
   const revision = usePeopleDirectoryRevision(wanted);
   const { currentUserId, organizationProfiles, workspaceMembers } = snapshot;
   const picks = useMemo(() => !wanted ? NONE : filterPeople({ currentUserId, organizationProfiles, workspaceMembers }, withReader)
-    .map(({ id, label }): FilterPick => ({ id, label, icon: (place) => <PersonAvatar userId={id} name={label} size={PERSON_PICTURE[place]} /> })),
+    .map(({ id, label }) => personPick(id, label)),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the directory's people are read again as it changes (`revision`)
   [currentUserId, organizationProfiles, revision, wanted, withReader, workspaceMembers]);
-  const me = databaseViewLabels().me;
-  return useMemo(() => ({ leads: [{ id: PICK_ME, label: me }] as readonly FilterPick[], picks }), [me, picks]);
+  const me = databaseViewLabels().me, chosen = wanted ? chosenFilterPicks(value).join("\n") : "";
+  const others = useMemo(() => chosen.split("\n").filter((id) => id && id !== PICK_ME && !picks.some((pick) => pick.id === id)).map((id) => personPick(id, personLabel(id))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again as the directory changes (`revision`)
+  [chosen, picks, revision]);
+  return useMemo(() => ({ leads: [{ id: PICK_ME, label: me }] as readonly FilterPick[], picks, others }), [me, others, picks]);
 }
+
+const personPick = (id: string, label: string): FilterPick => ({ id, label, icon: (place) => <PersonAvatar userId={id} name={label} size={PERSON_PICTURE[place]} /> });
 
 /**
  * A relation filter's pages with their icons, in the relation picker's order
@@ -170,9 +177,10 @@ export function useFilterPagesNamed(filters: readonly FilterValue[], snapshot: D
   return useMemo(() => (id) => pagesById[id] ?? named(databaseOf.get(id), id), [databaseOf, named, pagesById]);
 }
 
-/** What the pages relation filters name are called, for their words in a line (filterValueText). */
+/** What the pages relation filters name are called, for their words in a line (filterValueText), which is said again as the people the others name are named. */
 export function useFilterPageNames(filters: readonly FilterValue[], snapshot: DatabaseFilterSnapshot): (id: string) => string {
   const names = usePageNames(), named = useFilterPagesNamed(filters, snapshot);
+  usePeopleDirectoryRevision(filters.some(({ property }) => property && filtersByPeople(property)));
   return (id) => pageNamedTitle(named(id), names);
 }
 
@@ -222,8 +230,8 @@ function thisPagePick(own: FilterThisPage | null): FilterPick {
  */
 export function useChosenFilterPicks(property: DbProperty, snapshot: DatabaseFilterSnapshot, value: unknown): readonly FilterPick[] {
   const byPeople = filtersByPeople(property), chosen = byPeople || property.type === "relation" ? chosenFilterPicks(value) : [];
-  const { leads, picks } = useFilterPeople(snapshot, true, byPeople && chosen.length > 0);
-  const people = useChosenPicks(useMemo(() => [...leads, ...picks], [leads, picks]), byPeople ? chosen : []);
+  const { leads, picks, others } = useFilterPeople(snapshot, value, true, byPeople && chosen.length > 0);
+  const people = useChosenPicks(useMemo(() => [...leads, ...picks], [leads, picks]), byPeople ? chosen : [], others);
   const names = usePageNames(), thisPage = useFilterThisPage();
   const named = useFilterPagesNamed([{ property: byPeople ? undefined : property, value }], snapshot);
   if (byPeople) return people;

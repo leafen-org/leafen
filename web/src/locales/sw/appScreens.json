@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Imehifadhiwa kama faili",
       "lossExcalidraw": "Michoro ya Excalidraw",
       "lossExcalidrawWhy": "Imehifadhiwa kama faili",
+      "lossCellFiles": "Picha na faili ndani ya seli za jedwali",
+      "lossCellFilesWhy": "Zimewekwa mara baada ya jedwali",
+      "lossTitleFiles": "Picha na faili katika kichwa cha dokezo",
+      "lossTitleFilesWhy": "Zimewekwa juu ndani ya dokezo",
       "lossKept": "Faili ambazo Leafen haihifadhi (SVG, HTML, faili tupu)",
       "lossKeptWhy": "Haijahamishwa"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Inafungua hati…",
+    "opening": "Inafungua kihariri… Kile unachoandika kitaingizwa mara tu kitakapofunguka.",
     "failed": "Hati hii haikuweza kufunguliwa.",
     "none": "Bonyeza faili ya HWP au HWPX kwenye ukurasa ili kuifungua hapa.",
     "page": "Ukurasa {{at}} / {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Imeshindwa kuhifadhi faili. Jaribu tena.",
     "printFailed": "Imeshindwa kuchapa. Jaribu tena.",
     "downloadFailed": "Imeshindwa kupakua faili. Jaribu tena.",
+    "linkNowhere": "Kiungo hiki hakielekei kwenye ukurasa wa wavuti wala anwani ya barua pepe, kwa hivyo hakiwezi kufunguliwa hapa.",
     "savedAsHwpx": "HWP hii haikuweza kuandikwa yote tena, kwa hiyo imehifadhiwa kama HWPX.",
     "noEditor": "Kihariri hakikuweza kuanza hapa, kwa hiyo hati inaonyeshwa ili kusomwa.",
     "touch": "Kwenye skrini ya kugusa, mwanzoni inaonyeshwa kwa kusoma tu.",
@@ -403,7 +409,11 @@
       "open": "Fungua",
       "unknown": "Faili za Hangul zinazolindwa kwa njia hii bado haziwezi kufunguliwa hapa. Ondoa nenosiri katika Hancom Office, hifadhi faili na uiambatishe tena.",
       "distribution": "Faili hii ya .hwpx ilihifadhiwa kwa ajili ya kusambazwa, kwa hivyo haiwezi kufunguliwa hapa. Ipakue na uifungue katika Hancom Office.",
-      "short": "Faili hii ilifunguliwa kwa kusoma tu: haiwezi kuhifadhiwa tena kwa nenosiri lake, ambalo ni fupi kuliko herufi tano."
+      "short": "Faili hii ilifunguliwa kwa kusoma tu: haiwezi kuhifadhiwa tena kwa nenosiri lake, ambalo ni fupi kuliko herufi tano.",
+      "leftOff": "Itahifadhiwa bila nenosiri",
+      "leftOffWhat": "Muundo huu hauwezi kufungwa kwa nenosiri, kwa hivyo mtu yeyote aliye na faili iliyohifadhiwa anaweza kuifungua.",
+      "cancel": "Ghairi",
+      "download": "Pakua"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Zana za Markdown — hazina ya Obsidian, au mahamisho ya Markdown ya Bear, Joplin, Craft, Roam na zana nyingine"
     },
     "markdownPick": "Pakia hamisho la Markdown (.zip)",
-    "markdownLead": "Kwa hazina ya Obsidian, funga folda ya hazina kuwa ZIP na uichague. Kutoka zana nyingine, hamisha nje noti zako kama Markdown (Bear: Export Notes › Markdown au TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), funga folda kuwa ZIP na uichague.",
+    "markdownLead": "Kwa hazina ya Obsidian, funga folda ya hazina kuwa ZIP na uichague. Kutoka zana nyingine, hamisha nje noti zako kama Markdown (Bear: Export Notes → Markdown au TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), funga folda kuwa ZIP na uichague.",
     "markdownReading": "Inasoma noti… {{done}} kati ya {{total}}",
     "markdownAgain": "Hamisho hili lilihamishwa hapa awali: ni yale yaliyobadilika tu tangu wakati huo yanayoingia.",
     "obsidianAgain": "Hazina hii ilihamishwa hapa kabla: kinachoingia ni kilichobadilika tu tangu wakati huo.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Zimehifadhiwa kama maandishi, si kama uteuzi mwingi"
     },
     "siyuanPick": "Pakia madaftari ya SiYuan (.zip)",
-    "siyuanLead": "Unda ZIP ya folda ya data ya nafasi ya kazi (SiYuan › Settings › About inaonyesha ilipo), au chagua Export › SiYuan .sy.zip kwenye daftari. Kila daftari linakuwa ukurasa na hati zake ziko chini yake.",
+    "siyuanLead": "Unda ZIP ya folda ya data ya nafasi ya kazi (SiYuan → Settings → About inaonyesha ilipo), au chagua Export → SiYuan .sy.zip kwenye daftari. Kila daftari linakuwa ukurasa na hati zake ziko chini yake.",
     "siyuanReading": "Inasoma hati… {{done}} kati ya {{total}}",
     "siyuanAgain": "Madaftari haya yalihamishwa hapa awali: ni yaliyobadilika tu tangu wakati huo yanayoingizwa.",
     "noSiyuan": "Hakuna hati za SiYuan (.sy) katika ZIP hii.",
@@ -476,7 +486,7 @@
     "evernotePick": "Pakia mahamisho ya Evernote (.enex)",
     "evernoteChosen_one": "faili {{count}}",
     "evernoteChosen_other": "faili {{count}}",
-    "evernoteLead": "Katika Evernote: kwenye daftari, ⋯ › Export notebook… › ENEX. Chagua faili za madaftari kadhaa kwa pamoja, au ZIP ya faili hizo. Kila daftari linakuwa hifadhidata.",
+    "evernoteLead": "Katika Evernote: kwenye daftari, ⋯ → Export notebook… → ENEX. Chagua faili za madaftari kadhaa kwa pamoja, au ZIP ya faili hizo. Kila daftari linakuwa hifadhidata.",
     "evernoteReading": "Inasoma noti… {{done}}",
     "evernoteAgain": "Ilihamishwa kutoka Evernote hapa awali: madaftari haya yanaendeleza uhamishaji huo.",
     "noEnex": "Hakuna faili za ENEX kati ya hizo.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Inasoma nafasi za tovuti…",
     "noSpaces": "Akaunti hii haiwezi kusoma nafasi yoyote kwenye tovuti.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Tengeneza tokeni ya API kwenye id.atlassian.com › Security › API tokens — tokeni yenye wigo inayoweza kusoma Confluence inafaa pia. Kurasa, mti wake, viambatisho na maoni huja pamoja.",
+    "apiLead": "Tengeneza tokeni ya API kwenye id.atlassian.com → Security → API tokens — tokeni yenye wigo inayoweza kusoma Confluence inafaa pia. Kurasa, mti wake, viambatisho na maoni huja pamoja.",
     "siteMissing": "Andika anwani ya tovuti kwanza.",
     "authFailed": "Confluence haikukubali barua pepe na tokeni ya API.",
     "siteFailed": "Imeshindwa kufikia tovuti hiyo ya Confluence.",
@@ -512,7 +522,7 @@
     "pick": "Pakia hamisho la Confluence (.zip)",
     "choose": "Chagua faili",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Katika Confluence: Space settings › Export space › HTML. Machapisho ya blogu na maoni hayamo kwenye hamisho hilo.",
+    "confluenceLead": "Katika Confluence: Space settings → Export space → HTML. Machapisho ya blogu na maoni hayamo kwenye hamisho hilo.",
     "go": "Ingiza",
     "reading_one": "Inasoma hamisho… ukurasa {{done}} kati ya {{count}}",
     "reading_other": "Inasoma hamisho… kurasa {{done}} kati ya {{count}}",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Hamisho halikuwa na picha na viambatisho hivyo",
     "lossOutsideImage": "Picha kutoka tovuti nyingine",
     "lossOutsideImageWhy": "Zimehifadhiwa kama alamisho za anwani zake",
-    "lossCellBlocks": "Picha, orodha na msimbo ndani ya seli za jedwali",
-    "lossCellBlocksWhy": "Seli zinabaki na maandishi yao pekee",
+    "lossCellBlocks": "Orodha, msimbo na majedwali ndani ya seli za jedwali",
+    "lossCellBlocksWhy": "Orodha na msimbo vimeachwa kama maandishi ya seli; majedwali yamewekwa mara baada",
+    "lossCellFiles": "Picha na faili ndani ya seli za jedwali",
+    "lossCellFilesWhy": "Zimewekwa mara baada ya jedwali",
+    "lossTitleFiles": "Picha na faili katika kichwa cha dokezo",
+    "lossTitleFilesWhy": "Zimewekwa juu ndani ya dokezo",
     "lossOtherPage": "Viungo vya kurasa zilizo nje ya nafasi",
     "lossOtherPageWhy": "Vimehifadhiwa kama maandishi",
     "lossResolvedComments": "Maoni yaliyotatuliwa",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Inafungua hati…",
-    "opening": "Kihariri kinafunguliwa… Hadi hapo, unaweza kusoma tu.",
+    "opening": "Inafungua kihariri… Kile unachoandika kitaingizwa mara tu kitakapofunguka.",
     "failed": "Hati hii haikuweza kufunguliwa.",
     "none": "Bonyeza faili ya docx, xlsx au pptx kwenye ukurasa ili uifungue hapa.",
     "reading": "Inasomwa tu",
@@ -663,6 +677,7 @@
     "downloadFailed": "Imeshindwa kupakua",
     "undo": "Tendua",
     "redo": "Rudia",
+    "font": "Fonti",
     "openElsewhere": "Faili nyingine hufunguliwa kutoka kurasa zake: dirisha hili huhariri faili uliyofungua hapa.",
     "pressWhere": "Mahali ulipobonyeza hakupatikana. Bonyeza mahali unapotaka kuandika.",
     "newElsewhere": "Hati mpya huundwa katika Maktaba ya Leafen → Hati, kwa “Hati mpya”: dirisha hili huhariri faili uliyofungua hapa.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Nenosiri hilo si sahihi. Jaribu tena.",
     "sealedPassword": "Nenosiri",
     "sealedOpen": "Fungua",
-    "sealedUnknown": "Faili zinazolindwa kwa njia hii bado haziwezi kufunguliwa hapa. Ondoa nenosiri katika Word, Excel au PowerPoint, hifadhi faili na uiambatishe tena."
+    "sealedUnknown": "Faili zinazolindwa kwa njia hii bado haziwezi kufunguliwa hapa. Ondoa nenosiri katika Word, Excel au PowerPoint, hifadhi faili na uiambatishe tena.",
+    "sealedLeftOff": "Itahifadhiwa bila nenosiri",
+    "sealedLeftOffWhat": "Muundo huu hauwezi kufungwa kwa nenosiri, kwa hivyo mtu yeyote aliye na faili iliyohifadhiwa anaweza kuifungua.",
+    "sealedCancel": "Ghairi",
+    "sealedDownload": "Pakua",
+    "refuses": {
+      "other": "Hili haliwezi kufanywa hapa.",
+      "protected": "Laha hii imelindwa, kwa hiyo haiwezi kubadilishwa.",
+      "workbook": "Laha za faili hii zimelindwa, kwa hivyo haziwezi kuongezwa, kuhamishwa, wala kubadilishwa jina.",
+      "array": "Huwezi kubadilisha sehemu ya matokeo ya fomula ya mkusanyiko. Chagua mkusanyiko wote ili kuubadilisha.",
+      "arrayInTable": "Jedwali haliwezi kuwa na fomula ya mkusanyiko inayojaza seli kadhaa.",
+      "name": "Hilo si jina au anwani ya seli halali.",
+      "nameTaken": "Jina hilo tayari linatumika. Andika lingine.",
+      "cutSize": "Seli zilizokatwa na masafa unayobandika ndani yake zina ukubwa tofauti. Chagua seli moja au masafa ya ukubwa sawa.",
+      "cutHidden": "Seli zilizokatwa haziwezi kubandikwa kwenye safu mlalo zilizofichwa na kichujio.",
+      "cutInside": "Safu mlalo au safu wima zilizokatwa haziwezi kuingizwa ndani ya zenyewe.",
+      "merged": "Hii inafanya kazi tu wakati seli zote zilizounganishwa zina ukubwa sawa.",
+      "pushedOff": "Hii ingesukuma seli zenye maudhui nje ya laha.",
+      "tableShift": "Hii ingesogeza seli za jedwali kwenye laha hii.",
+      "several": "Hii haifanyi kazi wakati masafa kadhaa yamechaguliwa.",
+      "tooLarge": "Masafa ni makubwa mno kujazwa.",
+      "longFormula": "Fomula ni ndefu kupita kiasi.",
+      "unchecked": "Hapa tahajia ya Kiingereza tu ndiyo inayokaguliwa. Maandishi ya lugha nyingine hayakukaguliwa."
+    },
+    "unlike": {
+      "gone": "Kuhifadhi kunaacha mambo ambayo kihariri hiki hakiyahimili: {{things}}.",
+      "some": "Faili hii inatumia vipengele ambavyo kihariri hiki hakivihimili, kwa hiyo kuhifadhi kunaweza kuacha baadhi yake.",
+      "kept": "Hivi havifanyi kazi katika kihariri hiki lakini vinabaki kwenye faili: {{things}}.",
+      "things": {
+        "slicers": "slicers",
+        "timelines": "timelines",
+        "model": "data model na miunganisho ya data",
+        "formatting": "baadhi ya muundo wa masharti",
+        "pivots": "baadhi ya PivotTables (thamani zake zinabaki)",
+        "macros": "macros",
+        "controls": "vidhibiti vya fomu na vitu vilivyopachikwa",
+        "headerPictures": "picha katika vichwa na vijachini",
+        "links": "viungo vya faili nyingine",
+        "sheets": "baadhi ya laha",
+        "charts": "baadhi ya chati",
+        "objects": "vitu kama maumbo yaliyowekwa vikundi na SmartArt",
+        "formulas": "baadhi ya fomula (thamani zake zinabaki)",
+        "values": "thamani za seli ambazo hazikuweza kusomwa",
+        "other": "vipengele vingine"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Washa Tailscale (anwani ya umma bila malipo) katika Usimamizi wa seva → Ufikiaji kutoka nje: Leafen itapata anwani ya https, na hii itabadilika kuwa hiyo.",
     "member": "Msimamizi wa seva akishawasha Usimamizi wa seva → Ufikiaji kutoka nje, Leafen itakuwa na anwani ya https na hii itabadilika kuwa hiyo. Mwombe afanye hivyo.",
     "turnOn": "Washa ufikiaji kutoka nje"
+  },
+  "typedAhead": {
+    "notYet": "Inafungua kihariri… Unaweza kubandika mara tu kitakapofunguka.",
+    "where": "Haijulikani “{{words}}” itaenda wapi. Bonyeza mahali unapotaka, nayo itaingizwa hapo.",
+    "field": "Kinachoingia kihariri kikifunguliwa"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Faili imeharibika au si wasilisho la PowerPoint.",
       "hangul": "Faili imeharibika au si hati ya Hangul."
     },
-    "next": "Ipakue ili uifungue na programu nyingine."
+    "next": "Ipakue ili uifungue na programu nyingine.",
+    "partly": "Sehemu ya faili imeharibika, kwa hiyo inaonyeshwa kwa kusomwa tu. Huenda sehemu iliyoharibika isionekane."
   },
   "appFailure": {
     "codes": {

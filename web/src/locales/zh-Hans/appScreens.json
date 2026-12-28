@@ -313,6 +313,10 @@
       "lossCanvasWhy": "保留为文件",
       "lossExcalidraw": "Excalidraw 绘图",
       "lossExcalidrawWhy": "保留为文件",
+      "lossCellFiles": "表格单元格内的图片和文件",
+      "lossCellFilesWhy": "放在表格之后",
+      "lossTitleFiles": "标注标题中的图片和文件",
+      "lossTitleFilesWhy": "放在标注内部顶部",
       "lossKept": "Leafen 不保留的文件（SVG、HTML、空文件）",
       "lossKeptWhy": "未迁移"
     },
@@ -361,6 +365,7 @@
   },
   "hwp-viewer": {
     "loading": "正在打开文档…",
+    "opening": "正在打开编辑器… 打开后你输入的内容会写进去。",
     "failed": "无法打开此文档。",
     "none": "在页面中点击 HWP 或 HWPX 文件即可在此处打开。",
     "page": "第 {{at}}/{{of}} 页",
@@ -372,6 +377,7 @@
     "notSavedNotice": "无法保存文件。请再试一次。",
     "printFailed": "无法打印。请再试一次。",
     "downloadFailed": "无法下载文件。请再试一次。",
+    "linkNowhere": "此链接并非指向网页或电子邮件地址，因此无法在这里打开。",
     "savedAsHwpx": "此 HWP 无法完整写回，因此已另存为 HWPX。",
     "noEditor": "编辑器无法在此处启动，因此文档仅供阅读。",
     "touch": "在触摸屏上会先以只读方式显示。",
@@ -391,7 +397,11 @@
       "open": "打开",
       "unknown": "目前还无法在此处打开以这种方式保护的 Hangul 文件。请在 Hancom Office 中移除密码，保存文件，然后重新附加。",
       "distribution": "此 .hwpx 文件已保存为分发版，因此无法在此处打开。请下载文件并在 Hancom Office 中打开。",
-      "short": "此文件以只读方式打开：它的密码少于五个字符，无法再用该密码保存。"
+      "short": "此文件以只读方式打开：它的密码少于五个字符，无法再用该密码保存。",
+      "leftOff": "将以无密码的形式保存",
+      "leftOffWhat": "此格式无法用密码锁定，因此任何拿到所保存文件的人都能打开它。",
+      "cancel": "取消",
+      "download": "下载"
     }
   },
   "import-toolbox": {
@@ -406,7 +416,7 @@
       "item4": "Markdown 工具——Obsidian 仓库，或 Bear、Joplin、Craft、Roam 等工具的 Markdown 导出文件"
     },
     "markdownPick": "上传 Markdown 导出文件（.zip）",
-    "markdownLead": "对于 Obsidian 仓库，请将仓库文件夹打包为 ZIP 后选择该文件。对于其他工具，请将笔记导出为 Markdown（Bear：导出笔记 › Markdown 或 TextBundle；Joplin：导出 › MD；Craft：导出 › Markdown；Roam：全部导出 › Markdown），再将文件夹打包为 ZIP 并选择该文件。",
+    "markdownLead": "对于 Obsidian 仓库，请将仓库文件夹打包为 ZIP 后选择该文件。对于其他工具，请将笔记导出为 Markdown（Bear：导出笔记 → Markdown 或 TextBundle；Joplin：导出 → MD；Craft：导出 → Markdown；Roam：全部导出 → Markdown），再将文件夹打包为 ZIP 并选择该文件。",
     "markdownReading": "正在读取笔记… 共 {{total}} 个，已完成 {{done}} 个",
     "markdownAgain": "此前已导入过此导出文件：只导入此后发生变化的内容。",
     "obsidianAgain": "此前已导入过此仓库：只导入此后发生变化的内容。",
@@ -449,7 +459,7 @@
       "lossTagsWhy": "保留为文本，而不是多选"
     },
     "siyuanPick": "上传 SiYuan 笔记本（.zip）",
-    "siyuanLead": "将工作空间的 data 文件夹打包为 ZIP（SiYuan › 设置 › 关于 中会显示它的位置），或选择笔记本的 导出 › SiYuan .sy.zip。每个笔记本都会成为一个页面，其文档则归在该页面下。",
+    "siyuanLead": "将工作空间的 data 文件夹打包为 ZIP（SiYuan → 设置 → 关于 中会显示它的位置），或选择笔记本的 导出 → SiYuan .sy.zip。每个笔记本都会成为一个页面，其文档则归在该页面下。",
     "siyuanReading": "正在读取文档… 第 {{done}} 份，共 {{total}} 份",
     "siyuanAgain": "此前已导入过这些笔记本：只导入此后有更改的内容。",
     "noSiyuan": "此 ZIP 中没有 SiYuan 文档（.sy）。",
@@ -461,7 +471,7 @@
     "journals": "日记",
     "evernotePick": "上传 Evernote 导出文件（.enex）",
     "evernoteChosen_other": "{{count}} 个文件",
-    "evernoteLead": "在 Evernote 中：依次点击笔记本的 ⋯ › 导出笔记本… › ENEX。可一次选择多个笔记本的文件，也可选择它们的 ZIP 压缩包。每个笔记本都会成为一个数据库。",
+    "evernoteLead": "在 Evernote 中：依次点击笔记本的 ⋯ → 导出笔记本… → ENEX。可一次选择多个笔记本的文件，也可选择它们的 ZIP 压缩包。每个笔记本都会成为一个数据库。",
     "evernoteReading": "正在读取笔记… {{done}} 个",
     "evernoteAgain": "之前已从 Evernote 迁移到这里：这些笔记本会延续该迁移。",
     "noEnex": "这些文件中没有 ENEX 文件。",
@@ -488,7 +498,7 @@
     "loadingSpaces": "正在读取网站的空间…",
     "noSpaces": "此账号无法读取该网站上的任何空间。",
     "spaceLine": "{{name}}（{{key}}）",
-    "apiLead": "在 id.atlassian.com › 安全 › API 令牌中创建 API 令牌——能读取 Confluence 的限定范围令牌同样可用。页面及其页面树、附件和评论都会一并导入。",
+    "apiLead": "在 id.atlassian.com → 安全 → API 令牌中创建 API 令牌——能读取 Confluence 的限定范围令牌同样可用。页面及其页面树、附件和评论都会一并导入。",
     "siteMissing": "请先输入网站地址。",
     "authFailed": "Confluence 未接受此电子邮件地址和 API 令牌。",
     "siteFailed": "无法访问该 Confluence 网站。",
@@ -496,7 +506,7 @@
     "pick": "上传 Confluence 导出文件（.zip）",
     "choose": "选择文件",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "在 Confluence 中：空间设置 › 导出空间 › HTML。博客帖子和评论不在该导出文件中。",
+    "confluenceLead": "在 Confluence 中：空间设置 → 导出空间 → HTML。博客帖子和评论不在该导出文件中。",
     "go": "导入",
     "reading_other": "正在读取导出文件…{{done}}/{{count}} 个页面",
     "handing": "正在移交给 Leafen…",
@@ -526,8 +536,12 @@
     "lossMissingFileWhy": "导出中未包含它们",
     "lossOutsideImage": "其他网站的图片",
     "lossOutsideImageWhy": "保留为指向其网址的书签",
-    "lossCellBlocks": "表格单元格中的图片、列表和代码",
-    "lossCellBlocksWhy": "单元格仅保留文本",
+    "lossCellBlocks": "表格单元格内的列表、代码和表格",
+    "lossCellBlocksWhy": "列表和代码保留为单元格文本，表格放在其后",
+    "lossCellFiles": "表格单元格内的图片和文件",
+    "lossCellFilesWhy": "放在表格之后",
+    "lossTitleFiles": "标注标题中的图片和文件",
+    "lossTitleFilesWhy": "放在标注内部顶部",
     "lossOtherPage": "指向空间外页面的链接",
     "lossOtherPageWhy": "保留为文本",
     "lossResolvedComments": "已解决的评论",
@@ -620,7 +634,7 @@
   },
   "office-editor": {
     "loading": "正在打开文档…",
-    "opening": "正在打开编辑器…在此之前只能阅读。",
+    "opening": "正在打开编辑器… 打开后你输入的内容会写进去。",
     "failed": "无法打开此文档。",
     "none": "在页面上点击 docx、xlsx 或 pptx 文件，即可在此处打开。",
     "reading": "只读",
@@ -639,6 +653,7 @@
     "downloadFailed": "无法下载",
     "undo": "撤消",
     "redo": "重做",
+    "font": "字体",
     "openElsewhere": "其他文件请从其所在页面打开：此窗口只编辑你在此处打开的文件。",
     "pressWhere": "找不到你点击的位置。请点击你要输入内容的位置。",
     "newElsewhere": "新文档在 Leafen 的资料库 → 文档中用“新建文档”创建；此窗口只编辑你在这里打开的文件。",
@@ -656,12 +671,62 @@
     "sealedWrong": "密码不正确。请再试一次。",
     "sealedPassword": "密码",
     "sealedOpen": "打开",
-    "sealedUnknown": "以这种方式保护的文件目前无法在此处打开。请在 Word、Excel 或 PowerPoint 中移除密码，保存文件后重新附加。"
+    "sealedUnknown": "以这种方式保护的文件目前无法在此处打开。请在 Word、Excel 或 PowerPoint 中移除密码，保存文件后重新附加。",
+    "sealedLeftOff": "将以无密码的形式保存",
+    "sealedLeftOffWhat": "此格式无法用密码锁定，因此任何拿到所保存文件的人都能打开它。",
+    "sealedCancel": "取消",
+    "sealedDownload": "下载",
+    "refuses": {
+      "other": "无法在此执行此操作。",
+      "protected": "此工作表受保护，无法更改。",
+      "workbook": "此文件的工作表受保护，因此无法添加、移动或重命名工作表。",
+      "array": "无法更改数组公式结果的一部分。请选择整个数组再进行更改。",
+      "arrayInTable": "表格中不能包含填充多个单元格的数组公式。",
+      "name": "这不是有效的名称或单元格地址。",
+      "nameTaken": "该名称已被使用。请输入其他名称。",
+      "cutSize": "剪切的单元格与要粘贴到的区域大小不同。请选择单个单元格或大小相同的区域。",
+      "cutHidden": "不能将剪切的单元格粘贴到被筛选隐藏的行中。",
+      "cutInside": "剪切的行或列不能插入到其自身内部。",
+      "merged": "仅当所有合并单元格大小相同时，此操作才有效。",
+      "pushedOff": "这会将含有内容的单元格挤出工作表。",
+      "tableShift": "这会移动此工作表中表格的单元格。",
+      "several": "选择多个区域时无法使用此操作。",
+      "tooLarge": "区域过大，无法填充。",
+      "longFormula": "公式过长。",
+      "unchecked": "此处仅检查英文拼写。其他语言的文本未检查。"
+    },
+    "unlike": {
+      "gone": "保存时会省略此编辑器不支持的内容：{{things}}。",
+      "some": "此文件使用了此编辑器不支持的功能，因此保存时可能会省略部分内容。",
+      "kept": "这些内容在此编辑器中无法使用，但仍保留在文件中：{{things}}。",
+      "things": {
+        "slicers": "切片器",
+        "timelines": "时间线",
+        "model": "数据模型和数据连接",
+        "formatting": "部分条件格式",
+        "pivots": "部分数据透视表（其值保留）",
+        "macros": "宏",
+        "controls": "窗体控件和嵌入对象",
+        "headerPictures": "页眉和页脚中的图片",
+        "links": "指向其他文件的链接",
+        "sheets": "部分工作表",
+        "charts": "部分图表",
+        "objects": "对象（如组合形状和 SmartArt）",
+        "formulas": "部分公式（其值保留）",
+        "values": "无法读取的单元格值",
+        "other": "其他功能"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "在服务器管理 → 从外部访问中开启 Tailscale（免费公开地址）：Leafen 会获得一个 https 地址，此地址也会改为该地址。",
     "member": "服务器管理员在服务器管理 → 从外部访问中开启后，Leafen 就会有一个 https 地址，此地址也会改为该地址。请联系服务器管理员开启。",
     "turnOn": "开启外部访问"
+  },
+  "typedAhead": {
+    "notYet": "正在打开编辑器… 打开后就可以粘贴。",
+    "where": "不清楚 “{{words}}” 该放在哪里。点一下你想放的位置，它就会写在那里。",
+    "field": "编辑器打开后要填入的内容"
   },
   "unopened": {
     "damaged": {
@@ -670,7 +735,8 @@
       "pptx": "该文件已损坏，或者不是 PowerPoint 演示文稿。",
       "hangul": "文件已损坏，或者不是 Hangul 文档。"
     },
-    "next": "请下载后使用其他应用打开。"
+    "next": "请下载后使用其他应用打开。",
+    "partly": "文件有一部分已损坏，因此只能以只读方式显示。损坏的部分可能显示不出来。"
   },
   "appFailure": {
     "codes": {

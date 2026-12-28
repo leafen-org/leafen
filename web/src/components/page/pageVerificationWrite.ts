@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
-import { isPageVerified } from "@/lib/pageVerification";
+import { isPageVerificationExpired, isPageVerified } from "@/lib/pageVerification";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useProductToast } from "@/lib/productToast";
+import { useRedrawAt } from "@/lib/useRedrawAt";
 import type { Session } from "@/types";
 import type { PageVerificationInput } from "@/wikiWire.generated";
 
@@ -43,9 +44,14 @@ export type PageVerificationValues = {
   setOwners?(owners: string[]): Promise<boolean>;
 };
 
-export function verifiedNow(page: PageVerificationFields) {
-  return isPageVerified({ verifiedAt: page.verifiedAt, verificationExpiresAt: page.verificationExpiresAt } as
-    Parameters<typeof isPageVerified>[0]);
+/** Where a page's verification stands: none, verified, or run out, which the page keeps to say so. */
+export type PageVerificationStanding = "none" | "verified" | "expired";
+
+/** Where a page's verification stands now, drawn again as it runs out with the page open. */
+export function usePageVerificationStanding({ verifiedAt, verificationExpiresAt }: PageVerificationFields): PageVerificationStanding {
+  useRedrawAt(verifiedAt ? verificationExpiresAt : null);
+  const fields = { verifiedAt, verificationExpiresAt };
+  return isPageVerified(fields) ? "verified" : isPageVerificationExpired(fields) ? "expired" : "none";
 }
 
 // A page's verification writes go one after another, each on the revision

@@ -169,6 +169,8 @@
     "retry": "Spróbuj ponownie",
     "openLink": "Wtyczka chce otworzyć witrynę {{host}} spoza Leafen. Otworzyć?",
     "openLinkAction": "Otwórz",
+    "openSignIn": "Wtyczka chce otworzyć okno logowania, aby połączyć konto. Otworzyć je?",
+    "openTab": "Wtyczka chce otworzyć stronę na nowej karcie. Otworzyć ją?",
     "by": "Autor: {{developer}}",
     "openWorkspace": "Otwórz przestrzeń roboczą wtyczki",
     "more": "Więcej",

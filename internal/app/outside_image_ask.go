@@ -26,8 +26,9 @@ import (
 // read any (readOutsideImage); anyone else only about those the server signed
 // for what it showed them (public_content_pictures.go). An address on the
 // reader's own network — this computer's, a private one's — isn't the
-// server's to read, and no one outside learns anything from its being read:
-// the answer leaves it to the browser.
+// server's to read: the answer leaves it to the browser, as it leaves one at a
+// name that leads nowhere, so that no one learns by it what the server's own
+// network has (given_addresses.go).
 
 const (
 	outsideImageAddressesPath   = "/outside-image/addresses"
@@ -117,7 +118,7 @@ func outsidePicturePlaceOf(ctx context.Context, app core.App, address string, er
 		if shown := outsidePictureAddress(app, address); shown != "" {
 			return outsidePicturePlace{Shown: shown}
 		}
-	case errors.Is(err, errURLMetadataUnsafeDestination) && onOwnNetwork(ctx, address):
+	case errors.Is(err, errOutboundNowhere), errors.Is(err, errURLMetadataUnsafeDestination) && onOwnNetwork(ctx, address):
 		return outsidePicturePlace{Own: true}
 	case errors.Is(err, errURLMetadataNotFound):
 		return outsidePicturePlace{Failed: http.StatusNotFound}

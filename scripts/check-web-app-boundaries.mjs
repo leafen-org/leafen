@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The documents' screens (web/), the messenger's (messenger-web/), the
-// drive's (drive-web/), the office editors' (office-web/) and the app
-// platform's frame (platform-web/) are web apps of their own, each with its
+// The documents' screens (web/), the messenger's (messenger-web/ in its
+// repository), the drive's (drive-web/ in its), the office editors'
+// (office-web/ in the office's) and the app platform's frame
+// (platform-web/) are web apps of their own, each with its
 // own design: none imports another's code, so none drifts toward another's
 // look. What they truly share — a
 // thin layer for calling the server as the person signed in, the sign-in
@@ -24,22 +25,29 @@
 // Phosphor locks it at one release, the documents' too, or it fails.
 // It fails too when the screens' list of the paths kept for the services
 // beside the documents is not the server's, when the screens read the words
-// under the pages' own /pages/ otherwise than the server, when a service
+// under the pages' own /pages/ otherwise than the server or open at a word of
+// the root's an installed app could be given, when a service
 // keeps something on the device that the shared list of it doesn't name, and
 // when an app's screens reach the clipboard themselves rather than the
 // shared one way (shared-web/src/copyText.ts, copyParts.ts), or the
 // browser's crypto a plain http address on the network has none of rather
 // than the shared one place that does without
-// (shared-web/src/browserCrypto.ts), and when a window over an app's screen
+// (shared-web/src/browserCrypto.ts), and when they open a live connection
+// themselves rather than the shared one that goes on where a proxy stops
+// WebSockets (shared-web/src/liveSocket.ts), and when a window over an app's screen
 // is drawn elsewhere than where its presses, the whole screen and the focus
 // are kept the person's (platform-web/src/appWindow.ts,
 // web/src/lib/overlayLayer.ts), and when an app's first file doesn't keep
-// what is typed where it is written (shared-web/src/typingKept.ts):
+// what is typed where it is written (shared-web/src/typingKept.ts), and when
+// a write of an app's screens goes with no name for its sending, which a
+// browser may send twice (named-sendings.mjs):
 //
 //	node scripts/check-web-app-boundaries.mjs
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appRepositories, serviceScreens } from "./app-repositories.mjs";
+import { unnamedSendings } from "./named-sendings.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -47,11 +55,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shared = ["shared-web"];
 
 // apps are the web apps whose code stays apart, by folder: the documents'
-// and every service's beside it, <service>-web with a package of its own, so
-// a service added later is held to all of this from its first file.
-const apps = ["web", ...readdirSync(root)
-  .filter((name) => name.endsWith("-web") && !shared.includes(name) && statSync(join(root, name, "package.json"), { throwIfNoEntry: false }))
+// and every service's, <service>-web with a package of its own beside it or
+// at the top of an app's repository, so a service added later is held to all
+// of this from its first file.
+const apps = ["web", ...["", ...appRepositories.map(({ folder }) => `${folder}/`)]
+  .flatMap((top) => readdirSync(join(root, top)).filter((name) => name.endsWith("-web")).map((name) => top + name))
+  .filter((folder) => !shared.includes(folder) && statSync(join(root, folder, "package.json"), { throwIfNoEntry: false }))
   .sort()];
+const unseen = serviceScreens.filter((folder) => !apps.includes(folder));
+if (unseen.length > 0) throw new Error(`${unseen.join(", ")} isn't among the web apps this check reads`);
 
 // closed are the apps that import nothing but their own folder and the
 // shared ones: every service's.
@@ -98,8 +110,8 @@ function* sources(folder) {
 const importPattern = /(?:\bimport\s*(?:[^'"()]*?\bfrom\s*)?|\bexport\s*[^'"()]*?\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)["']([^"']+)["']/g;
 
 function appOf(path) {
-  const inside = relative(root, path).split(sep)[0];
-  return apps.includes(inside) ? inside : null;
+  const inside = relative(root, path).split(sep).join("/");
+  return apps.find((app) => inside === app || inside.startsWith(`${app}/`)) ?? null;
 }
 
 const inSharedFolder = (path) => shared.some((folder) => path.startsWith(join(root, folder) + sep));
@@ -250,6 +262,27 @@ if (!serverFolders || !workerFolders) {
   }
 }
 
+// The words the screens open something at right under the server's address are
+// all in the server's list of them (screenRootNames in internal/app/
+// root_names.go), so that no installed app is given one as its short address.
+// They are read in the files that say what an address opens.
+const rootNames = readFileSync(join(root, "internal/app/root_names.go"), "utf8").match(/\bscreenRootNames = \[\]string\{([^}]*)\}/);
+if (!rootNames) {
+  problems.push("internal/app/root_names.go no longer holds the words the screens open at");
+} else {
+  const held = new Set([...rootNames[1].matchAll(/"([^"]*)"/g)].map((match) => match[1]));
+  for (const file of ["web/src/App.tsx", "web/src/lib/router.ts", "web/src/lib/pagesEntrance.ts", "web/src/lib/workspaceHomeAddress.ts",
+    "web/src/lib/publicLinkPaths.ts", "web/src/lib/remoteSignOut.ts", "web/src/lib/switcherLists.ts", "web/src/components/auth/initialAuthEntry.ts",
+    "web/src/components/auth/authGateStart.ts", "web/src/components/serverAdmin/serverAdminModel.ts"]) {
+    const words = [...readFileSync(join(root, file), "utf8").matchAll(
+      /(?:pathname === "|pathname\.startsWith\("|_PATH = "|prefix: "|\/\^\\)\/([a-z][a-z-]*)/g)].map((match) => match[1]);
+    if (words.length === 0) problems.push(`${file} no longer says what an address opens: scripts/check-web-app-boundaries.mjs reads the root's words there`);
+    for (const word of new Set(words)) {
+      if (!held.has(word)) problems.push(`${file} opens /${word}, which internal/app/root_names.go doesn't hold (screenRootNames): an app could be given it as its short address`);
+    }
+  }
+}
+
 // The words right under the pages' own /pages/ that are no page's ID are the
 // server's (internal/app/pages_address_space.go), the screens'
 // (web/src/lib/pagesAddressSpace.mjs) and the app platform's frame's, which
@@ -340,6 +373,24 @@ for (const folder of [...apps, ...shared]) {
   }
 }
 
+// Every live connection of the screens opens the shared way
+// (shared-web/src/liveSocket.ts), a WebSocket which goes by plain requests
+// where a proxy before the server stops those: a screen that opened the
+// browser's own there would never hear its server. A library that opens its
+// own is had to open that one too (standForWebSockets), as LiveKit is.
+const ownSocket = /\bnew\s+(?:(?:globalThis|window|self)\s*\.\s*)?(?:WebSocket|EventSource|WebTransport)\s*\(|\bnew\s+WebsocketProvider\s*\(/;
+const sharedSocket = /\bWebSocketPolyfill:\s*LiveSocket\b/;
+for (const folder of [...apps, ...shared]) {
+  for (const file of sources(join(root, folder))) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      // y-websocket opens the class it is given: named within the call, whose lines follow.
+      if (!ownSocket.test(line) || /^\s*(\/\/|\*|\/\*)/.test(line) || sharedSocket.test(lines.slice(index, index + 8).join("\n"))) return;
+      problems.push(`${relative(root, file)}:${index + 1} opens a live connection of its own, which a proxy may stop: open shared-web/src/liveSocket.ts's LiveSocket (a WebsocketProvider's WebSocketPolyfill)`);
+    });
+  }
+}
+
 // A window drawn over an app's screen is its person's alone to answer
 // (shared-web/src/pressGuard.ts). The app platform's page draws each in one
 // place, which sees to it, and the documents draw theirs on their shared
@@ -369,6 +420,8 @@ for (const app of apps.filter((name) => name !== "platform-web")) {
     problems.push(`${relative(root, first)} doesn't start shared-web/src/typingKept.ts: a frame drawn in its screens could take what is typed beside it`);
   }
 }
+
+problems.push(...unnamedSendings(root, [...shared, ...apps].map((folder) => join(root, folder)), sources));
 
 if (problems.length > 0) {
   console.error("check-web-app-boundaries: the web apps don't keep apart:");

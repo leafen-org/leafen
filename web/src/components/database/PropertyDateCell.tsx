@@ -366,8 +366,9 @@ export function PropertyDateCell({
             {t(`propertyCell:templateValue.${value.slice(1)}`)}
           </span>
         ) : selected ? (
-          // One run with its reminder and deadline marks, cut or wrapped with them, as every card's (DateValueLine).
-          <DateValueLine value={value} text={displayDate} reminder={reminder} className={styles.dateValue} />
+          // One run with its reminder and deadline marks, cut or wrapped with them, as every card's (DateValueLine): the
+          // reminder being set while the editor is open, else the value's own, which someone else may have set since.
+          <DateValueLine value={value} text={displayDate} reminder={open ? reminder : undefined} className={styles.dateValue} />
         ) : (
           <span className={styles.cellEmpty}>&nbsp;</span>
         )}

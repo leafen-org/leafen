@@ -35,17 +35,19 @@ type storedWorkspaceExportScopeBlock struct {
 }
 
 type discoveredWorkspaceExportPage struct {
-	ID       string `db:"id"`
-	ParentID string `db:"parent_id"`
-	Created  string `db:"created"`
+	// Above is the place, among those its step looked under, of the one it
+	// was found under.
+	Above   int    `db:"above"`
+	ID      string `db:"id"`
+	Created string `db:"created"`
 	// RowPage marks a page of the page's databases, which the scope passes
 	// through for its body's sub-pages and databases.
 	RowPage bool `db:"row_page"`
 }
 
 type discoveredWorkspaceExportBlock struct {
+	Above    int    `db:"above"`
 	ID       string `db:"id"`
-	ParentID string `db:"parent_id"`
 	Position string `db:"position"`
 }
 
@@ -260,7 +262,12 @@ func workspaceExportRootRowSourceSQL(sourceID string) string {
 }
 
 func (r *durableJobRunner) captureWorkspaceExportScopeTurn(job storedJob, payload workspaceExportJobPayload) error {
-	return r.app.RunInTransaction(func(txApp core.App) error {
+	began, stepped := time.Time{}, 0
+	var walked *storedJob
+	var walkedFor workspaceAuthorization
+	err := r.app.RunInTransaction(func(txApp core.App) error {
+		began, stepped, walked = time.Now(), 0, nil
+		most := workspaceExportScopeSteps.next(workspaceExportScopeStepMost)
 		current, err := loadStoredJob(txApp, job.ID, "")
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && current.Status != durableJobStatusQueued) {
 			return nil
@@ -293,11 +300,11 @@ func (r *durableJobRunner) captureWorkspaceExportScopeTurn(job storedJob, payloa
 				pending = 1
 			}
 		case payload.Scope.Kind == workspaceExportScopeBlockSubtree:
-			err = expandWorkspaceExportBlockScope(txApp, current, authorization)
+			stepped, err = expandWorkspaceExportBlockScope(txApp, current, authorization, most)
 		case payload.Format == workspaceExportFormatPageNativeArchive ||
 			workspaceExportRendersDocuments(payload.Format) && payload.Options.IncludeSubpages &&
 				payload.Scope.Kind == workspaceExportScopePage:
-			err = expandWorkspaceExportPageScope(txApp, current, payload, authorization)
+			stepped, err = expandWorkspaceExportPageScope(txApp, current, payload, authorization, most)
 		default:
 			_, err = txApp.DB().NewQuery(`
 				UPDATE {{leafen_workspace_export_scope_pages}} SET [[expanded]] = TRUE
@@ -330,12 +337,16 @@ func (r *durableJobRunner) captureWorkspaceExportScopeTurn(job storedJob, payloa
 			}
 		}
 		if pending == 0 {
-			payload.Phase = workspaceExportPhaseInventory
-			total, countErr := countWorkspaceExportScopedInventory(txApp, authorization.Workspace, current, payload)
-			if countErr != nil {
-				return countErr
+			if payload.Scope.Kind == workspaceExportScopeWorkspace && payload.Format == workspaceExportFormatNativeArchive {
+				if err := validateWorkspaceExportOpenLinks(txApp, authorization.Workspace, current); err != nil {
+					return err
+				}
 			}
-			current.Total = total
+			// This step did more than take a step down: it says nothing of how
+			// large the next can be.
+			stepped = 0
+			payload.Phase = workspaceExportPhaseInventory
+			walked, walkedFor = &current, authorization.Workspace
 		}
 		encoded, err := json.Marshal(payload)
 		if err != nil {
@@ -351,144 +362,38 @@ func (r *durableJobRunner) captureWorkspaceExportScopeTurn(job storedJob, payloa
 		}).Execute()
 		return err
 	})
+	if err != nil {
+		return err
+	}
+	workspaceExportScopeSteps.took(stepped, time.Since(began))
+	if walked == nil {
+		return nil
+	}
+	return r.countWorkspaceExportWalked(*walked, payload, walkedFor)
 }
 
-func expandWorkspaceExportPageScope(
-	app core.App, job storedJob, payload workspaceExportJobPayload, authorization workspaceExportScopeAuthorization,
-) error {
-	var parent storedWorkspaceExportScopePage
-	if err := app.DB().NewQuery(`
-		SELECT [[page_id]], [[child_created_cursor]], [[child_id_cursor]], [[discovered]], [[is_root]]
-		FROM {{leafen_workspace_export_scope_pages}}
-		WHERE [[job_id]] = {:jobId} AND [[expanded]] = FALSE
-		ORDER BY [[discovered]], [[page_id]] LIMIT 1
-	`).Bind(dbx.Params{"jobId": job.ID}).One(&parent); err != nil {
+// countWorkspaceExportWalked tells an export how many items it has to read,
+// for what it says of how far it is; the reading itself settles the number.
+// It is counted once the walk is written, not in the step that ends it: the
+// count reads every item, and people's writes would wait for all of it.
+func (r *durableJobRunner) countWorkspaceExportWalked(job storedJob, payload workspaceExportJobPayload, authorization workspaceAuthorization) error {
+	total, err := countWorkspaceExportScopedInventory(r.app, authorization, job, payload)
+	if err != nil {
 		return err
 	}
-	// A page's children are its sub-pages and the pages of its databases,
-	// whose own sub-pages and databases are the page's too. A database's
-	// archive takes of the page holding it only the database's pages. A child
-	// behind a deletion's fence stays out with everything under it.
-	subPages, rows := "TRUE", "TRUE"
-	if parent.Root && workspaceExportDatabaseArchive(payload) {
-		subPages, rows = "FALSE", workspaceExportDatabaseArchiveSourceSQL("[[row]].[[data_source_id]]")
-	}
-	wikiPages := workspaceExportRendersDocuments(payload.Format) && subPages == "TRUE"
-	children := []discoveredWorkspaceExportPage{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[parent_id]], [[created]], [[row_page]] FROM (
-			SELECT [[page]].[[id]], [[page]].[[parent_id]], [[page]].[[created]], FALSE AS [[row_page]]
-			FROM {{leafen_pages}} AS [[page]]
-			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
-				AND [[page]].[[parent_id]] = {:parentId}
-				AND [[page]].[[notion_import_staging]] = FALSE AND [[page]].[[in_trash]] = FALSE AND ` + subPages + `
-				AND ` + pageWithoutOwnDeletionFenceSQL("[[page]].[[id]]") + `
-			UNION ALL
-			SELECT [[page]].[[id]], [[page]].[[parent_id]], [[page]].[[created]], TRUE AS [[row_page]]
-			FROM {{leafen_database_rows}} AS [[row]]
-			JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[row]].[[id]]
-			WHERE [[row]].[[workspace_id]] = {:workspaceId} AND [[row]].[[owner]] = {:ownerId}
-				AND [[row]].[[page_id]] = {:parentId} AND ` + rows + `
-				AND ` + pageWithoutOwnDeletionFenceSQL("[[page]].[[id]]") + workspaceExportWikiSubPagesSQL(wikiPages) + `
-		)
-		WHERE [[created]] > {:afterCreated} OR ([[created]] = {:afterCreated} AND [[id]] > {:afterId})
-		ORDER BY [[created]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"workspaceId": authorization.Workspace.WorkspaceID, "ownerId": authorization.Workspace.OwnerID,
-		"parentId": parent.PageID, "afterCreated": parent.ChildCreatedCursor,
-		"afterId": parent.ChildIDCursor, "limit": workspaceExportScopeTurnItems + 1, "targetId": payload.Scope.TargetID,
-	}).All(&children); err != nil {
-		return err
-	}
-	window := children
-	if len(window) > workspaceExportScopeTurnItems {
-		window = window[:workspaceExportScopeTurnItems]
-	}
-	// Those the exporter opens (workspace_export_private_opens.go).
-	if err := recordWorkspaceExportChildren(app, job, authorization.Workspace.PrincipalID, parent, window); err != nil {
-		return err
-	}
-	expanded := len(children) <= workspaceExportScopeTurnItems
-	afterCreated, afterID := parent.ChildCreatedCursor, parent.ChildIDCursor
-	if len(window) > 0 {
-		afterCreated, afterID = window[len(window)-1].Created, window[len(window)-1].ID
-	}
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_workspace_export_scope_pages}}
-		SET [[expanded]] = {:expanded}, [[child_created_cursor]] = {:afterCreated}, [[child_id_cursor]] = {:afterId}
-		WHERE [[job_id]] = {:jobId} AND [[page_id]] = {:pageId} AND [[expanded]] = FALSE
-	`).Bind(dbx.Params{
-		"expanded": expanded, "afterCreated": afterCreated, "afterId": afterID,
-		"jobId": job.ID, "pageId": parent.PageID,
-	}).Execute()
+	_, err = r.app.DB().NewQuery(`UPDATE {{leafen_jobs}} SET [[total_items]] = {:total} WHERE [[id]] = {:id} AND [[status]] = 'queued'`).
+		Bind(dbx.Params{"id": job.ID, "total": total}).Execute()
 	return err
 }
 
-func expandWorkspaceExportBlockScope(app core.App, job storedJob, authorization workspaceExportScopeAuthorization) error {
-	var parent storedWorkspaceExportScopeBlock
-	if err := app.DB().NewQuery(`
-		SELECT [[block_id]], [[page_id]], [[child_position_cursor]], [[child_id_cursor]], [[discovered]]
-		FROM {{leafen_workspace_export_scope_blocks}}
-		WHERE [[job_id]] = {:jobId} AND [[expanded]] = FALSE
-		ORDER BY [[discovered]], [[block_id]] LIMIT 1
-	`).Bind(dbx.Params{"jobId": job.ID}).One(&parent); err != nil {
-		return err
-	}
-	children := []discoveredWorkspaceExportBlock{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[parent_id]], [[position]] FROM {{leafen_blocks}}
-		WHERE [[workspace_id]] = {:workspaceId} AND [[owner]] = {:ownerId}
-			AND [[page_id]] = {:pageId} AND [[parent_id]] = {:parentId}
-			AND ([[position]] > {:afterPosition} OR ([[position]] = {:afterPosition} AND [[id]] > {:afterId}))
-		ORDER BY [[position]], [[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"workspaceId": authorization.Workspace.WorkspaceID, "ownerId": authorization.Workspace.OwnerID,
-		"pageId": parent.PageID, "parentId": parent.BlockID,
-		"afterPosition": parent.ChildPositionCursor, "afterId": parent.ChildIDCursor,
-		"limit": workspaceExportScopeTurnItems + 1,
-	}).All(&children); err != nil {
-		return err
-	}
-	window := children
-	if len(window) > workspaceExportScopeTurnItems {
-		window = window[:workspaceExportScopeTurnItems]
-	}
-	for _, child := range window {
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_workspace_export_scope_blocks}}
-				([[job_id]], [[block_id]], [[page_id]], [[parent_id]], [[is_root]], [[expanded]], [[discovered]])
-			VALUES ({:jobId}, {:blockId}, {:pageId}, {:parentId}, FALSE, FALSE, {:discovered})
-			ON CONFLICT ([[job_id]], [[block_id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"jobId": job.ID, "blockId": child.ID, "pageId": parent.PageID,
-			"parentId": parent.BlockID, "discovered": parent.Discovered + 1,
-		}).Execute(); err != nil {
-			return err
-		}
-	}
-	expanded := len(children) <= workspaceExportScopeTurnItems
-	afterPosition, afterID := parent.ChildPositionCursor, parent.ChildIDCursor
-	if len(window) > 0 {
-		afterPosition, afterID = window[len(window)-1].Position, window[len(window)-1].ID
-	}
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_workspace_export_scope_blocks}}
-		SET [[expanded]] = {:expanded}, [[child_position_cursor]] = {:afterPosition}, [[child_id_cursor]] = {:afterId}
-		WHERE [[job_id]] = {:jobId} AND [[block_id]] = {:blockId} AND [[expanded]] = FALSE
-	`).Bind(dbx.Params{
-		"expanded": expanded, "afterPosition": afterPosition, "afterId": afterID,
-		"jobId": job.ID, "blockId": parent.BlockID,
-	}).Execute()
-	return err
-}
-
+// workspaceExportScopePending is 1 while an export has more to look under, else 0.
 func workspaceExportScopePending(app core.App, jobID, scopeKind string) (int, error) {
 	table := workspaceExportScopePagesTable
 	if scopeKind == workspaceExportScopeBlockSubtree {
 		table = workspaceExportScopeBlocksTable
 	}
-	var count int
-	err := app.DB().NewQuery("SELECT COUNT(*) FROM {{" + table + "}} WHERE [[job_id]] = {:jobId} AND [[expanded]] = FALSE").
-		Bind(dbx.Params{"jobId": jobID}).Row(&count)
-	return count, err
+	var pending int
+	err := app.DB().NewQuery("SELECT EXISTS (SELECT 1 FROM {{" + table + "}} WHERE [[job_id]] = {:jobId} AND [[expanded]] = FALSE)").
+		Bind(dbx.Params{"jobId": jobID}).Row(&pending)
+	return pending, err
 }

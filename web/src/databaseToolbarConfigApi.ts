@@ -1,6 +1,7 @@
 import { request } from "@/apiTransport";
 import { chosenTimeZone } from "@/lib/dateReminders";
 import { followPageDatabaseCopies } from "@/lib/pageDatabaseCopies";
+import { tellPageEditedHere } from "@/lib/pageEditedHere";
 import type { Session } from "@/types";
 import {
   databaseToolbarConfigBounds,
@@ -49,14 +50,14 @@ export function readDatabaseToolbarConfig(
   );
 }
 
-export function mutateDatabaseToolbarConfig(
+export async function mutateDatabaseToolbarConfig(
   session: Session,
   pageId: string,
   dataSourceId: string,
   input: DatabaseToolbarConfigMutationInput,
   signal?: AbortSignal,
 ) {
-  return request<DatabaseToolbarConfigMutationResponse>(
+  const answer = await request<DatabaseToolbarConfigMutationResponse>(
     toolbarConfigPath(databaseToolbarConfigOperations.mutate.path, pageId, dataSourceId),
     {
       method: databaseToolbarConfigOperations.mutate.method,
@@ -65,6 +66,9 @@ export function mutateDatabaseToolbarConfig(
     },
     session,
   );
+  // A template made, changed or taken away edits its database's page (lib/pageEditedHere.ts).
+  if (answer.pageEditedAt) tellPageEditedHere({ id: pageId, updatedAt: answer.pageEditedAt, lastEditedBy: session.user.id });
+  return answer;
 }
 
 export async function createDatabaseToolbarTemplateRow(

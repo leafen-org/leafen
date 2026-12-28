@@ -57,5 +57,5 @@ func noteTakeoverWithout(ctx context.Context, app core.App) {
 	}
 	app.Logger().Warn("standby: this server took its primary over without all of its data, which may be in that one's data folder",
 		"folder", filepath.Base(app.DataDir()), "lacks", lacks.String())
-	notifyAdministratorsOfServer(app, takeoverWithoutActivityPrefix, state.Snapshot, strconv.Itoa(len(lacks.databases)), "", "/server/restore")
+	notifyAdministratorsOfServer(app, takeoverWithoutActivityPrefix, state.Snapshot, strconv.Itoa(len(lacks.databases)), "", "/server/restore", false)
 }

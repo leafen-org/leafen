@@ -25,6 +25,7 @@ import { localLockPending } from "@/lib/localLock";
 import { tellKeptChanges } from "@/lib/pageTextBehindKeptChanges";
 import { holdFormDraftLeft, holdRefusedForms } from "@/lib/formDraftsHeld";
 import { keepTypedDrafts, recoverTypedDrafts, withTypedDraftsDiscarded } from "@/lib/typedDraftSender";
+import { putBackCutPastesLeft } from "@/lib/cutPastes";
 import { takeLeftPageText } from "@/lib/leftPageTextSend";
 import { AuthenticatedAccountGates } from "./AuthenticatedAccountGates";
 import LocalLockGate from "../LocalLockGate";
@@ -127,6 +128,8 @@ export function AuthenticatedSession({ session, onSession }: {
   useGoesOnOnceSent(session, outbox);
   // A page's text kept here goes behind the changes it keeps (lib/pageTextBehindKeptChanges.ts).
   useLayoutEffect(() => tellKeptChanges(outbox), [outbox]);
+  // What a paste of a tab gone since left in the trash goes back where it was cut from (lib/cutPastes.ts).
+  useEffect(() => putBackCutPastesLeft(session), [session]);
   // Every change to a page's content this account makes waits in it (lib/contentGraphSend).
   useEffect(() => keepContentGraphOutbox(session.user.id, outbox), [outbox, session.user.id]);
   // A form the server refuses once it went stays for its builder (lib/formDraftsHeld.ts).

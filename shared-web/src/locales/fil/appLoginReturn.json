@@ -1,0 +1,18 @@
+{
+  "title": "Kumonekta sa server na ito?",
+  "body": "Magagamit ng server na ito ang account na kaka-log in mo lang.",
+  "help": "Kumonekta lang kung sinimulan mo ang pag-log in na ito sa server na iyon, sa Leafen app sa computer na ito. Kung hindi, piliin ang Kanselahin. Hindi na muling magtatanong ang Leafen tungkol sa server na ito sa computer na ito.",
+  "connect": "Kumonekta",
+  "cancel": "Kanselahin",
+  "doneTitle": "Puwede ka nang bumalik sa Leafen",
+  "doneBody": "Naikonekta ang {account} sa {app}.",
+  "doneUnnamed": "Naikonekta ang account mo sa {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Bumalik sa Leafen para pumili ng account",
+  "heldBody": "Nag-log in ka bilang {account}, pero konektado ang {app} sa ibang account. Piliin sa Leafen kung alin ang gagamitin nito.",
+  "heldUnnamed": "Nag-log in ka sa account na iba sa kung saan konektado ang {app}. Piliin sa Leafen kung alin ang gagamitin nito.",
+  "failedTitle": "Hindi nakakonekta",
+  "failedBody": "Bumalik sa Leafen para makita kung bakit.",
+  "canceledTitle": "Kinansela",
+  "canceledBody": "Walang bagong ikinonekta. Puwede mong isara ang page na ito."
+}

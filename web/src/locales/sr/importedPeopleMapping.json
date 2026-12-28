@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} помињање",
   "usageMentions_few": "{{count}} помињања",
   "usageMentions_other": "{{count}} помињања",
-  "usageRecords": "као аутор страница, коментара или реакција",
+  "usageRecords": "прављење страница, коментара или реакција",
   "place": "у „{{title}}“",
   "apply": "Примени повезивање",
   "applying": "Примењивање…",

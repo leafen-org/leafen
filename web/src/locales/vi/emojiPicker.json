@@ -102,6 +102,8 @@
       "hint": "Mọi người trong không gian làm việc đều có thể dùng emoji bạn thêm",
       "upload": "Tải lên hình ảnh",
       "name": "Tên emoji",
+      "nameForm": "Không thể dùng chữ in hoa và ký hiệu, trừ - và _.",
+      "nameTaken": "Emoji khác đã dùng tên này.",
       "namePlaceholder": "la-nho-vui",
       "cancel": "Hủy",
       "save": "Lưu",

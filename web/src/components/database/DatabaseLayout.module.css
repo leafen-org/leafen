@@ -25,6 +25,7 @@
   opacity: 0.4;
 }
 .layoutTypeGrid {
+  --view-type-name-inset: 4px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
@@ -74,11 +75,12 @@
   border-color: var(--choice-tile-chosen-edge);
   box-shadow: inset 0 0 0 1px var(--choice-tile-chosen-edge);
 }
+/* A name longer than its card ("Tableau de bord") goes on under itself, the cards of its row as tall, within the
+   card's sides: a centred line on its own ran over them. */
 .layoutTypeButton span:nth-child(2) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .layoutTypeButton .check {
   position: absolute;
@@ -105,8 +107,8 @@
   .layoutTypeButton {
     justify-content: flex-start;
     min-height: 56.5px;
-    /* 10px from the card's edge, inside its 1px border. */
-    padding: 9px 4px 0;
+    /* 10px from the card's edge, inside its 1px border; the foot a name of two lines keeps. */
+    padding: 9px 4px 5px;
     gap: 4px;
     color: var(--text-secondary);
     font-size: 11px;

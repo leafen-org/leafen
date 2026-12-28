@@ -25,12 +25,14 @@ export const TableGroupAddRow = forwardRef<HTMLDivElement, {
   onAdd(): void;
   /** An empty group's ways out, where a search or filter narrows the table. */
   empty?: EmptyGroupWays;
+  /** A row dragged would land in the empty group: its box is tinted. */
+  landing?: boolean;
   /** A group of a database gone to the trash: nowhere to add, its filters still. */
   filtersOnly?: boolean;
-}>(function TableGroupAddRow({ index, kind, label, indent, groupAdd, onAdd, empty, filtersOnly }, ref) {
+}>(function TableGroupAddRow({ index, kind, label, indent, groupAdd, onAdd, empty, landing, filtersOnly }, ref) {
   if (kind === "add" && (empty?.onClearSearch || empty?.onEditFilters)) {
     return (
-      <div ref={ref} data-index={index} className={styles.tableGroupNoResults} role="row" data-table-group-no-results="">
+      <div ref={ref} data-index={index} className={styles.tableGroupNoResults} role="row" data-table-group-no-results="" data-group-drop={landing ? "into" : undefined}>
         <div className={styles.tableNoResults} role="gridcell">
           <DatabaseNoResults searching={Boolean(empty.onClearSearch)} onClearSearch={empty.onClearSearch} onEditFilters={empty.onEditFilters}
             onAddRow={filtersOnly ? undefined : onAdd} />
@@ -45,7 +47,7 @@ export const TableGroupAddRow = forwardRef<HTMLDivElement, {
       style={{ gridTemplateColumns: "var(--table-gutter-width) minmax(0, 1fr)" }}>
       <div className={styles.newRowGutterCell} role="gridcell" aria-hidden="true" />
       <div className={styles.newRowCell} role="gridcell">
-        {filtersOnly ? null : kind === "newGroup" ? groupAdd?.(styles.tableNewGroup) : <button type="button" className={styles.newRow}
+        {filtersOnly ? null : kind === "newGroup" ? groupAdd?.(styles.tableNewGroup) : <button type="button" className={styles.newRow} data-types-next=""
           style={indent ? { marginInlineStart: indent } : undefined} onMouseDown={keepFocusAtPress} onClick={() => onAdd()}>
           <Plus size="small" aria-hidden="true" /> {label}</button>}
       </div>

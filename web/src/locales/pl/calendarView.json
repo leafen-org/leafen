@@ -28,6 +28,7 @@
   "phone": {
     "previousDay": "Przejdź do poprzedniego dnia",
     "nextDay": "Przejdź do następnego dnia",
+    "noItems": "Brak elementów",
     "newItem": "Nowy element"
   }
 }

@@ -13,6 +13,7 @@ web/src/components/appMarket/AppMarketParts.tsx
 web/src/components/admin/PlatformAppAbout.tsx
 web/src/components/admin/PlatformAppExportDialog.tsx
 web/src/components/admin/PlatformAppReviewDialog.tsx
+web/src/components/admin/PlatformReviewCredentials.tsx
 web/src/components/admin/PlatformGuestLinksPolicy.tsx
 web/src/locales/en/serverConsole.json
 platform-web/src/main.ts
@@ -20,14 +21,16 @@ platform-web/src/allow.ts
 platform-web/src/asks.ts
 platform-web/src/guestAsk.ts
 platform-web/src/seat.ts
+platform-web/src/login.ts
 platform-web/src/newVersion.ts
 platform-web/src/locales/en/platform.json
+shared-web/src/locales/en/appLoginReturn.json
 internal/platform/manage.go
 -->
 
 This chapter shows the apps of Leafen's app platform: adding one to a server,
 choosing who may use it, what each person allows the first time they open
-it, updates, the apps on Leafen's list, having an agent make an app, and
+it, connecting an account to one, updates, the apps on Leafen's list, having an agent make an app, and
 offering one to other Leafen servers. It is for everyone who uses an app, and for the
 server's administrator who adds them. Making an app is in [Building an app
 for Leafen's app platform](../platform-apps.md); page plugins, the other
@@ -76,7 +79,7 @@ the app says of itself:
   reads.
 - **What goes out** — to where it sends anything out of the server, what reaches
   furthest first.
-- **People with no account** — whether any may come in.
+- **People without an account** — whether any may come in.
 - **This app's files**, where it keeps some.
 
 **Details** has every other line, what the app's maker says it uses each thing
@@ -91,7 +94,11 @@ each of those ways has a box of its own, which starts empty. Whatever you leave
 empty stays off and the app is installed all the same; you can turn it on later in
 the app's details. At the end the window names what you give the app once it is
 installed, such as an address or an account, and what of it wouldn't work on this
-server yet, with the way there. An unsigned app installs only
+server yet, with the way there. An app that asks each person for an account of theirs,
+such as a mail account, has **Let people give this app their credentials**, already
+checked: people can give theirs as soon as the app is installed. Clear it to keep them
+from that for now; the app's details in **Installed** have the same switch, and
+**Delete all** for what people gave. An unsigned app installs only
 once you check that you trust its maker. An app that can make invite links has
 **Allow invite links** there, and one that opens to anyone with its address
 **Let in people without an account** ([below](#invite-links-to-an-app)). Choose **Install**: the app's
@@ -396,6 +403,31 @@ publishing that the app would do as you go ahead only with your yes, asked
 each time: **Allow** or **Decline**. An app that uses nothing beyond its own
 data, such as **Team Quiz**, opens at once.
 
+## Connecting an account to an app
+
+An app that works with an account of yours somewhere else, such as a calendar,
+has you log in at that service, on the service's own page. Leafen keeps the
+login sealed, and the app never sees it. Once it is connected, Leafen says for a moment
+which account is connected to which app, on which server, with **Disconnect**
+beside it. Where another account was connected already, it first asks whether to
+switch to the new one.
+
+With some apps you come back by yourself; in the Leafen app, your browser says at the
+end to go back to Leafen. With one whose developer registered it
+with the service, so that your administrator has nothing to register, it depends
+on where you are:
+
+- **In the Leafen app on a computer**, the service's page opens in your browser.
+  Log in there, and the app goes on in Leafen. For a server that isn't on your
+  computer, the browser asks **Connect to this server?** with the server's address,
+  until you have connected an account there: select **Connect** only if you started
+  the login there yourself.
+- **In a browser on the computer the server runs on**, you come back by yourself.
+- **In any other browser, or on a phone**, a window opens over the app. Select **Open the
+  login page** and log in. The browser then shows a page that can't be reached, as
+  it should: copy that page's address and paste it in the window right away. The
+  address connects your account, so paste it nowhere else, whoever asks for it.
+
 ## Updates
 
 The apps, games and page plugins from Leafen's own list update themselves: once
@@ -469,9 +501,10 @@ An app made for your server, installed from its package's file, stays your
 server's own. Its page in **Browse** has **Publish it for other Leafen
 servers**: once an app is in Leafen's list
 of apps, the administrators of other Leafen servers find it in **Browse** and
-install it too. The list takes apps whose source anyone can read, under any
-license (open source, or the maker's own, commercial too), with the app's name
-and description in English too and two or more screenshots for each device.
+install it too. The list takes open-source apps, whose source anyone can read
+and use, with the app's name and description in English too and two or more
+screenshots for each device. An app you install from its file yourself may
+have any license.
 Leafen has an agent review every version from its source before the list
 shows it, which is why the source must be public, and asking for a place on
 the list lets Leafen build the app to review it, keep copies of its package
@@ -493,6 +526,7 @@ app](../platform-apps.md#listing-your-app).
 | A new version's notice | Within a minute of being in sight | Then **Refresh**. |
 | **Allow invite links** | Checked for a reviewed game or quiz on Leafen's list | Otherwise yours to check; off for an app an agent installs. |
 | **Let in people without an account** | Checked by the same rule | In place of the line above, for an app that opens to anyone with its address. |
+| **Let people give this app their credentials** | Checked | For an app that asks each person for an account of theirs; an app installed before Leafen asked this as it was installed stays as you set it. |
 | **Export data** | Parts of 2 GB, there for a day | An hour once all of it is downloaded. |
 | Who adds apps | The server's administrators | Anyone else is told so in **Add app**. |
 
@@ -502,7 +536,9 @@ An agent connected as the server's administrator installs an app's package
 with `platform-admin-install-app`, which asks the administrator once before
 it installs, with everything the app asks as its review on the screen lists it;
 with `only_me` it keeps a new app to that administrator until they open it to
-others. With `platform-admin-set-managers` it passes an app on or takes it back,
+others. An app that asks people for accounts of theirs may have them from the install
+on, as that question says, unless the agent was told to leave that off
+(`people_credentials`). With `platform-admin-set-managers` it passes an app on or takes it back,
 asking the administrator each time. The app's invite links, and the ways out to anywhere that have a box of
 their own in the review, stay off until the administrator turns them on
 on a Leafen screen themself. The agent of someone who manages an app reads its

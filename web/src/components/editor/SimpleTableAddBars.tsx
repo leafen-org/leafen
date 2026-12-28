@@ -36,7 +36,7 @@ export function addEdge(cell: Element, event: PointerEvent, lastRow: boolean, la
  * change; dragged, they add or take back lines (SimpleTableHandles shows
  * which bar under the pointer).
  */
-export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, cellsFor, actions, hoverEdge, menuOpen }: {
+export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, cellsFor, actions, hoverEdge, menuOpen, unseen }: {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   rows: readonly GraphBlock[];
@@ -46,8 +46,11 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
   rtl: boolean;
   cellsFor: (row: GraphBlock) => GraphTextSpan[][];
   actions: ReturnType<typeof simpleTableActions>;
+  /** The bar the cell under the pointer shows; the one the pointer is on shows by itself. */
   hoverEdge: AddEdge | undefined;
   menuOpen: boolean;
+  /** A row or a column is chosen: no bar shows, the pointer on it or not, and a press still adds its line, as before any pointer crossed the table. */
+  unseen: boolean;
 }) {
   // A "+" bar dragged: the lines it would leave, shown as it goes and made at release.
   const [grow, setGrow] = useState<Grow | null>(null);
@@ -121,7 +124,8 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
   const add = (edge: AddEdge, label: string, tip: string, onClick: () => void, disabled = false) => (
     <button key={edge} ref={fadesWhileTyping} type="button" className={styles.simpleTableAdd} contentEditable={false} data-table-add={edge}
       data-shown={!menuOpen && edge !== "corner" && (hoverEdge === edge || grow?.edge === edge) ? "true" : undefined}
-      aria-label={label} data-icon-tip={tip} data-tip-centred disabled={disabled} style={barShift(edge)}
+      aria-label={label} data-icon-tip={unseen ? undefined : tip} data-tip-centred disabled={disabled}
+      style={unseen && !grow ? { opacity: 0 } : barShift(edge)}
       // A press takes no focus: the caret stays where it was and what is typed
       // next goes there, in a cell or nowhere (the bottom one pressed from a
       // cell, from the page and from the workspace button, the right one from

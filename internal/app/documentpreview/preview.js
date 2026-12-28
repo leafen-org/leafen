@@ -18,9 +18,15 @@
 // A sheet posted as "sheet" (one that isn't an .xlsx file) is drawn as a plain table (table.js): this one tells
 // the page its sheets ({ type: "leafen:document-preview:sheets", names }) and the page says which to draw
 // ({ type: "leafen:document-preview:sheet", at }), as its head shows their tabs.
+// A link of the file is the page's to follow: this one tells it of one pressed, or of one that has no look of one and is
+// pointed at, with where it stands ({ type: "leafen:document-preview:link", how, link: { key, to, place, at } }, shared-web
+// frameLinks.ts), shows as links those the page's rule lets through (links, a pattern), goes to a place in the file as the
+// page asks ({ type: "leafen:document-preview:link-go", ref }), and takes the pointer to be off it as the page says it left
+// ({ type: "leafen:document-preview:link-left" }), which not every browser tells here.
 // A PowerPoint file posted with present is drawn a slide at a time (showPresentation); one posted with
 // embed stands in a page's document embed, its pages or slides laid out for the embed (style.css).
 import { lightWords, showLight } from "./light.js";
+import { goInFile } from "./light-linked.js";
 import { askPassword, openShut } from "./light-shut.js";
 import { showTable } from "./table.js";
 
@@ -60,6 +66,7 @@ addEventListener("message", async (event) => {
   const korean = language.toLowerCase().startsWith("ko");
   const sent = Object.entries(message.words && typeof message.words === "object" ? message.words : {})
     .filter(([, word]) => typeof word === "string" && word !== "");
+  const fonts = typeof message.fonts === "string" && /^https?:\/\/[^/]+\/office\/engine\//u.test(message.fonts) ? message.fonts : false;
   const say = { ...lightWords.en, ...(korean ? lightWords.ko : {}), ...Object.fromEntries(sent) };
   const shut = { root: document.body, say: { title: say.sealedTitle, body: say.sealedBody, wrong: say.sealedWrong, password: say.sealedPassword, open: say.sealedOpen } };
   try {
@@ -72,11 +79,11 @@ addEventListener("message", async (event) => {
         if (event.source === parent && event.data?.type === "leafen:document-preview:sheet") pick(Number(event.data.at) || 0);
       });
     }
-    else if (message.ext === "pptx" && message.present === true) await showPresentation(message.data, light, say);
+    else if (message.ext === "pptx" && message.present === true) await showPresentation(message.data, light, say, fonts);
     else {
       const drawn = await showLight(message.ext, message.data, say, {
         root: light, tabs: sheets, name: typeof message.name === "string" ? message.name : "",
-        editorFonts: typeof message.fonts === "string" && /^https?:\/\/[^/]+\/office\/engine\//u.test(message.fonts) ? message.fonts : false,
+        editorFonts: fonts, links: linksTold(message.links),
         // No slide count under a PowerPoint file in an embed; the Office Editor says it in its bar.
         place: () => {},
       });
@@ -91,6 +98,65 @@ addEventListener("message", async (event) => {
     answer(error?.why ? "shut" : "failed");
   }
 });
+
+const tellLink = (how, link = null) => parent.postMessage({ type: "leafen:document-preview:link", how, link }, "*");
+const boxOf = (at) => at && { left: at.left, top: at.top, width: at.width, height: at.height };
+
+// linksTold tells the page of what the light view says links (light-linked.js), and again of where the last one stands as
+// anything here is scrolled.
+function linksTold(rule) {
+  const out = typeof rule === "string" ? new RegExp(rule, "iu") : null;
+  const keys = new WeakMap();
+  let made = 0;
+  let last = null;
+  const told = (link) => {
+    if (!keys.has(link.key)) keys.set(link.key, (made += 1));
+    return { key: keys.get(link.key), to: link.to, place: link.place, at: boxOf(link.at()) };
+  };
+  const tell = (how) => (link) => {
+    last = link ?? last;
+    tellLink(how, link && told(link));
+  };
+  const moved = () => last && tellLink("moved", told(last));
+  addEventListener("scroll", moved, { capture: true, passive: true });
+  addEventListener("resize", moved);
+  addEventListener("message", (event) => {
+    if (event.source !== parent) return;
+    if (event.data?.type === "leafen:document-preview:link-go") goInFile(light, String(event.data.ref ?? ""));
+    else if (event.data?.type === "leafen:document-preview:link-left") light.dispatchEvent(new PointerEvent("pointerleave"));
+  });
+  const may = (to) => Boolean(out?.test(to));
+  // Words that link nowhere the page follows are words alone.
+  const judge = () => light.querySelectorAll("a[href]").forEach((link) => {
+    const to = link.getAttribute("href");
+    if (!to.startsWith("#") && !may(to)) link.removeAttribute("href");
+  });
+  new MutationObserver(judge).observe(light, { childList: true, subtree: true });
+  return { may, over: tell("over"), press: tell("press"), close: () => tellLink("away") };
+}
+
+// A link the browser would follow — words in a document or a slide, a PDF's — would have this frame go there, the file
+// gone, or do nothing: a place in the file is gone to here, and the rest is the page's.
+let opened = 0;
+const openThere = (to, at) => tellLink("open", { key: `open ${(opened += 1)}`, to, at: boxOf(at) });
+const followHere = (event) => {
+  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  if (!link || event.defaultPrevented || (event.type === "auxclick" && event.button !== 1)) return;
+  event.preventDefault();
+  const to = link.getAttribute("href");
+  if (to.startsWith("#")) goInFile(light, to);
+  else openThere(to, link.getBoundingClientRect());
+};
+addEventListener("click", followHere);
+addEventListener("auxclick", followHere);
+// What draws a deck opens the link of a picture or a shape itself, in a window this frame may not open.
+let pressedAt = new DOMRect();
+addEventListener("pointerdown", ({ clientX, clientY }) => (pressedAt = new DOMRect(clientX, clientY)), true);
+window.open = (to) => {
+  openThere(String(to ?? ""), pressedAt);
+  return null;
+};
+
 // A PDF point drawn at 100% is one CSS pixel; pdf.js's scale 1 draws it at
 // 96/72.
 const PDF_POINT = 72 / 96;
@@ -179,16 +245,14 @@ async function showPDF(data, root, language, shut) {
 // there are ({ type: "leafen:document-preview:slides", count }), the keys that
 // turn them and the pointer's moves, which its bar shows on.
 let presenting = false;
-async function showPresentation(data, root, say) {
-  const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import(new URL("./vendor/pptx-renderer-1.4.0/aiden0z-pptx-renderer.browser.es.js", import.meta.url).href);
+async function showPresentation(data, root, say, fonts) {
+  const { openSlides } = await import("./light-deck.js");
   document.documentElement.classList.add("presenting");
   root.classList.add("present");
   const stage = Object.assign(document.createElement("div"), { className: "slideStage" });
   root.replaceChildren(stage);
   root.hidden = false;
-  const viewer = await PptxViewer.open(data, stage, {
-    zipLimits: RECOMMENDED_ZIP_LIMITS, lazyMedia: true, lazySlides: true, pdfjs: false, fitMode: "contain", renderMode: "slide",
-  });
+  const { viewer } = await openSlides(data, stage, { fonts });
   if (!viewer.slideCount) {
     root.replaceChildren(Object.assign(document.createElement("p"), { className: "note", textContent: say.noSlides }));
     return;

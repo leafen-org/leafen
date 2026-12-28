@@ -8,8 +8,8 @@
 // language alone, where no one who made it looks. So no English line is such
 // a value whole, and no code hands a translation to what takes one: those
 // come from the code, or from the browser's data of the language
-// (office-web/src/menus/dateFormat.ts). A service names its folder
-// (office-web).
+// (leafen-office/office-web/src/menus/dateFormat.ts). A service names its folder
+// from Leafen's top (leafen-office/office-web).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

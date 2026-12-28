@@ -181,6 +181,20 @@ export function productErrorStorageMeaning(
       ? { key: "meanings.safeRetryWithSameJobIdentity" }
       : { key: "meanings.jobCannotRetriedStartReplacementExport" },
   );
+  if (classification === "workspace-export-page-too-large") return result(
+    { key: "meanings.exportPageLongerThanServerTakes" },
+    local({ key: "meanings.noNewArchivePublishedAndSource" }),
+    { key: "meanings.thinOrSplitPageThenExportAgain" },
+    "safe-after-action",
+    { key: "meanings.sameExportStopsAgain" },
+  );
+  if (classification === "workspace-export-print-too-large") return result(
+    { key: "meanings.exportLargerThanOnePdfHolds" },
+    local({ key: "meanings.noNewArchivePublishedAndSource" }),
+    { key: "meanings.exportAsHtmlOrSplitPage" },
+    "safe-after-action",
+    { key: "meanings.sameExportStopsAgain" },
+  );
   if (classification === "workspace-export-database-busy") return result(
     { key: "meanings.anotherServerOperationTemporarilyLockedDatabase" },
     local({ key: "meanings.noNewArchivePublishedAndSource" }),

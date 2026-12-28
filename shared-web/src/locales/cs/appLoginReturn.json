@@ -1,0 +1,18 @@
+{
+  "title": "Připojit k tomuto serveru?",
+  "body": "Tento server bude moci používat účet, ke kterému jste se právě přihlásili.",
+  "help": "Připojte se jen tehdy, pokud jste toto přihlášení zahájili na tomto serveru v aplikaci Leafen v tomto počítači. Pokud ne, vyberte Zrušit. Leafen se pak na tento server v tomto počítači už nezeptá.",
+  "connect": "Připojit",
+  "cancel": "Zrušit",
+  "doneTitle": "Můžete se vrátit do Leafenu",
+  "doneBody": "Účet {account} byl připojen k aplikaci {app}.",
+  "doneUnnamed": "Váš účet byl připojen k aplikaci {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Vraťte se do Leafenu a vyberte účet",
+  "heldBody": "Přihlásili jste se jako {account}, ale aplikace {app} je připojena k jinému účtu. V Leafenu vyberte, který má používat.",
+  "heldUnnamed": "Přihlásili jste se k jinému účtu, než ke kterému je připojena aplikace {app}. V Leafenu vyberte, který má používat.",
+  "failedTitle": "Nepřipojeno",
+  "failedBody": "Vraťte se do Leafenu, kde uvidíte důvod.",
+  "canceledTitle": "Zrušeno",
+  "canceledBody": "Nic nového se nepřipojilo. Tuto stránku můžete zavřít."
+}

@@ -447,6 +447,10 @@ func (tunnel *serverTunnel) checkAddressSoon(address string) {
 				epoch = currentDataEpoch(tunnel.app)
 			}
 			check := checkOwnAddress(ctx, address, epoch)
+			// Said together: a proxy may answer there and stop live connections.
+			if tunnel.app != nil && check.answers() {
+				tunnel.lookAtLiveConnections(ctx, address)
+			}
 			tunnel.mu.Lock()
 			current := tunnel.addressCheckRound == round
 			turned := current && (tunnel.addressCheck == nil || tunnel.addressCheck.Problem != check.Problem)
@@ -461,7 +465,7 @@ func (tunnel *serverTunnel) checkAddressSoon(address string) {
 			// A name that doesn't resolve, an address that doesn't answer or
 			// answers as another may be the network's, or a tunnel or proxy
 			// still being set up; what answered as this server stands.
-			if !current || check.Problem != "dns" && check.Problem != "unreachable" && check.Problem != "elsewhere" {
+			if !current || check.answers() {
 				return
 			}
 			if wait = min(max(wait*2, tunnelRetryFirst), tunnelRetryMost); cameBack {

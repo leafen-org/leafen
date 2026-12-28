@@ -94,8 +94,12 @@ func automationReasonAfter(reason string) string {
 }
 
 // automationValueRefused is why a step's value couldn't be worked out, as a
-// value the step can't set, whatever kept it from being.
+// value the step can't set, whatever kept it from being; one closed to whoever
+// the run runs as stays that.
 func automationValueRefused(err error) error {
+	if errors.Is(err, errInteractiveAutomationPropertyHidden) {
+		return err
+	}
 	return automationRefused("%s", firstNonempty(refusalReason(err), "value can't be worked out"))
 }
 

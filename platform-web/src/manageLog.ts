@@ -25,20 +25,30 @@ export function managedLog({ app, language, session, text }: Pick<Managing, "lan
   note.setAttribute("role", "status");
   const more = press(text.logMore), open = press(text.logOpen);
   more.hidden = true;
-  let before = 0;
-  const read = async () => {
-    open.hidden = true;
+  open.hidden = shown;
+  let before = 0, reading = false;
+  const read = async (pressed?: HTMLButtonElement) => {
+    if (reading) return;
+    reading = true;
     note.textContent = text.reading;
     try {
       const response = await fetchSignedIn(`/a/_platform/api/managed/log?${new URLSearchParams({ app: app.id, ...(before ? { before: String(before) } : {}) })}`, {}, session);
       if (!response.ok) throw await refusalOf(response);
       const { lines, next } = (await response.json()) as { lines: Line[]; next?: number };
-      list.append(...lines.map((line) => {
+      const rows = lines.map((line) => {
         const row = element("li"), under = element("span", undefined, "muted");
         under.append(ownWords(element("span", line.by || text["log.server"])), ` · ${when.format(new Date(line.at))}`);
         row.append(element("span", said(line)), under);
         return row;
-      }));
+      });
+      // The button pressed goes, or stands under what came: the keyboard goes on from the first of these.
+      const here = pressed !== undefined && pressed === document.activeElement;
+      list.append(...rows);
+      open.hidden = true;
+      if (here && rows[0]) {
+        rows[0].tabIndex = -1;
+        rows[0].focus();
+      }
       before = next ?? 0;
       more.hidden = !next;
       note.textContent = "";
@@ -46,9 +56,10 @@ export function managedLog({ app, language, session, text }: Pick<Managing, "lan
       note.textContent = text.failed;
       open.hidden = list.childElementCount > 0;
     }
+    reading = false;
   };
-  open.addEventListener("click", () => void read());
-  more.addEventListener("click", () => void read());
+  open.addEventListener("click", () => void read(open));
+  more.addEventListener("click", () => void read(more));
   if (shown) void read();
   return part("log", text.log, open, list, more, note);
 }

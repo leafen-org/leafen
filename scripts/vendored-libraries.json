@@ -286,7 +286,7 @@
       "sha256": "4b589652a397473034c72376d125a7e441123a774e4bb1284754860bdda66dd3"
     },
     {
-      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-core-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-core-0.9.2",
       "name": "@rhwp/core",
       "version": "0.9.2",
       "usedBy": [
@@ -294,7 +294,7 @@
       ],
       "from": "https://registry.npmjs.org/@rhwp/core/-/core-0.9.2.tgz",
       "fromSha256": "607faece75f24926e4264573a1507969e49991759a8a644801cdf211e221712b",
-      "kept": "rhwp.js and the notices of what its WebAssembly holds (notices/, its serde_json row naming the version built); its WebAssembly, built from rhwp's tag v0.9.2 with this glue, is rhwp-studio-0.9.2/assets/rhwp_bg.wasm, kept zstd-compressed (rhwp_bg.wasm.zst), which the reader and the editor share (builtin-apps/hwp-viewer/build-rhwp.mjs)",
+      "kept": "rhwp.js and the notices of what its WebAssembly holds (notices/, its serde_json row naming the version built); its WebAssembly, built from rhwp's tag v0.9.2 with this glue, is rhwp-studio-0.9.2/assets/rhwp_bg.wasm, kept zstd-compressed (rhwp_bg.wasm.zst), which the reader and the editor share (leafen-office/hwp-viewer/build-rhwp.mjs)",
       "npm": [
         {
           "name": "@rhwp/core",
@@ -311,7 +311,7 @@
       "sha256": "c4fe9c56a1653f1614c9a6900c17a1d604713723a4ead10a17fd11bd9013a76e"
     },
     {
-      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-editor-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-editor-0.9.2",
       "name": "@rhwp/editor",
       "version": "0.9.2",
       "usedBy": [
@@ -335,15 +335,15 @@
       "sha256": "eee71f5400ce3bf52906fdf98394dbc477de305089c59438396e2551fa4e4665"
     },
     {
-      "folder": "builtin-apps/hwp-viewer/ui/vendor/rhwp-studio-0.9.2",
+      "folder": "leafen-office/hwp-viewer/ui/vendor/rhwp-studio-0.9.2",
       "name": "rhwp-studio",
       "version": "0.9.2",
       "usedBy": [
         "the office's Hangul editor"
       ],
-      "from": "https://github.com/edwardkim/rhwp/tree/v0.9.2 (commit c5208776a4d6c53eb228ad240a5253f79934eb19), built by builtin-apps/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins (build-rhwp-wasm.mjs)",
+      "from": "https://github.com/edwardkim/rhwp/tree/v0.9.2 (commit c5208776a4d6c53eb228ad240a5253f79934eb19), built by leafen-office/hwp-viewer/build-rhwp.mjs, its WebAssembly with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins (build-rhwp-wasm.mjs)",
       "fromSha256": "",
-      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as builtin-apps/hwp-viewer/README.md says, with Leafen's scripts and formula font (fonts/LeafenFormula.woff2, cut from the tag's Latin Modern Math 1.959 by builtin-apps/hwp-viewer/formula-font/build-formula-font.py; the GUST Font License as fonts/LICENSE-GUST.txt); THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
+      "kept": "rhwp-studio built from that tag with the WebAssembly built there as @rhwp/core's is (kept zstd-compressed) and @rhwp/core's glue, as leafen-office/hwp-viewer/README.md says, with Leafen's scripts and formula font (fonts/LeafenFormula.woff2, cut from the tag's Latin Modern Math 1.959 by leafen-office/hwp-viewer/formula-font/build-formula-font.py; the GUST Font License as fonts/LICENSE-GUST.txt); THIRD_PARTY_LICENSES.md names its direct Rust crates, and crates those the WebAssembly names",
       "npm": [
         {
           "name": "@rhwp/core",
@@ -656,18 +656,18 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "86376a18fd60fe9c2b003be1fb7801ecc63a07a8d663e3bbbffbb3c12256078d"
+      "sha256": "a0cfc8172241977848bb1c0accec0188cfee9643315e95c51b9c71648611f2cf"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.21.0",
+      "folder": "leafen-office/office-editor/ui/vendor/wordcraft-web-0.21.0",
       "name": "wordcraft-web",
       "version": "0.21.0",
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/wordcraft/0001 to 0029 applied, craft-patches/craft-i18n/0001 to 0005 on craft-i18n, and craft-patches/craft-libs/0001 to 0008 on craft-libs 21804e1e7e523b7d17d6ad6b80d401eee3e14320",
+      "from": "https://github.com/storytold/wordcraft/tree/v0.21.0 (commit 261c6192c03d90fe6de6ca2ccd4beae37f865159), with craft-i18n 02f5956811881daad9ea25c87501671b1e140a97 and craft-fonts b076417b5880bd4154bd22f00695b1d28c6bea83 as its release took them, built by leafen-office/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches leafen-office/office-editor/craft-patches/wordcraft/0001 to 0029 applied, craft-patches/craft-i18n/0001 to 0005 on craft-i18n, and craft-patches/craft-libs/0001 to 0008 on craft-libs 21804e1e7e523b7d17d6ad6b80d401eee3e14320",
       "fromSha256": "",
-      "kept": "wordcraft-web-5655c4ed318eee5e.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-5655c4ed318eee5e_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "wordcraft-web-5655c4ed318eee5e.js and snippets/ as built, the WebAssembly zstd-compressed (wordcraft-web-5655c4ed318eee5e_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md, the fonts' licenses (licenses/OFL-*.txt) and the patches it was built with (leafen-changes/) (leafen-office/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/wordcraft",
@@ -1189,15 +1189,15 @@
       "sha256": "7c9dc36bacbaec2b45a4eb13551b96e9aa4cfa0542bc18ba2b8a130232be2e61"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/gridcraft-web-0.20.0",
+      "folder": "leafen-office/office-editor/ui/vendor/gridcraft-web-0.20.0",
       "name": "gridcraft-web",
       "version": "0.20.0",
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/gridcraft/0001 to 0053 applied",
+      "from": "https://github.com/storytold/gridcraft/tree/v0.20.0 (commit fc9fd456b70041e7beced6d295085b83349c3ea3), built by leafen-office/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches leafen-office/office-editor/craft-patches/gridcraft/0001 to 0053 applied",
       "fromSha256": "",
-      "kept": "gridcraft-web-1bd1af4067a6ee56.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-1bd1af4067a6ee56_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "gridcraft-web-1bd1af4067a6ee56.js and snippets/ as built, the WebAssembly zstd-compressed (gridcraft-web-1bd1af4067a6ee56_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE, ATTRIBUTION.md and the patches it was built with (leafen-changes/) (leafen-office/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/gridcraft",
@@ -1599,15 +1599,15 @@
       "sha256": "4c8e80f587b1f2b8ccbdcbd95b9506e1f3b2190ba6ca4a3d2e70c5f8cf6c23db"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/deckcraft-web-0.20.0",
+      "folder": "leafen-office/office-editor/ui/vendor/deckcraft-web-0.20.0",
       "name": "deckcraft-web",
       "version": "0.20.0",
       "usedBy": [
         "the office's Word, Excel and PowerPoint editors"
       ],
-      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by catalog-apps/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches catalog-apps/office-editor/craft-patches/deckcraft/0001 to 0012 applied",
+      "from": "https://github.com/storytold/deckcraft/tree/v0.20.0 (commit 99f845c691382f9d6e38d224cd19b617ac49096d), built by leafen-office/office-editor/build-craft.mjs with serde_json 1.0.157 in place of the 1.0.154 the tag's Cargo.lock pins and Leafen's patches leafen-office/office-editor/craft-patches/deckcraft/0001 to 0012 applied",
       "fromSha256": "",
-      "kept": "deckcraft-web-d2759f88871dba81.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-d2759f88871dba81_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patches it was built with (leafen-changes/) (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "deckcraft-web-d2759f88871dba81.js and snippets/ as built, the WebAssembly zstd-compressed (deckcraft-web-d2759f88871dba81_bg.wasm.zst), LICENSE-APACHE, LICENSE-MIT, NOTICE and ATTRIBUTION.md, and the patches it was built with (leafen-changes/) (leafen-office/office-editor/build-craft.mjs)",
       "npm": [],
       "advisories": {
         "repository": "storytold/deckcraft",
@@ -2101,7 +2101,7 @@
       "sha256": "5dcab034ff6708d11996ebf165e9b6288d12be5fb0fc0b2666f4810fde30c7aa"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kr-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-kr-2.004",
       "name": "Noto Sans KR",
       "version": "2.004",
       "usedBy": [
@@ -2109,12 +2109,12 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF/KR (NotoSansKR-Regular.otf 69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68, NotoSansKR-Bold.otf 5a6ceb287ed2fc6cfc6213144ebea68cbd94b20fc9eb873d8486493bf02d9bda)",
       "fromSha256": "",
-      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf zstd-compressed, with the SIL OFL 1.1 as LICENSE, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print (catalog-apps/office-editor/build-craft.mjs)",
+      "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf zstd-compressed, with the SIL OFL 1.1 as LICENSE, for the Hangul and Chinese characters of documents and presentations and for the spreadsheet's print (leafen-office/office-editor/build-craft.mjs)",
       "npm": [],
       "sha256": "9f64a22b8b9256d6de6ea04cd689e708eee8703d5219f8b75b0010d6fb3a2053"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-kr-2.003",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-serif-kr-2.003",
       "name": "Noto Serif KR",
       "version": "2.003",
       "usedBy": [
@@ -2122,12 +2122,12 @@
       ],
       "from": "https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/SubsetOTF/KR (NotoSerifKR-Regular.otf 5ea012e15cb7eacc1f680aee1703f3b164791b1443ea3e52b65080cca5d179cf, NotoSerifKR-Bold.otf 263408609ef416d597718ea91055379867d3e7086fa32f049996995d4e715e55)",
       "fromSha256": "",
-      "kept": "NotoSerifKR-Regular.otf and NotoSerifKR-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for files written mostly in a Korean face with serifs (catalog-apps/office-editor/ui/fonts.js)",
+      "kept": "NotoSerifKR-Regular.otf and NotoSerifKR-Bold.otf as published, only zstd-compressed, with the SIL OFL 1.1 as LICENSE, for files written mostly in a Korean face with serifs (leafen-office/office-editor/ui/fonts.js)",
       "npm": [],
       "sha256": "29d07a8a1116d21f4a7159bf4d3dc72b48936cb49bb0057d5a7bb7453c11e44e"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/carlito-1.104",
+      "folder": "leafen-office/office-editor/ui/vendor/carlito-1.104",
       "name": "Carlito",
       "version": "1.104",
       "usedBy": [
@@ -2140,7 +2140,7 @@
       "sha256": "76a2fda4c646bf6a733885ac3abf0e712a867cd5761db5c08ea836510f30de1c"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/caladea-1.001",
+      "folder": "leafen-office/office-editor/ui/vendor/caladea-1.001",
       "name": "Caladea",
       "version": "1.001",
       "usedBy": [
@@ -2153,7 +2153,7 @@
       "sha256": "147f564719c3ab904fc7ba99e95cdea81525843b171f682dceb7367f4d059b59"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/liberation-2.1.5",
+      "folder": "leafen-office/office-editor/ui/vendor/liberation-2.1.5",
       "name": "Liberation Fonts",
       "version": "2.1.5",
       "usedBy": [
@@ -2166,7 +2166,7 @@
       "sha256": "d2db6b04e74cf74af46567ce1c45b41b58df2404343b4515b13bf13e5dc10f80"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-2.015",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-2.015",
       "name": "Noto Sans",
       "version": "2.015",
       "usedBy": [
@@ -2179,7 +2179,7 @@
       "sha256": "28b76e2e783e4c411d081fad461fa36fce8d2868372a5675569fbd793486f39f"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-thai-2.002",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-thai-2.002",
       "name": "Noto Sans Thai",
       "version": "2.002",
       "usedBy": [
@@ -2192,7 +2192,7 @@
       "sha256": "47857a56d2ef9357749de1c662fff115cd69f2ad68fa679855e7fa8a63d7f6a9"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-devanagari-2.007",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-devanagari-2.007",
       "name": "Noto Sans Devanagari",
       "version": "2.007",
       "usedBy": [
@@ -2205,7 +2205,7 @@
       "sha256": "57c14c8d99c6a9db0a88290a5200575456a154a4d08460295350561cdbedd251"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-jp-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-jp-2.004",
       "name": "Noto Sans JP",
       "version": "2.004",
       "usedBy": [
@@ -2218,7 +2218,7 @@
       "sha256": "11b05d060a6874863a217dbd4b87828f82d4135c649dc0056ed25b46ec7a3f77"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-sc-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-sc-2.004",
       "name": "Noto Sans SC",
       "version": "2.004",
       "usedBy": [
@@ -2231,7 +2231,7 @@
       "sha256": "11f562a9a3481c5c551d83c4bb062a83914dcb723a0c7198ad2e2d6a4da76c2d"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-tc-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-tc-2.004",
       "name": "Noto Sans TC",
       "version": "2.004",
       "usedBy": [
@@ -2244,7 +2244,7 @@
       "sha256": "c34f6b78e5d6c6e6f3ebb560cc725fefff22d1df88e1723658a949846226356b"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-naskh-arabic-2.021",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-naskh-arabic-2.021",
       "name": "Noto Naskh Arabic",
       "version": "2.021",
       "usedBy": [
@@ -2257,7 +2257,7 @@
       "sha256": "aec4a1f2920f6080149e3eda2d9ee5590aeefcee702939eb3763ce0812a93e2a"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-arabic-2.013",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-arabic-2.013",
       "name": "Noto Sans Arabic",
       "version": "2.013",
       "usedBy": [
@@ -2270,7 +2270,7 @@
       "sha256": "b9368d5ff0f9c3a8ca744c5ea1f10d66ef7ab09f5007cdbd633bff95224f5817"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-nastaliq-urdu-4.000",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-nastaliq-urdu-4.000",
       "name": "Noto Nastaliq Urdu",
       "version": "4.000",
       "usedBy": [
@@ -2283,7 +2283,7 @@
       "sha256": "230354fba06e8c01ad031a08d8d0167c7f3e9d3f258808ad18ecf54d4455b89e"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-hebrew-3.001",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-hebrew-3.001",
       "name": "Noto Sans Hebrew",
       "version": "3.001",
       "usedBy": [
@@ -2296,7 +2296,7 @@
       "sha256": "cbb188b63097c2032748ea3a30550a4a46db68617abb4713e72676498f407372"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-ethiopic-2.102",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-ethiopic-2.102",
       "name": "Noto Sans Ethiopic",
       "version": "2.102",
       "usedBy": [
@@ -2309,7 +2309,7 @@
       "sha256": "90b07bdec6ba892f0d3ea77c9c47313006eefe01573ba5f3bc45625f5ecfff0e"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-bengali-3.011",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-bengali-3.011",
       "name": "Noto Sans Bengali",
       "version": "3.011",
       "usedBy": [
@@ -2322,7 +2322,7 @@
       "sha256": "08902d59e6aafc978644747a8339e3747b88cdf11d21970aa5c2f53a96d7ae0b"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-gujarati-2.106",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-gujarati-2.106",
       "name": "Noto Sans Gujarati",
       "version": "2.106",
       "usedBy": [
@@ -2335,7 +2335,7 @@
       "sha256": "d729add5161a72070ed6a6d640993927f534fd4d8421e83430a5e45206456c0f"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-gurmukhi-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-gurmukhi-2.004",
       "name": "Noto Sans Gurmukhi",
       "version": "2.004",
       "usedBy": [
@@ -2348,7 +2348,7 @@
       "sha256": "17247e63394863deec4860c3956ca259feaad66a0d6eeafb81898dbddfc72b3b"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-kannada-2.006",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-kannada-2.006",
       "name": "Noto Sans Kannada",
       "version": "2.006",
       "usedBy": [
@@ -2361,7 +2361,7 @@
       "sha256": "49fad8929ff487b5942d95de57bf989e81961618fda9b7afa93194fb21faf647"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-malayalam-2.104",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-malayalam-2.104",
       "name": "Noto Sans Malayalam",
       "version": "2.104",
       "usedBy": [
@@ -2374,7 +2374,7 @@
       "sha256": "42d7de6ec2620c1d534ab54ccefa6c0b9f66783da8887993cc37dcc1d04e2234"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-tamil-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-tamil-2.004",
       "name": "Noto Sans Tamil",
       "version": "2.004",
       "usedBy": [
@@ -2387,7 +2387,7 @@
       "sha256": "f8c16190b6c4cb343e2845d3dec150320f08be289d1313d79b775ed5e01c9259"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-telugu-2.005",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-telugu-2.005",
       "name": "Noto Sans Telugu",
       "version": "2.005",
       "usedBy": [
@@ -2400,7 +2400,7 @@
       "sha256": "5701b50a85c9eca095de4aecbe2939a0399c701ac6a687dd2111628cb178937d"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-sinhala-3.000",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-sinhala-3.000",
       "name": "Noto Sans Sinhala",
       "version": "3.000",
       "usedBy": [
@@ -2413,7 +2413,7 @@
       "sha256": "6f24f31bc9345285e07469567944916b54982d00d1626c233ac11558fe26de4a"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-khmer-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-khmer-2.004",
       "name": "Noto Sans Khmer",
       "version": "2.004",
       "usedBy": [
@@ -2426,7 +2426,7 @@
       "sha256": "69fd80174e7390673ed72428ccfa45be1d70f2a059b727a9fa402b1af3d22e0b"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-myanmar-2.107",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-myanmar-2.107",
       "name": "Noto Sans Myanmar",
       "version": "2.107",
       "usedBy": [
@@ -2439,7 +2439,7 @@
       "sha256": "97e7d68b228adb74fca5b791deb1e6b3c128177f3f63664d368d089f0231374d"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-thai-2.002",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-serif-thai-2.002",
       "name": "Noto Serif Thai",
       "version": "2.002",
       "usedBy": [
@@ -2452,7 +2452,7 @@
       "sha256": "591f7fa40e09c6b6e4f0f23b10fdda2f9b438f53432e54626078500e66f8784d"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-hebrew-2.004",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-serif-hebrew-2.004",
       "name": "Noto Serif Hebrew",
       "version": "2.004",
       "usedBy": [
@@ -2465,7 +2465,7 @@
       "sha256": "609570b9ea4f6be333a57f2105146f6932756037a9348ea8aabf3147d04c2efb"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-serif-devanagari-2.006",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-serif-devanagari-2.006",
       "name": "Noto Serif Devanagari",
       "version": "2.006",
       "usedBy": [
@@ -2478,7 +2478,7 @@
       "sha256": "8a455de7d4d5635272b639fd025cbdd9ec10c6791836ebcbe665c102d9ebe46f"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-color-emoji-2.057",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-color-emoji-2.057",
       "name": "Noto Color Emoji",
       "version": "2.057",
       "usedBy": [
@@ -2491,7 +2491,7 @@
       "sha256": "722a57e018ca8779cb43a9860dd844906bd0ee83a997f970fe020911d1603134"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-symbols-2-2.008",
+      "folder": "leafen-office/office-editor/ui/vendor/noto-sans-symbols-2-2.008",
       "name": "Noto Sans Symbols 2",
       "version": "2.008",
       "usedBy": [
@@ -2504,7 +2504,7 @@
       "sha256": "ab948ee2a49b60e0bd79f7a9002d7860421e0d71446c06a7b0b96c3d28ed292b"
     },
     {
-      "folder": "catalog-apps/office-editor/ui/vendor/harfbuzzjs-1.6.4",
+      "folder": "leafen-office/office-editor/ui/vendor/harfbuzzjs-1.6.4",
       "name": "harfbuzzjs",
       "version": "1.6.4",
       "usedBy": [
@@ -2522,7 +2522,7 @@
       "sha256": "2311ed47bc344fc4ea8e5fd5221c7529484099ac03723bfba2f1c8b09d1774f0"
     },
     {
-      "folder": "drive-web/src/vendor/google-sans-14.000",
+      "folder": "leafen-drive/drive-web/src/vendor/google-sans-14.000",
       "name": "Google Sans",
       "version": "14.000",
       "usedBy": [

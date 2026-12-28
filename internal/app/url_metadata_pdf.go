@@ -105,7 +105,7 @@ func newLinkedPdfHTTPClient() *http.Client {
 		)
 	}
 	return &http.Client{
-		Transport: transport,
+		Transport: givenAddresses(transport),
 		Timeout:   time.Duration(urlMetadataPdfTimeoutMilliseconds) * time.Millisecond,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse

@@ -17,6 +17,9 @@ import type { TableProjectedRow } from "./tableGridLines";
 import type { TableGroup } from "./tableViewModel";
 import styles from "./databaseSheet";
 import { tableTrackColumns, withNewColumnCell } from "./tableNewColumn";
+import { computedWaits } from "./computedReach";
+import { ComputedWaitMark } from "./ComputedWaitMark";
+import { useDatabasesComing } from "@/lib/databasesComing";
 
 type TableSummaryRowProps = {
   /** The columns shown, in their order. */
@@ -84,11 +87,12 @@ export function TableSummaryRow({
   // The switches as last kept: a change to another of the view's settings counts nothing again.
   const limitLargeCounts = viewConfig?.limitLargeCounts, limitLargeCountsBy = viewConfig?.limitLargeCountsBy;
   const view = useMemo(() => ({ calculations, limitLargeCounts, limitLargeCountsBy }), [calculations, limitLargeCounts, limitLargeCountsBy]);
-  const counting = useDeferredValue(useMemo(() => ({ rows, calculations, allProperties, pagesById, propertiesByDatabaseId, view }),
-    [allProperties, calculations, pagesById, propertiesByDatabaseId, rows, view]));
+  const coming = useDatabasesComing();
+  const counting = useDeferredValue(useMemo(() => ({ rows, calculations, allProperties, pagesById, propertiesByDatabaseId, view, coming }),
+    [allProperties, calculations, coming, pagesById, propertiesByDatabaseId, rows, view]));
   const results = useMemo(() => {
     const counted = counting.allProperties;
-    const byId = new Map<string, { calculation: TableCalculation; result: ReturnType<typeof tableCalculationResult> }>();
+    const byId = new Map<string, { calculation: TableCalculation; result: ReturnType<typeof tableCalculationResult>; waits: boolean }>();
     // The rows' pages are made only for a calculation to count (rows another session puts in redraw the foot).
     if (!counted.some((property) => tableCalculation(counting.calculations[property.id]))) return byId;
     const pages = counting.rows.map((row) => tableRowPage(row, counted, workspaceId));
@@ -98,7 +102,10 @@ export function TableSummaryRow({
       const calculation = tableCalculation(counting.calculations[property.id]);
       // Each column's counts as its own switch shows them.
       const limitLargeCounts = tableLargeCountsSwitch(counting.view, property.id).on;
-      if (calculation) byId.set(property.id, { calculation, result: tableCalculationResult(calculation, property, pages, { ...environment, limitLargeCounts }) });
+      if (!calculation) continue;
+      const shown = galleryPresentationProperty(property, 0), waits = counting.coming.size > 0 && pages.some((page) => computedWaits(page, shown,
+        counting.propertiesByDatabaseId ?? {}, counting.coming, summaryBounds.projection));
+      byId.set(property.id, { calculation, result: tableCalculationResult(calculation, property, pages, { ...environment, limitLargeCounts }), waits });
     }
     return byId;
   }, [counting, workspaceId]);
@@ -136,7 +143,7 @@ export function TableSummaryRow({
               {result ? (
                 <>
                   <span>{t(`calculationLabels.${result.label}`)}</span>
-                  <strong>{result.value}</strong>
+                  <strong>{counted?.waits ? <ComputedWaitMark short /> : result.value}</strong>
                 </>
               ) : fixed ? null : t("calculate")}
             </button></div>

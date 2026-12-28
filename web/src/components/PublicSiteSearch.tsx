@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { HighlightPaneIcon, Search } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { offeredFor } from "../../../shared-web/src/foundFor";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { activeDateLocale } from "@/lib/i18n";
 import { detectKeyboardShortcutPlatform } from "@/lib/keyboardShortcuts";
@@ -162,9 +163,12 @@ export function PublicSiteSearch({ siteTitle, pages, currentPageId, workspaceId,
   }, [count, nextCursor, readOn, readingOn]);
   const countedPast = count > SEARCH_COUNT_LIMIT || (count === SEARCH_COUNT_LIMIT && Boolean(nextCursor));
   const counted = !searching && (!nextCursor || countedPast);
+  // Of the answer to the words before, only what says the words typed now: Enter opens the first.
+  const held = useMemo(() => offeredFor(answer && { words: answer.query, all: answer.results }, trimmed,
+    (page) => [pageNames.title(page), answer?.hits.get(page.id)?.preview]), [answer, pageNames, trimmed]);
   const listed = useMemo(() => trimmed
-    ? sortedResults(answer?.results ?? [], answer?.hits ?? new Map(), answer?.sort === sort ? "best" : sort)
-    : treeOrder(pages).slice(0, LISTED_PAGES), [answer, pages, sort, trimmed]);
+    ? sortedResults(held ?? [], answer?.hits ?? new Map(), answer?.sort === sort ? "best" : sort)
+    : treeOrder(pages).slice(0, LISTED_PAGES), [answer, held, pages, sort, trimmed]);
   const pagesById = useMemo(() => publicPagesById([...pages, ...(answer?.results ?? [])], workspaceId), [answer, pages, workspaceId]);
   const emojiTitles = useCustomEmojiTitles(useMemo(() => [...pages, ...(answer?.results ?? [])], [answer, pages]));
 

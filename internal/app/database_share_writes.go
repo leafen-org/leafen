@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -88,10 +89,11 @@ func databasesEditedAlone(app core.App, principalID, pageID string) ([]string, [
 }
 
 // graphMutationWithinDatabases reports whether a change of a page touches
-// only the given databases of it: no block but the lock of one whose
-// structure is the writer's (databaseLockOnlyChange), no page title, words or
-// page kind, every row one of theirs, and every property, source, view and
-// timeline link one of those whose structure is the writer's too (structural).
+// only the given databases of it: no block but the lock and the open view of
+// one whose structure is the writer's (databaseOwnBlockChange), no page title,
+// words or page kind, every row one of theirs, and every property, source,
+// view and timeline link one of those whose structure is the writer's too
+// (structural).
 func graphMutationWithinDatabases(app core.App, pageID string, containers, structural []string, input graphMutationInput) (bool, error) {
 	if len(containers) == 0 || input.PageTitle != nil || len(input.TextUpdates) > 0 || input.Words != "" || input.Typing != "" ||
 		input.PageKind != nil || input.ReplacesPage != nil || len(input.InTurn) > 0 || len(input.Operations) == 0 {
@@ -125,6 +127,22 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		}
 		return sourceID == "" && exists || sources[sourceID], nil
 	}
+	// A new view stands in the database it names or, naming none, in its
+	// source's own; one deleted comes back so (⌘Z). A database may open on it.
+	opens := shapedViews
+	for _, operation := range input.Operations {
+		view := operation.View
+		if operation.Kind != graphOperationKindUpsertView || view == nil || shapedViews[view.ID] || !shapedSources[view.DataSourceID] ||
+			view.ContainerID != "" && !slices.Contains(structural, view.ContainerID) {
+			continue
+		}
+		if _, exists, err := storedIn("leafen_database_views", view.ID); err != nil {
+			return false, err
+		} else if !exists {
+			opens = maps.Clone(opens)
+			opens[view.ID] = true
+		}
+	}
 	for _, operation := range input.Operations {
 		ok, err := false, error(nil)
 		switch operation.Kind {
@@ -147,10 +165,7 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		case graphOperationKindUpsertDataSource:
 			ok = operation.DataSource != nil && shapedSources[operation.DataSource.ID]
 		case graphOperationKindUpsertView:
-			if view := operation.View; view != nil {
-				_, exists, viewErr := storedIn("leafen_database_views", view.ID)
-				ok, err = shapedViews[view.ID] || !exists && shapedSources[view.DataSourceID] && slices.Contains(structural, view.ContainerID), viewErr
-			}
+			ok = operation.View != nil && opens[operation.View.ID]
 		case graphOperationKindUpdateView:
 			ok = operation.ViewUpdate != nil && shapedViews[operation.ViewUpdate.View.ID] && shapedViews[operation.ViewUpdate.Base.ID]
 		case graphOperationKindDeleteView:
@@ -162,10 +177,11 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		case graphOperationKindDeleteDependencyEdge:
 			ok = operation.DependencyEdgeDeletion != nil && shapedSources[operation.DependencyEdgeDeletion.DataSourceID]
 		case graphOperationKindUpsertBlock:
-			// Its lock ("데이터베이스 잠금") is the database's own for one it is
-			// shared with to edit: its block takes that and nothing else of theirs.
+			// Its lock ("데이터베이스 잠금") and the view it opens on are the
+			// database's own for one it is shared with to edit: its block takes
+			// these and nothing else of theirs.
 			if block := operation.Block; block != nil && slices.Contains(structural, block.ID) {
-				ok, err = databaseLockOnlyChange(app, pageID, *block)
+				ok, err = databaseOwnBlockChange(app, pageID, *block, opens)
 			}
 		}
 		if err != nil || !ok {
@@ -256,7 +272,9 @@ func graphReaderEditsDatabases(app core.App, principalID, pageID string, only []
 func authorizeRowDatabase(
 	app core.App, principalID string, authority databaseRowPageAuthority, requirement permissionRequirement,
 ) (pageAuthorization, error) {
-	page, err := authorizePageBody(app, principalID, authority.ContainerPageID, requirement)
+	page, err := decidedBesideHeldDatabase(app, authority.ContainerPageID, func(app core.App) (pageAuthorization, error) {
+		return authorizePageBody(app, principalID, authority.ContainerPageID, requirement)
+	})
 	if !isPermissionDenied(err) || pageAccessHeld(err) != "" || isGuestMFARequired(err) {
 		return page, err
 	}
@@ -268,11 +286,13 @@ func authorizeRowDatabase(
 		pageAccessRoleForWorkspaceRequirement(requirement))
 }
 
-// databaseLockOnlyChange reports whether a block written by someone editing
-// its database alone is that database's block as it stands, its lock aside:
-// the same page, place, kind and content but for "locked" and what the
-// database held (databaseSourceHistoryField).
-func databaseLockOnlyChange(app core.App, pageID string, block graphBlock) (bool, error) {
+// databaseOwnBlockChange reports whether a block written by someone editing
+// its database alone is that database's block as it stands, its lock and the
+// view it opens on aside: the same page, place, kind and content but for
+// "locked", a "viewId" among the views theirs to open it on, as the next one
+// is once the one it showed is deleted, and what the database held
+// (databaseSourceHistoryField).
+func databaseOwnBlockChange(app core.App, pageID string, block graphBlock, opens map[string]bool) (bool, error) {
 	stored := struct {
 		ParentID string `db:"parent_id"`
 		Position string `db:"position"`
@@ -297,6 +317,10 @@ func databaseLockOnlyChange(app core.App, pageID string, block graphBlock) (bool
 	}
 	delete(before, "locked")
 	delete(after, "locked")
+	if viewID, _ := after["viewId"].(string); opens[viewID] {
+		delete(before, "viewId")
+		delete(after, "viewId")
+	}
 	// What it held is the server's own to say, whatever a screen read before it was kept.
 	delete(before, databaseSourceHistoryField)
 	delete(after, databaseSourceHistoryField)

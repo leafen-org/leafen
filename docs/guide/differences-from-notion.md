@@ -122,8 +122,8 @@ and [Differences from Google Workspace](differences-from-google-workspace.md).
 - **A removed member's open tab closes within seconds**, not on their next
   move.
 - **New workspace asks for a name and how to start, in one window**; there
-  are no plans to choose, and a blank one's **Getting started** page is
-  shared with everyone in the workspace, who can edit it.
+  are no plans to choose, and a blank one's **Getting started** page is one
+  of your private pages.
 - **By default only people with full access to a page let agents into it.**
 - Guests and restricted members below full access see only their own line in
   a page's share window.

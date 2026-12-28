@@ -20,9 +20,9 @@ export function ShareRowTip({ text, className, children, wordsOnly = false }: {
   // The row it stands beside: a person's, or a group's or general access's (data-share-tip-row).
   const row = () => own.current?.closest<HTMLElement>("[data-share-row], [data-share-tip-row]") ?? own.current;
   const hovered = () => wordsOnly ? own.current : row();
-  const show = () => {
+  const show = (event: { buttons: number }) => {
     const place = row();
-    if (place && mouseBringsTips()) setAnchor(place.getBoundingClientRect());
+    if (place && mouseBringsTips(event)) setAnchor(place.getBoundingClientRect());
   };
   const hide = () => setAnchor(null);
   const latestShow = useRef(show);
@@ -30,7 +30,7 @@ export function ShareRowTip({ text, className, children, wordsOnly = false }: {
   useEffect(() => {
     const area = wordsOnly ? null : row();
     if (!area) return;
-    const enter = () => latestShow.current(), leave = () => setAnchor(null);
+    const enter = (event: MouseEvent) => latestShow.current(event), leave = () => setAnchor(null);
     area.addEventListener("mouseenter", enter);
     area.addEventListener("mouseleave", leave);
     return () => {

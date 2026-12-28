@@ -148,6 +148,10 @@ func carryOverServerReset(app core.App) error {
 	if err := errors.Join(app.ReloadCachedCollections(), app.ReloadSettings()); err != nil {
 		return err
 	}
+	// Which services are on came over with the settings; the fresh data began with the pages alone.
+	if err := openServicesCarriedOver(app); err != nil {
+		return err
+	}
 	return errors.Join(noteDataIn(work, pending), forgetRestoreFailure(work), syncPath(work))
 }
 

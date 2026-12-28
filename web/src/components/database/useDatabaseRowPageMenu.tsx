@@ -35,7 +35,7 @@ import { menuKeyHint } from "@/lib/menuKeyHint";
 import { pageMenuRows } from "../lockedPageMenu";
 import { noteUnlockedInThisTab } from "@/lib/pageUnlockSession";
 import { pageMenuGuestRows, pageMenuOffers, type PageMenuRowKey } from "@/lib/pageReaderChrome";
-import { usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
+import { useMoveDimmedTip, usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
 import { usePageExportsOff } from "@/lib/pageExportsOff";
 import { usePageFullAccess } from "@/lib/pageActionAccessContext";
 import { notifyLevelHintKey, notifyLevelLabelKey, notifyLevelShortKey } from "@/components/comments/notifyLevelWords";
@@ -133,7 +133,7 @@ export function useDatabaseRowPageMenu({
   onMove?: (target: DatabaseRowMoveTarget) => Promise<void>;
   /** Opens the pages' move popover for "옮기기" instead of the list under it. */
   onOpenMove?: () => void;
-  onCopyLink: () => Promise<void>;
+  onCopyLink?: () => Promise<void>;
   onDuplicate?: () => Promise<void>;
   onArchive?: (archived: boolean) => Promise<void>;
   onTrash?: () => Promise<void>;
@@ -155,7 +155,7 @@ export function useDatabaseRowPageMenu({
   const guestRows = pageMenuGuestRows(guest, !readOnly && fullAccess);
   // Its rows dimmed for want of full access say why beside them, as a page's (usePageMenuDimmedTips, dimmedRowTips.ts);
   // an export its organization or teamspace keeps in dims its contents' rows too, as a page's (usePageExportsOff).
-  const dimmedTips = usePageMenuDimmedTips();
+  const dimmedTips = usePageMenuDimmedTips(), moveTip = useMoveDimmedTip(page?.id ?? "");
   const exportsOff = usePageExportsOff(page, Boolean(page));
   const contentsLeave = guestRows.contents && !exportsOff;
   // A template keeps no shares of its own: its connections are read as a page's, all from its database page.
@@ -280,7 +280,7 @@ export function useDatabaseRowPageMenu({
 
   const groups: PageMenuEntry[][] = [
     [
-      item(visible, "link", t("rowMenu:actions.copyLink"), <LinkIcon size="regular" aria-hidden="true" />, () => void onCopyLink(), { hint: shortcutCompactLabel("copyPageLink") }),
+      onCopyLink ? item(visible, "link", t("rowMenu:actions.copyLink"), <LinkIcon size="regular" aria-hidden="true" />, () => void onCopyLink(), { hint: shortcutCompactLabel("copyPageLink") }) : null,
       sendable ? item(visible, "send", t("rowMenu:actions.send"), <SendIcon size="regular" aria-hidden="true" />,
         () => { onClose(); requestSendItemDialog({ rowId: page.id, title: page.title, workspaceId: page.workspaceId, dataSourceId: page.dataSourceId ?? "" }); }, { data: { "data-row-page-send": "" } }) : null,
       item(visible, "contents", t("rowMenu:actions.copyContents"), <ClipboardIcon size="regular" aria-hidden="true" />, () => void copyContents(),
@@ -290,7 +290,7 @@ export function useDatabaseRowPageMenu({
       // A locked page can't move, nor go back to an earlier version, as a page's menu (lockedPageMenu.ts).
       onMove && lockRows.move && offers("move") ? (
         <DatabaseRowMoveSubmenu key="move" data-menu-label={t("rowMenu:actions.moveTo")} busy={busy} disabled={readOnly || !guestRows.move} hint={menuKeyHint("⌘⇧P")} moveTargets={moveTargets}
-          tip={readOnly || guestRows.move ? undefined : dimmedTips.move}
+          tip={readOnly || guestRows.move ? undefined : moveTip}
           searchMoveTargets={searchMoveTargets} onMove={onMove} onOpen={onOpenMove} />
       ) : null,
       // The history and the updates are found by their own words too (pageMenuSearchWords: "2.0", "수정").
@@ -329,7 +329,7 @@ export function useDatabaseRowPageMenu({
     // The comments its database's layout shows, every page's, changed from "페이지 사용자 지정" while that database's lock holds the rest.
     layoutComments: page.layout?.lockHeld ? (change) => void saveDatabasePageLayoutComments(page.session, page.layout!.pageId, page.layout!.dataSourceId,
       pageLayoutCommentsChange(change)).catch((error) => notify(pageLayoutFailure(error, t("databaseView:toast.couldntSaveChanges")), "error")) : undefined,
-    onCopyLink: () => void onCopyLink(),
+    onCopyLink: () => void onCopyLink?.(),
     onCopyContents: () => void copyContents(),
     onDuplicate: onDuplicate ? () => void onDuplicate() : undefined,
     // "옮기기" opens the pages' move.

@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/outbound"
 )
 
 // worded is what a line says to an administrator their agent asks, in
@@ -30,15 +33,21 @@ var deviceWords = map[string]worded{"camera": {"camera", "카메라"}, "micropho
 var changeWords = map[string]worded{askedAnew: {"new", "새로"}, askedMore: {"changed", "바뀜"}}
 
 // standsWords say what the install alone leaves off.
-var standsWords = map[string]worded{askedShut: {"stays off, as you left it: you turn it on in Server admin › Apps", "꺼 둔 채로 둠 — 서버 관리 › 앱에서 켤 수 있음"},
-	askedBoxed: {"left off: you turn it on yourself, in Server admin › Apps", "꺼 둔 채 설치함 — 서버 관리 › 앱에서 직접 켭니다"}}
+var standsWords = map[string]worded{askedShut: {"stays off, as you left it: you turn it on in Server admin → Apps", "꺼 둔 채로 둠 — 서버 관리 → 앱에서 켤 수 있음"},
+	askedBoxed: {"left off: you turn it on yourself, in Server admin → Apps", "꺼 둔 채 설치함 — 서버 관리 → 앱에서 직접 켭니다"}}
 
 // noteWords say whom a table or a set time is for (askedItem.Note).
 var noteWords = map[string]worded{askedHidden: {"only the app sees it", "앱만 봄"}, askedLocked: {"people only read it", "사람은 읽기만 함"}, askedPerPerson: {"one for each person", "사람마다 따로"}}
 
+// mayWords say what an administrator may let an app do at an address of a list of theirs (askedItem.May).
+var mayWords = map[string]worded{outbound.MayRead: {"read", "읽기"}, outbound.MaySend: {"send", "보내기"}, outbound.MayPort: {"check whether a port is open", "포트 확인"}}
+
 // notes are what an update makes of an item, and whether the install leaves it off.
 func (item askedItem) notes(language string) []string {
 	notes := []string{}
+	for _, may := range item.May {
+		notes = append(notes, mayWords[may].in(language))
+	}
 	if words, more := noteWords[item.Note]; more {
 		notes = append(notes, words.in(language))
 	}
@@ -115,10 +124,14 @@ var fileWords = map[string]worded{"application/pdf": {"PDF", "PDF"}, "text/plain
 	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   {"Word", "Word"},
 	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         {"Excel", "Excel"},
 	"application/vnd.openxmlformats-officedocument.presentationml.presentation": {"PowerPoint", "PowerPoint"},
-	"application/vnd.hancom.hwp": {"HWP", "HWP"}, "application/x-hwp": {"HWP", "HWP"}, "application/vnd.hancom.hwpx": {"HWPX", "HWPX"}}
+	"application/x-hwp": {"HWP", "HWP"}, "application/haansofthwp": {"HWP", "HWP"}, "application/vnd.hancom.hwp": {"HWP", "HWP"},
+	"application/hwp+zip": {"HWPX", "HWPX"}, "application/haansofthwpx": {"HWPX", "HWPX"}, "application/vnd.hancom.hwpx": {"HWPX", "HWPX"}}
 
 // settingWords name an address the administrator gives, by its name in marks (quoted).
 var settingWords = worded{"the address you set for %s", "%s에 정하는 주소"}
+
+// tradesWords say where a login's tokens are given.
+var tradesWords = worded{"tokens from %s", "토큰을 주는 곳 %s"}
 
 // addressed is a line of addresses, each with what goes there.
 func addressed(words worded) func(askedFrom, []askedItem) []string {
@@ -134,6 +147,15 @@ func addressed(words worded) func(askedFrom, []askedItem) []string {
 			}
 			if each.Host != "" {
 				notes = append(notes, each.Host)
+			}
+			if each.Trades != "" {
+				notes = append(notes, tradesWords.with(from.language, each.Trades))
+			}
+			if each.Client != "" {
+				notes = append(notes, worded{"client ID: %s", "클라이언트 ID: %s"}.with(from.language, each.Client))
+			}
+			if len(each.Same) > 0 {
+				notes = append(notes, worded{"used by %s too", "%s에서도 씀"}.with(from.language, strings.Join(allQuoted(from.language, each.Same), ", ")))
 			}
 			if each.ForApp {
 				notes = append(notes, worded{"the app’s own account", "앱 자신의 계정"}.in(from.language))
@@ -231,6 +253,9 @@ func usesSaid(from askedFrom, items []askedItem) []string {
 			words = worded{"reads and changes %s", "%s 읽고 바꾸기"}
 		}
 		said := words.with(from.language, title)
+		if each.Key == account.AppInvitations {
+			said = worded{"sends invitations by mail", "메일로 초대 보내기"}.in(from.language)
+		}
 		if !from.uses[index].Here {
 			said = notedIn(from.language, said, worded{"not on this server", "이 서버에 없음"}.in(from.language))
 		}

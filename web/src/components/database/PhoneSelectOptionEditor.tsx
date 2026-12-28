@@ -36,8 +36,9 @@ export function PhoneSelectOptionEditor({ option, onClose, onRename, typedChange
 }) {
   const { t } = useTranslation(["propertyCell", "propertyTypeConfig", "common", "databaseView"]);
   const name = useRef(option.name);
-  const named = useTypedName(option.id, "option", onRename, typedChange);
-  const nameField = useRef<HTMLInputElement>(null);
+  const nameField = useRef<HTMLInputElement>(null), describedField = useRef<HTMLTextAreaElement>(null);
+  const named = useTypedName(option.id, "option", onRename, typedChange, { now: option.name, field: nameField });
+  const described = useTypedName(option.id, "description", (words) => onDescribe?.(words), undefined, { now: option.description ?? "", field: describedField });
   // Focused as it is drawn, within the press that opened it, so a phone raises its keyboard.
   useLayoutEffect(() => {
     const field = nameField.current;
@@ -56,7 +57,7 @@ export function PhoneSelectOptionEditor({ option, onClose, onRename, typedChange
       <PhoneSheetGroup>
         <span className={styles.nameRow}>
           <input ref={nameField} className={styles.name} defaultValue={option.name} aria-label={t("propertyCell:optionName")}
-            onChange={(event) => { dropOptionNameCommas(event.currentTarget); name.current = event.currentTarget.value; named.typed(name.current); }}
+            onChange={(event) => { dropOptionNameCommas(event.currentTarget); name.current = event.currentTarget.value; named.typed(name.current, event); }}
             onBlur={(event) => named.saved(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (!fieldEnter(event)) return;
@@ -73,9 +74,10 @@ export function PhoneSelectOptionEditor({ option, onClose, onRename, typedChange
       </PhoneSheetGroup>
       {onDescribe && describing ? (
         <PhoneSheetGroup label={t("databaseView:description")}>
-          <textarea className={styles.description} defaultValue={option.description ?? ""} rows={1} maxLength={2000} autoFocus
+          <textarea ref={describedField} className={styles.description} defaultValue={option.description ?? ""} rows={1} maxLength={2000} autoFocus
             aria-label={t("propertyTypeConfig:optionDescription")} placeholder={t("propertyTypeConfig:optionDescriptionPlaceholder")} data-option-description
-            onBlur={(event) => onDescribe(event.currentTarget.value.trim())} />
+            onChange={(event) => described.typed(event.currentTarget.value.trim(), event)}
+            onBlur={(event) => described.saved(event.currentTarget.value.trim())} />
         </PhoneSheetGroup>
       ) : null}
       {onDelete || onMakeDefault || group ? (

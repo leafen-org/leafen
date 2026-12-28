@@ -52,6 +52,8 @@ function renderGo(contract, digest) {
     '',
     'package app',
     '',
+    'import "encoding/json"',
+    '',
     'const (',
   ]
   for (const bound of contract.bounds) lines.push(`\t${bound.goName} = ${bound.value}`)
@@ -65,7 +67,7 @@ function renderGo(contract, digest) {
   lines.push(')', '')
   for (const record of contract.records) {
     lines.push(`type ${record.goName} struct {`)
-    for (const field of record.fields) lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}"\``)
+    for (const field of record.fields) lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}${field.omitEmpty ? ',omitempty' : ''}"\``)
     lines.push('}', '')
   }
   const formatted = gofmt(`${lines.join('\n')}\n`)
@@ -94,7 +96,7 @@ function renderTypeScript(contract, digest) {
   }
   for (const record of contract.records) {
     lines.push(`export type ${record.tsName} = {`)
-    for (const field of record.fields) lines.push(`  ${field.jsonName}: ${field.tsType};`)
+    for (const field of record.fields) lines.push(`  ${field.jsonName}${field.omitEmpty ? '?' : ''}: ${field.tsType};`)
     lines.push('};', '')
   }
   while (lines.at(-1) === '') lines.pop()

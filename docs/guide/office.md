@@ -1,22 +1,22 @@
 # Word, Excel, PowerPoint and Hangul files
 
 <!-- guide-sources:
-office-web/src/Home.tsx
-office-web/src/Start.tsx
-office-web/src/HomeSettings.tsx
-office-web/src/Editor.tsx
-office-web/src/EditorHead.tsx
-office-web/src/approvalBand.tsx
-office-web/src/VersionHistory.tsx
-office-web/src/menus/KeysWindow.tsx
-office-web/src/CompareDocuments.tsx
-office-web/src/compare.ts
-office-web/src/menus/engine-keys.json
-office-web/src/locales/en/office.json
-catalog-apps/office-editor/README.md
-catalog-apps/office-editor/ui/fonts.js
-internal/drive/engine_packages.go
-internal/drive/lines.go
+leafen-office/office-web/src/Home.tsx
+leafen-office/office-web/src/Start.tsx
+leafen-office/office-web/src/HomeSettings.tsx
+leafen-office/office-web/src/Editor.tsx
+leafen-office/office-web/src/EditorHead.tsx
+leafen-office/office-web/src/approvalBand.tsx
+leafen-office/office-web/src/VersionHistory.tsx
+leafen-office/office-web/src/menus/KeysWindow.tsx
+leafen-office/office-web/src/CompareDocuments.tsx
+leafen-office/office-web/src/compare.ts
+leafen-office/office-web/src/menus/engine-keys.json
+leafen-office/office-web/src/locales/en/office.json
+leafen-office/office-editor/README.md
+leafen-office/office-editor/ui/fonts.js
+leafen-drive/drive/engine_packages.go
+leafen-drive/drive/lines.go
 -->
 
 This chapter shows how Leafen Drive opens, edits and saves Word, Excel,
@@ -30,8 +30,11 @@ matters.
 
 The editors are the office's own: Craft's WordCraft, GridCraft and DeckCraft
 for Word, Excel and PowerPoint files and rhwp for Hangul files come inside
-Leafen, on every server and in the desktop app, ready from the first start.
-No administrator installs or removes them, and since 0.10.0 every person with
+Leafen, on every server and in the desktop app. A new server starts with the
+office off: its administrator sees a pale **Office** on the start screen, and
+pressing it says what it is and turns it on for everyone, at once, the drive
+with it ([Self-hosting](../self-hosting.md#services)). Nothing is downloaded or
+installed for it, and since 0.10.0 every person with
 the drive has them: an organization can't narrow them to some of its people or
 turn them off. A server's administrator may turn the office off for everyone
 on the server, as the drive with it ([Self-hosting](../self-hosting.md#services)):
@@ -73,8 +76,12 @@ in the editor, in the drive's preview and where a page's file opens, and is
 saved with the same password. The password stays in that page: Leafen doesn't
 keep it, and gives the drive no picture of the file's first page. A file
 protected another way, as by a rights service, says that it can't be opened.
-Published to the web, one protected by a password shows nothing; a workbook
-downloaded as an OpenDocument spreadsheet goes without its password.
+Published to the web, one protected by a password shows nothing. Downloaded in
+its own format it keeps its password, as does a new presentation made of some of
+its slides, and a Hangul file in either Hangul format. No password can protect
+the other formats — a PDF, text, a web page, an OpenDocument file —, so you are
+told before one is downloaded, or made to be signed, that anyone who has it can
+open it.
 
 A Hangul file saved for distribution (배포용 문서) opens to read, for its
 owner too, and a line over it says so: saved by an editor, it would hold
@@ -84,6 +91,11 @@ The file itself downloads, moves, is shared and copied as it is, held back as
 it was. One saved so as `.hwpx` opens in Hancom Office alone, which has the key
 to it: opened here, it says so. Leafen doesn't save files for distribution, nor
 take that off one: do either in Hancom Office and upload the file.
+
+A file some of which is damaged opens to read, for its owner too, and a line
+over it says so: an editor would save it without that part. What can still be
+read of it shows; where nothing can, the page says that the file is damaged.
+**Version history** restores an earlier version, if it has one.
 
 The **Main menu** (☰, top left) goes between the homes, opens **Settings**,
 opens this chapter under **Help**, and goes back to the **Drive**. Beside
@@ -108,10 +120,14 @@ On a home:
 - **Recent …**: **Owned by anyone**, **Owned by me** or **Not owned by me**;
   **Last opened by me**, **Last modified by me**, **Last modified** or
   **Title**; a list or a grid. Each card shows the file's first page.
-- **Open a file** (the folder button): pick a file from the drive, paste its
-  address, or upload one.
+- **Open a file** (the folder button, and **File › Open** in an editor): pick a
+  file from the drive, paste its address, or upload one.
 - Dropping files on a home uploads them to **My Drive**; one file opens in its
   editor at once.
+- A CSV or a tab-separated file opens as a new spreadsheet of its rows — here,
+  and from **Open with Office** in the drive —, as **File › Import** reads them.
+  The spreadsheet goes beside the file, or in **My Drive** where you can't add to
+  its folder; the file itself stays as it is.
 
 ## Settings
 
@@ -131,7 +147,11 @@ On a home:
   them (from about 15 MB), and the editors as they fit: a file whose editor
   didn't opens to read offline, and the settings say how many do. A
   file made offline goes to the folder it was made in once you're back
-  online, or to **My Drive** if you can no longer add to that folder. An
+  online, or to **My Drive** if you can no longer add to that folder. Where
+  a file you edited offline was changed by someone else meanwhile, it keeps
+  their version, and your edits go in a copy beside it, or in **My Drive** if
+  you can't add to its folder: a message names the files and opens the copies,
+  and a copy's **Activity** says which file its edits are from. An
   editor's **File › Make available offline** keeps that one file too, to
   read where you may only read it, and where this device keeps none yet it
   leads to those settings. The cloud beside a file's name says once the file
@@ -167,7 +187,10 @@ files.
   leaves it to the browser's cache. A file opened before its engine is there
   shows at once to read, and the head says how much of the editor has come, and
   whether it comes for the first time, again or updated; it can be edited as
-  soon as the editor is here, which the head says too. Typing before then changes nothing, and the head says why.
+  soon as the editor is here, which the head says too. What you type before then
+  goes in once it is, where you had pressed, on this device's next opening of
+  the file too where you closed it first; where that place can't be told, the
+  editor says so, and it goes in where you press next.
   The drive and the office homes fetch the editors while they sit idle, so the
   first file opened is usually ready at once; not on a connection that saves
   data.
@@ -196,6 +219,19 @@ files.
 - **View › Comments** hides or shows a document's comments beside its pages,
   and **Show all comments** opens the file's comments in a side pane; **Show
   Drive comments** opens those kept beside the file.
+- The speaker notes under a slide are words alone. While you write in them, the
+  tools and the **Format** and **Arrange** lines for what is chosen on the slide
+  are greyed, and their keys, Ctrl+B or Ctrl+U say, change nothing.
+- With **View › Show print layout** off, a document is its own words one under
+  another, with no headers, footers or footnotes. Putting one in turns the print
+  layout on, so that you see what you write there.
+- A document's comments and suggested changes stand as cards beside its pages
+  as you edit it. A suggestion's card accepts or rejects it, and words replaced
+  are one suggestion. A comment's card takes an answer, resolves it, and from
+  its **⋮** deletes it or lets you change what you wrote yourself. A new comment
+  is in the file once you press **Comment** and not before; one resolved opens
+  again from **Show all comments**. With some of the words it is on taken out, a
+  comment stays on the rest, and it goes with the last of them.
 - **Tools › Review suggested edits** of a document opens a box at the top
   right, as the original's (its two presses, Ctrl+Cmd+O then Ctrl+Cmd+U): it
   goes from one suggestion to the next, accepts or rejects each, and from the
@@ -210,6 +246,11 @@ files.
   as the original's in each; **Editing** takes you back to the slide you were
   reading. What was not yet saved is saved first, and the editor stays open
   behind, its undo kept.
+- The spelling button of a document's toolbar, **Tools › Spelling and
+  grammar** or F7 opens a card with each word that may be wrong, chosen in the
+  document, and what it may be instead: **Accept** puts the likeliest in,
+  another is pressed, and **Ignore** goes on to the next. The ⋮ ignores every
+  one of the word or adds it to your dictionary. English alone is checked.
 - A document's **Viewing** shows its pages as they are, to read or print:
   nothing in them can be changed, what is only suggested is left out — words,
   formatting, a table's rows, the pages' size and way up —, and the toolbar
@@ -226,6 +267,12 @@ files.
   and press **Remove from outline** (the ✕) to leave it out; the heading itself
   stays as it is, and a right click on it offers **Add to document outline**.
   The file keeps this, so Word shows the same outline.
+- A document's **File › Page setup** sets its paper — Letter, A4 and the other
+  sizes, or one of your own —, which way it lies and its margins, in
+  centimetres, or in inches where your language is the English of the United
+  States, for the whole document, the section you are in or all from where you
+  are on. **Format › Page orientation** only turns the pages, their margins
+  with them.
 - **Insert › Image** puts in a picture uploaded from the computer, from the
   drive, taken with the computer's **Camera** (the browser asks to use it
   first), or read from a web address (**By URL**). Leafen's server reads that
@@ -235,10 +282,18 @@ files.
   you copied goes in with ⌘V (Ctrl+V on Windows and Linux) or **Edit ›
   Paste**, over the cells in a spreadsheet.
   **Upload**, down the right of a presentation, opens the drive's pictures too.
+  In a presentation, press an empty place for a picture, as the photo album's
+  templates have, or let a picture go over one, and it takes that place's size.
+- **Right-click a picture in a document**, in its header or a text box too, for
+  its size and how the text goes round it, its alt text, another picture in its
+  place, a crop, a link and a caption. A chart or a shape has its alt text,
+  link and caption there.
 - In a spreadsheet, **Insert › Chart** puts in columns of the cells selected
   and opens the **Chart editor** beside the sheet, where the chart gets any
   other type and its title; double-click a chart, or right-click it and
-  choose **Edit chart**, to open it again. **Format › Conditional
+  choose **Edit chart**, to open it again. A chart, picture or shape you
+  select is copied, cut and pasted like cells, on any sheet of the file.
+  **Format › Conditional
   formatting** lists the sheet's rules, each to be changed, moved up or down
   or removed, and writes new ones — a style by a condition, a color scale or
   data bars —, shown in the sheet as you write them. **Format › Theme** shows
@@ -250,7 +305,8 @@ files.
   its values.
 - **Insert › Chips** puts in a person, a file or a messenger space you
   are in as a link with its name — to write to the person, to open the file or
-  the space here — chosen in a box at the caret that finds them as you type. A
+  the space here — chosen in a box at the caret that finds them as you type,
+  files in your shared drives among them, as **Insert › Link** does. A
   **Dropdown** chip is a list to choose from and a placeholder chip a box to
   fill in, both content controls Word opens as such; a person's or a file's
   placeholder, pressed, opens the same box, and the chip takes its place.
@@ -326,11 +382,12 @@ files.
   what formulas make of dates and numbers written as text; Undo and the
   version history take it back, locale and values together.
   **File › Import** brings in a file of the
-  drive: a CSV or tab-separated file's rows in a new sheet, over the sheet
+  drive or of your computer: a CSV or tab-separated file's rows in a new sheet, over the sheet
   shown, after its rows or from the cell chosen, split as you choose; a
   workbook as a new spreadsheet of its own. A file that would go past the
   sheet's last row (1,048,576) or column isn't brought in, and you're told
-  why. **Insert › Prebuilt tables**
+  why. A CSV may be saved as UTF-8, UTF-16 or what a Korean, Japanese or Chinese
+  spreadsheet saves. **Insert › Prebuilt tables**
   puts in a ready table from the cell chosen — event tasks, a budget, a
   tracker — with its headings, its dropdowns and their colours, and a row
   that sums where it has one.
@@ -350,10 +407,21 @@ files.
   shapes, arrows, callouts and equation shapes — and **Insert › Line** an
   arrow, and a **Curve**, **Polyline** or **Scribble** drawn on the slide:
   press for each point and double-press to end (a press on the first point
-  closes the shape), or drag for a scribble; Esc lets it be. **Format › Text** sets letter spacing and the text's colours, and
+  closes the shape), or drag for a scribble; Esc lets it be. **Text box**,
+  in the toolbar and in **Insert**, is drawn the same way: drag it where and
+  as large as it should be, or press once for one of a first size, and write.
+  Enter, or writing at once, puts one in the middle of the slide.
+  **File › Page setup** makes the slides 4:3, 16:9 or 16:10, or a size of
+  your own, in centimetres — in inches where your language is the English of
+  the United States — or in another unit you pick. **Insert › Header and
+  footer** puts the date, the slide's number and a line of words at the foot of
+  the slide shown or of them all: the date as today is written, in one of ten
+  ways, or in words of your own. A date from PowerPoint that goes on by itself
+  stays so until you pick another.
+  **Format › Text** sets letter spacing and the text's colours, and
   **Slide › Move slide** moves the slide shown or those chosen to the
   beginning, up, down or to the end. **View › Guides › Edit guides** sets
-  each guide's place from the slide's top left in centimetres, takes guides
+  each guide's place from the slide's top left in the same unit, takes guides
   away and adds them. The toolbar's **Zoom** is a tool, as in
   the original: while it is on, each press on the slide zooms in (with Shift,
   out), and Esc or **Select** turns it off. In **View › Theme builder**, the
@@ -387,23 +455,33 @@ files.
   likes or dislikes what others asked, and the presenter shows one question
   at a time over the slides. When the presenter stops taking questions, the
   audience can no longer ask or vote. **Tools › Q&A history** lists the sessions that
-  were and their questions.
+  were and their questions. While a slideshow plays, moving the pointer brings
+  a bar with the slide before and after it, its number and **⋮**: a laser
+  pointer (**L**) and a pen (**Shift+L**), a black (**B**) or white (**W**)
+  screen, all the slides (**G**), a zoom (**Z**), and **Auto-play**, which goes
+  on by itself every so many seconds, once or over and over. A slide with a
+  time of its own in the file keeps it.
 - **Tools › Notification settings** chooses which of a file's comments you are
   told of, and in a document whether you are told when someone else adds or
   removes content. In a spreadsheet the same menu has **Edit notifications**,
   a rule to be told of any changes by email right away or once a day, and
   **Comment notifications**. Leafen tells you by mail and by push, at most once
-  an hour for right away.
+  an hour for right away. Where no mail reaches you, the drive's **Activity**
+  page lists them.
 - Along the editor's foot, as in the original, a presentation has its **Grid
   view** button under the slides down the side, and a workbook, while more than
   one cell is chosen, what they sum to at the end of its sheet tabs, which opens
   their average, least, most and counts. The engines' own status bars aren't
   shown: the zoom is the toolbar's, the counts and views are the menus'.
 - A window the Excel or PowerPoint engine opens of its own, such as **Format
-  Cells** (Cmd+1) or **Insert Function** (Shift+F3), shows the engine whole —
-  its own title bar, ribbon and status bar in place of the menu bar and
-  toolbar — until it closes, so all of the window is in view in a small browser
-  window.
+  Cells** (Cmd+1) or **Insert Function** (Shift+F3), stands over the menu bar
+  and the toolbar, which wait until it closes.
+- **Data › Data validation**, **Named ranges**, **Named functions** and
+  **Optimization** open beside a spreadsheet, whose cells can be picked
+  meanwhile.
+  **Optimization** finds the values of some cells that make another the most,
+  the least or a value you set, within the constraints you give, and can make
+  its reports in new sheets.
 - Someone who may only view or comment on a file reads it with the menus the
   original gives a viewer: they download it in the editors' formats
   (**File › Download**), print it, and play a presentation's **Slideshow**.
@@ -442,10 +520,17 @@ files.
   they are saved, the file opened again on that device has them back. If it
   was saved elsewhere meanwhile, they go in a copy beside it instead, and a
   band under the head says so.
+- What you typed last is kept on the device a moment after you pause, and as
+  you leave the page, a cell still being typed in with it: a page left before
+  the drive has it opens again on that device with it in, or with a copy beside
+  it where the file was saved elsewhere meanwhile.
 - A file can be read before its editor has come. What you press and type
   meanwhile isn't lost: it goes in once the file can be edited, each word
   where you had pressed before typing it. Where that place can't be found
   nothing is written, and the editor asks you to press where you want to write.
+  A shortcut pressed meanwhile is done in its turn too, once the editor is
+  there. If you are writing the file's name or a comment as the editor comes,
+  you go on writing there.
   It is kept on the device as you type, so a page closed, or the browser, the
   Leafen app or the computer ended, before the editor came, leaves it for the
   next time you open the file there, when it goes in first.
@@ -465,13 +550,20 @@ files.
   it, and it is saved once you sign in again. Signing out asks first, as it goes
   with your sign-in.
 - Comments in the side panel stay outside the file, so they can be added while
-  someone else is editing. Comments inside the file are the editor's own, on
-  its review menu.
+  someone else is editing; the button that opens it says how many are open.
+  Comments inside the file are the editor's own, put in from **Insert**, the
+  toolbar or the menu on what is chosen.
 - **Share** opens the drive's share window for the file, so sharing works as
   [Drive: Sharing](drive.md#sharing) says: on a server that sends no mail, or
   that others can't open, the window says so and the person's row offers
-  **Copy invitation link**. The arrow beside **Share** copies the link and
-  says who can open the file now.
+  **Copy invitation link**. A new file you haven't named is asked for a name
+  first; **Skip** shares it as it is. The arrow beside **Share** copies the
+  link and says who can open the file now.
+- A file can be yours to edit and not to take out: your organization's data
+  protection rules, or its owner, may keep the people who edit it from
+  downloading, printing and copying it. You change it as you do any other. What
+  you copy or cut in it pastes in the same file, in the tab it is open in, and
+  as nothing in another file or program.
 - Fonts: the Word and PowerPoint editors draw Calibri, Cambria, Arial, Times
   New Roman and Courier New in faces as wide, so lines break where they do in
   Office. Text in a font the computer doesn't have is drawn in a face of
@@ -499,9 +591,20 @@ The arrow at the toolbar's end folds the file's head and its menus away, the
 toolbar left at the top, and back; Ctrl+Shift+F does it on a Mac (elsewhere
 those keys are the engine's Font). Inside the file the keys are
 Word's, Excel's and PowerPoint's own, as their engines have them — Cmd+Shift+X
-strikes text through, Cmd+Option+1 makes a heading in a document, Ctrl+` shows
-a sheet's formulas — and the window lists them under the menu they belong to,
-with **Navigation** and **Comments**. A Hangul file has the keys of its
+strikes text through, Cmd+Option+1 to 6 make headings in a document and
+Cmd+Option+0 normal text, Ctrl+` shows a sheet's formulas — and the window
+lists them under the menu they belong to, with **Navigation** and
+**Comments**. A key the browser or the computer keeps for itself, as Cmd+N or
+a Mac's Cmd+M, isn't listed, nor said beside a menu's line: Ctrl+M and
+Ctrl+Shift+M indent and outdent a paragraph on a Mac as elsewhere, and
+Cmd+Shift+Page Down (Ctrl+Shift+Page Down on Windows and Linux) or Option+↓
+(Alt+↓) goes to a workbook's next sheet, the same keys with Page Up and ↑ to
+the one before. In a cell with a list or a filter, Option+↓ opens that and
+Option+↑ closes it. On a Mac the arrows go through the words
+of a document and of a slide as they do everywhere on it: Cmd+← and Cmd+→ to
+the line's start and end, Cmd+↑ and Cmd+↓ to the text's, Option+← and Option+→
+by words, and Shift with any of them selects; Ctrl+Shift+← and Ctrl+Shift+→
+raise and lower a heading's level. A Hangul file has the keys of its
 editor, which its menus and this window list.
 
 ### Screen readers
@@ -578,6 +681,15 @@ minutes; without it, the version published stays until you publish again.
 **Stop publishing** takes the page down; publishing again keeps the same
 address.
 
+A file your organization's data protection rules keep people from downloading,
+copying or printing can't be published, whoever asks; one kept only from
+people outside can be published to your organization's people alone. A file
+whose owner keeps its editors from copying it is its owner's to publish, not
+theirs. A page published before a rule comes to hold for its file shows
+nothing while it does, and comes back at the same address after. The same goes
+for a version left published after the file changed, if a rule once held for
+the file.
+
 A presentation's page plays it a slide at a time, under the arrow keys or the
 buttons below it. The window says how: **Auto-advance slides** sets how long
 each stays, from every second to every minute, and the two boxes start the
@@ -647,7 +759,7 @@ own. **Version history** lists them by day:
 - A version shows what changed against the one before it.
 
 A file whose approval was asked for (**File › Approvals**) says so in a band
-under the toolbar: **Approve** and **Reject** where it waits for you, and
+under the toolbar: **Approve** and **Decline** where it waits for you, and
 **View details** for the approvals beside the file. Once everyone asked has
 approved it, the file is locked and the band says it is the approved version;
 unlocked, it says that one was approved before. **Close banner** puts the

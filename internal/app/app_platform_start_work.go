@@ -10,7 +10,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // upkeep of the record of their runs and their long runs. Leafen installs no
 // app by itself: the office's editors, which a person's Word, Excel,
 // PowerPoint and Hangul files open in, are the office's own, not apps
-// (internal/drive engine_packages.go).
+// (leafen-drive/drive engine_packages.go).
 func startAppPlatformWorkers(app core.App, background *appPlatformBackground) {
 	startAppWorkerExecutor(app, background)
 	startPlatformAppEventDelivery(app, background)

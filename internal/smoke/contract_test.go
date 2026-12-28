@@ -43,7 +43,7 @@ func TestMCPContract(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the contract test starts the server program; skipped with -short")
 	}
-	m := &mcpContract{c: startContractServer(t)}
+	m := &mcpContract{c: startContractServer(t, everyService)}
 	// The steps share one session, as an agent's conversation does.
 	m.session = connectMCPAs(t, m.c.mcpURL, m.c.key, "")
 	steps := []struct {

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-target-audiences",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "records": ["TargetAudienceChange"], "methods": ["targetAudiences.list", "targetAudiences.get", "targetAudiences.insert", "targetAudiences.update", "targetAudiences.delete"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "records": ["TargetAudienceChange"], "methods": ["targetAudiences.list", "targetAudiences.get", "targetAudiences.insert", "targetAudiences.update", "targetAudiences.delete"] }
   ],
   "methods": [
     { "goName": "targetAudiencesList", "tsName": "list", "name": "targetAudiences.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/targetAudiences" }, "answer": "TargetAudienceList" },

@@ -148,18 +148,24 @@ export function triggerSentence(t: TFunction, property: DbProperty, operator: Tr
       values: states.map((state) => t(state ? "databaseView:automationSummary.checkedValue" : "databaseView:automationSummary.unchecked")) };
   }
   if (operator === "cleared") return { form: "cleared", name };
+  // With every option, person or page ("모든 옵션") it names none of them: whatever the edit leaves there is any edit, and
+  // what it does not leave is "모든 옵션". A select with no option yet is set to nothing, as below.
+  if ((kind === "options" || kind === "list" || kind === "pages") && !triggerChosen(value)
+    && (property.type !== "select" || triggerPropertyOptions(property).length)) {
+    if (operator === "is" || operator === "contains") return { form: "edited", name };
+    return kind === "pages" ? { form: "cleared", name }
+      : { form: "compare", name, operator: triggerOperatorLabel(t, property, operator), values: [t("databaseView:automationTriggerAllOptions")] };
+  }
   if (property.type === "status") {
-    // A status's whole groups by their names, the other options by theirs (automationStatusCondition.ts); all of them any edit.
+    // A status's whole groups by their names, the other options by theirs (automationStatusCondition.ts).
     const chosen = triggerChosen(value);
-    if (!chosen && operator === "is") return { form: "edited", name };
     const names = statusConditionItems(property, chosen ?? []).map((item) => item.name);
     return operator === "is" ? { form: "set", name, values: names, status: true }
       : { form: "compare", name, operator: triggerOperatorLabel(t, property, operator), values: names };
   }
   if (kind === "pages" && (operator === "contains" || operator === "does_not_contain")) {
     const names = (triggerChosen(value) ?? []).map((id) => nameOf(String(id)));
-    // None chosen holds any page (stored so only outside the editor, which settles it "초기화됨").
-    if (!names.length) return operator === "contains" ? { form: "holds", name, values: [t("databaseView:automationTriggerAllOptions")] } : { form: "cleared", name };
+    if (!names.length) return { form: "cleared", name };
     return { form: operator === "contains" ? "holds" : "lacks", name, values: names, many: names.length > 1 };
   }
   // People picked read as a relation's pages do; none picked, as an option list's.
@@ -167,13 +173,10 @@ export function triggerSentence(t: TFunction, property: DbProperty, operator: Tr
     ? (triggerChosen(value) ?? []).map((id) => nameOf(String(id))) : [];
   if (people.length) return { form: operator === "contains" ? "holds" : "lacks", name, values: people, many: people.length > 1 };
   if (kind === "options" || kind === "list") {
-    const chosen = triggerChosen(value);
-    // None chosen is all of them: a select's or multi-select's every option, people or pages "모든 옵션".
-    const names = chosen ? chosen.map((id) => nameOf(String(id)))
-      : kind === "options" || property.type === "multi_select" ? triggerPropertyOptions(property).map((option) => option.name) : [];
+    const names = (triggerChosen(value) ?? []).map((id) => nameOf(String(id)));
     // Set to nothing reads as cleared, as for a select with no option.
     if (operator === "is") return names.length ? { form: "set", name, values: names } : { form: "cleared", name };
-    if (operator === "contains") return { form: "holds", name, values: names.length ? names : [t("databaseView:automationTriggerAllOptions")] };
+    if (operator === "contains") return names.length ? { form: "holds", name, values: names } : { form: "cleared", name };
     return { form: "compare", name, operator: triggerOperatorLabel(t, property, operator), values: names };
   }
   return { form: "compare", name, operator: triggerOperatorLabel(t, property, operator), values: value === undefined || value === null ? [] : [String(value)] };

@@ -32,7 +32,10 @@ export function askPassword({ root, say, keys = (take) => take() }, wrong = fals
     box.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) done(); });
     open.addEventListener("click", done);
     root.append(asked);
-    keys(() => { if (asked.isConnected) box.focus(); });
+    const take = () => { if (asked.isConnected) box.focus(); };
+    keys(take);
+    // Safari lets no script put them there before the person has done something in the frame: the first key does, and goes there.
+    addEventListener("keydown", (event) => { if (event.isTrusted && document.activeElement === document.body) take(); }, true);
   });
 }
 

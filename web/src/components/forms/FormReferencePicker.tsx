@@ -271,7 +271,7 @@ export function FormReferencePicker({
                 ) : null}
               </span>
               {target?.title ? <span className={styles.searchWhere}><DataSourceMark source={target} />
-                <Trans t={t} i18nKey="formView:searchInDatabase" values={{ name: target.title }} components={{ b: <b /> }} /></span> : null}
+                <span><Trans t={t} i18nKey="formView:searchInDatabase" values={{ name: target.title }} components={{ b: <b /> }} /></span></span> : null}
             </> : null}
           </div>
           <div className={styles.options} onScroll={scrolled}>

@@ -21,12 +21,19 @@ import (
 // workspaceExportScopeTargetID is the ID an export's scope acts on for the
 // one given: a page's own (a full-page database's for the database's own
 // ID), a data source's own (notion-fetch's collection://…, or the database's
-// when it shows one data source), a block's with its dashes.
+// when it shows one data source), a block's with its dashes. A linked
+// database's stays its own, or the export would forget it was asked for by
+// that one: its name and the view it shows (resolveWorkspaceExportLinkedView).
 func workspaceExportScopeTargetID(app core.App, scope workspaceExportScope) string {
 	switch scope.Kind {
 	case workspaceExportScopePage:
 		return nativeDatabasePage(app, nativeIDWithDashes(scope.TargetID), false)
 	case workspaceExportScopeDatabase:
+		id := nativeIDWithDashes(scope.TargetID)
+		// dropped read: unread, it goes on as the source it shows
+		if linked, err := linkedDatabaseNamed(app, id); err == nil && linked.SourceID != "" {
+			return id
+		}
 		return nativeDataSourceID(app, scope.TargetID)
 	case workspaceExportScopeBlockSubtree:
 		return nativeIDWithDashes(scope.TargetID)
@@ -75,6 +82,7 @@ func workspaceExportScopeTargetOpen(app core.App, actorID, workspaceID string, s
 	table := ""
 	switch scope.Kind {
 	case workspaceExportScopeDatabase:
+		scope.TargetID = nativeDataSourceID(app, scope.TargetID)
 		table = "leafen_data_sources"
 	case workspaceExportScopeBlockSubtree:
 		table = "leafen_blocks"

@@ -8,6 +8,7 @@
   },
   "openRelation": "開啟 {{title}}",
   "openOrDownloadFile": "開啟或下載 {{name}}",
+  "computing": "計算中",
   "noAccess": "沒有存取權限",
   "formulaError": "錯誤"
 }

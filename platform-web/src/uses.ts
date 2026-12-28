@@ -36,7 +36,7 @@ export function useLines(uses: Use[], language: string, { held, cut, words = nul
       continue;
     }
     const line = element("li");
-    line.append(element("strong", text[`services.${use.service}`] ?? use.title), element("span", text[use.may]));
+    line.append(element("strong", text[`services.${use.service}`] ?? use.title), element("span", text[`${use.may}.${use.service}`] ?? text[use.may]));
     if (!use.here) line.append(element("span", text.gone, "muted"));
     if (held && !lets(held, use)) line.append(element("span", text.off, "tag"));
     if (use.why) line.append(ownWords(element("p", use.why, "why")));

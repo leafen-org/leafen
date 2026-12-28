@@ -33,7 +33,7 @@ func serviceOffersInstructions(ctx context.Context, app core.App, authority mcpA
 	if !serviceAgentToolsReached(app, authority) {
 		return "", ""
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if len(service.ToolGroups) == 0 || !serviceAnswers(ctx, service) {
 			continue
 		}

@@ -84,13 +84,13 @@ type leafenMCPDeleteViewOutput struct {
 }
 
 // registerMCPViewDeleteTool takes a view's tab away, as a person's "삭제" in
-// the tab's menu does: a database keeps one view of each source, and shows
-// the next when the one it showed goes.
+// the tab's menu does: a database keeps one view, and shows the next when the
+// one it showed goes.
 func registerMCPViewDeleteTool(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_delete_view", Title: "Delete a Leafen data source view",
-		Description: "Take a view's tab away from its database, or a widget from its dashboard. A database keeps at least one view of each " +
-			"data source; fetch the database to see its views in tab order. notion-create-view's position puts a new tab first or after another.",
+		Description: "Take a view's tab away from its database, or a widget from its dashboard. A database keeps at least one view; " +
+			"a data source whose last view goes stays in it with its pages. Fetch the database to see its views in tab order. notion-create-view's position puts a new tab first or after another.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: boolPointer(true), IdempotentHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPDeleteViewInput) (*mcp.CallToolResult, leafenMCPDeleteViewOutput, error) {
 		return deleteMCPView(ctx, app, input)

@@ -20,7 +20,7 @@
   align-items: stretch;
   max-width: calc(100% + 10px);
   height: 32px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
   color: var(--text-default);
@@ -51,10 +51,10 @@
 }
 .selectionCount {
   padding: 0 10px;
-  border-start-start-radius: 6px;
+  border-start-start-radius: 5px;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
-  border-end-start-radius: 6px;
+  border-end-start-radius: 5px;
   color: var(--accent-blue);
 }
 .selectionProperties {
@@ -152,8 +152,8 @@
 .selectionMore {
   width: 30px;
   border-start-start-radius: 0;
-  border-start-end-radius: 6px;
-  border-end-end-radius: 6px;
+  border-start-end-radius: 5px;
+  border-end-end-radius: 5px;
   border-end-start-radius: 0;
   color: var(--text-secondary);
   box-shadow: none; margin-inline-end: 0;
@@ -257,11 +257,13 @@
 }
 /* "열기" hangs from its cell's top, in a one-line row and a tall one alike
    (at 1303px, dark: its 55×24 plate 6px down and 5px in from the cell's
-   end), in the rows' shared look (RowOpenButton.module.css). */
+   end), in the rows' shared look (RowOpenButton.module.css). In a column too
+   narrow for it, it goes on past the cell's end, not over the box its row is
+   chosen by before the cell. */
 .openRow {
   composes: button from "../RowOpenButton.module.css";
   position: absolute;
-  inset-inline-end: 4px;
+  inset-inline-end: min(4px, calc(100% - 72px));
   top: 6px;
   z-index: 3;
   opacity: 0;
@@ -336,7 +338,7 @@ button.subitemToggle:focus-visible {
   pointer-events: auto;
 }
 /* Its words alone, 12px/500 grey, 4px in, on a 2px raised plate rounded
-   6, 10px down and 9px in from the cell's end. It stands in the cell's
+   6, 10px down and 5px in from the cell's end, as far as under a pointer. It stands in the cell's
    line after the title, which keeps out of its room: the words end where
    it starts, wrapped onto more lines or cut there. */
 :global([data-touch="true"]) .openRow {
@@ -346,7 +348,7 @@ button.subitemToggle:focus-visible {
   order: 3;
   flex: none;
   margin-block-start: 10px;
-  margin-inline: auto 6px;
+  margin-inline: auto 2px;
   height: 24px;
   padding: 2px 6px;
   border: 0;
@@ -360,6 +362,8 @@ button.subitemToggle:focus-visible {
 :global([data-phone="true"]) .openRow {
   margin-block-start: 8px;
 }
+/* A title on one line runs up to it and is cut there, with no "…" before it. */
+:global([data-touch="true"]) :is(.tableRow, .timelineTableTreeRow) :global([data-rich-cell-editor][data-table-title-input]) { --title-cut-end: clip; --title-cut: visible; }
 :global([data-touch="true"]) .openRow svg,
 :global([data-touch="true"]) .openRow::before {
   display: none;
@@ -500,11 +504,11 @@ button.subitemToggle:focus-visible {
   background: var(--bg-hover);
   outline: none;
 }
-.summaryButton span,
+.summaryButton > span,
 .summaryButton strong {
   white-space: nowrap;
 }
-.summaryButton span { /* the calculation's name, a small label in capitals spaced apart (RANGE, SUM) */
+.summaryButton > span { /* the calculation's name, a small label in capitals spaced apart (RANGE, SUM) */
   font-size: 10px; font-weight: 500;
   text-transform: uppercase; letter-spacing: 1px;
 }
@@ -527,7 +531,7 @@ button.subitemToggle:focus-visible {
   min-height: 28px;
   padding: 0 7px;
   border-radius: 4px;
-  color: var(--text-secondary);
+  color: var(--text-default);
   font-size: 13px;
   text-align: start;
 }
@@ -535,7 +539,6 @@ button.subitemToggle:focus-visible {
 .summaryMenuItem:focus-visible,
 .summaryMenuItem[data-active="true"] {
   background: var(--bg-hover);
-  color: var(--text-default);
   outline: none;
 }
 .rowCount {

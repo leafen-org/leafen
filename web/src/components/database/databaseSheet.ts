@@ -45,6 +45,7 @@ import tableHeadGround from "./DatabaseTableHeadGround.module.css";
 import tableCellCut from "./DatabaseTableCellCut.module.css";
 import cardValueCut from "./DatabaseCardValueCut.module.css";
 import listRowRoom from "./DatabaseListRowRoom.module.css";
+import groupDrop from "./DatabaseGroupDrop.module.css";
 import keyTrigger from "./DatabaseKeyTrigger.module.css";
 
 /**
@@ -59,7 +60,7 @@ const databaseSheet = mergeStyleModules(
   tableChrome, propertyHeader, propertyOptions, tableGroups, tableRows, tableWindowedRows, tablePhoneCell, tableSelection, cellBasics, peopleDateCells, fileCells,
   relationCells, relationSearch, selectCells, boardGroups, boardCards, cardValues, secondaryViews, cardTitleBox, phoneList,
   phoneCards, calendar, timelineCore, timelineOffRange, timelineTable, timelineControls,
-  rowPreview, rowPeekBody, rowProperties, tableBoxBand, headToolsZone, tableHeadGround, tableCellCut, cardValueCut, listRowRoom, keyTrigger,
+  rowPreview, rowPeekBody, rowProperties, tableBoxBand, headToolsZone, tableHeadGround, tableCellCut, cardValueCut, listRowRoom, groupDrop, keyTrigger,
 );
 
 export default databaseSheet;

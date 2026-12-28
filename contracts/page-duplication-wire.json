@@ -7,7 +7,8 @@
   ],
   "bounds": [
     { "goName": "maxPageDuplicationRequestIDRunes", "tsName": "requestIdRunes", "value": 255 },
-    { "goName": "maxPageDuplicationItemsPerTurn", "tsName": "itemsPerTurn", "value": 32 }
+    { "goName": "maxPageDuplicationItemsPerTurn", "tsName": "itemsPerTurn", "value": 32 },
+    { "goName": "maxPageDuplicationBesideCopies", "tsName": "besideCopies", "value": 100 }
   ],
   "errorCodes": [
     { "goName": "errorCodePageDuplicationInvalid", "tsName": "invalid", "value": "LEAFEN_PAGE_DUPLICATION_INVALID" },
@@ -55,6 +56,8 @@
         { "goName": "DestinationWorkspaceID", "jsonName": "destinationWorkspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DestinationTeamspaceID", "jsonName": "destinationTeamspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ToPrivatePages", "jsonName": "toPrivatePages", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Carried", "jsonName": "carried", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "BesideCopyJobIDs", "jsonName": "besideCopyJobIds", "goType": "[]string", "tsType": "string[]", "optional": true },
         { "goName": "ExpectedAuthorityRevision", "jsonName": "expectedAuthorityRevision", "goType": "int", "tsType": "number", "optional": true }
       ]
     },

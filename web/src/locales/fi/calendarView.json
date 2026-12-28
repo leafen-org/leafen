@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Siirry edelliseen päivään",
     "nextDay": "Siirry seuraavaan päivään",
+    "noItems": "Ei kohteita",
     "newItem": "Uusi kohde"
   }
 }

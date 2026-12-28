@@ -170,7 +170,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"_authOrigins", "_collections", "_externalAuths", "_mfas", "_migrations", "_otps", "_params",
 		"_superusers", "users", "leafen_account_emails", "leafen_unproven_account_emails", "leafen_workspace_trusted_account_emails", "leafen_signup_invitations", serviceInvitationsTable, "leafen_account_email_challenges", "leafen_passkeys", "leafen_passkey_registrations", "leafen_account_password_state", "leafen_account_preferences", "leafen_account_display_preferences",
 		"leafen_account_profile_state", "leafen_account_profile_receipts", "leafen_account_photos", "leafen_switcher_keys",
-		"leafen_administrators", "leafen_administrator_account_states", "leafen_account_joins", "leafen_organization_user_suspensions", "leafen_auth_audit_events", signInPlacesTable, "leafen_auth_messages",
+		"leafen_administrators", "leafen_administrator_account_states", "leafen_account_joins", accountBelongingsTable, workspaceLetInTable, organizationStartersTable, "leafen_organization_user_suspensions", "leafen_auth_audit_events", signInPlacesTable, "leafen_auth_messages",
 		"leafen_auth_mfa_challenges", "leafen_auth_mfa_factors", "leafen_auth_mfa_recovery_codes",
 		"leafen_auth_provider_exchanges", "leafen_auth_provider_choices", "leafen_auth_provider_identities", "leafen_auth_provider_redirects", "leafen_auth_provider_states",
 		"leafen_auth_sessions", "leafen_saml_assertions", "leafen_saml_completions", "leafen_saml_domains",

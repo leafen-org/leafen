@@ -173,7 +173,7 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0, onRem
         <span className={treeStyles.treeActions}>
           {access.canEdit ? (
             <button type="button" className={treeStyles.iconBtn} title={t("pageTreeItem:addInsideTitle")}
-              aria-label={t("pageTreeItem:addInside", { title: shown })} data-tree-database-add onClick={addRow}><Plus size="small" /></button>
+              aria-label={t("pageTreeItem:addInside", { title: shown })} data-tree-database-add data-types-next="" onClick={addRow}><Plus size="small" /></button>
           ) : null}
           <button ref={moreRef} type="button" className={treeStyles.iconBtn} aria-label={t("pageTreeItem:openActions", { title: shown })}
             onClick={(event) => { event.stopPropagation(); setMenu(treeMenuPoint(event)); }}>

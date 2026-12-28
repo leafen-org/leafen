@@ -134,7 +134,7 @@ func workspaceMoveArrivedOf(app core.App, slot *workspaceMoveInSlot) (*workspace
 		return nil, err
 	}
 	bodies, err := countWorkspaceMoveBodies(app, slot.workspaceID)
-	return &workspaceMoveArrived{workspaceMoveBodies: bodies, LeftOut: payload.ArchiveLeftOut.Count}, err
+	return &workspaceMoveArrived{workspaceMoveBodies: bodies, LeftOut: payload.LeftOut.Count}, err
 }
 
 // workspaceMoveShort is what is missing where a move arrived, or nil.

@@ -107,8 +107,9 @@
     "workspaceMoved": "O espaço de trabalho desta página foi movido para outro servidor, por isso não pode ser editada aqui.",
     "workspaceSending": "O espaço de trabalho desta página está a ser movido para outro servidor, por isso não pode ser editada aqui.",
     "workspaceMoving": "Esta página está a ser movida para outro espaço de trabalho, por isso não pode ser aberta durante um momento. Volta a abrir quando estiver lá.",
-    "movingBack": "Por agora, esta página só pode ser lida, porque os blocos movidos entre ela e outra página ficaram presos no regresso. Nada se perdeu. Poderá voltar a editar quando regressarem; se continuarem presos durante cerca de um dia, um administrador do servidor pode libertar a página em Administração do servidor → Cópias de segurança.",
-    "workspaceMovingBack": "Por agora, esta página só pode ser lida, porque ficou presa no regresso de outro espaço de trabalho. Nada se perdeu. Poderá voltar a editar quando regressar; se continuar presa durante cerca de um dia, um administrador do servidor pode libertá-la em Administração do servidor → Cópias de segurança."
+    "movingBack": "Por agora, isto só pode ser lido, porque blocos ou uma base de dados movidos para outra página ficaram presos no regresso. Nada se perdeu. Poderá voltar a editar quando regressarem; se continuarem presos durante cerca de um dia, um administrador do servidor pode libertá-los em Administração do servidor → Cópias de segurança.",
+    "workspaceMovingBack": "Por agora, esta página só pode ser lida, porque ficou presa no regresso de outro espaço de trabalho. Nada se perdeu. Poderá voltar a editar quando regressar; se continuar presa durante cerca de um dia, um administrador do servidor pode libertá-la em Administração do servidor → Cópias de segurança.",
+    "databaseMovingBack": "Uma base de dados que estava a ser movida ficou presa no regresso, por isso não pode ser alterada por agora, e esta página não pode ser movida, duplicada, partilhada nem eliminada por inteiro. Nada se perdeu, e pode continuar a editar o texto e as outras bases de dados. Se continuar presa durante cerca de um dia, um administrador do servidor pode libertá-la em Administração do servidor → Cópias de segurança."
   },
   "offlinePill": {
     "label": "Offline",
@@ -120,6 +121,13 @@
     "retryHint": "Clique para tentar ligar agora",
     "heldLabel": "Não guardado",
     "heldHint": "Clique para ver o aviso novamente"
+  },
+  "liveLost": {
+    "label": "Sem ligação em direto",
+    "tip": "Está ligado ao servidor, mas as ligações em direto não abrem. O que escreve nesta página fica guardado neste dispositivo e é enviado quando uma delas abrir. A sua rede, ou um proxy à frente do servidor, pode estar a bloqueá-las.",
+    "tipReadOnly": "Está ligado ao servidor, mas as ligações em direto não abrem, por isso o que os outros alteram não aparece logo. A sua rede, ou um proxy à frente do servidor, pode estar a bloqueá-las.",
+    "notice": "Sem ligação em direto · O que escreve nesta página fica neste dispositivo e é enviado quando houver uma",
+    "noticeReadOnly": "Sem ligação em direto · O que os outros alteram não aparece logo"
   },
   "unsavedMark": {
     "saving": "A guardar…",

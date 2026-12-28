@@ -1,0 +1,18 @@
+{
+  "title": "Połączyć konto z tym serwerem?",
+  "body": "Ten serwer będzie mógł korzystać z konta, na które przed chwilą Cię zalogowano.",
+  "help": "Połącz tylko wtedy, gdy to logowanie zostało rozpoczęte przez Ciebie na tamtym serwerze, w aplikacji Leafen na tym komputerze. Jeśli nie, wybierz „Anuluj”. Leafen nie zapyta już o ten serwer na tym komputerze.",
+  "connect": "Połącz",
+  "cancel": "Anuluj",
+  "doneTitle": "Możesz wrócić do Leafen",
+  "doneBody": "Połączono konto {account} z aplikacją {app}.",
+  "doneUnnamed": "Połączono Twoje konto z aplikacją {app}.",
+  "doneServer": "Serwer: {server}",
+  "heldTitle": "Wróć do Leafen, aby wybrać konto",
+  "heldBody": "Zalogowano Cię jako {account}, ale aplikacja {app} jest połączona z innym kontem. Wybierz w Leafen, z którego ma korzystać.",
+  "heldUnnamed": "Zalogowano Cię na inne konto niż to, z którym jest połączona aplikacja {app}. Wybierz w Leafen, z którego ma korzystać.",
+  "failedTitle": "Nie połączono",
+  "failedBody": "Wróć do Leafen, aby poznać przyczynę.",
+  "canceledTitle": "Anulowano",
+  "canceledBody": "Nie połączono niczego nowego. Możesz zamknąć tę stronę."
+}

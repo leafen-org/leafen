@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,7 +15,6 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
-	"github.com/google/uuid"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -63,6 +63,9 @@ type pageFileCopyInput struct {
 	// number from 2 (2026-11-07: a second conflict copy took the first's
 	// name, and the page held two of one name). Words are the caller's.
 	NumberedName string `json:"numberedName"`
+	// The files this same copy was asked for with before and never answered
+	// about, the first first (page_file_copy_again.go).
+	Earlier []string `json:"earlier"`
 	// Service, as a save's (pageFileSaveInput).
 	Service string `json:"service"`
 }
@@ -215,7 +218,13 @@ func copyPageBlockFileRoute(event *core.RequestEvent) error {
 		return err
 	}
 	namePageFileService(event, personID, input.Service)
-	copied, blockID, err := insertPageFileCopy(event.Request.Context(), event.App, personID, block, record, strings.TrimSpace(input.Name), strings.TrimSpace(input.NumberedName))
+	earlier, err := pageFilesAskedBefore(event.App, personID, block.WorkspaceID, input.Earlier)
+	if err != nil {
+		return err
+	}
+	copied, blockID, err := insertPageFileCopy(event.Request.Context(), event.App, personID, block, record,
+		pageFileCopyAsk{Name: strings.TrimSpace(input.Name), Numbered: strings.TrimSpace(input.NumberedName), Earlier: earlier,
+			Reaches: pageFileCopyReaches(event, func(blockID string) string { return blockID })})
 	if answered, answer := answerPageWrite(event, personID, block.PageID, err, false, "page-file-copy"); answered {
 		return answer
 	}
@@ -232,20 +241,18 @@ func copyPageBlockFileRoute(event *core.RequestEvent) error {
 }
 
 // insertPageFileCopy puts a file in a new block of the same kind right after
-// a file block, named as given or as the file — numbered when another file
-// on the page has that name and a numbered name is given.
+// a file block, named as asked or as the file — numbered when another file
+// on the page has that name and a numbered name is given — once: asked for
+// again it is the copy made then (page_file_copy_again.go).
 func insertPageFileCopy(
-	ctx context.Context, app core.App, actorID string, block storedNotionBlock, record *core.Record, name, numbered string,
+	ctx context.Context, app core.App, actorID string, block storedNotionBlock, record *core.Record, ask pageFileCopyAsk,
 ) (graphFileBlockContent, string, error) {
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
 		return graphFileBlockContent{}, "", errors.New(errorCodePageFileSaveInvalid)
 	}
-	content := canonicalGraphFileContent(record)
-	if name != "" {
-		content.Name = name
-	}
-	blockID := uuid.NewString()
+	var content graphFileBlockContent
+	var blockID string
 	_, err := persistence.applyContentGraphMutationContext(ctx, actorID, block.PageID,
 		graphMutationInput{MutationID: "file-copy:" + security.RandomString(20)},
 		pageFileWrite(contentGraphMutationHooks{
@@ -253,22 +260,44 @@ func insertPageFileCopy(
 				return authorizePageBody(txApp, actorID, block.PageID, permissionWorkspaceWrite)
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
-				current, found, err := loadStoredNotionBlock(txApp, block.ID)
+				content = canonicalGraphFileContent(record)
+				current, held, again, done, err := pageFileCopyNow(txApp, block.PageID, block.ID, record.Id, ask)
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
-				if !found || current.PageID != block.PageID {
-					return contentGraphMutationPreparation{}, errors.New(errorCodePageFileSaveInvalid)
+				if again {
+					if blockID = current.ID; done {
+						content = held
+						return contentGraphMutationPreparation{}, errPageFileThere
+					}
+					content.Name = held.Name
+				} else {
+					found := false
+					if current, found, err = loadStoredNotionBlock(txApp, block.ID); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
+					if !found || current.PageID != block.PageID {
+						return contentGraphMutationPreparation{}, errors.New(errorCodePageFileSaveInvalid)
+					}
+					first := append(slices.Clone(ask.Earlier), record.Id)[0]
+					if blockID, err = freePageFileBlockID(txApp, pageFileCopyBlockID(block.ID, first), pageFileCopyBlockID(block.ID, record.Id)); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
 				}
 				if !notionManagedFileContentCompatible(current.Type, content) {
 					return contentGraphMutationPreparation{}, fmt.Errorf("%s: a %s block can't hold a %s file", errorCodePageFileSaveInvalid, current.Type, content.ContentType)
 				}
-				position, err := pageBlockPositionAfter(txApp, current)
-				if err != nil {
-					return contentGraphMutationPreparation{}, err
-				}
-				if content.Name, err = pageFileFreeName(txApp, block.PageID, content.Name, numbered); err != nil {
-					return contentGraphMutationPreparation{}, err
+				position := current.Position
+				if !again {
+					if position, err = pageBlockPositionAfter(txApp, current); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
+					if ask.Name != "" {
+						content.Name = ask.Name
+					}
+					if content.Name, err = pageFileFreeName(txApp, block.PageID, content.Name, ask.Numbered); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
 				}
 				encoded, err := json.Marshal(content)
 				if err != nil {
@@ -285,6 +314,9 @@ func insertPageFileCopy(
 			},
 		}),
 	)
+	if errors.Is(err, errPageFileThere) {
+		err = nil
+	}
 	return content, blockID, err
 }
 

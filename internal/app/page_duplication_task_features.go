@@ -3,6 +3,8 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -13,7 +15,9 @@ import (
 // settings and what it was made as (data_source_starter_identity.go). The
 // copy takes
 // them once all its rows are in place, so that no dependent task's dates move
-// for the rows the copy wrote; they name the copy's own properties.
+// for the rows the copy wrote; they name the copy's own properties, and what
+// they need of one the copy leaves out — a relation to what isn't copied, a
+// property closed to its maker — goes with it (copiedTaskFeature).
 
 // copyPageDuplicationTaskFeatures gives the databases the published pages
 // hold the settings of the databases they copy.
@@ -88,11 +92,18 @@ func copyDatabaseTaskFeatures(app core.App, jobID, ownerID, workspaceID string, 
 		Subitems     string `db:"subitems_json"`
 		Dependencies string `db:"dependencies_json"`
 		Tasks        string `db:"tasks_json"`
+		// The two relations its dependencies are, "" for none.
+		Predecessor string `db:"predecessor_property_id"`
+		Successor   string `db:"successor_property_id"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[data_source_id]], [[subitems_json]], [[dependencies_json]], [[tasks_json]]
-		FROM {{leafen_database_task_features}} WHERE [[data_source_id]] IN (` + joinSQL(placeholders) + `)
-		ORDER BY [[data_source_id]]
+		SELECT [[features]].[[data_source_id]], [[features]].[[subitems_json]], [[features]].[[dependencies_json]], [[features]].[[tasks_json]],
+			COALESCE([[binding]].[[predecessor_property_id]], '') AS [[predecessor_property_id]],
+			COALESCE([[binding]].[[successor_property_id]], '') AS [[successor_property_id]]
+		FROM {{leafen_database_task_features}} AS [[features]]
+		LEFT JOIN {{leafen_database_dependency_bindings}} AS [[binding]] ON [[binding]].[[data_source_id]] = [[features]].[[data_source_id]]
+		WHERE [[features]].[[data_source_id]] IN (` + joinSQL(placeholders) + `)
+		ORDER BY [[features]].[[data_source_id]]
 	`).Bind(params).All(&features); err != nil {
 		return err
 	}
@@ -102,9 +113,17 @@ func copyDatabaseTaskFeatures(app core.App, jobID, ownerID, workspaceID string, 
 		if target == "" {
 			continue
 		}
-		remapped, err := remapPageDuplicationDatabaseJSON(app, jobID, []json.RawMessage{
-			json.RawMessage(feature.Subitems), json.RawMessage(feature.Dependencies), json.RawMessage(feature.Tasks),
-		})
+		settings := []json.RawMessage{json.RawMessage(feature.Subitems), json.RawMessage(feature.Dependencies), json.RawMessage(feature.Tasks)}
+		if settings[0], err = copiedTaskFeature(app, jobID, settings[0], nil, "parentPropertyId", "subitemsPropertyId"); err != nil {
+			return err
+		}
+		if settings[1], err = copiedTaskFeature(app, jobID, settings[1], []string{feature.Predecessor, feature.Successor}); err != nil {
+			return err
+		}
+		if settings[2], err = copiedTaskFeature(app, jobID, settings[2], nil, "assigneePropertyId"); err != nil {
+			return err
+		}
+		remapped, err := remapPageDuplicationDatabaseJSON(app, jobID, settings)
 		if err != nil {
 			return err
 		}
@@ -125,4 +144,49 @@ func copyDatabaseTaskFeatures(app core.App, jobID, ownerID, workspaceID string, 
 		}
 	}
 	return nil
+}
+
+// copiedTaskFeature is one of a database's task settings as a copy takes it:
+// turned off where the copy leaves out a property they stand on — one of on, or
+// one they name by a key — and without any other the copy leaves out.
+func copiedTaskFeature(app core.App, jobID string, raw json.RawMessage, on []string, keys ...string) (json.RawMessage, error) {
+	settings := map[string]any{}
+	if json.Unmarshal(raw, &settings) != nil {
+		return raw, nil
+	}
+	for _, key := range keys {
+		on = append(on, mapString(settings, key))
+	}
+	named := []string{}
+	name := func(id string) {
+		if id != "" && !slices.Contains(named, id) {
+			named = append(named, id)
+		}
+	}
+	for _, id := range on {
+		name(id)
+	}
+	for key := range settings {
+		if strings.HasSuffix(key, "PropertyId") {
+			name(mapString(settings, key))
+		}
+	}
+	if len(named) == 0 {
+		return raw, nil
+	}
+	copied, err := pageDuplicationReferenceMappings(app, jobID, "property", named)
+	if err != nil || len(copied) == len(named) {
+		return raw, err
+	}
+	for _, id := range on {
+		if id != "" && copied[id] == "" {
+			return json.RawMessage(`null`), nil
+		}
+	}
+	for key := range settings {
+		if id := mapString(settings, key); id != "" && strings.HasSuffix(key, "PropertyId") && copied[id] == "" {
+			delete(settings, key)
+		}
+	}
+	return json.Marshal(settings)
 }

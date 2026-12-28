@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { onceHeldRests, ownsHeldWords } from "@/lib/heldInPlace";
 import type { TextSpan } from "@/lib/types";
 import type { BlockPickerSnapshot, MentionItem } from "../editor/blockPickerModel";
 import editorStyles from "../editor/editorStyles.generated.module.css";
@@ -245,6 +246,7 @@ export function RichTextCellEditor(props: {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+    ownsHeldWords(element, { names: latest.current.names, left: words => latest.current.onChange({ value: words, spans: [{ text: words }], typedOn: { value: "" } }) });
     let held = lease.current;
     if (held) { held.active = true; coreRef.current = held.core; return release(held); }
     const make = () => {
@@ -439,7 +441,8 @@ export function RichTextCellEditor(props: {
   }), []);
   useLayoutEffect(() => {
     if (!props.autoFocus || !coreRef.current) return;
-    focusEditorNow(coreRef.current.editor, "end");
+    // What is being typed for it keeps the focus till it rests (heldInPlace.ts).
+    onceHeldRests(() => ref.current, () => { const current = coreRef.current; if (current && !current.editor.isDestroyed) focusEditorNow(current.editor, "end"); }, props.names);
   }, [props.autoFocus, core]);
   return <>
     {props.element === "h1" ? <h1 ref={ref as Ref<HTMLHeadingElement>} /> : <div ref={ref as Ref<HTMLDivElement>} className={props.containerClassName} />}

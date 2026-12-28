@@ -31,7 +31,7 @@ import { wordAndCharacterCounts } from "@/lib/wordAndCharacterCounts";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { pageArchiveRoot } from "@/lib/pageArchive";
 import { pageLookup } from "@/lib/pageIndex";
-import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
+import { archivesPages, offersPageTrash, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 import { inlineDatabasePeekHref } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
@@ -42,6 +42,7 @@ import { archiveDatabasesAlone, databaseAloneOf, trashDatabasesAlone, useLibrary
 import { libraryArchiveChoice, type LibraryRowArchive } from "./libraryArchiveChoice";
 import { databaseShownArchived } from "@/lib/renameShownAtPress";
 import { LibraryDatabasesMove } from "./LibraryDatabasesMove";
+import { useLibraryMoveTip } from "./useLibraryMoveTip";
 
 const MoveToDialog = lazyScreen(() => (
   import("@/components/MoveToDialog").then(({ MoveToDialog: Dialog }) => ({ default: Dialog }))
@@ -143,6 +144,9 @@ export function LibrarySelectionBar({
   const canEdit = useSyncExternalStore(access.subscribe, () => accessIds.every((id) => access.canEdit(id)), () => false);
   const changes = canEdit && editable;
   const guest = useWorkspaceGuest(workspaceId);
+  // Every page chosen may go to the trash (offersPageTrash): one at the top of a teamspace closed to the reader keeps them all from it.
+  const mayTrash = () => pagesChosen.every((page) => offersPageTrash(page, guest, access.aboveClosed(page.id)));
+  const trashes = useSyncExternalStore(access.subscribe, mayTrash, () => true) && changes;
   // One database opened alone chosen: its name and icon change as its sidebar row's menu changes them.
   const singleAlone = single ? aloneById.get(single.id) ?? null : null;
   const listedAlone = singleAlone && productPages?.inlineDatabases?.find((item) => item.containerId === singleAlone.containerId);
@@ -170,6 +174,11 @@ export function LibrarySelectionBar({
   const archive = libraryArchiveChoice(chosen.map(rowArchive), {
     guest: !archivesPages(guest), locked: pagesChosen.some((page) => !page.archivedAt && lockedForMeHere(page)),
   });
+  // "옮기기" goes by the rule of each one's own menus, one that stays keeping them all, with why (useLibraryMoveTip).
+  const moveTip = useLibraryMoveTip(chosen, guest, (page) => {
+    const holder = aloneById.get(page.id)?.pageId;
+    return holder ? { id: holder, parentId: lookup(holder)?.parentId ?? "" } : undefined;
+  });
 
   const snapshot = useSyncExternalStore(access.subscribe, access.snapshot, () => 0);
   useEffect(() => {
@@ -194,7 +203,7 @@ export function LibrarySelectionBar({
     try {
       // Delete pressed right after choosing waits for the access read the bar's button waits for.
       const allowed = await Promise.all(accessIds.map((id) => access.read(id).catch(() => false)));
-      if (!allowed.every(Boolean)) return;
+      if (!allowed.every(Boolean) || !mayTrash()) return;
       // Databases ask first: one as its
       // sidebar row's "휴지통으로 이동" asks (with its sprints), several once for their sources;
       // those opened alone with the rest, their blocks leaving their pages (trashDatabasesAlone).
@@ -314,7 +323,7 @@ export function LibrarySelectionBar({
         notify(t("rowMenu:toast.copiedLink"), "success");
         onClear();
       }).catch(() => notify(t("rowMenu:toast.couldntCopyLink"), "error"));
-    } else if (action === "move" && menuRect) {
+    } else if (action === "move" && menuRect && !moveTip) {
       setMove({ top: menuRect.top - 4, bottom: menuRect.top - 4, left: menuRect.left, right: menuRect.right });
     } else if (action === "archive") {
       void archiveChosen(archive !== "unarchive");
@@ -357,7 +366,7 @@ export function LibrarySelectionBar({
             <StarSlashIcon size="regular" aria-hidden="true" />
           </button>
         ) : null}
-        {changes ? (
+        {trashes ? (
           <button type="button" className={styles.selectionIcon} aria-label={t("rowMenu:actions.moveToTrash")}
             title={t("rowMenu:actions.moveToTrash")} aria-keyshortcuts="Delete" disabled={busy} data-library-selection-trash
             onClick={() => void trash()}>
@@ -377,7 +386,7 @@ export function LibrarySelectionBar({
       {menu ? (
         <LibrarySelectionMenu anchor={menu} count={chosen.length} kind={kind} blocks={alone.length > 0} page={single} session={session}
           favorite={singleAlone ? aloneRow.favorite : single ? favoritePageIds.includes(single.id) : false} archive={archive}
-          recents={recents} topLabel={menu.fromRow && changes ? toTop?.label : undefined} canEdit={canEdit} editable={editable} counts={counts}
+          recents={recents} topLabel={menu.fromRow && changes ? toTop?.label : undefined} canEdit={canEdit} editable={editable} moveTip={moveTip} trashes={trashes} counts={counts}
           onAction={act} onClose={() => setMenu(null)} />
       ) : null}
       {icon ? (

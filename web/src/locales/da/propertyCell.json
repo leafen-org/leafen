@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Tilføj fil eller billede",
   "buttonExecutionFailed": "Kunne ikke udføre knappens handling",
+  "buttonExecutionPropertyClosed": "Denne knap bruger en egenskab, du ikke kan se eller ændre, så den blev ikke kørt. Bed en person med fuld adgang til databasen om at give dig adgang til egenskaben.",
   "buttonExecutionRefused": "Denne knapegenskab har en handling, som ikke kan køres. Kontrollér den i Rediger egenskab.",
   "buttonExecutionTargetMissing": "En database eller side, som denne knapegenskabs handling peger på, findes ikke her. Vælg den igen i Rediger egenskab.",
   "calendarWeekdays": {

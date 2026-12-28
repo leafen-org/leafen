@@ -42,11 +42,13 @@ func suggestionsSharingWords(runs []suggestionTextRun, suggestionID string) []st
 
 // withdrawEmptiedSuggestions withdraws those of the suggestions that shared
 // words with a settled one (sharing) whose thread is on the same block's
-// text or cell (field) and that hold no words there now (texts).
+// text or cell (field) and that hold no words there now (texts), and answers
+// which it withdrew.
 func withdrawEmptiedSuggestions(
 	app core.App, authorization commentAuthorization, room string, settled storedComment, field string,
 	sharing []string, texts map[string]string,
-) error {
+) ([]suggestionPastThread, error) {
+	withdrawn := []suggestionPastThread{}
 	now := time.Now().UTC()
 	for _, id := range sharing {
 		if texts[id] != "" {
@@ -56,7 +58,7 @@ func withdrawEmptiedSuggestions(
 		if errors.Is(err, errCommentNotFound) {
 			continue
 		} else if err != nil {
-			return err
+			return nil, err
 		}
 		body, isSuggestion := pageSuggestionThread(row)
 		if !isSuggestion || row.Resolved || body.Suggestion.State != "" || row.BlockID != settled.BlockID || body.Suggestion.Field != field {
@@ -64,18 +66,19 @@ func withdrawEmptiedSuggestions(
 		}
 		blocks, err := pageHasSuggestedBlocks(app, room, id)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		split, err := pageHasSplitSuggestion(app, room, id)
 		if err != nil {
-			return err
+			return nil, err
 		} else if blocks || split {
 			continue
 		}
 		body.Suggestion.State = suggestionStateWithdrawn
-		if _, err := rewriteSuggestionThread(app, row, body, now); err != nil {
-			return err
+		if row, err = rewriteSuggestionThread(app, row, body, now); err != nil {
+			return nil, err
 		}
+		withdrawn = append(withdrawn, suggestionPastThread{ID: id, Revision: row.Revision})
 	}
-	return nil
+	return withdrawn, nil
 }

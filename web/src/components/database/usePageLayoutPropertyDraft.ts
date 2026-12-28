@@ -4,7 +4,7 @@ import { plainTitleOf } from "@/lib/closedMentions";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { propertyDeletion } from "@/lib/relatedPropertyDeletion";
-import type { RelationPropertyCommand } from "@/lib/relationPropertyCreationModel";
+import { commitRelationProperty, type RelationPropertyCommand } from "@/lib/relationPropertyCreationModel";
 import type { PropertyType } from "@/lib/types";
 import type { Session } from "@/types";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
@@ -36,12 +36,16 @@ export function usePageLayoutPropertyDraft(editing: DatabasePropertyEditing | un
   const relationCreation = editing?.relationCreation;
   // A relation asked for here (the tab menu's, a phone's window, a property's) is a draft's stand-in.
   const draftRelationCreation = useMemo(() => relationCreation && { ...relationCreation, context: { ...relationCreation.context,
-    commit: async (command: RelationPropertyCommand) => {
-      const property: GraphProperty = { ...newRowPageProperty("relation", dataSourceId, shownProperties),
-        id: `${DRAFT_RELATION}${command.mutationId}`, name: command.name, config: command.propertyConfig };
-      setRelations((current) => [...current, { property, command }]);
-      return property;
-    } } }, [dataSourceId, relationCreation, shownProperties]);
+    commit: (command: RelationPropertyCommand) => commitRelationProperty(command, shownProperties, {
+      // One turned into a relation waits with the draft's other changes.
+      change: (property) => setPending((current) => withChanges(current, [property])),
+      make: () => {
+        const property: GraphProperty = { ...newRowPageProperty("relation", dataSourceId, shownProperties),
+          id: `${DRAFT_RELATION}${command.mutationId}`, name: command.name, config: command.propertyConfig };
+        setRelations((current) => [...current, { property, command }]);
+        return property;
+      },
+    }) } }, [dataSourceId, relationCreation, shownProperties]);
   // A property changed here waits, a stand-in's change staying with its relation.
   const stage = (changed: readonly GraphProperty[]) => {
     const own = (property: GraphProperty) => property.id.startsWith(DRAFT_RELATION);

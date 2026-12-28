@@ -3,7 +3,7 @@ import type { DbProperty, Page } from "@/lib/types";
 import { aggregateChartValue, aggregateDateSpan, type ChartAggregate } from "./chartViewModel";
 import { formatDateForProperty } from "./dateUtils";
 import { formatNumberValue, numberDisplayForProperty, plainDigitsText } from "./numberFormat";
-import { percentPresentationProperty } from "./rollupNumberDisplay";
+import { shownNumberConfig } from "./rollupNumberDisplay";
 import { rollupDurationText } from "./rollupDateDisplay";
 import type { SummaryValueBounds } from "./summaryValue";
 import { cappedCount } from "@/lib/countCap";
@@ -90,7 +90,7 @@ export type TableCalculationEnvironment = {
  * digits, never grouped ("개수 1001", "체크 표시됨 1000", "고유 1001" — unlike the
  * counts a line names, countText), a percent to three places, trailing zeros
  * dropped ("비어 있음 66.733%", "비어 있지 않음 33.267%", "66.7%"), and a number in its
- * property's format and decimal places, an average to two places where none
+ * column's format and decimal places (shownNumberConfig), an average to two places where none
  * are chosen ("평균 1510.83", "1,510.83", "₩1,510.83"; with 0 places "1511"),
  * all in the separators the column's cells take, the account's "숫자 형식" too:
  * a sum of "1,224" under cells of "1.234,5" would read as little more than one.
@@ -122,8 +122,7 @@ export function tableCalculationResult(
       environment.propertiesByDatabaseId as Record<string, DbProperty[]> | undefined) ?? 0;
     return { label: calculation, value: rollupDurationText(span) };
   }
-  const { format, decimals } = numberDisplayForProperty({ config: { ...percentPresentationProperty(presentation,
-    environment.properties, environment.propertiesByDatabaseId).config } });
+  const { format, decimals } = numberDisplayForProperty({ config: shownNumberConfig(presentation, environment.properties, environment.propertiesByDatabaseId) });
   return { label: calculation, value: formatNumberValue(value, format, calculation === "average" ? decimals ?? 2 : decimals) };
 }
 

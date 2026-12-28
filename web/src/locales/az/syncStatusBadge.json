@@ -101,8 +101,9 @@
     "workspaceMoved": "Bu səhifənin iş sahəsi başqa serverə köçürülüb, ona görə burada redaktə edilə bilməz.",
     "workspaceSending": "Bu səhifənin iş sahəsi başqa serverə köçürülür, ona görə burada redaktə edilə bilməz.",
     "workspaceMoving": "Bu səhifə başqa iş sahəsinə köçürülür, ona görə bir müddət açıla bilməz. Oraya çatdıqdan sonra yenidən açıla biləcək.",
-    "movingBack": "Bu səhifəni hazırda yalnız oxumaq olar, çünki onunla başqa səhifə arasında köçürülən bloklar geri qayıdarkən ilişib. Heç nə itməyib. Onlar qayıdandan sonra yenidən redaktə edə bilərsiniz. Təxminən bir gün ilişib qalsa, server administratoru səhifəni Server idarəetməsi → Ehtiyat nüsxələri bölməsində azad edə bilər.",
-    "workspaceMovingBack": "Bu səhifəni hazırda yalnız oxumaq olar, çünki başqa iş sahəsindən geri qayıdarkən ilişib. Heç nə itməyib. Qayıdandan sonra yenidən redaktə edə bilərsiniz. Təxminən bir gün ilişib qalsa, server administratoru onu Server idarəetməsi → Ehtiyat nüsxələri bölməsində azad edə bilər."
+    "movingBack": "Bunu hazırda yalnız oxumaq olar, çünki başqa səhifəyə köçürülən bloklar və ya verilənlər bazası geri qayıdarkən ilişib. Heç nə itməyib. Onlar qayıdandan sonra yenidən redaktə edə bilərsiniz. Təxminən bir gün ilişib qalsalar, server administratoru onları Server idarəetməsi → Ehtiyat nüsxələri bölməsində azad edə bilər.",
+    "workspaceMovingBack": "Bu səhifəni hazırda yalnız oxumaq olar, çünki başqa iş sahəsindən geri qayıdarkən ilişib. Heç nə itməyib. Qayıdandan sonra yenidən redaktə edə bilərsiniz. Təxminən bir gün ilişib qalsa, server administratoru onu Server idarəetməsi → Ehtiyat nüsxələri bölməsində azad edə bilər.",
+    "databaseMovingBack": "Köçürülən verilənlər bazası geri qayıdarkən ilişib, ona görə hazırda onu dəyişmək, bu səhifəni isə bütövlükdə köçürmək, dublikatını yaratmaq, paylaşmaq və ya silmək mümkün deyil. Heç nə itməyib, mətni və digər verilənlər bazalarını yenə də redaktə edə bilərsiniz. Təxminən bir gün ilişib qalsa, server administratoru onu Server idarəetməsi → Ehtiyat nüsxələri bölməsində azad edə bilər."
   },
   "offlinePill": {
     "label": "Oflayn",
@@ -113,6 +114,13 @@
     "retryHint": "İndi qoşulmaq üçün basın",
     "heldLabel": "Saxlanmadı",
     "heldHint": "Bildirişi yenidən görmək üçün basın"
+  },
+  "liveLost": {
+    "label": "Canlı bağlantı yoxdur",
+    "tip": "Serverə qoşulusunuz, lakin canlı bağlantılar açılmır. Bu səhifədə yazdığınız mətn bu cihazda saxlanılır və bağlantı açılan kimi göndərilir. Onları şəbəkəniz və ya serverin qarşısındakı proksi bloklaya bilər.",
+    "tipReadOnly": "Serverə qoşulusunuz, lakin canlı bağlantılar açılmır, ona görə başqalarının dəyişdikləri dərhal görünmür. Onları şəbəkəniz və ya serverin qarşısındakı proksi bloklaya bilər.",
+    "notice": "Canlı bağlantı yoxdur · Bu səhifədə yazdığınız mətn bu cihazda saxlanılır və bağlantı yaranan kimi göndərilir",
+    "noticeReadOnly": "Canlı bağlantı yoxdur · Başqalarının dəyişdikləri dərhal görünmür"
   },
   "unsavedMark": {
     "saving": "Saxlanılır…",

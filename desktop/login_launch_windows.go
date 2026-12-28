@@ -53,6 +53,11 @@ func windowsOptions() application.WindowsOptions {
 			if msg == w32.WM_POWERBROADCAST && wParam == w32.PBT_APMSUSPEND {
 				menuBarComputer.sleeps(computerSleepTellWait)
 			}
+			// The taskbar has made a window its button, to show what is unread on
+			// (notices_taskbar_windows.go).
+			if msg == taskbarButtonMade {
+				taskbarButtonCame(w32.HWND(hwnd))
+			}
 			if !held {
 				return 0, false
 			}

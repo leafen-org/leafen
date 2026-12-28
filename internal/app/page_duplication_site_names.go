@@ -22,6 +22,15 @@ func siteCopyUnnamed(app core.App, publicLinkID string, pageIDs []string) (map[s
 	if publicLinkID == "" || len(pageIDs) == 0 {
 		return nil, nil
 	}
+	closer, err := siteCopyCloser(app, publicLinkID)
+	if err != nil {
+		return nil, err
+	}
+	return madeNameUnreadPages(app, closer, pageIDs), nil
+}
+
+// siteCopyCloser tells what a site's visitor opens.
+func siteCopyCloser(app core.App, publicLinkID string) (func() searchMentionCloser, error) {
 	authorities, err := loadPublicSiteAuthorities(app, `[[link]].[[id]] = {:link}`, dbx.Params{"link": publicLinkID})
 	if err != nil {
 		return nil, err
@@ -33,7 +42,7 @@ func siteCopyUnnamed(app core.App, publicLinkID string, pageIDs []string) (map[s
 			return nil, err
 		}
 	}
-	return madeNameUnreadPages(app, publicVisitorCloser(app, authorization, time.Now().UTC()), pageIDs), nil
+	return publicVisitorCloser(app, authorization, time.Now().UTC()), nil
 }
 
 // pageDuplicationSourceTitle is the title a page's copy takes: the copy's

@@ -110,6 +110,9 @@
     "replyKeptInPageField": "Táto diskusia bola medzitým inde odstránená, preto sa odpoveď, ktorú ste písali, presunula do poľa „Pridať komentár“ na stránke.",
     "resolvedMeanwhile": "Táto diskusia už bola medzitým inde vyriešená.",
     "reopenedMeanwhile": "Táto diskusia už bola medzitým inde znova otvorená.",
+    "changedMeanwhile": "Tento komentár bol medzitým zmenený inde, preto zostáva tak, ako je.",
+    "deletedStays": "Odstránený komentár sa nedá obnoviť.",
+    "settlingStays": "Stránka alebo táto diskusia sa medzitým zmenila, preto sa to nepodarilo vrátiť späť. Stránka je nezmenená.",
     "failed": "Diskusiu sa nepodarilo zmeniť. Skúste to znova.",
     "suggestFailed": "Návrh sa nepodarilo pridať. Skúste to znova.",
     "loadFailed": "Komentáre sa nepodarilo načítať. Skúste to znova."

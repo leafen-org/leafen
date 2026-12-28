@@ -10,6 +10,7 @@
   "editProperty": "Uredi svojstvo",
   "verified": "Potvrđeno",
   "verifiedUntil": "Do {{date}}",
+  "verificationExpiredAgo": "Isteklo {{ago}}",
   "verifiedForTip": "Potvrda: <name>{{name}}</name>, vrijedi {{start}} – {{end}} ({{time}})",
   "verifiedOnTip": "Potvrda: <name>{{name}}</name>, {{date}}",
   "verificationFilterVerified": "Potvrđeno",

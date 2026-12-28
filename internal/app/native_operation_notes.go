@@ -35,7 +35,24 @@ func init() {
 		"for one file of up to %s, to begin sending within %d minutes (curl -F 'file=@<path>' '<upload_url>'), whose file_upload_id is the file's fileId — "+
 		"in a files property by the property's name (notion-update-page, POST /database-rows/{rowId}/page/values) or in a page's file block.",
 		requestBodyAmount(fileTransferMaxFileBytes), int(mcpFileUploadCapabilityTTL.Minutes()))
+	const serverGroups = "connectionId \"server\" makes a group of the server's own, which needs no SSO connection and holds any account " +
+		"on the server: its administrators alone make and keep those. GET /admin/sso/company-groups?connection=server lists them."
+	const groupPeople = "emails, add and remove take an account's ID for someone who has no email; GET /admin/sso/company-groups/{groupId}/candidates " +
+		"finds people by name. addedGuests names the guests of the server a save put on the group: they open what the drive shares with it, " +
+		"and join no messenger workspace by it."
+	const groupDeleted = "What is shared with the group stops, and the people who joined messenger workspaces by it stay there. " +
+		"To take them out too, disconnect the group from those workspaces before deleting it."
+	const guestLinks = "stopped is why a link lets no one in right now though it isn't turned off, and is left out of one that does: guestsOff, " +
+		"the organization's settings keep guests out; makerCannotInvite, the account that made it is turned off or may share none of its pages " +
+		"with a guest; noPages, its pages are in the trash. It works again once that is over."
 	for id, note := range map[string]string{
+		"PUT /admin/sso/company-groups/{groupId}/members": groupPeople,
+		"DELETE /admin/sso/company-groups/{groupId}":      groupDeleted,
+
+		pageGuestLinkListMethod + " " + pageGuestLinkListPath: guestLinks,
+
+		"POST /admin/sso/connections/{connectionId}/company-groups": serverGroups,
+
 		"GET /pages/{id}/content-graph/changes": graphChanges,
 		"POST " + fileTransferDirectUploadPath:  upload,
 		"POST " + fileTransferPreparePath:       upload,

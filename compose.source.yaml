@@ -1,9 +1,12 @@
 # Builds Leafen's image from this source tree instead of pulling the
-# published one (compose.yaml), as a development build (version 0.10.4-dev):
+# published one (compose.yaml), as a development build (version 1.0.0-dev).
+# The first command brings in the messenger, the drive and the office, which
+# are repositories of their own:
 #
+#   sh scripts/apps.sh
 #   docker compose -f compose.yaml -f compose.source.yaml up -d --build && docker compose exec leafen leafen setup link
 #
-# The first build takes several minutes; the second command then prints the
+# The first build takes several minutes; its last command then prints the
 # address that sets the new server up.
 
 services:

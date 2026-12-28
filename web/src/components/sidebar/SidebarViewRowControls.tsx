@@ -17,7 +17,7 @@ export function SidebarViewRowControls({ rowId, title, onMenu, onAdd }: {
     <span className={styles.treeActions} onMouseEnter={access.approach} onFocusCapture={access.approach}>
       {access.canEdit ? (
         <button type="button" className={styles.iconBtn} title={t("addInsideTitle")}
-          aria-label={t("addInside", { title })} data-sidebar-view-row-add onClick={onAdd}><Plus size="regular" /></button>
+          aria-label={t("addInside", { title })} data-sidebar-view-row-add data-types-next="" onClick={onAdd}><Plus size="regular" /></button>
       ) : null}
       <button type="button" className={styles.iconBtn} title={t(pageActionHintKey(access.canEdit), { title })}
         aria-label={t("openActions", { title })} data-sidebar-view-row-more

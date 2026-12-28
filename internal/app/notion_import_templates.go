@@ -34,7 +34,8 @@ type notionImportRowTemplate struct {
 }
 
 // notionImportTemplateSources stages the templates of the database being read.
-// One Notion won't give is passed by, as a database's views are.
+// One Notion lists but won't give is reported by its name, with its database:
+// one an earlier run made, while it is still there, as moved before.
 func notionImportTemplateSources(
 	ctx context.Context, app core.App, client notionProviderClient, jobID string, payload *notionImportJobPayload,
 ) ([]stagedNotionSource, []string, error) {
@@ -73,6 +74,11 @@ func notionImportTemplateSources(
 			}
 			page, err := client.page(ctx, template.ID)
 			if notionProviderRefused(err) {
+				issue, err := notionImportTemplateNotGiven(app, key, template, made, len(sources))
+				if err != nil {
+					return nil, nil, err
+				}
+				sources = append(sources, issue...)
 				continue
 			}
 			if err != nil {
@@ -127,6 +133,24 @@ func notionImportTemplateSources(
 		}
 	}
 	return sources, fileIDs, nil
+}
+
+// notionImportTemplateNotGiven is the report of a template Notion lists but
+// won't give, under its data source, so it goes once a run reads that again.
+func notionImportTemplateNotGiven(
+	app core.App, sourceKey string, template notionProviderTemplate, made string, position int,
+) ([]stagedNotionSource, error) {
+	reason := notionImportIssueTemplateNotGiven
+	if made != "" {
+		if gone, err := notionMigrationTemplateGone(app, made); err != nil || gone {
+			return nil, err
+		}
+		reason = notionImportIssueMovedNotGiven
+	}
+	return []stagedNotionSource{{
+		SourceID: template.ID + "#" + reason, Kind: "issue", ParentSourceID: sourceKey, ParentKind: notionImportPropertyIssueParentKind,
+		Position: position, Title: template.Name, Text: reason,
+	}}, nil
 }
 
 type notionProviderTemplate struct {

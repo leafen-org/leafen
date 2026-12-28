@@ -52,12 +52,14 @@ func listPropertyDiscussions(event *core.RequestEvent) error {
 // a row's text value, leaving out rows the reader can't see.
 func readOpenWordDiscussions(app core.App, readerID, pageID string) ([]string, error) {
 	found := []struct {
-		ID       string `db:"id"`
-		RowID    string `db:"row_id"`
-		SourceID string `db:"source_id"`
+		ID         string `db:"id"`
+		RowID      string `db:"row_id"`
+		SourceID   string `db:"source_id"`
+		PropertyID string `db:"property_id"`
 	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[comment]].[[id]], [[comment]].[[target_id]] AS [[row_id]], [[row]].[[data_source_id]] AS [[source_id]]
+		SELECT [[comment]].[[id]], [[comment]].[[target_id]] AS [[row_id]], [[row]].[[data_source_id]] AS [[source_id]],
+			json_extract([[comment]].[[body_json]], '$.propertyId') AS [[property_id]]
 		FROM {{leafen_comments}} [[comment]]
 		JOIN {{leafen_database_rows}} [[row]] ON [[row]].[[id]] = [[comment]].[[target_id]]
 		WHERE [[comment]].[[page_id]] = {:page} AND [[comment]].[[target_kind]] = {:kind}
@@ -79,9 +81,15 @@ func readOpenWordDiscussions(app core.App, readerID, pageID string) ([]string, e
 	if err != nil {
 		return nil, err
 	}
-	threads := make([]string, 0, len(found))
+	// A discussion on a value they don't see is none to them (comment_closed_values.go).
+	threads, sight := make([]string, 0, len(found)), newDatabaseValueSight(app, readerID)
 	for _, thread := range found {
-		if !access.hides(thread.RowID) {
+		if access.hides(thread.RowID) {
+			continue
+		}
+		if shown, err := sight.shows(thread.RowID, thread.PropertyID); err != nil {
+			return nil, err
+		} else if shown {
 			threads = append(threads, thread.ID)
 		}
 	}
@@ -187,9 +195,15 @@ func readPropertyDiscussionMarks(app core.App, readerID, pageID string) ([]prope
 	if err != nil {
 		return nil, err
 	}
-	marks := make([]propertyDiscussionMark, 0, len(found))
+	marks, sight := make([]propertyDiscussionMark, 0, len(found)), newDatabaseValueSight(app, readerID)
 	for _, mark := range found {
 		if mark.PropertyID == "" || access.hides(mark.RowID) {
+			continue
+		}
+		// One on a value they don't see is none to them (comment_closed_values.go).
+		if shown, err := sight.shows(mark.RowID, mark.PropertyID); err != nil {
+			return nil, err
+		} else if !shown {
 			continue
 		}
 		// The value's first open discussion is the one pressing the value opens.

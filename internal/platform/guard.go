@@ -104,8 +104,7 @@ func (service *Service) guardedLoop(what string, loop func()) {
 // guardedUnknown answers a host function this Leafen hasn't heard of.
 func guardedUnknown(ctx context.Context, name string) []byte {
 	_, err := notHere(name)(ctx, nil)
-	said, _ := toldNo(err)
-	return said
+	return toldNo(err)
 }
 
 // guardedHosts answers a host call that panics with an error to the app's
@@ -119,13 +118,12 @@ func guardedHosts(hosts map[string]appengine.HostFunc) map[string]appengine.Host
 				if recovered := recover(); recovered != nil {
 					answer, err = nil, &panicked{where: name, reference: logPanic("the host call "+name, recovered)}
 				}
+				// A no is told with its reason, whichever function said it (refusals.go).
+				if err != nil && !appengine.EndsRun(err) {
+					answer, err = toldNo(cutShort(ctx, name, err)), nil
+				}
 			}()
-			answer, err = host(ctx, payload)
-			// A no with a reason is told with it, whichever function said it (refusals.go).
-			if said, has := toldNo(err); has {
-				return said, nil
-			}
-			return answer, err
+			return host(ctx, payload)
 		}
 	}
 	return hosts

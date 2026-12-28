@@ -25,9 +25,9 @@ import { heldCommentRead } from "./commentHeldReads";
 import { commentsAfterDelete, withGoneThreadRepliesKept } from "./commentThreadHandover";
 import * as reactions from "./commentReactions";
 import {
-  commentPatched, commentRestored, suggestionRemovedBlocks, suggestionRestored, suggestionSettled, type CommentPatch, type SuggestionDecision,
+  commentPatched, commentRestored, suggestionOpened, suggestionRemovedBlocks, suggestionRestored, suggestionSettled, type CommentPatch, type SuggestionDecision,
 } from "./commentPatches";
-import { showSuggestionSettling } from "./suggestionSettling";
+import { endSuggestionSettling, showSuggestionSettling } from "./suggestionSettling";
 import { databaseRowCommentTransport } from "./commentRowTransport";
 import { errorField } from "@/lib/errorField";
 
@@ -124,6 +124,8 @@ export class CommentService {
   private readonly reloads = new Map<string, ReturnType<typeof setTimeout>>();
   /** Each comment with changes on their way: what the server last said of it, and how many go. */
   private readonly updating = new Map<string, { confirmed: NativeComment; count: number }>();
+  /** The revision a thread last resolved or reopened here stood at once it was, its words edited here since or not (leftHere). */
+  private readonly turnedHere = new Map<string, number>();
 
   private readonly reactionStore: reactions.CommentReactionStore;
 
@@ -366,14 +368,15 @@ export class CommentService {
    * draws them as the server settled them (2026-11-25: thread and words came
    * with the server, 153–187 ms after the press under the NAS condition,
    * blocks kept or taken away about 350 ms after it); it goes as update's
-   * changes go, and a refusal puts both back.
+   * changes go, and a refusal puts both back. `requestId` names the
+   * settling, for its own ⌘Z to take back (takeBackSettling).
    */
-  async settle(pageId: string, comment: NativeComment, decision: SuggestionDecision) {
+  async settle(pageId: string, comment: NativeComment, decision: SuggestionDecision, requestId = newId()) {
     const drawing = showSuggestionSettling(pageId, comment.id, { decision, removed: suggestionRemovedBlocks(comment) });
     try {
       const settled = await this.change(pageId, comment, (shown) => suggestionSettled(shown, decision), suggestionRestored,
         (expectedRevision) => this.transport.resolveSuggestion(this.session, pageId, comment.id, {
-          requestId: newId(), decision, expectedRevision,
+          requestId, decision, expectedRevision,
         }));
       drawing.landed();
       return settled;
@@ -381,6 +384,19 @@ export class CommentService {
       drawing.refused();
       throw error;
     }
+  }
+
+  /**
+   * Takes back a settling of the person's own, by the request that settled
+   * it: the thread shows open again at once, as it was, and the server puts
+   * its words and blocks back in the page with it, in one.
+   */
+  takeBackSettling(pageId: string, comment: NativeComment, undoes: string) {
+    endSuggestionSettling(pageId, comment.id);
+    return this.change(pageId, comment, suggestionOpened, suggestionRestored,
+      (expectedRevision) => this.transport.resolveSuggestion(this.session, pageId, comment.id, {
+        requestId: newId(), decision: "undo", undoes, expectedRevision,
+      }));
   }
 
   private scheduleReload(pageId: string) {
@@ -415,10 +431,14 @@ export class CommentService {
     const sending = this.updating.get(comment.id) ?? { confirmed: shown() ?? comment, count: 0 };
     sending.count += 1;
     this.updating.set(comment.id, sending);
-    this.replace(pageId, show(shown() ?? comment));
+    const before = shown() ?? comment, after = show(before);
+    this.replace(pageId, after);
     try {
       // Shown changes keep the revision the server last gave, as each answer leaves it.
       const response = await sendInOrder(pageId, () => send(shown()?.revision ?? sending.confirmed.revision));
+      if (after.resolved !== before.resolved || this.turnedHere.get(comment.id) === response.comment.revision - 1) {
+        this.turnedHere.set(comment.id, response.comment.revision);
+      }
       sending.confirmed = nativeComment(response.comment);
       const latest = shown();
       // A later change on its way keeps what it shows; the answer doesn't say what the reader has read.
@@ -432,6 +452,19 @@ export class CommentService {
       sending.count -= 1;
       if (sending.count === 0) this.updating.delete(comment.id);
     }
+  }
+
+  /**
+   * Whether a thread resolved or reopened here is still as that left it, for
+   * its ⌘Z (discussionSteps.ts) to take back what was done here alone. Every
+   * change to a thread moves its revision on by one, so one change since that
+   * left it as resolved, or as open, as it was is an edit of its words; two
+   * may be someone else's opening and resolving it anew.
+   */
+  leftHere(pageId: string, commentId: string) {
+    if (this.updating.has(commentId)) return true;
+    const now = this.owner(pageId).snapshot.comments.find((comment) => comment.id === commentId), turned = this.turnedHere.get(commentId);
+    return now !== undefined && turned !== undefined && now.revision - turned < 2;
   }
 
   /** The person's emoji on a comment, shown at once (commentReactions.ts). */

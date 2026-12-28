@@ -10,7 +10,7 @@ import { TableIcon } from "@/icons/leafen";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
-import { inlineDatabaseName, linkedDatabasePresentation, writtenBlockName, writtenInlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
+import { blockNameBase, inlineDatabaseName, linkedDatabasePresentation, linkedNameContent, writtenInlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
 import { databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
 import { dropTypedName, typeSourceName } from "@/lib/pageNames";
@@ -18,7 +18,8 @@ import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { databaseHeadOf, renameShowing, showDatabaseHead, useShownDatabaseHead, type DatabaseHead, type ShownChange } from "@/lib/renameShownAtPress";
-import { sameTitle } from "@/lib/titleMerge";
+import { nameBase } from "@/lib/sourceWordsOver";
+import { sameTitle, type TitleValue } from "@/lib/titleMerge";
 import { graphNameKept } from "@/lib/typedGraphChanges";
 import type { TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
@@ -36,17 +37,8 @@ export type InlineDatabaseRowData = DatabaseFavoriteProjection & { sourceTitles?
 /** A database's name with its spans. */
 type Name = { title: string; titleSpans?: GraphDataSource["titleSpans"] };
 
-/** A linked view's block with the name of its own given, none for an empty one (setLinkedPresentation's way). */
-function linkedNameContent(block: GraphBlock, name: Name) {
-  const content: Record<string, unknown> = { ...block.content };
-  const written = writtenBlockName(name.title, name.titleSpans as TextSpan[] | undefined,
-    { title: linkedDatabasePresentation(block).title, spans: block.content.linkedTitleSpans });
-  delete content.linkedTitle;
-  delete content.linkedTitleSpans;
-  if (written.title) content.linkedTitle = written.title;
-  if (written.spans) content.linkedTitleSpans = written.spans;
-  return content as GraphBlock["content"];
-}
+/** A name as its field and what merges it hold it. */
+const titleValue = ({ title, titleSpans }: Name): TitleValue => ({ title, ...(titleSpans ? { spans: titleSpans as TextSpan[] } : {}) });
 
 /** An icon given, "none" taking it away. */
 type Icon = { icon: string; iconType: GraphDataSourceIconType };
@@ -171,30 +163,31 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
   // the database as it is then, read again.
   const renamed = useRef<ReturnType<typeof renameStep<Name>> | null>(null);
   const showing = useRef<ReturnType<typeof renameShowing> | null>(null);
-  const stepSource = (change: Partial<GraphDataSource>) => async () => {
+  const stepSource = (change: Partial<GraphDataSource>, base?: GraphDataSourceWrite["base"]) => async () => {
     const id = latestSource.current?.id;
     const read = await collectContentGraphStructure(session, database.pageId).catch(() => null);
     const now = read?.graph.dataSources.find((candidate) => candidate.id === id) ?? latestSource.current;
     if (!now) return false;
-    await showAndWrite([{ kind: "upsertDataSource", dataSource: { ...sourceWritten(now), ...change } }], headChange(change));
+    await showAndWrite([{ kind: "upsertDataSource", dataSource: { ...sourceWritten(now), ...change, ...(base ? { base } : {}) } }], headChange(change));
     return true;
   };
   // A name goes to a linked view's block as a name of its own, to the
   // database's block while several sources name it (databaseNamingSourceIds),
-  // else to its one source, the database as it is then, read again.
-  const nameWritten = (name: Name, held: typeof block) => held?.content.linkedDatabaseSource === true
-    ? [{ kind: "upsertBlock", block: blockInPlace({ ...held, content: linkedNameContent(held, name) }) } satisfies GraphOperation]
-    : held && databaseNamingSourceIds(held).length > 1
-      ? [{ kind: "upsertBlock", block: blockInPlace({ ...held, content: { ...held.content,
-        pageTitleSpans: writtenInlineDatabaseName(name.title, name.titleSpans as TextSpan[] | undefined, held) } }) } satisfies GraphOperation]
-      : null;
-  const nameOperations = (name: Name, held: typeof block, now: GraphDataSource): GraphOperation[] =>
-    nameWritten(name, held) ?? [{ kind: "upsertDataSource", dataSource: { ...sourceWritten(now), ...name } }];
-  const stepName = (name: Name) => async () => {
+  // else to its one source, the database as it is then, read again; `typedOn`
+  // is the name it was typed on, what another named it since staying in it.
+  const nameWritten = (name: Name, held: typeof block, typedOn?: TitleValue) => {
+    const content = held?.content.linkedDatabaseSource === true ? linkedNameContent(held, titleValue(name))
+      : held && databaseNamingSourceIds(held).length > 1
+        ? { ...held.content, pageTitleSpans: writtenInlineDatabaseName(name.title, name.titleSpans as TextSpan[] | undefined, held) } : null;
+    return held && content ? [{ kind: "upsertBlock", block: { ...blockInPlace({ ...held, content }), baseContent: blockNameBase(held, typedOn) } } satisfies GraphOperation] : null;
+  };
+  const nameOperations = (name: Name, held: typeof block, now: GraphDataSource, typedOn?: TitleValue): GraphOperation[] =>
+    nameWritten(name, held, typedOn) ?? [{ kind: "upsertDataSource", dataSource: { ...sourceWritten(now), ...name, ...(typedOn ? { base: nameBase(typedOn) } : {}) } }];
+  const stepName = (name: Name, over: Name) => async () => {
     const read = await collectContentGraphStructure(session, database.pageId).catch(() => null);
     const held = read?.graph.blocks.find((candidate) => candidate.id === database.containerId && candidate.type === "inline_database");
-    const operations = nameWritten(name, held);
-    if (!operations) return stepSource(name)();
+    const operations = nameWritten(name, held, titleValue(over));
+    if (!operations) return stepSource(name, nameBase(titleValue(over)))();
     await showAndWrite(operations, headChange(name));
     return true;
   };
@@ -265,10 +258,10 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
     if (!nameWritten(next, block)) void typeSourceName(source, value, () => undefined, [database.containerId]);
   }
   // A name renamed keeps the mentions the rename box still holds, written with it.
-  function rename(value: string, spans?: TextSpan[]) {
+  function rename(value: string, spans?: TextSpan[], typedOn?: TitleValue) {
     const next: Name = { title: value, titleSpans: spans as GraphDataSource["titleSpans"] };
     if (!source || !named || sameName(next, { title: named.title, titleSpans: named.titleSpans })) return;
-    const saving = showAndWrite(nameOperations(next, block, source), headChange(next), showing.current ?? undefined).then(() => next, (error: unknown) => {
+    const saving = showAndWrite(nameOperations(next, block, source, typedOn), headChange(next), showing.current ?? undefined).then(() => next, (error: unknown) => {
       dropTypedName(source.id);
       couldntSave(error);
       return null;
@@ -277,10 +270,10 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
   }
   // One rename is one step, from the name before the popover opened to the last it saved.
   function startRename(at: { top: number; left: number }) {
-    renamed.current = named ? renameStep(database.pageId, { title: named.title, titleSpans: named.titleSpans ?? [] }, sameName, (name) => {
+    renamed.current = named ? renameStep(database.pageId, { title: named.title, titleSpans: named.titleSpans ?? [] }, sameName, (name, over) => {
       // Wherever the source is named too, as its keys showed it.
       showName(name.title, name.titleSpans as TextSpan[] | undefined);
-      return shownAtOnce(name, stepName(name)).catch(() => false).then((done) => { if (!done && source) dropTypedName(source.id); return done; });
+      return shownAtOnce(name, stepName(name, over)).catch(() => false).then((done) => { if (!done && source) dropTypedName(source.id); return done; });
     }) : null;
     showing.current = renameShowing(store, settled);
     setRenaming(at);

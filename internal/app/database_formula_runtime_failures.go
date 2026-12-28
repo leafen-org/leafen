@@ -5,10 +5,12 @@ import "errors"
 // What fails a formula as it works out, so it has no value for the row:
 // arithmetic given text that holds anything, and a property it names that
 // its database hasn't — one deleted after it was written leaves it with no
-// value on every row, its values back once the deletion is undone.
+// value on every row, its values back once the deletion is undone. One its
+// editor names a problem in has none either (database_formula_faults.go).
 var (
 	errDatabaseFormulaTextArithmetic  = errors.New("arithmetic takes numbers")
 	errDatabaseFormulaMissingProperty = errors.New("the formula names a property its database hasn't")
+	errDatabaseFormulaFaulty          = errors.New("the formula has a problem its editor names")
 )
 
 // databaseFormulaArithmeticNumber is a value as "-", "*", "/", "%" and "^"

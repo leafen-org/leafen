@@ -4,13 +4,19 @@ import { popoverPlacementStyle, usePopoverPlacement, type PopoverRect } from "@/
 import { tipRequest } from "@/lib/tipPlacement";
 import { keysLedFocus } from "@/lib/lastPress";
 import { mouseBringsTips, useTipPress } from "@/lib/tipTiming";
+import { ownWords } from "@/lib/textDirection";
+import type { GraphView } from "@/contentGraph";
+import type { NamedViewSource } from "./databaseDataSourcesContext";
+import { ViewIcon, viewDisplayName } from "./databaseViewShared";
+import { DataSourceMark } from "./DataSourceMark";
 import tipStyles from "../IconTipButton.module.css";
+import styles from "./ViewTabTip.module.css";
 
 /** How long the pointer rests on a view's tab before its tip shows. */
 const TIP_DELAY_MS = 500;
 
 type ViewTabTipHandlers = {
-  onMouseEnter(event: { currentTarget: HTMLElement }): void;
+  onMouseEnter(event: { currentTarget: HTMLElement; buttons: number }): void;
   onMouseLeave(): void;
   onPointerDown(): void;
   onFocus(event: { currentTarget: HTMLElement }): void;
@@ -19,12 +25,13 @@ type ViewTabTipHandlers = {
 
 /**
  * A view tab's dark tip under it while the pointer rests there, or at once
- * while the keyboard holds the tab (its ring showing): the view's name and,
- * under it, what it shows — "데이터베이스". A press puts it away; the pointer's
- * goes as the app's other tips go (lib/tipTiming.ts): off its tab or with a
- * press anywhere.
+ * while the keyboard holds the tab (its ring showing): the source the view
+ * shows, its icon and name, and under it the view's own; the view's alone
+ * where it shows no one source (a dashboard). A press puts it away; the
+ * pointer's goes as the app's other tips go (lib/tipTiming.ts): off its tab
+ * or with a press anywhere.
  */
-export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTipHandlers; tip: ReactNode } {
+export function useViewTabTip(view: GraphView, source: NamedViewSource | null): { handlers: ViewTabTipHandlers; tip: ReactNode } {
   const [anchor, setAnchor] = useState<PopoverRect | null>(null);
   const tipRef = useRef<HTMLSpanElement>(null), timer = useRef<number | null>(null);
   // The pointer resting on the tab keeps its tip as the focus leaves.
@@ -44,7 +51,7 @@ export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTi
       // A tap on a touch screen sends the mouse's enter after its press: a
       // tip shown then stayed over the tab's menu. A touch screen has no
       // pointer to rest, and no tip.
-      if (!mouseBringsTips()) return;
+      if (!mouseBringsTips(event)) return;
       const target = event.currentTarget;
       pointed.current = true;
       setPointedTab(target);
@@ -68,7 +75,11 @@ export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTi
   };
   const tip = anchor && typeof document !== "undefined" ? createPortal(
     <span ref={tipRef} className={tipStyles.tip} style={popoverPlacementStyle(place)} role="tooltip" data-view-tab-tip>
-      {name}<span className={tipStyles.tipKeys}>{kind}</span>
+      {source ? <span className={styles.line}><DataSourceMark source={source} size="small" /><span className={styles.name} {...ownWords()}>{source.name}</span></span> : null}
+      <span className={source ? `${styles.line} ${styles.under}` : styles.line}>
+        {source ? <span className={styles.corner} aria-hidden="true" /> : null}
+        <ViewIcon view={view} size="small" /><span className={styles.name} {...ownWords()}>{viewDisplayName(view)}</span>
+      </span>
     </span>, document.body) : null;
   return { handlers, tip };
 }

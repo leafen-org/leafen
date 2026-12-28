@@ -53,6 +53,10 @@ func remapPageDuplicationDatabaseJSON(
 	if err := nameCopiedButtonSteps(app, jobID, records); err != nil {
 		return nil, err
 	}
+	// Conditions and groups name rows by their ID (page_duplication_setting_rows.go).
+	if err := nameCopiedSettingRows(app, jobID, records); err != nil {
+		return nil, err
+	}
 	// Into another workspace, a cover, an icon and what a button puts in are the copy's own files.
 	if err := nameCopiedRecordFiles(app, jobID, records); err != nil {
 		return nil, err

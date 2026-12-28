@@ -2,8 +2,8 @@
 
 // The screens turn over with their language: in Arabic, Hebrew, Persian or
 // Urdu the sidebar, the menus and every row read from the right — the
-// documents' screens and the other services' alike (messenger-web, drive-web,
-// office-web, platform-web, and what they share, shared-web). So the
+// documents' screens and the other services' alike (the messenger's, the
+// drive's, the office's, platform-web, and what they share, shared-web). So the
 // styles say where a thing sits in the reading direction, not on the page's
 // left or right: `margin-inline-start`, `inset-inline-end`,
 // `padding-inline: 16px 12px`, `border-start-end-radius`, `text-align: start`.
@@ -22,25 +22,26 @@
 // `var(--inline-sign, 1)` (styles.css; shared-web/src/readingSides.css). The generated editor styles are
 // made from sources this check reads.
 //
-// Leafen's own app packages (the built-in apps and the catalog apps kept
-// here) follow the same rule in their screens' stylesheets; the published
+// Leafen's own app packages (the built-in apps, the catalog apps kept
+// here and the office's engines) follow the same rule in their screens' stylesheets; the published
 // builds they carry unchanged (`vendor/`) and the Vault's web vault (`site/`)
 // keep their makers' styles.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines, serviceScreens } from '../../scripts/app-repositories.mjs'
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sourceRoot = join(webRoot, 'src')
 const appRoots = [
   resolve(webRoot, '..', 'internal', 'app', 'builtinapps'),
   resolve(webRoot, '..', 'catalog-apps'),
-  // The office's Hangul engine's package, kept in its source folder.
-  resolve(webRoot, '..', 'builtin-apps', 'hwp-viewer', 'ui'),
+  // The office's engines' packages, each kept in its source folder.
+  ...appEngines.map((folder) => resolve(webRoot, '..', folder)),
 ]
 // The other services' screens, each a web app of its own beside this one.
-const serviceRoots = ['messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web'].map((name) => resolve(webRoot, '..', name, 'src'))
+const serviceRoots = [...serviceScreens, 'shared-web'].map((name) => resolve(webRoot, '..', name, 'src'))
 const NOT_OURS = new Set(['vendor', 'site', 'node_modules'])
 
 const SIDE_PROPERTY = /^(?:(?:margin|padding|scroll-margin|scroll-padding)-(?:left|right)|border-(?:left|right)(?:-(?:width|style|color))?|left|right|border-(?:top|bottom)-(?:left|right)-radius)$/u

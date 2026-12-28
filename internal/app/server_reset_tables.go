@@ -44,6 +44,7 @@ func serverResetKeptTables() []serverResetTable {
 		{table: "leafen_account_password_state", ownerKey: "owner_id", condition: `"issued_by" = $owner`},
 		owned("leafen_account_unknown_passwords", "owner_id"),
 		owned(companyMadeAccountsTable, "owner_id"),
+		owned(accountBelongingsTable, "user_id"),
 		owned("leafen_account_preferences", "owner_id"),
 		owned("leafen_account_display_preferences", "owner_id"),
 		owned("leafen_person_screen_languages", "owner_id"),

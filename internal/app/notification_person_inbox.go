@@ -25,9 +25,11 @@ func personInboxSQL(notification string) string {
 
 // notificationTabNoticeSQL keeps an inbox list's notifications whatever their
 // state: their inbox's with {:personalOnly} set, as the app asks, and without
-// it workspace activity too.
+// it workspace activity too. {:closedNotices} are those the person sees none
+// of (closedInboxNotices).
 func notificationTabNoticeSQL(notification string) string {
-	return inboxNoticeSQL(notification, "({:personalOnly} = 0 OR "+notification+"[[personal]] = 1)")
+	return inboxNoticeSQL(notification, "({:personalOnly} = 0 OR "+notification+"[[personal]] = 1) AND "+
+		notification+"[[id]] NOT IN (SELECT [[value]] FROM json_each({:closedNotices}))")
 }
 
 func inboxNoticeSQL(notification, personal string) string {

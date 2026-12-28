@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}}ን ክፈት",
   "openOrDownloadFile": "{{name}}ን ክፈት ወይም አውርድ",
+  "computing": "በማስላት ላይ",
   "noAccess": "መዳረሻ የለም",
   "formulaError": "ስህተት"
 }

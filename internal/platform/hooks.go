@@ -206,7 +206,7 @@ type hookView struct {
 
 // hooksOf is an app's webhooks for the administrator.
 func (service *Service) hooksOf(request *http.Request, app *installed, language string) []hookView {
-	origin, _ := service.origin(request)
+	origin, _ := service.outward(request)
 	views := []hookView{}
 	for _, hook := range app.manifest.Webhooks {
 		view := hookView{Key: hook.Key, Name: nameIn(hook.Name, language), Verify: hook.Verify,

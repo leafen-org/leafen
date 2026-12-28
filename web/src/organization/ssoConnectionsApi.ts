@@ -2,7 +2,9 @@ import { request } from "@/apiTransport";
 import {
   enterpriseSAMLOperations,
   type CompanyGroup,
+  type CompanyGroupCandidates,
   type CompanyGroupList,
+  type CompanyGroupMember,
   type SAMLConfigurationInput,
   type SAMLProvider,
   type ServerDomain,
@@ -35,10 +37,18 @@ import { type EmailListChange, emailListRefusal } from "./ssoEmailListRefusal";
 // server's administrator reads and keeps all of it; a connection's
 // administrators read and keep their connections.
 
+/**
+ * Where a connection's ID goes for the server's own company groups, which
+ * are under none: the server's administrator makes them of any of its
+ * accounts, with no connection there too (internal/app/server_company_groups.go).
+ */
+export const SERVER_COMPANY_GROUPS = "server";
+
 const connectionPath = (connectionId: string) => `/admin/sso/connections/${encodeURIComponent(connectionId)}`;
 const domainPath = (domain: string) => `/admin/sso/domains/${encodeURIComponent(domain)}`;
 const groupPath = (groupId: string) => `/admin/sso/company-groups/${encodeURIComponent(groupId)}`;
 const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit => ({ method, body: JSON.stringify(body), signal });
+const listChange = ({ add, remove }: EmailListChange) => json("PUT", { add, remove });
 
 export function readSSOSnapshot(session: Session, signal?: AbortSignal) {
   return request<SSOManagementSnapshot>(enterpriseSAMLOperations.managementSnapshot.path, { signal }, session);
@@ -52,8 +62,8 @@ export const ssoConnectionsApi = {
   // Who the save puts on the list and takes off it; whoever else another
   // administrator changed meanwhile stays as they left it.
   setAdministrators: (session: Session, connectionId: string, change: EmailListChange) =>
-    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, json("PUT", change), session)
-      .catch((error: unknown) => { throw emailListRefusal(error, change.add, "administrators"); }),
+    request<{ administrators: SSOConnectionAdministrator[] }>(`${connectionPath(connectionId)}/administrators`, listChange(change), session)
+      .catch((error: unknown) => { throw emailListRefusal(error, change, "administrators"); }),
   dismissNotice: (session: Session, noticeId: string) =>
     request<void>(`/admin/sso/notices/${encodeURIComponent(noticeId)}/dismiss`, { method: "POST" }, session),
   addDomain: (session: Session, domain: string, connectionId: string) =>
@@ -67,7 +77,7 @@ export const ssoConnectionsApi = {
   // Every one of the group's people, a window at a time to the last: the
   // members dialog shows them all and saves the lines changed in it.
   readGroupMembers: async (session: Session, groupId: string, signal?: AbortSignal) => {
-    const people: SSOConnectionAdministrator[] = [];
+    const people: CompanyGroupMember[] = [];
     let cursor = "";
     do {
       const group = await request<CompanyGroup>(`/admin/sso/company-groups?groupId=${encodeURIComponent(groupId)}`
@@ -77,6 +87,9 @@ export const ssoConnectionsApi = {
     } while (cursor);
     return people;
   },
+  // Whom the group can hold, found by name or email.
+  findGroupPeople: (session: Session, groupId: string, words: string, signal?: AbortSignal) =>
+    request<CompanyGroupCandidates>(`${groupPath(groupId)}/candidates?query=${encodeURIComponent(words)}`, { signal }, session),
   // What changed a group, newest first, a window at a time.
   readGroupChanges: (session: Session, groupId: string, cursor: string, signal?: AbortSignal) =>
     request<CompanyGroupChangeList>(`${groupPath(groupId)}/changes${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal }, session),
@@ -87,9 +100,11 @@ export const ssoConnectionsApi = {
     request<CompanyGroup>(`${connectionPath(connectionId)}/company-groups`, json("POST", { name }), session),
   renameGroup: (session: Session, groupId: string, name: string) => request<CompanyGroup>(groupPath(groupId), json("PATCH", { name }), session),
   removeGroup: (session: Session, groupId: string) => request<void>(groupPath(groupId), { method: "DELETE" }, session),
-  setGroupMembers: (session: Session, groupId: string, change: EmailListChange) =>
-    request<CompanyGroup>(`${groupPath(groupId)}/members`, json("PUT", change), session)
-      .catch((error: unknown) => { throw emailListRefusal(error, change.add, "group"); }),
+  setGroupMembers: (session: Session, group: Pick<CompanyGroup, "id" | "connectionId">, change: EmailListChange) =>
+    request<CompanyGroup>(`${groupPath(group.id)}/members`, listChange(change), session)
+      .catch((error: unknown) => {
+        throw emailListRefusal(error, change, group.connectionId === SERVER_COMPANY_GROUPS ? "serverGroup" : "group");
+      }),
 };
 
 /**

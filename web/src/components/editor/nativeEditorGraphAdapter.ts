@@ -2,11 +2,10 @@ import { adoptNativeEditorCommandBlocks, startNativeEditorCommand } from "./nati
 import { asPartOfStep, choosePageBlocks } from "./pageUndo";
 import { moveCutPage } from "./cutPagePaste";
 import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
-import { restoreDeletedDatabase } from "@/lib/deletedDatabases";
 import { api } from "@/api";
 import { copyBlockTexts } from "@/collaboration";
 import { removeBlockTexts } from "@/lib/blockTextEditing";
-import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphBlockType, type GraphOperation, type GraphViewType } from "@/contentGraph";
+import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphOperation, type GraphViewType } from "@/contentGraph";
 import { i18next } from "@/i18n";
 import { createBlockTypeChange } from "./blockTypeChange";
 import { rememberCalloutChange } from "./calloutGraphModel";
@@ -18,6 +17,7 @@ import {
 import { makesViewsOfSourcesElsewhere } from "./blockViewCopies";
 import { newSimpleTableWidths } from "./simpleTableColumns";
 import { createBlockMoveService } from "@/lib/blockMoveService";
+import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
 import { markFreshDatabase } from "@/lib/freshDatabases";
 import {
@@ -45,6 +45,9 @@ import type {
   EditorBlockSpot, EditorCommit, EditorDatabaseAdapters, EditorGraphSync, EditorMoveContext, NativeEditorGraphAdapter,
 } from "./editorRuntimeTypes";
 import { placeServerDuplicates } from "./serverDuplicatePlaces";
+import { copyDatabasesInPlaces } from "./serverDatabaseCopies";
+import { buttonsNamePageCopies, copyRootsOnServer, noteCopiedRootsWords } from "./serverRootCopies";
+import { bringCutDatabase } from "./cutDatabasePaste";
 import type * as Y from "yjs";
 import type { Session } from "@/types";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
@@ -105,7 +108,6 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
   // changes, so several changes in one event build on one another.
   let current = input.graph;
   const localChanges = localGraphChanges(input.collaborationDocument);
-  let fillListener: ((blockId: string, type: GraphBlockType, content: Record<string, unknown>) => void) | null = null;
 
   function blockText(block: GraphBlock) {
     return input.collaborationDocument ? input.collaborationDocument.getText(`block:${block.id}`).toString() : String(block.content.text ?? "");
@@ -404,20 +406,19 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
   // A block the server makes or brings back here goes where it is wanted
   // before the page reads it, the page's reads waiting meanwhile, so it first
   // shows there: a paste's database copies showed at the page's end, then
-  // went to their places (2026-11-08). A copy is made there (`at`); what
-  // comes back to the end moves after. Where it stays when it can't, the
+  // went to their places (2026-11-08). Where it stays when it can't, the
   // paste moves it.
-  async function serverBlock(sync: EditorGraphSync, make: (at: EditorBlockSpot | null) => Promise<string | null>,
-    spot?: (blockId: string | null) => EditorBlockSpot | null, madeInPlace = false) {
+  async function serverBlock(sync: EditorGraphSync, make: () => Promise<string | null>, spot?: (blockId: string) => EditorBlockSpot | null) {
     const made = await (sync.holding ?? ((task) => task()))(async () => {
-      const at = madeInPlace ? spot?.(null) ?? null : null;
-      const id = await make(at), where = id ? spot?.(id) : null;
-      const placed = !!at && !!where && at.parentId === where.parentId && at.afterId === where.afterId;
-      if (id && where && !placed && sync.place && canWrite()) await sync.place(id, where).catch(() => false);
+      const id = await make(), where = id ? spot?.(id) : null;
+      if (id && where) await placeServerBlock(sync, id, where);
       return id;
     });
     if (made) await sync.reread();
     return made;
+  }
+  async function placeServerBlock(sync: EditorGraphSync, id: string, where: EditorBlockSpot) {
+    if (sync.place && canWrite()) await sync.place(id, where).catch(() => false);
   }
 
   return {
@@ -454,21 +455,22 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
     },
     fillBlock(block, content) {
       const result = updateEditorBlock(current, placedAsShown(current, block), content);
-      if (send(result.graph, withoutStaleAnchors(result.operations), undefined, undefined, false)) fillListener?.(block.id, block.type, content);
+      if (send(result.graph, withoutStaleAnchors(result.operations), undefined, undefined, false)) localChanges.tellFill(block.id, new Set([block.type]), content);
     },
-    observeFilledBlocks(listener) {
-      fillListener = listener;
-      return () => { if (fillListener === listener) fillListener = null; };
-    },
-    setToggleCollapsed(block, collapsed) {
-      const live = current.blocks.find((candidate) => candidate.id === block.id);
-      if (!live || !TOGGLE_BLOCK_TYPES.has(live.type as never) || input.signal.aborted || !input.isCurrent()) return;
+    observeFilledBlocks: localChanges.observeFills,
+    setToggleCollapsed(blocks, collapsed) {
+      if (input.signal.aborted || !input.isCurrent()) return;
+      const asked = new Set(blocks.map((block) => block.id));
+      const live = current.blocks.filter((block) => asked.has(block.id) && TOGGLE_BLOCK_TYPES.has(block.type as never));
       if (input.readOnly) {
-        input.onReadOnlyToggleChange?.(live, collapsed);
+        for (const block of live) input.onReadOnlyToggleChange?.(block, collapsed);
         return;
       }
-      const result = updateEditorBlock(current, live, { collapsed });
-      commit(result.graph, result.operations);
+      const result = replaceEditorBlocks(current, live.map((block) => ({ ...block, content: { ...block.content, collapsed } })));
+      // Saved with the page as its content is, but how a toggle stands is no
+      // edit: ⌘Z takes back what was written before it, the toggle left so.
+      if (!send(result.graph, withoutStaleAnchors(result.operations), undefined, undefined, false)) return;
+      for (const block of live) localChanges.tellFill(block.id, TOGGLE_BLOCK_TYPES, { collapsed });
     },
     replaceBlocks(blocks) {
       const result = replaceEditorBlocks(current, blocks.map(block => placedAsShown(current, block)));
@@ -513,28 +515,19 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       const placed = place(copied.graph, copied.blocks.map((block) => block.id));
       return placed ? commitCopies(copied, placed) : [];
     },
-    async copyDatabaseBlock(source, spot) {
+    async copyDatabaseBlocks(sources, spot, copied) {
       const session = input.session, sync = input.graphSync;
       if (!session || !sync || !canWrite() || !await sync.flush()) throw new Error("The page's changes could not be saved.");
-      return (await serverBlock(sync, async (at) => (await createBlockMoveService(session).copy({ blockId: source.blockId,
-        destinationPageId: input.pageId, sourcePageId: source.pageId, signal: input.signal,
-        ...(at?.afterId ? { placeAfter: at.afterId, placeParent: at.parentId ?? "" } : {}) })).targetBlockId, spot, true))!;
+      const made = await (sync.holding ?? ((task) => task()))(() => copyDatabasesInPlaces(createBlockMoveService(session), sources,
+        { pageId: input.pageId, signal: input.signal, spot, copied, place: (id, where) => placeServerBlock(sync, id, where) }));
+      await sync.reread();
+      return made;
     },
-    // A cut database pasted is the same database: it comes back from the
-    // trash, then moves here, on its own page or another, so that links to
-    // it and its rows still lead to it.
-    async moveCutDatabaseBlock(source, spot) {
+    // A cut database pasted is the same database, back from the trash (cutDatabasePaste.ts).
+    async moveCutDatabaseBlock(source, spot, heard) {
       const session = input.session, sync = input.graphSync;
-      if (!session || !sync || !canWrite() || !await sync.flush()) return null;
-      return serverBlock(sync, async () => {
-        // The trash puts it back at the end of the page it was cut from, under a new ID if a block took its own.
-        const blockId = (await restoreDeletedDatabase(session, source.workspaceId, source.blockId)).blockId || source.blockId;
-        if (source.pageId !== input.pageId) {
-          await createBlockMoveService(session).move({ blockId, destinationPageId: input.pageId,
-            sourcePageId: source.pageId, signal: input.signal });
-        }
-        return blockId;
-      }, spot);
+      if (!session || !sync || !canWrite() || !await sync.flush()) throw new Error("The page's changes could not be saved.");
+      return (await serverBlock(sync, () => bringCutDatabase(session, source, { pageId: input.pageId, signal: input.signal, ...heard }), spot))!;
     },
     // A cut sub-page or database item moves here as a cut database does (cutPagePaste.ts).
     moveCutPageBlock(pageId, spot) {
@@ -545,20 +538,20 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
     // page or another: "Plans (1)", named so by
     // the duplication in its workspace. One in the trash, or not to be read,
     // is linked to instead.
-    async copyPageBlock(pageId, spot) {
+    async copyPageBlock(pageId, spot, copied, options) {
       const session = input.session, sync = input.graphSync;
       if (!session || !sync || !canWrite() || !await sync.flush()) return null;
       return serverBlock(sync, async () => {
-        const page = await api.readPage(session, pageId, input.signal);
+        const page = await sentUntilAnswered(() => api.readPage(session, pageId, input.signal), input.signal);
         if (page.inTrash) return null;
         const elsewhere = input.workspaceId && page.workspaceId !== input.workspaceId ? { workspaceId: input.workspaceId } : {};
-        return (await duplicateNativePage(session, page, input.signal, { parentId: input.pageId, ...elsewhere })).targetRootPageId;
+        const copy = await duplicateNativePage(session, page, input.signal, { parentId: input.pageId, ...options, ...elsewhere });
+        copied?.(copy.jobId);
+        return copy.targetRootPageId;
       }, spot);
     },
     async copyOnServer(blockIds, options) {
-      const session = input.session;
-      const sync = input.graphSync;
-      const context = input.moveContext;
+      const session = input.session, sync = input.graphSync, context = input.moveContext;
       if (!session || !sync || !canWrite()) return [];
       // The copies are a step of the page's history once they are here: a
       // ⌘Z meanwhile waits for them rather than take back the action before,
@@ -569,24 +562,18 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       let adopted = false;
       try {
         if (!await sync.flush() || !canWrite()) return [];
-        const roots = selectedRootsInOrder(current, new Set(blockIds));
-        const pages = roots.map((root) => isPageBlock(root) ? context?.pages.find((page) => page.id === root.id) : undefined);
+        const roots = selectedRootsInOrder(current, new Set(blockIds)), pages = roots.map((root) => isPageBlock(root) ? context?.pages.find((page) => page.id === root.id) : undefined);
         if (!session || !sync || !canWrite() || roots.length === 0 || roots.some((root, index) => isPageBlock(root) && !pages[index])) return [];
-        const service = createBlockMoveService(session);
-        const copies: string[] = [];
         // A page is copied as its menu copies it, shown in the list at once and the list read once it is made
         // (usePageMenuActions), a part of this step; a full-page database's line without content, its database
         // without its pages, as its menu's "콘텐츠 제외 복제".
-        const copyPage = context?.pageMenu?.onDuplicatePage;
-        for (const [index, root] of roots.entries()) {
-          const page = pages[index];
-          const pageOptions = page?.kind === "database" && options?.withoutContent ? { withoutContent: true } : undefined;
-          copies.push(page
-            ? copyPage ? (await asPartOfStep(() => copyPage(page, input.signal, pageOptions))).id
-              : (await duplicateNativePage(session, page, input.signal, pageOptions)).targetRootPageId
-            : (await service.copy({ blockId: root.id, destinationPageId: input.pageId, sourcePageId: input.pageId, signal: input.signal,
-              withoutContent: options?.withoutContent })).targetBlockId);
-        }
+        const copyPage = context?.pageMenu?.onDuplicatePage, pageCopies: string[] = [], onMade = (jobId: string) => { pageCopies.push(jobId); };
+        const copies = await copyRootsOnServer(createBlockMoveService(session), roots, { pageId: input.pageId, signal: input.signal,
+          withoutContent: options?.withoutContent, isPage: (index) => !!pages[index], copyPage: async (index, besideCopies) => {
+            const page = pages[index]!, pageOptions = { onMade, besideCopies, ...(page.kind === "database" && options?.withoutContent ? { withoutContent: true } : {}) };
+            return copyPage ? (await asPartOfStep(() => copyPage(page, input.signal, pageOptions))).id
+              : (await duplicateNativePage(session, page, input.signal, pageOptions)).targetRootPageId;
+          } });
         if (options?.oneStep) await placeServerDuplicates(sync, roots, copies);
         const read = sync.reread();
         if (options?.oneStep && copies.length) {
@@ -598,10 +585,13 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
           for (let waited = 0; waited < 300 && !here() && !(readDone && waited > 100); waited++) {
             await new Promise((resolve) => setTimeout(resolve, 10));
           }
+          noteCopiedRootsWords(scope, roots, copies);
           adopted = adoptNativeEditorCommandBlocks(scope, key, copies);
           if (adopted) held.land(() => Promise.resolve(true));
         }
         await read;
+        noteCopiedRootsWords(scope, roots, copies);
+        buttonsNamePageCopies(scope, pageCopies, copies);
         if (!copyPage || pages.some((page) => !page)) await context?.onPagesChanged?.();
         return copies;
       } finally { if (!adopted) held.fail(); }

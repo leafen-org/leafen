@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import { useTranslation } from "react-i18next";
 import { BuiltInIconGlyph } from "@/components/page/PageIcon";
 import { parseNativeIconValue } from "@/components/page/nativeIcons";
@@ -35,8 +36,7 @@ export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
   const { t } = useTranslation("pageLayout");
   const labels = databaseViewLabels();
   const fallback = t("contentTab");
-  const [name, setName] = useState(tab?.name || fallback);
-  useEffect(() => setName(tab?.name || fallback), [tab?.name, fallback]);
+  const [name, setName, given] = useTypedOver(tab?.name || fallback);
   const description = tab?.description ?? "";
   const [describing, setDescribing] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -50,7 +50,10 @@ export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
   function rename(value: string) {
     const next = value.trim();
     const kept = next && next !== fallback ? next : undefined;
-    if (kept !== tab?.name) change({ name: kept });
+    if (kept !== tab?.name) {
+      given();
+      change({ name: kept });
+    }
     if (!next) setName(fallback);
   }
   function describe(value: string) {

@@ -7,7 +7,7 @@ import (
 // What didn't move is the report's first section, after a stop's callout
 // and its lead, and its first lines are what didn't come at all (2026-11-20,
 // the person: what matters — values that didn't move, failures — at the
-// top): what the tool said it couldn't carry, the files not copied, the
+// top): what Notion didn't give the connection, what the tool said it couldn't carry, the files not copied, the
 // comments Notion didn't give, a people mapping that didn't finish, the people
 // not invited, what changed meanwhile and the problems the scan found. Then what didn't come
 // whole, each why with the pages it was on folded under it; who made what;
@@ -32,19 +32,26 @@ func notionMigrationPeopleErrorWords(text map[string]string, code string) string
 	return text["peopleFailed"]
 }
 
-// renderNotionMigrationReportNotMoved writes the section. What a tool said it
-// couldn't carry is its words, the files it names ("Projects/Later.md") names
-// (notionMigrationReportWords).
+// renderNotionMigrationReportNotMoved writes the section and counts the things
+// of the source it says couldn't move as they were, as it writes each: what
+// the run's end says is this count (import_ending.go). The people, what no
+// move brings and what it says of the comments that came aren't things that
+// were there to move. What a tool said it couldn't carry is its words, the
+// files it names ("Projects/Later.md") names (notionMigrationReportWords).
 func renderNotionMigrationReportNotMoved(
 	line func(string, ...any), language string, text map[string]string, plan notionMigrationPlan,
 	summary notionMigrationSummary, report notionMigrationRunReport, job notionImportJob, origin notionMigrationOrigin,
 	importerAuthored int, details notionMigrationReportDetails,
-) {
+) int {
 	line("## %s", text["notMoved"])
-	for _, loss := range origin.Losses {
-		line("- "+text["toolLoss"], notionMigrationReportWords(loss.What), loss.Count, notionMigrationReportWords(cmpOr(loss.Why, "—")))
-	}
-	writeNotionMigrationReportGroups(line, language, 0, notionMigrationReportFileGroupsWith(details, text, notionMigrationReportWords))
+	// What Notion didn't give the connection first, while Notion is still
+	// there (notion_import_not_given_words.go).
+	renderNotionImportNotGiven(line, language, text, job.Report, details.Issues)
+	losses := notionMigrationToolLossGroups(text, origin.Losses)
+	writeNotionMigrationReportGroups(line, language, 0, losses)
+	files := notionMigrationReportFileGroupsWith(details, text, notionMigrationReportWords)
+	writeNotionMigrationReportGroups(line, language, 0, files)
+	left := job.Report.NotGivenIssues + notionMigrationReportGroupsCount(losses) + notionMigrationReportGroupsCount(files) + report.CommentsUnreadable
 	missedComments, saidComments := notionMigrationReportCommentLines(language, text, report, origin.Tool, details.Resolved, details.PageThreads)
 	for _, comment := range missedComments {
 		line("- %s", comment)
@@ -58,8 +65,9 @@ func renderNotionMigrationReportNotMoved(
 	if report.ChangedMeanwhile > 0 {
 		line("- "+text["changedMeanwhile"], report.ChangedMeanwhile)
 	}
-	if left := details.AfterScan; len(left) > 0 {
-		line("- "+text["afterScan"], len(left), notionMigrationAfterScanNames(left, text))
+	if after := details.AfterScan; len(after) > 0 {
+		line("- "+text["afterScan"], len(after), notionMigrationAfterScanNames(after, text))
+		left += len(after)
 	}
 	// What the list by page names, or a property the plan kept as text, is
 	// said there, once (2026-11-07); unreadable comments the run says itself.
@@ -68,6 +76,10 @@ func renderNotionMigrationReportNotMoved(
 	codes, answered := map[string]int{}, notionMigrationPlanAnswered(plan)
 	for _, issue := range summary.Issues {
 		// A formula or rollup kept beside its target's moved: the structure's changes say it.
+		// What Notion didn't give the run counted itself, first above.
+		if origin.Tool == "" && notionMigrationNotGivenCodes[issue.Code] {
+			continue
+		}
 		// How numbers show the looks left say, by property
 		// (notion_migration_formats_left_numbers.go).
 		if !details.Listed[issue.Code] && !answered(issue) && issue.Code != notionMigrationIssueCommentsUnreadable &&
@@ -90,6 +102,9 @@ func renderNotionMigrationReportNotMoved(
 			if code == notionMigrationAgendaPersonNotMember && len(summary.People) > 0 {
 				continue
 			}
+			if !general {
+				left += codes[code]
+			}
 			if label, ok := text["issue:"+code]; ok {
 				line("- %s", notionMigrationIssueLine(label, codes[code]))
 			} else {
@@ -99,6 +114,7 @@ func renderNotionMigrationReportNotMoved(
 	}
 	agenda(false)
 	renderNotionImportNotWhole(line, language, text, job.Report, details.Issues)
+	left += job.Report.BlockIssues + job.Report.PropertyIssues + job.Report.ViewIssues
 	notionMigrationPeopleReport(language, text["importerAuthored"], importerAuthored, plan, summary, details.NotInvited, line)
 	for _, mail := range details.InviteMail.lines(language, details.Place) {
 		line("- %s", mail)
@@ -113,8 +129,8 @@ func renderNotionMigrationReportNotMoved(
 	// they come with the view (viewProperties). Nor a form's questions
 	// (notion_migration_report_forms.go).
 	if origin.Tool == "" {
-		renderNotionMigrationFormatsLeft(line, language, details)
-		renderNotionMigrationReportForms(line, language, details.Forms)
+		left += renderNotionMigrationFormatsLeft(line, language, details)
+		left += renderNotionMigrationReportForms(line, language, details.Forms)
 	}
 	if origin.Tool == "" && origin.RunAgain {
 		line("- %s", text["viewsStay"])
@@ -128,4 +144,5 @@ func renderNotionMigrationReportNotMoved(
 	if report.PeopleSkippedPages > 0 {
 		line("- "+text["peopleSkipped"], report.PeopleSkippedPages)
 	}
+	return left
 }

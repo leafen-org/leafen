@@ -1,22 +1,24 @@
 import { useEffect, useRef } from "react";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { lineArrowStep } from "@/lib/readingDirection";
+import { ownsHeldWords, waitForHeldToRest } from "@/lib/heldInPlace";
 import {
-  type BodyFocus, consumePageTitleFocus, PAGE_TITLE_FOCUS_EVENT, scrollPastPageOptionsOnPhone, typeHeldTypingIntoTitle, waitForHeldComposition,
+  type BodyFocus, consumePageTitleFocus, PAGE_TITLE_FOCUS_EVENT, scrollPastPageOptionsOnPhone, typeHeldTypingIntoTitle,
   whenPageTitleCanTakeFocus,
 } from "@/lib/pageTitleFocus";
 import type { TextSpan } from "@/lib/types";
-import { sameTitle } from "@/lib/titleMerge";
+import { mergeTitleValues, sameTitle, type TitleValue } from "@/lib/titleMerge";
 import { DatabaseTitleField } from "../database/DatabaseTitleField";
 import type { RichTextCellHandle } from "../database/RichTextCellEditor";
 import { cellSpans } from "../database/richTextCellModel";
 import { asPartOfStep, notePageHistoryStep, requestPageUndo } from "../editor/pageUndo";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 
 /** A full-page database's name, which its page's title shows, and its writing. */
 export type DatabasePageName = {
   spans?: readonly TextSpan[];
-  onChange(title: string, spans: TextSpan[]): void;
+  /** `typedOn`: the name it was typed on, as its field says it; what another wrote in it since stays (sourceWordsOver.ts). */
+  onChange(title: string, spans: TextSpan[], typedOn?: TitleValue): void;
 };
 
 type Named = { title: string; spans: TextSpan[] };
@@ -53,7 +55,11 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
     const take = () => {
       stop();
       stop = whenPageTitleCanTakeFocus(pageId, shownElement, (shown) => {
-        if (waitForHeldComposition(take) || !consumePageTitleFocus(pageId)) return;
+        // Typed in its empty title's place, a name is written at each key as one typed in it is, and kept so: written only
+        // as the title goes, it came after its page's writing had ended (2026-12-28: a new database's Korean name, left by
+        // the way back, was lost).
+        ownsHeldWords(shown, { names: (words) => typedInPlace.current(words), stay: true });
+        if (waitForHeldToRest(() => shown, take, pageId) || !consumePageTitleFocus(pageId)) return;
         field.current?.focusEnd();
         scrollPastPageOptionsOnPhone(shown);
         typeHeldTypingIntoTitle();
@@ -69,7 +75,7 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
   // What the name was last written as in this run of typing: a key that
   // leaves it as it is writes nothing. A space typed at its ends is kept.
   const written = useRef<Named | null>(null);
-  function write(next: Named) {
+  function write(next: Named, typedOn?: TitleValue) {
     typed.current = next.title;
     const { title: shownTitle, name: { spans: shownSpans } } = latest.current;
     const before = written.current ?? { title: shownTitle, spans: cellSpans(shownSpans, shownTitle) ?? [] };
@@ -77,28 +83,34 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
     if (sameTitle(before, after)) return;
     written.current = after;
     // Its run of typing is the step `changed` notes.
-    asPartOfStep(() => latest.current.name.onChange(after.title, after.spans));
+    asPartOfStep(() => latest.current.name.onChange(after.title, after.spans, typedOn));
   }
 
-  function changed(next: Named) {
-    if (burst.current) { burst.current.to = next; write(next); return; }
-    const { title: before, name: { spans } } = latest.current;
-    const step = { from: { title: before, spans: cellSpans(spans, before) ?? [] }, to: next };
+  const shown = (): Named => { const { title: now, name: { spans } } = latest.current; return { title: now, spans: cellSpans(spans, now) ?? [] }; };
+  function changed(next: Named, typedOn?: TitleValue) {
+    // Words another wrote between two keys are no part of the run before them.
+    if (burst.current && !(typedOn && !sameTitle(burst.current.to, typedOn))) { burst.current.to = next; write(next, typedOn); return; }
+    const step = { from: typedOn ? { title: typedOn.title, spans: [...typedOn.spans ?? []] } : shown(), to: next };
     burst.current = step;
     notePageHistoryStep(pageId, `database-name:${pageId}:${++steps}`, async (forward) => {
-      const value = forward ? step.to : step.from;
+      // What was typed alone is taken back or put again, what another wrote in the name since staying.
+      const on = shown(), left = mergeTitleValues(forward ? step.from : step.to, forward ? step.to : step.from, on, true);
+      const value = { title: left.title, spans: [...left.spans ?? []] };
       burst.current = null;
       field.current?.set(value.spans.length ? value.spans : value.title ? [{ text: value.title }] : []);
-      write(value);
+      write(value, on);
       return true;
     });
-    write(next);
+    write(next, typedOn);
   }
+
+  const typedInPlace = useRef<(words: string) => void>(() => undefined);
+  typedInPlace.current = (words) => changed({ title: words, spans: [] });
 
   function keyDown(event: KeyboardEvent) {
     const plain = !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey);
     const at = field.current?.range();
-    if (event.key === "Escape" && plain) {
+    if (fieldEscape(event) && plain) {
       field.current?.caretAt(0);
       return true;
     }
@@ -109,12 +121,6 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
     if (matchesKeyboardShortcut("renamePage", event)) {
       burst.current = null;
       onRename(typed.current);
-      return true;
-    }
-    if (primaryModifier(event) && !event.shiftKey && !event.altKey && chordLetter(event) === "a") {
-      if (!at || at.length > 0 && (at.start > 0 || at.end < at.length)) return undefined;
-      (event.target as HTMLElement).blur();
-      onFocusBody("select");
       return true;
     }
     // Enter adds no line to a name, and stays in it.
@@ -132,7 +138,7 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
   return (
     <DatabaseTitleField className={className} value={title} spans={name.spans} placeholder={untitled} ariaLabel={label}
       dataAttributes={{ "data-page-title-editor": "true", "data-database-page-name": pageId }} names={pageId}
-      onTitleChange={(next, spans) => { typed.current = next; changed({ title: next, spans }); }}
+      onTitleChange={(next, spans, typedOn) => { typed.current = next; changed({ title: next, spans }, typedOn); }}
       onFinish={() => { burst.current = null; written.current = null; }}
       onKeyDown={keyDown} handleRef={field} />
   );

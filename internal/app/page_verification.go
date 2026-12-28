@@ -19,7 +19,8 @@ import (
 // the verification away, or names its owners, whom an expiring verification
 // reminds to verify it again. A page needs an owner to be verified, so a
 // page verified without owners is owned by whoever verifies it, and a
-// verified page keeps at least one. A wiki's page, or another database's
+// verified page keeps at least one. One that ran out stays on the page
+// (verification_current.go). A wiki's page, or another database's
 // page with a Verification property, is verified by that property instead,
 // and its owners are its Owner values. A database opened as its own page is
 // verified the same way (schema_baseline.json).
@@ -321,7 +322,7 @@ func applyVerification(
 		if len(owners) > maxWikiOwnersPerPage {
 			return wikiRefused("owners names %d people, over %d", len(owners), maxWikiOwnersPerPage)
 		}
-		if verified && len(owners) == 0 {
+		if verificationCurrent(verifiedAt, expiresAt, now) && len(owners) == 0 {
 			return wikiRefused("owners is empty: a verified page keeps at least one owner")
 		}
 		if err := requirePageVerificationOwnersInWorkspace(app, stored.WorkspaceID, owners); err != nil {

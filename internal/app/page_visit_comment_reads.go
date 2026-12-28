@@ -70,6 +70,10 @@ func pageCommentNoticesOnVisit(app core.App, userID, workspaceID, pageID string)
 	}
 	// Each line from its newest unread notice back (notificationGroupBefore):
 	// read whole when all its unread notices are of the page's own discussions.
+	closed, err := closedInboxNotices(app, userID, workspaceID)
+	if err != nil {
+		return nil, err
+	}
 	lined := map[string]bool{}
 	reading := []pageVisitNotice{}
 	for _, head := range notices {
@@ -79,7 +83,7 @@ func pageCommentNoticesOnVisit(app core.App, userID, workspaceID, pageID string)
 		members, err := notificationGroupBefore(app, userID, workspaceID, notificationGroupRow{
 			ID: head.ID, Kind: head.Kind, PageID: head.PageID, CommentID: head.CommentID, Target: head.Target,
 			OccurredAt: head.OccurredAt, Personal: head.Personal, Discussion: head.Discussion,
-		}, head.Personal)
+		}, head.Personal, closed)
 		if err != nil {
 			return nil, err
 		}
@@ -103,7 +107,7 @@ func pageCommentNoticesOnVisit(app core.App, userID, workspaceID, pageID string)
 	}
 	subjects := make([]notificationSubjectRef, 0, len(reading))
 	for _, notice := range reading {
-		subjects = append(subjects, notificationSubjectRef{PageID: notice.PageID, Target: notice.Target})
+		subjects = append(subjects, notificationSubjectRef{ID: notice.ID, PageID: notice.PageID, Target: notice.Target})
 	}
 	shown, err := shownNotificationSubjects(app, userID, workspaceID, subjects)
 	if err != nil {

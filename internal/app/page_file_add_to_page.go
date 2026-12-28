@@ -10,7 +10,6 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
-	"github.com/google/uuid"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -22,7 +21,13 @@ import (
 
 type pageFileAddInput struct {
 	DestinationPageID string `json:"destinationPageId"`
+	// RequestID is the person's request, the same each time it is sent: one
+	// sent again adds nothing more (page_file_copy_again.go).
+	RequestID string `json:"requestId"`
 }
+
+// pageFileAddRequestMax bounds a request's ID.
+const pageFileAddRequestMax = 128
 
 type pageFileAddResult struct {
 	PageID  string `json:"pageId"`
@@ -38,7 +43,7 @@ func addPageBlockFileToPageRoute(event *core.RequestEvent) error {
 		return answer
 	}
 	input := pageFileAddInput{}
-	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.DestinationPageID) == "" {
+	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.DestinationPageID) == "" || len(input.RequestID) > pageFileAddRequestMax {
 		return apiError(event, http.StatusBadRequest, errorCodePageFileSaveInvalid, "Choose the page to add the file to.")
 	}
 	record, err := event.App.FindRecordById(filesCollection, content.FileID)
@@ -48,18 +53,19 @@ func addPageBlockFileToPageRoute(event *core.RequestEvent) error {
 	if err != nil || record.GetString("workspace") != block.WorkspaceID {
 		return apiError(event, http.StatusNotFound, errorCodePageFileSaveInvalid, "No stored file in that block.")
 	}
-	return addStoredFileToPage(event, personID, strings.TrimSpace(input.DestinationPageID), record, content.Name)
+	return addStoredFileToPage(event, personID, input, record, content.Name)
 }
 
 // addStoredFileToPage adds a file the person reads to the end of a page they
 // edit, under the name it is shown with where it is (name, or the file's own),
 // and answers where it went.
-func addStoredFileToPage(event *core.RequestEvent, personID, destination string, record *core.Record, name string) error {
+func addStoredFileToPage(event *core.RequestEvent, personID string, input pageFileAddInput, record *core.Record, name string) error {
+	destination := strings.TrimSpace(input.DestinationPageID)
 	embed := canonicalGraphFileContent(record)
 	if name != "" {
 		embed.Name = name
 	}
-	blockID, err := insertPageFileAtEnd(event.Request.Context(), event.App, personID, destination, record.GetString("workspace"), embed)
+	blockID, err := insertPageFileAtEnd(event.Request.Context(), event.App, personID, destination, record.GetString("workspace"), strings.TrimSpace(input.RequestID), embed)
 	// The window that asked says why that page takes no file (page_write_refusal.go).
 	if answered, answer := answerPageWrite(event, personID, destination, err, false, "page-file-add"); answered {
 		return answer
@@ -74,9 +80,10 @@ func addStoredFileToPage(event *core.RequestEvent, personID, destination string,
 const previewAddedDocumentHeight = 480
 
 // insertPageFileAtEnd adds a file to the end of a page of the file's
-// workspace, as an embed where the page can show it inline.
+// workspace, as an embed where the page can show it inline, once for a
+// request sent again.
 func insertPageFileAtEnd(
-	ctx context.Context, app core.App, actorID, pageID, workspaceID string, content graphFileBlockContent,
+	ctx context.Context, app core.App, actorID, pageID, workspaceID, requestID string, content graphFileBlockContent,
 ) (string, error) {
 	persistence, ok := app.Store().Get(ygoPersistenceStoreKey).(*pocketBaseYgoPersistence)
 	if !ok || persistence == nil {
@@ -95,7 +102,7 @@ func insertPageFileAtEnd(
 	if err != nil {
 		return "", err
 	}
-	blockID := uuid.NewString()
+	blockID := pageFileAddBlockID(actorID, pageID, content.FileID, requestID)
 	_, err = persistence.applyContentGraphMutationContext(ctx, actorID, pageID,
 		graphMutationInput{MutationID: "file-add:" + security.RandomString(20)},
 		pageFileWrite(contentGraphMutationHooks{
@@ -106,6 +113,14 @@ func insertPageFileAtEnd(
 				// A file stays in its workspace, as the picker lists that workspace's pages.
 				if authorization.Workspace.WorkspaceID != workspaceID {
 					return contentGraphMutationPreparation{}, errors.New(errorCodePageFileSaveInvalid)
+				}
+				if _, _, there, err := pageFileBlockThere(txApp, pageID, blockID); err != nil {
+					return contentGraphMutationPreparation{}, err
+				} else if there {
+					return contentGraphMutationPreparation{}, errPageFileThere
+				}
+				if blockID, err = freePageFileBlockID(txApp, blockID); err != nil {
+					return contentGraphMutationPreparation{}, err
 				}
 				last := ""
 				if err := txApp.DB().NewQuery(`
@@ -125,5 +140,8 @@ func insertPageFileAtEnd(
 			},
 		}),
 	)
+	if errors.Is(err, errPageFileThere) {
+		err = nil
+	}
 	return blockID, err
 }

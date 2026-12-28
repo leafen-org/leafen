@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Nem sikerült létrehozni az adatbázist",
   "pasteRefused": "A vágólap tartalma túl nagy, túl mélyen egymásba ágyazott vagy nem támogatott. Semmi nem lett beillesztve. Másolj kisebb részt, és próbáld újra.",
+  "pasteOnDatabasePage": "Ide csak az ebből az adatbázisból másolt elemek illeszthetők be. Bármi más beillesztéséhez nyiss meg egy oldalt, és illeszd be oda.",
   "pasteTooLarge": "Nem történt beillesztés: egy beillesztés legfeljebb {{lines}} sor lehet. Illeszd be több részben, vagy importáld fájlként.",
   "pasteLimits": "Korlátok megtekintése",
   "starter": {

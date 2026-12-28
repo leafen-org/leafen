@@ -93,6 +93,12 @@ func addressCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				fmt.Fprintln(out, "Something other than this server answers there: check that your proxy, port forwarding or Cloudflare tunnel "+
 					"leads here (a Cloudflare tunnel that isn't connected answers its own error); the server checks again by itself.")
 			}
+			if check.answers() {
+				way := liveConnectionsAt(cmd.Context(), settings.Address, epoch)
+				if note := liveConnectionsNote(&serverLiveConnections{Address: settings.Address, Way: way}); note != "" {
+					fmt.Fprintln(out, note)
+				}
+			}
 			// What a Claude connector can't do there, if anything (connector_reach.go).
 			if note := claudeConnectorPortNote(settings.Address); note != "" {
 				fmt.Fprintln(out, note)

@@ -313,6 +313,10 @@
       "lossCanvasWhy": "Disimpan sebagai file",
       "lossExcalidraw": "Gambar Excalidraw",
       "lossExcalidrawWhy": "Disimpan sebagai file",
+      "lossCellFiles": "Gambar dan file di dalam sel tabel",
+      "lossCellFilesWhy": "Ditempatkan tepat setelah tabel",
+      "lossTitleFiles": "Gambar dan file di judul Callout",
+      "lossTitleFilesWhy": "Ditempatkan di bagian atas dalam Callout",
       "lossKept": "File yang tidak disimpan Leafen (SVG, HTML, file kosong)",
       "lossKeptWhy": "Tidak dipindahkan"
     },
@@ -361,6 +365,7 @@
   },
   "hwp-viewer": {
     "loading": "Membuka dokumen…",
+    "opening": "Membuka editor… Yang Anda ketik akan masuk begitu editor terbuka.",
     "failed": "Tidak dapat membuka dokumen ini.",
     "none": "Klik file HWP atau HWPX di halaman untuk membukanya di sini.",
     "page": "Halaman {{at}} dari {{of}}",
@@ -372,6 +377,7 @@
     "notSavedNotice": "Tidak dapat menyimpan file. Coba lagi.",
     "printFailed": "Tidak dapat mencetak. Coba lagi.",
     "downloadFailed": "Tidak dapat mengunduh file. Coba lagi.",
+    "linkNowhere": "Tautan ini tidak mengarah ke halaman web atau alamat email, jadi tidak dapat dibuka di sini.",
     "savedAsHwpx": "HWP ini tidak dapat ditulis kembali secara utuh, jadi disimpan sebagai HWPX.",
     "noEditor": "Editor tidak dapat dimulai di sini, jadi dokumen ditampilkan untuk dibaca.",
     "touch": "Ditampilkan untuk dibaca dulu di layar sentuh.",
@@ -391,7 +397,11 @@
       "open": "Buka",
       "unknown": "File Hangul yang dilindungi dengan cara ini belum dapat dibuka di sini. Hapus kata sandinya di Hancom Office, simpan file, lalu lampirkan lagi.",
       "distribution": "File .hwpx ini disimpan untuk distribusi, jadi tidak dapat dibuka di sini. Unduh dan buka di Hancom Office.",
-      "short": "File ini dibuka untuk dibaca saja: file tidak dapat disimpan lagi dengan kata sandinya, karena kata sandi itu kurang dari lima karakter."
+      "short": "File ini dibuka untuk dibaca saja: file tidak dapat disimpan lagi dengan kata sandinya, karena kata sandi itu kurang dari lima karakter.",
+      "leftOff": "Akan disimpan tanpa kata sandi",
+      "leftOffWhat": "Format ini tidak dapat dikunci dengan kata sandi, jadi siapa saja yang memiliki file yang disimpan dapat membukanya.",
+      "cancel": "Batalkan",
+      "download": "Unduh"
     }
   },
   "import-toolbox": {
@@ -406,7 +416,7 @@
       "item4": "Alat Markdown — vault Obsidian, atau ekspor Markdown dari Bear, Joplin, Craft, Roam, dan lainnya"
     },
     "markdownPick": "Unggah ekspor Markdown (.zip)",
-    "markdownLead": "Untuk vault Obsidian, kompres folder vault menjadi ZIP lalu pilih file ZIP-nya. Dari alat lain, ekspor catatan Anda sebagai Markdown (Bear: Ekspor Catatan › Markdown atau TextBundle; Joplin: Ekspor › MD; Craft: Ekspor › Markdown; Roam: Ekspor Semua › Markdown), kompres foldernya menjadi ZIP, lalu pilih file ZIP-nya.",
+    "markdownLead": "Untuk vault Obsidian, kompres folder vault menjadi ZIP lalu pilih file ZIP-nya. Dari alat lain, ekspor catatan Anda sebagai Markdown (Bear: Ekspor Catatan → Markdown atau TextBundle; Joplin: Ekspor → MD; Craft: Ekspor → Markdown; Roam: Ekspor Semua → Markdown), kompres foldernya menjadi ZIP, lalu pilih file ZIP-nya.",
     "markdownReading": "Membaca catatan… {{done}} dari {{total}}",
     "markdownAgain": "Ekspor ini pernah dipindahkan ke sini: hanya yang berubah sejak itu yang masuk.",
     "obsidianAgain": "Vault ini sudah pernah dipindahkan ke sini: hanya yang berubah sejak itu yang masuk.",
@@ -449,7 +459,7 @@
       "lossTagsWhy": "Disimpan sebagai teks, bukan sebagai multipilih"
     },
     "siyuanPick": "Unggah buku catatan SiYuan (.zip)",
-    "siyuanLead": "Kompres folder data ruang kerja menjadi ZIP (SiYuan › Pengaturan › Tentang menunjukkan lokasinya), atau pilih Ekspor › SiYuan .sy.zip pada buku catatan. Setiap buku catatan menjadi halaman dengan dokumen di bawahnya.",
+    "siyuanLead": "Kompres folder data ruang kerja menjadi ZIP (SiYuan → Pengaturan → Tentang menunjukkan lokasinya), atau pilih Ekspor → SiYuan .sy.zip pada buku catatan. Setiap buku catatan menjadi halaman dengan dokumen di bawahnya.",
     "siyuanReading": "Membaca dokumen… {{done}} dari {{total}}",
     "siyuanAgain": "Buku catatan ini sebelumnya sudah dipindahkan ke sini: hanya yang berubah sejak itu yang ikut masuk.",
     "noSiyuan": "Tidak ada dokumen SiYuan (.sy) dalam ZIP ini.",
@@ -461,7 +471,7 @@
     "journals": "Jurnal",
     "evernotePick": "Unggah ekspor Evernote (.enex)",
     "evernoteChosen_other": "{{count}} file",
-    "evernoteLead": "Di Evernote: ⋯ pada buku catatan › Ekspor buku catatan… › ENEX. Pilih file beberapa buku catatan sekaligus, atau satu ZIP berisi file-file itu. Setiap buku catatan menjadi database.",
+    "evernoteLead": "Di Evernote: ⋯ pada buku catatan → Ekspor buku catatan… → ENEX. Pilih file beberapa buku catatan sekaligus, atau satu ZIP berisi file-file itu. Setiap buku catatan menjadi database.",
     "evernoteReading": "Membaca catatan… {{done}}",
     "evernoteAgain": "Sebelumnya pernah dipindahkan dari Evernote ke sini: buku catatan ini melanjutkan pemindahan tersebut.",
     "noEnex": "Tidak ada file ENEX di antaranya.",
@@ -488,7 +498,7 @@
     "loadingSpaces": "Membaca ruang situs…",
     "noSpaces": "Akun ini tidak dapat membaca ruang apa pun di situs ini.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Buat token API di id.atlassian.com › Keamanan › Token API — token dengan cakupan yang dapat membaca Confluence juga bisa. Halaman, pohon halamannya, lampiran, dan komentar akan ikut dipindahkan.",
+    "apiLead": "Buat token API di id.atlassian.com → Keamanan → Token API — token dengan cakupan yang dapat membaca Confluence juga bisa. Halaman, pohon halamannya, lampiran, dan komentar akan ikut dipindahkan.",
     "siteMissing": "Masukkan alamat situs terlebih dahulu.",
     "authFailed": "Confluence tidak menerima email dan token API tersebut.",
     "siteFailed": "Tidak dapat menjangkau situs Confluence itu.",
@@ -496,7 +506,7 @@
     "pick": "Unggah ekspor Confluence (.zip)",
     "choose": "Pilih file",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Di Confluence: Pengaturan ruang › Ekspor ruang › HTML. Postingan blog dan komentar tidak ada dalam ekspor itu.",
+    "confluenceLead": "Di Confluence: Pengaturan ruang → Ekspor ruang → HTML. Postingan blog dan komentar tidak ada dalam ekspor itu.",
     "go": "Impor",
     "reading_other": "Membaca ekspor… {{done}} dari {{count}} halaman",
     "handing": "Menyerahkannya ke Leafen…",
@@ -526,8 +536,12 @@
     "lossMissingFileWhy": "Ekspor tidak menyertakannya",
     "lossOutsideImage": "Gambar dari situs lain",
     "lossOutsideImageWhy": "Disimpan sebagai bookmark ke alamatnya",
-    "lossCellBlocks": "Gambar, daftar, dan kode di dalam sel tabel",
-    "lossCellBlocksWhy": "Sel hanya menyimpan teks",
+    "lossCellBlocks": "Daftar, kode, dan tabel di dalam sel tabel",
+    "lossCellBlocksWhy": "Daftar dan kode dipertahankan sebagai teks sel, tabel ditempatkan tepat setelahnya",
+    "lossCellFiles": "Gambar dan file di dalam sel tabel",
+    "lossCellFilesWhy": "Ditempatkan tepat setelah tabel",
+    "lossTitleFiles": "Gambar dan file di judul Callout",
+    "lossTitleFilesWhy": "Ditempatkan di bagian atas dalam Callout",
     "lossOtherPage": "Tautan ke halaman di luar ruang",
     "lossOtherPageWhy": "Disimpan sebagai teks",
     "lossResolvedComments": "Komentar yang diselesaikan",
@@ -620,7 +634,7 @@
   },
   "office-editor": {
     "loading": "Membuka dokumen…",
-    "opening": "Membuka editor… Hanya dapat dibaca sampai saat itu.",
+    "opening": "Membuka editor… Yang Anda ketik akan masuk begitu editor terbuka.",
     "failed": "Dokumen ini tidak dapat dibuka.",
     "none": "Tekan file docx, xlsx, atau pptx di halaman untuk membukanya di sini.",
     "reading": "Hanya baca",
@@ -639,6 +653,7 @@
     "downloadFailed": "Tidak dapat mengunduh",
     "undo": "Urungkan",
     "redo": "Ulangi",
+    "font": "Font",
     "openElsewhere": "File lain dibuka dari halamannya: jendela ini mengedit file yang Anda buka di sini.",
     "pressWhere": "Tempat yang Anda tekan tidak dapat ditemukan. Tekan di tempat Anda ingin menulis.",
     "newElsewhere": "Dokumen baru dibuat di Pustaka Leafen → Dokumen, lewat “Dokumen baru”: jendela ini hanya mengedit file yang Anda buka di sini.",
@@ -656,12 +671,62 @@
     "sealedWrong": "Kata sandi salah. Coba lagi.",
     "sealedPassword": "Kata sandi",
     "sealedOpen": "Buka",
-    "sealedUnknown": "File yang dilindungi dengan cara ini belum dapat dibuka di sini. Hapus kata sandinya di Word, Excel, atau PowerPoint, simpan file, lalu lampirkan lagi."
+    "sealedUnknown": "File yang dilindungi dengan cara ini belum dapat dibuka di sini. Hapus kata sandinya di Word, Excel, atau PowerPoint, simpan file, lalu lampirkan lagi.",
+    "sealedLeftOff": "Akan disimpan tanpa kata sandi",
+    "sealedLeftOffWhat": "Format ini tidak dapat dikunci dengan kata sandi, jadi siapa saja yang memiliki file yang disimpan dapat membukanya.",
+    "sealedCancel": "Batalkan",
+    "sealedDownload": "Unduh",
+    "refuses": {
+      "other": "Ini tidak dapat dilakukan di sini.",
+      "protected": "Sheet ini dilindungi, jadi tidak dapat diubah.",
+      "workbook": "Sheet pada file ini dilindungi, sehingga tidak dapat ditambahkan, dipindahkan, atau diganti namanya.",
+      "array": "Anda tidak dapat mengubah sebagian hasil formula array. Pilih seluruh array untuk mengubahnya.",
+      "arrayInTable": "Tabel tidak dapat memuat formula array yang mengisi beberapa sel.",
+      "name": "Itu bukan nama atau alamat sel yang valid.",
+      "nameTaken": "Nama itu sudah digunakan. Masukkan nama lain.",
+      "cutSize": "Sel yang dipotong dan rentang tempat Anda menempel berbeda ukurannya. Pilih satu sel atau rentang yang ukurannya sama.",
+      "cutHidden": "Sel yang dipotong tidak dapat ditempel ke baris yang disembunyikan oleh filter.",
+      "cutInside": "Baris atau kolom yang dipotong tidak dapat disisipkan di dalam rentangnya sendiri.",
+      "merged": "Ini hanya berfungsi jika semua sel yang digabungkan berukuran sama.",
+      "pushedOff": "Tindakan ini akan mendorong sel berisi data keluar dari sheet.",
+      "tableShift": "Tindakan ini akan menggeser sel pada tabel di sheet ini.",
+      "several": "Ini tidak dapat digunakan saat beberapa rentang dipilih.",
+      "tooLarge": "Rentang terlalu besar untuk diisi.",
+      "longFormula": "Formula terlalu panjang.",
+      "unchecked": "Di sini hanya ejaan bahasa Inggris yang diperiksa. Teks dalam bahasa lain tidak diperiksa."
+    },
+    "unlike": {
+      "gone": "Menyimpan melewatkan apa yang tidak didukung editor ini: {{things}}.",
+      "some": "File ini memakai fitur yang tidak didukung editor ini, jadi saat menyimpan sebagian isinya dapat terlewat.",
+      "kept": "Ini tidak berfungsi di editor ini, tetapi tetap ada di file: {{things}}.",
+      "things": {
+        "slicers": "slicer",
+        "timelines": "timeline",
+        "model": "model data dan koneksi data",
+        "formatting": "sebagian pemformatan bersyarat",
+        "pivots": "sebagian PivotTable (nilainya tetap)",
+        "macros": "makro",
+        "controls": "kontrol formulir dan objek tersemat",
+        "headerPictures": "gambar di header dan footer",
+        "links": "tautan ke file lain",
+        "sheets": "sebagian sheet",
+        "charts": "sebagian bagan",
+        "objects": "objek seperti bentuk yang dikelompokkan dan SmartArt",
+        "formulas": "sebagian formula (nilainya tetap)",
+        "values": "nilai sel yang tidak dapat dibaca",
+        "other": "fitur lainnya"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Aktifkan Tailscale (alamat publik gratis) di Admin server → Akses dari luar: Leafen mendapat alamat https, dan alamat ini berubah menjadi alamat itu.",
     "member": "Setelah administrator server mengaktifkan Admin server → Akses dari luar, Leafen memiliki alamat https dan alamat ini berubah menjadi alamat itu. Mintalah kepada administrator.",
     "turnOn": "Aktifkan akses dari luar"
+  },
+  "typedAhead": {
+    "notYet": "Membuka editor… Anda dapat menempel begitu editor terbuka.",
+    "where": "Tidak jelas di mana “{{words}}” akan masuk. Klik di tempat yang Anda inginkan, dan teks itu akan masuk ke sana.",
+    "field": "Isi yang masuk setelah editor dibuka"
   },
   "unopened": {
     "damaged": {
@@ -670,7 +735,8 @@
       "pptx": "File ini rusak atau bukan presentasi PowerPoint.",
       "hangul": "File ini rusak atau bukan dokumen Hangul."
     },
-    "next": "Unduh file ini untuk membukanya dengan aplikasi lain."
+    "next": "Unduh file ini untuk membukanya dengan aplikasi lain.",
+    "partly": "Sebagian file rusak, sehingga file ditampilkan hanya untuk dibaca. Bagian yang rusak mungkin tidak ditampilkan."
   },
   "appFailure": {
     "codes": {

@@ -189,10 +189,11 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
       }
     } : undefined;
     return someIn ? (
-      <ImportFinishedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}
+      <ImportFinishedWindow job={job} names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}
         onOpen={opens && onOpen ? () => onOpen(pageHref(opens)) : undefined}
         shortfall={workspaceImportBatchShortfall(job)
           ? workspaceImportBatchShortfallText(job, workspaceImportBatchShortfallWhy(job, workspaceImportBatchFailedNote(job))) : ""}
+        own={rows.length === 1 && rows[0]!.state === workspaceImportBatchItemStates.imported && !rows[0]!.details ? rows[0]!.message : ""}
         missing={missing.map((file) => file.name)} tried={stillMissing !== null} retrying={retrying} onRetry={retry} />
     ) : (
       <ImportFailedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}

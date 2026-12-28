@@ -79,6 +79,7 @@ func resolveNotionRollupRequests(
 	dataSourceID string,
 	operations []graphOperation,
 	stored []storedNotionDataSourceProperty,
+	writer *notionFormulaWriter,
 ) error {
 	own := make(map[string]notionRollupSchemaProperty, len(stored)+len(operations))
 	storedNames := make(map[string]string, len(stored))
@@ -135,6 +136,10 @@ func resolveNotionRollupRequests(
 			return left
 		}
 		relation, found := findNotionRollupProperty(own, ownIDs, request.RelationID, request.RelationName)
+		// What shows whoever asks nothing isn't there to name (notion_formula_writer.go).
+		if found = found && !writer.closed(relation.ID); writer.err != nil {
+			return writer.err
+		}
 		if !found || normalizeNotionDatabaseRowPagePropertyType(relation.Type) != graphValueTypeRelation {
 			return invalid("relation", cmp.Or(request.RelationName, request.RelationID))
 		}
@@ -162,6 +167,9 @@ func resolveNotionRollupRequests(
 			return left
 		}
 		rolled, found := findNotionRollupProperty(targets, targetIDs, request.RollupID, request.RollupName)
+		if found = found && !writer.closed(rolled.ID); writer.err != nil {
+			return writer.err
+		}
 		if !found {
 			return invalid("rollup", cmp.Or(request.RollupName, request.RollupID))
 		}

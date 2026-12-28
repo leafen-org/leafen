@@ -116,17 +116,27 @@ func rowPagePropertiesAsRead(page *databaseRowPageSnapshot, closer func() search
 }
 
 // automationsAsRead puts a database's automations as their reader reads them.
-func automationsAsRead(app core.App, readerID string, automations []databaseAutomationDefinitionResponse) {
+func automationsAsRead(app core.App, readerID string, automations []databaseAutomationDefinitionResponse) error {
 	closer := readerCloser(app, readerID)
+	settings := newSettingsSight(app, readerID)
 	for index := range automations {
+		if err := settings.automation(&automations[index]); err != nil {
+			return err
+		}
 		automations[index].ActionDocument = rawStepsAsRead(automations[index].ActionDocument, closer)
 	}
+	return nil
 }
 
 // automationChangeAsRead is the answer to a change of an automation, as who
 // made the change reads it.
 func automationChangeAsRead(app core.App, readerID string, change databaseAutomationMutationResponse) databaseAutomationMutationResponse {
-	change.Definition.ActionDocument = rawStepsAsRead(change.Definition.ActionDocument, readerCloser(app, readerID))
+	read := []databaseAutomationDefinitionResponse{change.Definition}
+	if automationsAsRead(app, readerID, read) != nil {
+		// Made, but not read as they see it: its steps go unsaid.
+		read[0].ActionDocument, read[0].Trigger = json.RawMessage(`{}`), databaseAutomationTrigger{Type: read[0].Trigger.Type}
+	}
+	change.Definition = read[0]
 	return change
 }
 

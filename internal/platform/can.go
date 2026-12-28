@@ -2,7 +2,7 @@ package platform
 
 import (
 	"context"
-	"strings"
+	"slices"
 )
 
 // What an app may do here now, by the names its manifest's parts have (can):
@@ -26,9 +26,9 @@ func (rooms guestCan) with(parts map[string]bool) map[string]bool {
 // canOf is what an app may do now, by its manifest's parts.
 func (service *Service) canOf(ctx context.Context, app *installed) map[string]bool {
 	can := map[string]bool{}
-	for _, each := range doors {
+	for _, each := range slices.Concat(doors, service.endpointDoors(ctx, app)) {
 		if each.has(app.whole) {
-			can[each.name] = service.doorOpen(ctx, app, each.name) == nil
+			can[each.name] = service.partOpen(ctx, app, each) == nil
 		}
 	}
 	// A part the version goes without, as this Leafen doesn't know it, or what it says.
@@ -45,17 +45,6 @@ func (service *Service) canFor(ctx context.Context, app *installed, userID strin
 	can := service.canOf(ctx, app)
 	if name := deviceKind + deviceLocation; can[name] && service.locationDeclined(ctx, app, userID) {
 		can[name] = false
-	}
-	return can
-}
-
-// guestsCan are the parts a guest's screen is told of: what it does itself, and what its guest may have done.
-func guestsCan(parts map[string]bool) map[string]bool {
-	can := map[string]bool{}
-	for name, open := range parts {
-		if strings.HasPrefix(name, "guests") || strings.HasPrefix(name, "realtime") || strings.HasPrefix(name, deviceKind) || name == "network.outside" {
-			can[name] = open
-		}
 	}
 	return can
 }

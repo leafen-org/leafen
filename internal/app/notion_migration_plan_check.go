@@ -118,6 +118,16 @@ func notionMigrationPlanName(value string) (string, bool) {
 	return name, utf8.RuneCountInString(name) <= notionMigrationPlanNameRunes
 }
 
+// notionMigrationPlannedName is the name a plan leaves a scanned property
+// with: one the plan writes, without the spaces at its ends, or the
+// property's own as it stands where it writes none or that very name.
+func notionMigrationPlannedName(written, scanned string) string {
+	if name := strings.TrimSpace(written); name != "" && written != scanned {
+		return name
+	}
+	return scanned
+}
+
 // checkNotionMigrationPlan checks a plan against its migration's scan.
 func checkNotionMigrationPlan(
 	app core.App, stored storedNotionMigration, summary notionMigrationSummary, plan notionMigrationPlan,
@@ -290,13 +300,10 @@ func (c *notionMigrationPlanChecker) checkDatabaseProperties(
 			continue
 		}
 		seen[key] = true
-		name, ok := notionMigrationPlanName(entry.Name)
-		if !ok {
+		if _, ok := notionMigrationPlanName(entry.Name); !ok {
 			c.problem(notionMigrationProblemValueInvalid, database.SourceID, entry.SourceID, "name")
 		}
-		if name == "" {
-			name = property.Name
-		}
+		name := notionMigrationPlannedName(entry.Name, property.Name)
 		kind := strings.TrimSpace(entry.Type)
 		switch entry.Action {
 		case "map":
@@ -337,11 +344,12 @@ func (c *notionMigrationPlanChecker) checkDatabaseProperties(
 				continue
 			}
 		}
-		// Names that differ in case are two, but where columns of one name
-		// become one: in a database others are merged or split into.
-		folded := strings.TrimSpace(name)
+		// Names that differ in case or in a space at an end are two, but where
+		// columns of one name become one: in a database others are merged or
+		// split into.
+		folded := name
 		if shared {
-			folded = strings.ToLower(folded)
+			folded = strings.ToLower(strings.TrimSpace(name))
 		}
 		if own[folded] {
 			c.problem(notionMigrationProblemNameConflict, database.SourceID, entry.SourceID, name)

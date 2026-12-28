@@ -55,7 +55,7 @@ function dateOf(milliseconds, dayOnly) {
  * `parentId` on `pageId`; `docOf(blockId)` names the document a SiYuan block
  * is in. A view written before is mentioned instead (`written` keeps them).
  */
-export function writeAttributeView({ bundle, pageId, parentId, node, av, written, docOf, labels, lose }) {
+export function writeAttributeView({ bundle, pageId, parentId, node, av, written, docOf, labels, losses }) {
   const blockId = `${pageId}-${node.ID}`;
   if (written.has(av.id)) {
     bundle.block({ id: blockId, pageId, parentId, type: "paragraph", content: {},
@@ -69,15 +69,15 @@ export function writeAttributeView({ bundle, pageId, parentId, node, av, written
   const order = av.keyIDs?.length ? av.keyIDs : keyValues.map((entry) => entry.key.id);
   const ordered = [...keyValues].sort((left, right) => order.indexOf(left.key.id) - order.indexOf(right.key.id));
   const kept = [];
-  let computed = 0;
-  let asText = 0;
+  const computed = [];
+  const asText = [];
   for (const { key } of ordered) {
     const type = TYPES[key.type];
     if (!type) {
-      computed += 1;
+      computed.push(key.name || "");
       continue;
     }
-    if (key.type === "relation" || key.type === "mAsset") asText += 1;
+    if (key.type === "relation" || key.type === "mAsset") asText.push(key.name || "");
     const config = type === "select" || type === "multi_select" ? {
       options: (key.options ?? []).map((option) => ({
         id: `o${key15(`${av.id}\u0000${key.id}\u0000${option.name}`)}`, name: option.name,
@@ -89,8 +89,8 @@ export function writeAttributeView({ bundle, pageId, parentId, node, av, written
   if (!kept.some(({ property }) => property.type === "title")) {
     kept.unshift({ key: { id: "", type: "block" }, property: { id: propertyId("title"), name: "", type: "title", config: {} } });
   }
-  if (computed) lose(labels.lossAvComputed, labels.lossAvComputedWhy, computed);
-  if (asText) lose(labels.lossAvAsText, labels.lossAvAsTextWhy, asText);
+  if (computed.length) losses.lose(labels.lossAvComputed, labels.lossAvComputedWhy, computed.length, computed, blockId);
+  if (asText.length) losses.lose(labels.lossAvAsText, labels.lossAvAsTextWhy, asText.length, asText, blockId);
 
   const views = [];
   for (const view of av.views ?? []) {

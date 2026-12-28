@@ -28,6 +28,7 @@ import { editorDescendantIds } from "./editorBlockIndex";
 import { PagePresenceFaces } from "./PagePresenceFaces";
 import { trackPagePresenceCaret } from "@/lib/pagePresenceCaret";
 import { useKeptChoice } from "@/lib/selectionMemory";
+import { useBlocksWrittenInAtReload } from "./blocksWrittenInAtReload";
 import { listenForBlockSelection } from "./editorCommands";
 import { besideEditor, dropTextRangeIn, editorOwnsKeyboard, editorRootOf, editorsUndoing, notePointedEditor } from "./editorScope";
 import type { EditorProps, EditorSelection } from "./editorRuntimeTypes";
@@ -214,9 +215,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
   useEffect(() => !nested && !onlyBlockId ? keepPageGraphForCutRows(adapter.pageId, pageGraph) : undefined, [adapter.pageId, nested, onlyBlockId, pageGraph]);
   // A closed toggle's lines aren't drawn: what finds a block by its element asks which toggles hide it here.
   useEffect(() => !nested && !onlyBlockId
-    ? keepFolds(() => latest.current.graph.blocks, (toggle) => latest.current.setToggleCollapsed(toggle, false)) : undefined, [nested, onlyBlockId]);
+    ? keepFolds(() => latest.current.graph.blocks, (toggle) => latest.current.setToggleCollapsed([toggle], false)) : undefined, [nested, onlyBlockId]);
   useBlockAnchorScroll(adapter.pageId, adapter.graph.blocks.length, !nested,
-    (blockId) => openTogglesAround(adapter.graph.blocks, blockId, (toggle) => adapter.setToggleCollapsed(toggle, false)),
+    (blockId) => openTogglesAround(adapter.graph.blocks, blockId, (toggle) => adapter.setToggleCollapsed([toggle], false)),
     // The block a fixed body is — a full-page database's, a database opened alone — is the page (BlockFrame's `fixed`).
     (blockId) => blockId === onlyBlockId || latest.current.fixedBody === true
       && latest.current.graph.blocks.some((block) => block.id === blockId && !block.parentId),
@@ -263,8 +264,12 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     });
   }, [adapter.graph.blocks]);
   // A page's chosen blocks come back when the tab reloads, and with the way back or forward (selectionMemory.ts).
-  useKeptChoice(!nested && !onlyBlockId ? `blocks:${adapter.pageId}` : null, selection, setSelection,
-    id => blocksById(latest.current.graph.blocks).has(id), () => !loadingRef.current && latest.current.graph.blocks.length > 0, true);
+  // A table's row stands in no choice without its table (blocksWordsRunOver): one kept by an earlier version stays let go.
+  const holdsBlock = (id: string) => (blocksById(latest.current.graph.blocks).get(id)?.type ?? "table_row") !== "table_row";
+  const blocksCome = () => !loadingRef.current && latest.current.graph.blocks.length > 0;
+  useKeptChoice(!nested && !onlyBlockId ? `blocks:${adapter.pageId}` : null, selection, setSelection, holdsBlock, blocksCome, true);
+  useBlocksWrittenInAtReload({ page: !nested && !onlyBlockId ? adapter.pageId : null, account: adapter.session?.user.id, editor: controller?.editor,
+    graph: () => latest.current.graph, ready: blocksCome, has: holdsBlock, choose: (ids, places) => setSelection(placeChoice(new Set(ids), places)) });
   // A block made without text is selected, as Escape selects one.
   // A block made in a synced copy on its original's page is chosen there (requestEditorBlockSelection's `at`).
   useEffect(() => listenForBlockSelection((blockId, owner, keepChosen, at) => {

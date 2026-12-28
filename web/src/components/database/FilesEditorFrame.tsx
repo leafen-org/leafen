@@ -32,7 +32,7 @@ export function FilesEditorFrame({ label, triggerRef, editorRef, onClose, childr
           action={{ label: t("common:actions.done"), onPress: onClose }} data={{ "data-files-sheet": "" }}>
           <div className={sheet.sheet}>{typeof children === "function" ? children(true) : children}</div>
         </PhoneSheet>
-        <PickerOpened />
+        <PickerOpened triggerRef={triggerRef} />
       </TouchSheetLayout>
     );
   }

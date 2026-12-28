@@ -13,7 +13,7 @@ import type { ViewSettingsRow } from "./ViewSettingsList";
  * "유형 전환 ›" and "추가 설정 ›" among a view's settings, each a list under its
  * row — a phone's a half sheet — whose choice opens its setting in the panel
  * (`onPick`), and "작업 데이터베이스로 전환"'s window in the middle. A task
- * database's "유형 전환" turns it back.
+ * database's "유형 전환" turns it back, dimmed for whoever may not.
  */
 export function useDatabaseStructureMenus({ labels, sourceLocked, layoutTab, taskDatabase, subitems, dependencies, wiki, phone, sheetLayer,
   onPick, onClose, onEditLayout, onRevertTaskDatabase, renderTaskConversion }: {
@@ -36,9 +36,9 @@ export function useDatabaseStructureMenus({ labels, sourceLocked, layoutTab, tas
   };
   return {
     rows: [
-      ["convert-type", !layoutTab && (taskDatabase && onRevertTaskDatabase ? (
+      ["convert-type", !layoutTab && (taskDatabase ? (
         <Item icon={<ConvertIcon size="regular" />} label={i18next.t("databaseTasks:revertTaskDatabase")} marker="revertTaskDatabase"
-          next={false} disabled={sourceLocked} onClick={onRevertTaskDatabase} />
+          next={false} disabled={sourceLocked || !onRevertTaskDatabase} onClick={() => onRevertTaskDatabase?.()} />
       ) : (
         <Item icon={<ConvertIcon size="regular" />} label={labels.convertType} marker="convertType" disabled={sourceLocked} expanded={typeMenu !== null}
           onClick={(event) => setTypeMenu(popoverAnchorOf(event.currentTarget))} />

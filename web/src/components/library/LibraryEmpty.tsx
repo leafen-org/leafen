@@ -65,7 +65,7 @@ export function LibraryNoResults({ onClearSearch, onEditFilters, newLabel, onNew
         </button>
       ) : null;
   const create = onNew && newLabel ? (
-    <button type="button" className={styles.emptyButton} data-library-empty-new onClick={onNew}>
+    <button type="button" className={styles.emptyButton} data-library-empty-new data-types-next="" onClick={onNew}>
       <Plus size="small" aria-hidden="true" />{newLabel}
     </button>
   ) : null;

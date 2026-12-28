@@ -4,6 +4,19 @@
 // own numbers, begins to count anew with each section, and leaves out the line and the number the file has in each.
 
 const RULE = "note-rule";
+// A letter no file has, standing where a note has its own number.
+const NUMBER = "\ue0f5";
+
+/** The part of a file its notes are in, with a letter where each has its number, which docx-preview leaves out. */
+export const numbersHeld = (xml) => xml.replace(/<(\w+):(?:footnote|endnote)Ref\s*\/>/gu, `<$1:t>${NUMBER}</$1:t>`);
+
+/** The places of the numbers in what is drawn in `root`. */
+function numbersIn(root) {
+  const found = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (walker.currentNode.data === NUMBER) found.push(walker.currentNode);
+  return found;
+}
 
 /** Has the file's own line over its notes drawn with them, by docx-preview, from the document it read (`model`). */
 export function markNotes(model) {
@@ -49,14 +62,17 @@ export function standNotes(root, model) {
     for (const { mark, item } of notes) {
       const said = written(number += 1, format);
       for (const raised of mark.querySelectorAll("sup")) raised.textContent = said;
-      // Where the note has its number: a run docx-preview drew with nothing in it.
-      const run = item.querySelector(":scope > p > span");
-      if (run && !run.hasChildNodes()) run.append(Object.assign(document.createElement("sup"), { textContent: said }));
+      for (const place of numbersIn(item)) {
+        if (place.parentElement.tagName === "SUP") place.data = said;
+        else place.replaceWith(Object.assign(document.createElement("sup"), { textContent: said }));
+      }
     }
   };
   for (const notes of footnotes) stand(notes, footnoteProps?.nummeringFormat);
   number = 0;
   stand(ends, endnoteProps?.nummeringFormat ?? "lowerRoman", "ends");
+  // One no mark is known to name is numbered by its list.
+  for (const list of root.querySelectorAll("section.docx > ol:not(.notes)")) for (const place of numbersIn(list)) place.remove();
 }
 
 /** The line over a list of notes, for the rest of them on another page. */

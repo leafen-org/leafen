@@ -7,6 +7,7 @@ import { PickerCollection } from "./pickerCollection";
 import { routeOverlayKeyDown } from "./overlayLayer";
 import { PickerRow, type PickerRowParts, drawPickerRows, drawsPickerRows, rowNameProps } from "./pickerRow";
 import { keysMovedHighlight, movedPointerHover } from "./pointerHover";
+import { type Finding, useEnterOnceFound } from "./enterOnceFound";
 import { fieldEnter, imeComposing } from "./fieldKeyBoundary";
 import { useKeptRowPlace } from "./keptRowPlace";
 
@@ -57,6 +58,8 @@ export type NativeAutocompleteOptions<T> = {
    * arrows left it (`useKeptRowPlace`); `rowsReading` names the groups whose rows are still being read. */
   rowGroup?: (key: Key) => string;
   rowsReading?: readonly string[];
+  /** What the server still looks up of the words typed, which Enter waits for (useEnterOnceFound). */
+  finding?: Finding<T>;
 };
 
 /** A mounted native picker owns its query, allowed choices and commit. Aria
@@ -66,7 +69,7 @@ export type NativeAutocompleteOptions<T> = {
  * authority. */
 export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf, onPick, onClose, inputRef, listRef, popoverRef,
   label, open = true, disabledKeys = [], firstKey, commitTab = true, highlightFirst = true, wrap = "round", onEnterNone,
-  dimmedRowsTakeKeys = false, rowGroup, rowsReading = NO_GROUPS }: NativeAutocompleteOptions<T>) {
+  dimmedRowsTakeKeys = false, rowGroup, rowsReading = NO_GROUPS, finding }: NativeAutocompleteOptions<T>) {
   // The rows' collection is made again only when the rows are new (a picker
   // keeps its rows while its highlight moves), each row's node as it is read
   // (`PickerCollection`).
@@ -132,6 +135,10 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   // filter properties); the pointer taking the highlight ends it.
   const [keyed, setKeyed] = useState(false);
   useEffect(() => setKeyed(false), [open, rowGroup ? "" : query]);
+  const litNow = state.selectionManager.focusedKey, litRow = litNow == null ? null : state.collection.getItem(litNow)?.value ?? null;
+  const onceFound = useEnterOnceFound({ query, finding, lit: litRow, keyOf,
+    litByList: !personMoved.current && (litRow === null || previous.current?.chosen === litNow),
+    pick: () => { if (litNow != null && !state.disabledKeys.has(litNow)) state.commit(); } });
   function inputKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.defaultPrevented || imeComposing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
     if (["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(event.key)) {
@@ -147,6 +154,7 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
       manager.setFocusedKey(null);
       return;
     }
+    if (fieldEnter(event) && onceFound.waits()) { event.preventDefault(); return; }
     if (fieldEnter(event) && lit == null && onEnterNone) { onEnterNone(event); return; }
     // A dimmed row the arrows came to is no choice: Enter there does nothing.
     if (fieldEnter(event) && lit != null && state.disabledKeys.has(lit)) { event.preventDefault(); return; }
@@ -156,7 +164,7 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
     // An embedded picker leaves Escape to its native containing overlay.
     if (event.key === "Escape" && !onClose) { routeOverlayKeyDown(event); return; }
     if (event.key === "Tab") {
-      if (commitTab) { event.preventDefault(); state.commit(); }
+      if (commitTab) { event.preventDefault(); if (!onceFound.waits()) state.commit(); }
       return;
     }
     inputProps.onKeyDown?.(event);
@@ -164,7 +172,7 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   // Hover highlights only where the pointer really moves, after the arrows
   // only once it moves into another row (`pointerHover`).
   return { state, inputProps: { ...inputProps, onKeyDown: inputKeys }, keyed,
-    listBoxProps: { ...mergeProps(listBoxProps, { onPointerMove: movedPointerHover(state, () => { personMoved.current = true; setKeyed(false); keepPlace(); }) }),
+    listBoxProps: { ...mergeProps(listBoxProps, movedPointerHover(state, () => { personMoved.current = true; setKeyed(false); keepPlace(); })),
       "data-keyed": keyed ? "true" : undefined },
     activeKey: state.selectionManager.focusedKey, active: collection.indexOf(state.selectionManager.focusedKey) };
 }

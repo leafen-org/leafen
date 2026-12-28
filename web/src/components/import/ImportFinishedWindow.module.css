@@ -1,3 +1,12 @@
+/* How many of the files' things couldn't come in as they were, under the
+   window's own line, over what they are (ImportLeftOutKinds). */
+.ended {
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
 /* Sends again the files an import's documents used that didn't come in,
    above the window's own button, as the filled button its window offers. */
 .retry {

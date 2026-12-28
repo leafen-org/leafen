@@ -1,5 +1,7 @@
 .title { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .untitled { color: var(--text-disabled); }
+/* Where a press types the title, a drag over its words picks its letters. */
+.title[data-picks-letters] [data-search-text] { user-select: text; -webkit-user-select: text; }
 .input::placeholder { color: var(--text-disabled); opacity: 1; }
 /* A card's or list row's title is typed in place with the caret at its end and no ring. */
 .input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }

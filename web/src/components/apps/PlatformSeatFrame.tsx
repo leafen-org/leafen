@@ -1,16 +1,18 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { i18next } from "@/i18n";
+import { appLoginsOf, shellTakesAppLogins } from "@/lib/appLoginByShell";
 import { loadSession } from "@/lib/authSessionStore";
 import { savesOnDevice, triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { pushRoute } from "@/lib/router";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
+import type { AppLoginAsked } from "../../../../shared-web/src/appLogins";
 import { frameReveal } from "../../../../shared-web/src/frameReveal";
 import { onFrameLetGo } from "../../../../shared-web/src/framesOfOthers";
 import { isPhoneApp } from "../../../../shared-web/src/packagedOrigins";
 import { pressesWaitPast } from "../../../../shared-web/src/pressGuard";
 import { AppWaitingLine } from "./AppFrameBox";
 import { AppFrameStopped } from "./AppFrameStopped";
-import { appFrameTheme } from "./appFrameBridge";
+import { appFrameTheme, onAppFrameTheme } from "./appFrameBridge";
 import type { PlatformPageApp } from "./platformPageApps";
 import styles from "./AppPlaceFrame.module.css";
 
@@ -28,10 +30,12 @@ import styles from "./AppPlaceFrame.module.css";
 //                 escape                                         (an Escape its screen left unused)
 //                 pressed                                        (a press of the person's in its screen: shared-web framePresses.ts hears it)
 //                 keep { id, name, file }                        (a file to save on the device, where the context says saves)
+//                 login { id, asked } or { id, ends } · loginCame { id, account?, app? }   (a login the desktop app goes through, where the context says logins)
 //   page → place: context { pageId, blockId, block, props, editable, workspaceId, theme, user, language, session? }
 //                 context { place, rowId, propertyId, propertyType, value, options, editable, workspaceId, theme, user, language, session? }   (a property's)
 //                 context { …, saves }                          (in the phone app, whose window downloads nothing, the page saves the place's files as its own)
-//                 props { props } · value { value, options } · saved { id, ok, error, message? } · kept { id, ok }
+//                 context { …, logins }                         (in the desktop app, which takes what an app's login comes back with)
+//                 props { props } · value { value, options } · saved { id, ok, error, message? } · kept { id, ok } · loggedIn { id, query }
 //
 // A block's settings are kept as the page plugins' are: by someone who may
 // edit the page, an object of at most 8 KB. A property's editor is drawn
@@ -155,8 +159,12 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   latest.current = { context, onResize, onBlockProps, onSetValue, onCloseEditor, onEscape };
   const origin = serverOrigin();
   // The message's own type comes last, so nothing told with it stands in its place.
-  const say = (type: string, more: object = {}) => frameRef.current?.contentWindow?.postMessage({ leafen: "seat", ...more, type }, origin);
-  const told = () => ({ ...latest.current.context, theme: appFrameTheme(), user: loadSession()?.user.id ?? "", language: i18next.language, ...(savesForPlaces() ? { saves: true } : {}) });
+  // `void`: said as the last thing a function does, Safari has it come from the window it is said to.
+  const say = (type: string, more: object = {}) => void frameRef.current?.contentWindow?.postMessage({ leafen: "seat", ...more, type }, origin);
+  const told = () => ({
+    ...latest.current.context, theme: appFrameTheme(), user: loadSession()?.user.id ?? "", language: i18next.language,
+    ...(savesForPlaces() ? { saves: true } : {}), ...(shellTakesAppLogins() ? { logins: true } : {}),
+  });
 
   // Opened once it nears the screen, in its app's turn where it takes one.
   useEffect(() => {
@@ -183,11 +191,12 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
 
   useEffect(() => {
     if (!open) return undefined;
+    const logins = appLoginsOf(origin, () => loadSession()?.user.id ?? "", (id, query) => say("loggedIn", { id, query }));
     const heard = (event: MessageEvent) => {
       const frame = frameRef.current;
       if (!frame || event.source !== frame.contentWindow || event.origin !== origin) return;
       const message = event.data as { leafen?: unknown; type?: unknown; signIn?: unknown; height?: unknown; id?: unknown; props?: unknown; path?: unknown;
-        value?: unknown; name?: unknown; file?: unknown };
+        value?: unknown; name?: unknown; file?: unknown; asked?: unknown; ends?: unknown; account?: unknown; app?: unknown; held?: unknown };
       if (typeof message !== "object" || message === null || message.leafen !== "seat") return;
       if (message.type === "ready") {
         ready.current = true;
@@ -242,6 +251,12 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
           return undefined;
         }
         void triggerBrowserFileDownload(file, name, { revokeAfterMs: 0 }).then((came) => say("kept", { id, ok: came !== "failed" }));
+      } else if (message.type === "login" && typeof message.id === "number" && shellTakesAppLogins()) {
+        // What the app opens and listens at it reads strictly itself (internal/signinreturn/app_login.go).
+        if (message.ends === true) logins.ends(message.id);
+        else if (typeof message.asked === "object" && message.asked !== null) logins.goes(message.id, message.asked as AppLoginAsked);
+      } else if (message.type === "loginCame" && typeof message.id === "number") {
+        logins.came(message.id, { ...(typeof message.account === "string" ? { account: message.account } : {}), ...(typeof message.app === "string" ? { app: message.app } : {}), held: message.held === true });
       } else if (message.type === "navigate") {
         const path = seatPath(message.path, origin);
         if (path) {
@@ -252,7 +267,10 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
       return undefined;
     };
     window.addEventListener("message", heard);
-    return () => window.removeEventListener("message", heard);
+    return () => {
+      window.removeEventListener("message", heard);
+      logins.over();
+    };
     // The place's own messages are heard as long as its frame stands.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, origin]);
@@ -267,6 +285,7 @@ export function PlatformSeatFrame({ app, seat, title, style, lineHeld = false, o
   }, [valueJson]); // eslint-disable-line react-hooks/exhaustive-deps
   const { pageId, blockId, editable, workspaceId, rowId, propertyId } = context;
   useEffect(() => { if (ready.current) say("context", told()); }, [pageId, blockId, editable, workspaceId, rowId, propertyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onAppFrameTheme(() => { if (ready.current) say("context", told()); }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A height given here stands for the app's screen: the line goes on top.
   const given = style?.height;

@@ -282,7 +282,16 @@ func planNotionDataSourceUpdate(
 	hiddenKeys := make(map[string]struct{})
 	made := []string{}
 	titleID := ""
-	for _, property := range stored {
+	// One closed to the connection isn't there to it, but its name is taken (database_property_names_written.go).
+	named, closed, err := propertiesNamedTo(app, authorization.Identity.PrincipalID, stored,
+		func(property storedNotionDataSourceProperty) string { return property.ID })
+	if err != nil {
+		return nil, err
+	}
+	for _, property := range closed {
+		names[property.Name] = property.ID
+	}
+	for _, property := range named {
 		names[property.Name] = property.ID
 		if !notionDatabaseRowPagePropertyVisible(property.Type) {
 			hiddenKeys[property.ID] = struct{}{}
@@ -352,7 +361,7 @@ func planNotionDataSourceUpdate(
 	}
 	for _, requestKey := range keys {
 		raw := input.Properties[requestKey]
-		key := strings.TrimSpace(requestKey)
+		key := writtenPropertyName(requestKey)
 		if key == "" {
 			return nil, notionDatabaseRowPageRequestInvalid("database property key is empty")
 		}
@@ -446,13 +455,18 @@ func planNotionDataSourceUpdate(
 	if len(operations) == 0 {
 		return nil, notionDatabaseRowPageRequestInvalid("the data source update is empty")
 	}
-	written := notionFormulasWritten(operations, stored)
-	if err := resolveNotionRollupRequests(app, authorization, authorization.Container.DataSource, operations, stored); err != nil {
+	written, writer := notionFormulasWritten(operations, stored), notionFormulaAPIWriter(app, authorization.Identity)
+	if err := resolveNotionRollupRequests(app, authorization, authorization.Container.DataSource, operations, stored, writer); err != nil {
+		return nil, err
+	}
+	if err := keepUnchangedNotionFormulas(operations, authorization.Container.DataSource, stored, written, writer, func() (notionFormulaScope, error) {
+		return notionDataSourceFormulaScope(app, authorization.Container, stored)
+	}); err != nil {
 		return nil, err
 	}
 	// A formula reads a property by its name, or by a name it had (database_formula_former_names.go).
 	if err := checkNotionFormulaTypes(operations, notionFormulaUpdateScope(stored, operations, written),
-		authorization.Container.DataSource, notionFormulaRelatedLoader(app)); err != nil {
+		authorization.Container.DataSource, writer); err != nil {
 		return nil, err
 	}
 	if err := storeNotionFormulaReferences(operations, func() (notionFormulaScope, error) {
@@ -472,6 +486,9 @@ func planNotionDataSourceUpdate(
 		return nil, err
 	}
 	if err := notionFormulaCycleRefusal(notionFormulaUpdateScope(stored, operations, nil), written); err != nil {
+		return nil, err
+	}
+	if err := nameHeldNotionFormulaReads(operations, authorization.Container.DataSource, stored, written, writer); err != nil {
 		return nil, err
 	}
 	if len(names) > maxNotionDataSourceSchemaProperties {

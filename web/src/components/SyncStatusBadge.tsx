@@ -38,7 +38,8 @@ const MIN_SHOWN_MS = 3_000;
 /**
  * One calm notice for a lost connection, whether the browser is offline, the
  * server can't be reached, live editing dropped or sending kept failing. A
- * lost connection shows as "오프라인" in the top bar (offlinePill.ts),
+ * lost connection shows as "오프라인" in the top bar (offlinePill.ts) — or,
+ * the server answering all but the page's live connection, as that —,
  * where the toasts at the window's foot never cover it (2026-11-12: one over
  * a window covered this notice there); with no bar drawn, and for what only
  * Leafen says (a send failing with the connection up, a server restored,
@@ -313,19 +314,22 @@ export default function SyncStatusBadge({
   // the connection up: the bar's "오프라인" says it where a bar shows it, as
   // a phone's open drawer does with its cloud.
   const lostOnly = connectionLost && !(restored && !offline) && !refused;
+  // The server answers and takes what is sent, only the page's live connection doesn't open: said as that, not as "오프라인".
+  const lost = !lostOnly ? false : offline || degraded ? "server" : "live";
   // The trouble over, what was shown stays its moment (MIN_SHOWN_MS) as it
   // was, where it was: the bar's "오프라인" was drawn for those last frames
   // as the notice at the window's foot, which flashed as the connection came
   // back (2026-11-19: up to 0.9 s, the bar's mark gone; and as a row's peek
   // opened, whose page's room ended a trouble that was only the room's).
-  const [lostAsShown, setLostAsShown] = useState(false);
-  useEffect(() => { if (trouble) setLostAsShown(lostOnly); }, [lostOnly, trouble]);
-  const lostMark = trouble ? lostOnly : lostAsShown;
+  const [lostAsShown, setLostAsShown] = useState(lost);
+  useEffect(() => { if (trouble) setLostAsShown(lost); }, [lost, trouble]);
+  const lostMark = trouble ? lost : lostAsShown;
+  const liveLost = lostMark === "live";
   const inBar = useOfflineShownInPlace();
   const pillShown = shown && !dismissed && lostMark;
   // Put away with ×, the connection is still known lost (offlineShown); its
   // mark staying its moment says nothing of it.
-  const knownLost = shown && lostOnly;
+  const knownLost = shown && lost === "server";
   // An address that no longer reaches Leafen (a quick tunnel's, gone as Leafen started again at another)
   // never connects again: the changes go once the new address is entered in the band at the top. Every
   // place that says the connection is lost says so — the bar's "오프라인" and the sidebar's cloud too,
@@ -342,10 +346,10 @@ export default function SyncStatusBadge({
   const late = unsaved === "late";
   const dueIn = useCallback(() => service.nextTryIn?.() ?? null, [service]);
   useEffect(() => {
-    showOfflinePill(pillShown ? { pending, readOnly, addressGone, retrying, retry }
+    showOfflinePill(pillShown ? { pending, readOnly, addressGone, liveLost, retrying, retry }
       : heldMark ? { pending, readOnly, addressGone: false, held: { line: heldMark.line }, retrying: false, retry: heldMark.sayAgain }
       : unsavedMark ? { pending: waiting, readOnly, addressGone: false, unsaved: { late, dueIn }, retrying, retry } : null, knownLost);
-  }, [addressGone, dueIn, heldMark, knownLost, late, pending, pillShown, readOnly, retry, retrying, unsavedMark, waiting]);
+  }, [addressGone, dueIn, heldMark, knownLost, late, liveLost, pending, pillShown, readOnly, retry, retrying, unsavedMark, waiting]);
   useEffect(() => () => showOfflinePill(null), []);
   // With no bar to say it (a phone's has no "저장 안 됨"), the held page says
   // so here once its notice is closed: it stays until the term is out, with
@@ -386,6 +390,7 @@ export default function SyncStatusBadge({
     : refused === "standby" ? t("syncStatusBadge:serverStandbyPending", { count: pending })
     : failure && !connectionLost ? failure
     : addressGone ? t(readOnly ? "syncStatusBadge:addressGoneReadOnly" : "syncStatusBadge:addressGone")
+    : liveLost ? t(readOnly ? "syncStatusBadge:liveLost.noticeReadOnly" : "syncStatusBadge:liveLost.notice")
     : pending > 0
     ? t("syncStatusBadge:disconnectedPending", { count: pending })
     : t(readOnly ? "syncStatusBadge:disconnectedReadOnly" : "syncStatusBadge:disconnected");

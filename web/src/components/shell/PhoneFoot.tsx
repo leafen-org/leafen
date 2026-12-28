@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "@/lib/router";
 import { placePhoneFoot } from "@/lib/phoneToolsRoom";
 import { softKeyboardShown } from "@/lib/softKeyboard";
+import { watchWholeWindow, wholeWindowTaken } from "@/lib/wholeWindowScreen";
 import styles from "./PhoneFoot.module.css";
 import { pagesPageAt } from "@/lib/pagesAddressSpace.mjs";
 
@@ -63,10 +64,13 @@ function watchFocus(changed: () => void) {
  * line is edited, its caret tools standing on the keyboard instead, and
  * comes back as the keyboard goes (keyboardDownEndsEditing.ts), as seen on a
  * phone (2026-11-21, twice). Over the page, not in it: it scrolls with nothing.
+ * A screen that takes the whole window — a page not theirs to open, or gone —
+ * has none.
  */
 export function PhonePageFoot({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const editing = useSyncExternalStore(watchFocus, editingNow, () => false);
-  if (pagesPageAt(pathname) === null || editing) return null;
+  const taken = useSyncExternalStore(watchWholeWindow, wholeWindowTaken, () => false);
+  if (pagesPageAt(pathname) === null || editing || taken) return null;
   return createPortal(<PhoneFoot place="page">{children}</PhoneFoot>, document.body);
 }

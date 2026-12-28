@@ -9,6 +9,9 @@ const PEEKS = "[data-row-peek-panel], [data-page-peek]";
 // Escape closes its side peek as a page's does.
 const PEEK_TITLES = "[data-page-title-editor], [data-row-page-title], [data-inline-database-page-name]";
 
+// A property's value in a peek: on a row page's lines, or in a box of its own on its pinned line or a wiki's bar.
+const VALUES = "[data-row-property-value], [data-property-value-box]";
+
 /**
  * Escape in a peek's page title closes the peek (a new page's center peek
  * closed with the caret in its title, and a new database template's window
@@ -71,14 +74,15 @@ export function usePeekTitleEscape(panelRef: RefObject<HTMLElement | null>, enab
  * the ring as they were, as the keys are at work there (each focused by
  * Shift+Tab or by Escape closing the menu it opened). A control pressed with
  * the mouse shows no ring and Escape closes the peek (☆ pressed, then
- * Escape); so does Escape from the title, the text or a value just edited.
+ * Escape); so does Escape from the title, the text or a property's value,
+ * just edited or reached by Tab: a center peek has no button that closes it.
  * The ring is read as the key comes down, before the key itself rings the
  * pressed control (Chrome's :focus-visible, lastPress's `data-key-focus`).
  */
 export function peekControlKeepsEscape(panel: HTMLElement | null) {
   const active = typeof document === "undefined" ? null : document.activeElement;
   return active instanceof HTMLElement && active === ringedAtKey && active !== panel && Boolean(panel?.contains(active))
-    && !active.isContentEditable && active.matches('button, [role="button"], a[href]');
+    && !active.isContentEditable && active.matches('button, [role="button"], a[href]') && !active.closest(VALUES);
 }
 
 // The control holding the keyboard's ring as the last key came down: the

@@ -101,8 +101,9 @@
     "workspaceMoved": "De workspace van deze pagina is naar een andere server verplaatst, dus deze kan hier niet worden bewerkt.",
     "workspaceSending": "De workspace van deze pagina wordt naar een andere server verplaatst, dus deze kan hier niet worden bewerkt.",
     "workspaceMoving": "Deze pagina wordt naar een andere workspace verplaatst en kan daarom even niet worden geopend. Zodra hij daar is, kun je hem weer openen.",
-    "movingBack": "Deze pagina kan voorlopig alleen worden gelezen, omdat blokken die tussen deze en een andere pagina zijn verplaatst, vastzitten bij het terugzetten. Er is niets kwijt. Je kunt weer bewerken zodra ze terug zijn; blijven ze ongeveer een dag vastzitten, dan kan een serverbeheerder de pagina vrijgeven in Serverbeheer → Back-ups.",
-    "workspaceMovingBack": "Deze pagina kan voorlopig alleen worden gelezen, omdat die vastzit bij het terugzetten uit een andere workspace. Er is niets kwijt. Je kunt weer bewerken zodra de pagina terug is; blijft die ongeveer een dag vastzitten, dan kan een serverbeheerder de pagina vrijgeven in Serverbeheer → Back-ups."
+    "movingBack": "Dit kan voorlopig alleen worden gelezen, omdat blokken of een database die naar een andere pagina zijn verplaatst, vastzitten bij het terugzetten. Er is niets kwijt. Je kunt weer bewerken zodra ze terug zijn; blijven ze ongeveer een dag vastzitten, dan kan een serverbeheerder ze vrijgeven in Serverbeheer → Back-ups.",
+    "workspaceMovingBack": "Deze pagina kan voorlopig alleen worden gelezen, omdat die vastzit bij het terugzetten uit een andere workspace. Er is niets kwijt. Je kunt weer bewerken zodra de pagina terug is; blijft die ongeveer een dag vastzitten, dan kan een serverbeheerder de pagina vrijgeven in Serverbeheer → Back-ups.",
+    "databaseMovingBack": "Een database die werd verplaatst, zit vast bij het terugzetten. Die kan daarom voorlopig niet worden gewijzigd, en deze pagina kan niet als geheel worden verplaatst, gedupliceerd, gedeeld of verwijderd. Er is niets kwijt, en je kunt de tekst en de andere databases gewoon bewerken. Blijft de database ongeveer een dag vastzitten, dan kan een serverbeheerder die vrijgeven in Serverbeheer → Back-ups."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Druk om nu verbinding te maken",
     "heldLabel": "Niet opgeslagen",
     "heldHint": "Klik om de melding opnieuw te bekijken"
+  },
+  "liveLost": {
+    "label": "Geen live verbinding",
+    "tip": "Je bent verbonden met de server, maar live verbindingen komen niet tot stand. Wat je in deze pagina typt, blijft op dit apparaat staan en wordt verzonden zodra er een tot stand komt. Je netwerk of een proxy vóór de server blokkeert ze mogelijk.",
+    "tipReadOnly": "Je bent verbonden met de server, maar live verbindingen komen niet tot stand, dus wat anderen wijzigen, verschijnt niet meteen. Je netwerk of een proxy vóór de server blokkeert ze mogelijk.",
+    "notice": "Geen live verbinding · Wat je in deze pagina typt, blijft op dit apparaat staan en wordt verzonden zodra die er is",
+    "noticeReadOnly": "Geen live verbinding · Wat anderen wijzigen, verschijnt niet meteen"
   },
   "unsavedMark": {
     "saving": "Opslaan…",

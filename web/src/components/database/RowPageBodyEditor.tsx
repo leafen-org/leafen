@@ -11,7 +11,9 @@ import { usePageBodyEditing } from "@/components/product/usePageBodyEditing";
 import { usePageEditorMoveContext } from "@/components/product/editorPageMenu";
 import { commentServiceFor, databaseRowCommentServiceFor } from "@/lib/commentService";
 import { isOwnOpenSuggestion, takeBackOwnSuggestion } from "@/lib/ownSuggestionTakeBack";
-import { noteRowBodyEdited } from "@/lib/rowBodyEdits";
+import { noteRowPage } from "@/lib/pageBecomingRow";
+import { useTrashedDatabaseAlone, withTrashedDatabase, type TrashedDatabaseAlone } from "@/lib/trashedDatabaseAlone";
+import { noteRowBodyEdited, tellRowContent } from "@/lib/rowBodyEdits";
 import { useShowPageLockedForMe } from "@/lib/pageLockedForMe";
 import { useAppFileEditAccess } from "@/components/apps/appFileOpening";
 import { holdPageBodyStats, pageBodyReads } from "@/lib/pageBodyStats";
@@ -32,7 +34,9 @@ import { wikiDatabaseLayout, wikiDatabaseViews } from "@/lib/wikiDatabaseLayout"
 import { databasePageSource, type DatabaseDescriptionSource, type DatabasePageSourceWrites, wikiPageSource } from "@/components/page/DatabaseDescription";
 
 /** A database shown alone in a database page's body: its name, as its page's title, and icon. */
-export type OpenedRowPageDatabase = { title: string; titleSpans?: TextSpan[]; icon: string; iconType: NonNullable<GraphDataSource["iconType"]> };
+export type OpenedRowPageDatabase = { title: string; titleSpans?: TextSpan[]; icon: string; iconType: NonNullable<GraphDataSource["iconType"]>;
+  /** Its block alone is in the trash: its page shows the trash's banner over it. */
+  trashed?: TrashedDatabaseAlone };
 
 const noPages: ProductPages = { pages: [], mentionPages: [], setData: () => {} };
 const noStatus = () => {};
@@ -52,6 +56,7 @@ export function RowPageBodyEditor({
   databasesLockable = false,
   lockKeeps = databasesLockable,
   template = false,
+  templatePageId,
   ownPage = false,
   tableOfContentsDisplay,
   suggesting = false,
@@ -82,6 +87,8 @@ export function RowPageBodyEditor({
   lockKeeps?: boolean;
   /** A database template's body, whose @ menu offers "when duplicated" mentions. */
   template?: boolean;
+  /** The page holding the template's database, which its body's edits edit. */
+  templatePageId?: string;
   /** A page's own body rather than a database page's: its comments are the page's. */
   ownPage?: boolean;
   tableOfContentsDisplay?: string;
@@ -138,11 +145,12 @@ export function RowPageBodyEditor({
     pages: product.pages, mentionPages: product.mentionPages, organizationId: product.organizationId,
     refreshPages: product.refreshPages, session, setData: product.setData, setDatabasePickerOpen, workspaceId,
     mutationOutbox: product.mutationOutbox, inlineDatabases: product.inlineDatabases,
-    templateMentions: template,
+    templateMentions: template, templatePageId: template ? templatePageId ?? "" : undefined,
   });
   const onStatus = product.onStatus ?? noStatus;
   // Its page blocks' menus are the page menu, as the open page's are (editorPageMenu.ts).
   const moveContext = usePageEditorMoveContext(body.editorBridge, product.pageMenu);
+  useEffect(() => { if (!ownPage) noteRowPage(rowId); }, [ownPage, rowId]);
   const lineless = Boolean(onlyBlockId) || fullPageDatabase;
   useLayoutEffect(() => {
     if (!focusRef) return;
@@ -177,8 +185,10 @@ export function RowPageBodyEditor({
     pending: body.graphLoading || body.collaboration.status === "loading", hasContent: hasContent ?? undefined },
   () => ({ graph: statsSource.current.graph, document: statsSource.current.textDocument }));
   useEffect(() => {
-    if (hasContent !== null) onContentChange?.(hasContent);
-  }, [hasContent, onContentChange]);
+    if (hasContent === null) return;
+    onContentChange?.(hasContent);
+    if (!ownPage && !template) tellRowContent(rowId, hasContent);
+  }, [hasContent, onContentChange, ownPage, rowId, template]);
   const suggestingMode = useMemo<SuggestingMode>(() => ({
     active: suggesting,
     onChange: onSuggestingChange,
@@ -199,7 +209,12 @@ export function RowPageBodyEditor({
   // An inline database opened alone is titled by its name; a linked one by
   // its own, or "〈source〉 보기" while it has none, as it is opened alone as a
   // page (inlineDatabasePageView) and.
-  const opened = onlyBlockId ? inlineDatabaseFullPage(graph, onlyBlockId) : null;
+  // One whose block alone is in the trash is drawn beside the body, as a page's is (useTrashedDatabasePage).
+  const trashed = useTrashedDatabaseAlone(session, rowId, onlyBlockId && graph !== emptyContentGraph ? onlyBlockId : null,
+    graph.blocks.some(({ id }) => id === onlyBlockId));
+  const shownGraph = useMemo(() => withTrashedDatabase(graph, trashed), [graph, trashed]);
+  const shownReadOnly = readOnly || !body.graphCanEdit || Boolean(trashed);
+  const opened = onlyBlockId ? inlineDatabaseFullPage(shownGraph, onlyBlockId) : null;
   const linked = opened?.block.content.linkedDatabaseSource === true ? linkedDatabasePresentation(opened.block) : null;
   const ownName = opened && !linked && !opened.viewBlock && opened.sources.length > 1 ? inlineDatabaseName(opened.block, opened.sources) : null;
   // Its own lock holds its name and icon, as on a page opened alone (databaseHeadLock.ts).
@@ -212,18 +227,18 @@ export function RowPageBodyEditor({
   useEffect(() => {
     onOpenedDatabase?.(openedName === null || !openedIcon ? null : {
       title: openedName, titleSpans: openedSpans ? JSON.parse(openedSpans) as TextSpan[] | undefined : undefined,
-      icon: openedIcon.icon, iconType: openedIcon.iconType,
+      icon: openedIcon.icon, iconType: openedIcon.iconType, ...(trashed ? { trashed } : {}),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- heard again as its name, spans or icon change.
-  }, [onOpenedDatabase, openedName, openedSpans, openedIcon?.icon, openedIcon?.iconType]);
+  }, [onOpenedDatabase, openedName, openedSpans, openedIcon?.icon, openedIcon?.iconType, trashed]);
   // Its database's description and name are written through the adapter of
   // the moment, the source heard only when the body's graph changes.
   const adapter = useRef(body.databaseViewAdapter);
   adapter.current = body.databaseViewAdapter;
   const sourceWrites = useMemo<DatabasePageSourceWrites>(() => ({
-    changeDescription: (source, change) => adapter.current.changeDescription(source, change),
-    changeTitle: (source, title, spans) => adapter.current.changeTitle(source, title, spans),
-    setPageNameSpans: (block, spans) => adapter.current.setPageNameSpans?.(block, spans),
+    changeDescription: (source, change, typedOn) => adapter.current.changeDescription(source, change, typedOn),
+    changeTitle: (source, title, spans, typedOn) => adapter.current.changeTitle(source, title, spans, typedOn),
+    setPageNameSpans: (block, spans, typedOn) => adapter.current.setPageNameSpans?.(block, spans, typedOn),
   }), []);
   useEffect(() => {
     if (!onDatabaseSource) return;
@@ -248,7 +263,7 @@ export function RowPageBodyEditor({
       showPageOutline={tableOfContentsDisplay !== "off" && !only && !fullPageDatabase}
       fixedBody={Boolean(only) || fullPageDatabase}
       onlyBlockId={only}
-      readOnly={readOnly || !body.graphCanEdit || suggesting}
+      readOnly={shownReadOnly || suggesting}
       databasesWritable={suggesting && !readOnly && body.graphCanEdit}
       databasesLockable={databasesLockable && body.graphCanEdit && !suggesting}
       rowComments={!template && !ownPage}
@@ -290,24 +305,24 @@ export function RowPageBodyEditor({
       ) : null}
       {opened && linked ? (linked.title ? (
         <InlineDatabasePeekTitle source={{ ...opened.titleSource, title: linked.title, titleSpans: linked.titleSpans as GraphDataSource["titleSpans"],
-          icon: linked.icon, iconType: linked.iconType }} namedBy={opened.block.id} workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit}
-          onChange={(title, spans) => body.databaseViewAdapter.setLinkedPresentation(opened.block, { title, titleSpans: spans as GraphDataSource["titleSpans"] })}
+          icon: linked.icon, iconType: linked.iconType }} namedBy={opened.block.id} workspaceId={workspaceId} pageId={rowId} readOnly={shownReadOnly}
+          onChange={(title, spans, typedOn) => body.databaseViewAdapter.setLinkedPresentation(opened.block, { title, titleSpans: spans as GraphDataSource["titleSpans"] }, typedOn)}
           onIconChange={(icon) => body.databaseViewAdapter.setLinkedPresentation(opened.block, { icon })} />
       ) : null) : opened && ownName?.own ? (
         // One of several sources goes by its own name, which its title renames (inlineDatabaseName).
         <InlineDatabasePeekTitle source={{ ...opened.titleSource, title: ownName.title, titleSpans: ownName.titleSpans }} namedBy={opened.block.id} placeholder={ownName.placeholder}
-          workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit || headLocked}
-          onChange={(title, spans) => body.databaseViewAdapter.setPageNameSpans?.(opened.block, writtenInlineDatabaseName(title, spans, opened.block))}
+          workspaceId={workspaceId} pageId={rowId} readOnly={shownReadOnly || headLocked}
+          onChange={(title, spans, typedOn) => body.databaseViewAdapter.setPageNameSpans?.(opened.block, writtenInlineDatabaseName(title, spans, opened.block), typedOn)}
           onIconChange={(icon) => body.databaseViewAdapter.changeIcon(opened.titleSource, icon)} />
       ) : opened ? (
-        <InlineDatabasePeekTitle source={opened.titleSource} workspaceId={workspaceId} pageId={rowId} readOnly={readOnly || !body.graphCanEdit || headLocked} nameless={opened.viewBlock}
-          onChange={(title, spans) => body.databaseViewAdapter.changeTitle(opened.titleSource, title, spans)}
+        <InlineDatabasePeekTitle source={opened.titleSource} workspaceId={workspaceId} pageId={rowId} readOnly={shownReadOnly || headLocked} nameless={opened.viewBlock}
+          onChange={(title, spans, typedOn) => body.databaseViewAdapter.changeTitle(opened.titleSource, title, spans, typedOn)}
           onIconChange={(icon) => body.databaseViewAdapter.changeIcon(opened.titleSource, icon)} />
       ) : null}
       {wikiLayout && wiki ? (
         <WikiDatabaseView root={wiki} wiki={wikiDatabaseViews(wikiLayout, graph, readOnly || !body.graphCanEdit || suggesting,
           body.databaseViewAdapter, editor(wikiLayout.databaseGraph, wikiLayout.block.id))}>{editor(wikiLayout.homeGraph, null)}</WikiDatabaseView>
-      ) : editor(graph, onlyBlockId ?? null)}
+      ) : editor(shownGraph, onlyBlockId ?? null)}
       {databasePickerOpen && (
         <PageBodyDatabasePicker actions={body.editorActions} onClose={() => setDatabasePickerOpen(false)} />
       )}

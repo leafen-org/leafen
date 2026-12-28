@@ -55,6 +55,8 @@ type serverTunnelStatus struct {
 	// there (server_address_tls.go).
 	AddressTLSPort int                 `json:"addressTlsPort,omitzero"`
 	AddressCheck   *serverAddressCheck `json:"addressCheck,omitempty"`
+	// How live connections go at the server's address (server_address_live.go).
+	LiveConnections *serverLiveConnections `json:"liveConnections,omitempty"`
 	// How its certificate comes: "automatic" (the server gets it itself,
 	// from AddressIssuer), "own" (the administrator's files) or none (their
 	// proxy); the port of this computer outside port 443 is sent to for it —

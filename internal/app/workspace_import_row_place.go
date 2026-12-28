@@ -78,7 +78,7 @@ func (r *durableJobRunner) settleWorkspaceImportBatchPage(
 		_, err := r.ygo.adoptPageTreeIntoWiki(ctx, job.Owner, row.PageID)
 		return false, false, err
 	}
-	stayed, err := r.turnWorkspaceImportPageIntoRow(ctx, job.Owner, job.WorkspaceID, payload.DataSourceID, row.PageID)
+	stayed, err := r.turnWorkspaceImportPageIntoRow(ctx, job.Owner, job.WorkspaceID, payload.DataSourceID, job.ID, row.PageID)
 	if reason := workspaceImportHeldReason(r.app, job.Owner, err); reason != "" {
 		if hold.waits(row.Position, reason) {
 			return true, false, nil

@@ -4,6 +4,7 @@ import { moveItems, placesById, replaceItems, splicedBefore, workedOutBefore } f
 import { statusDefaultOptionId } from "@/lib/statusDefaultValue";
 import { boardGroupOptions, boardGroupValueIds, type BoardGroupingBounds, type BoardGroupMode, type BoardMainGroupProperty } from "./boardGrouping";
 import { boardValueGroups, isBoardValueGroupProperty, type BoardValueGroups } from "./boardValueGrouping";
+import { peopleNamesRead } from "./viewPeopleNames";
 import { tableKeptGroupKeys } from "./tableGroupSettingsModel";
 import { projectBoardColumns, type BoardBucket, type BoardOption } from "./boardViewModel";
 import { valueAsRead } from "./valueAsRead";
@@ -68,7 +69,7 @@ export function boardColumns(input: Input): BoardColumns {
   const alone = READ_ALONE.has(input.property.type) || input.property.type === "person";
   const inputs = [input.property, input.graphProperty, input.config, input.properties, input.currentUserId, input.bounds,
     input.groupMode, input.emptyLabel, new Date().toDateString(), alone ? undefined : input.pagesById, alone ? undefined : input.pages,
-    alone ? undefined : input.propsByDatabaseId];
+    alone ? undefined : input.propsByDatabaseId, peopleNamesRead(input.property)];
   const same = (made: Made | undefined) => !!made && made.inputs.every((value, index) => value === inputs[index]);
   let made = kept.get(input.rows);
   if (!same(made)) {

@@ -37,18 +37,18 @@ type LandedStep<Shown> = (forward: boolean, shown?: Shown) => Promise<boolean>;
 export function landingNativeEditorCommand<Shown = never>(fail: () => Promise<boolean> = () => Promise.resolve(false), ahead?: CommandAhead<Shown>) {
   let settle: (step: LandedStep<Shown>) => void = () => {};
   const landing = new Promise<LandedStep<Shown>>((resolve) => { settle = resolve; });
-  let asked = false, landed = false;
+  let asked = false, landed: LandedStep<Shown> | null = null;
+  const lands = (step: LandedStep<Shown>) => { landed = step; settle(step); };
   return {
     step: async (forward: boolean) => {
       asked = true;
-      const shown = landed ? undefined : ahead?.show(forward) ?? undefined;
+      // Landed, it is taken in the key's own task: what else the key sends goes behind it.
+      if (landed) return landed(forward);
+      const shown = ahead?.show(forward) ?? undefined;
       return (await landing)(forward, shown);
     },
-    land: (step: LandedStep<Shown>) => { landed = true; settle(step); },
-    fail: () => {
-      landed = true;
-      settle((_forward, shown) => { if (shown !== undefined) ahead?.drop(shown); return fail(); });
-    },
+    land: lands,
+    fail: () => lands((_forward, shown) => { if (shown !== undefined) ahead?.drop(shown); return fail(); }),
     /** Whether a ⌘Z or ⌘⇧Z has asked for the step, waiting for it to land or not. */
     get asked() { return asked; },
   };

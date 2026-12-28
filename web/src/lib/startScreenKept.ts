@@ -1,5 +1,5 @@
 import { NO_ARRANGEMENT, type Arrangement } from "@/components/startScreen/startArrangement";
-import type { StartScreenFeatured } from "@/components/startScreen/startScreenApi";
+import type { StartScreenOffered } from "@/components/startScreen/startScreenApi";
 import { forgetEveryFirst, keepFirst, keptFirst } from "../../../shared-web/src/keptFirst";
 import { loadSession } from "./authSessionStore";
 
@@ -18,7 +18,7 @@ export type KeptApp = { id?: string; slug: string; name: string; path: string; i
 export type StartScreen = {
   /** Whether the server's platform answers, and the installed apps the person may open. */
   apps: { platform: boolean; apps: KeptApp[] };
-  /** The person's own order of the screen's places and those they hid, and for its administrator the app it offers. */
+  /** The person's own order of the screen's places and those they hid, and for its administrator the services it offers. */
   arrangement: Arrangement;
   /** For its administrator, the installed apps a newer version waits for, by their slugs. */
   updates: string[];
@@ -38,13 +38,9 @@ const isApp = (value: unknown): value is KeptApp => {
 
 const isIds = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 
-/** The app offered the administrator as the server said it: its icon a picture's data address, or none. */
-const isFeatured = (value: unknown): value is StartScreenFeatured => {
-  const featured = value as StartScreenFeatured | null;
-  return isText(featured?.app) && isText(featured.catalog) && isText(featured.version) && isText(featured.iconUrl)
-    && (!featured.iconUrl || featured.iconUrl.startsWith("data:image/")) && typeof featured.name === "object" && featured.name !== null
-    && Object.values(featured.name).every(isText);
-};
+/** The services offered the administrator as the server said them. */
+const isOffered = (value: unknown): value is StartScreenOffered[] => Array.isArray(value) && value.every((each: StartScreenOffered | null) =>
+  isText(each?.id) && isText(each.name) && typeof each.at === "number" && (each.needs === undefined || isText(each.needs)));
 
 /** What was kept of the account's start screen, each part only as it would have been written. */
 export function keptStartScreen(userId: string): Partial<StartScreen> {
@@ -61,7 +57,7 @@ export function keptStartScreen(userId: string): Partial<StartScreen> {
     // Without the unread counts, which are only as good as when they were read.
     ...(isIds(arrangement?.order) && isIds(arrangement?.hidden) ? { arrangement: {
       ...NO_ARRANGEMENT, order: arrangement.order, hidden: arrangement.hidden,
-      ...(administrator === true && isFeatured(arrangement.featured) ? { featured: arrangement.featured } : {}),
+      ...(administrator === true && isOffered(arrangement.offered) ? { offered: arrangement.offered } : {}),
     } } : {}),
     ...(administrator === true && isIds(updates) ? { updates } : {}),
     ...(typeof administrator === "boolean" ? { administrator, updateWaits: administrator && updateWaits === true } : {}),
@@ -79,14 +75,14 @@ export function keepStartScreen(userId: string, said: Partial<StartScreen>): voi
 
 /**
  * The server's apps changed, or who may use them: no one's start screen here
- * is drawn with the ones it had, removed ones among them, nor the app it
- * offered, maybe installed now, till it has read them again.
+ * is drawn with the ones it had, removed ones among them, nor the services
+ * it offered, maybe on now, till it has read them again.
  */
 export function forgetKeptApps(): void {
   forgetEveryFirst("startScreen", (said) => {
     try {
       const kept = (JSON.parse(said) ?? {}) as Partial<StartScreen>;
-      const arrangement = kept.arrangement ? { ...kept.arrangement, featured: undefined } : undefined;
+      const arrangement = kept.arrangement ? { ...kept.arrangement, offered: undefined } : undefined;
       return JSON.stringify({ ...kept, arrangement, apps: undefined, updates: undefined });
     } catch {
       return null;

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -33,7 +34,8 @@ import (
 //     them, with "person": true — what asks them first waits for their yes
 //     as their other requests do;
 //   - the changes its events ask for come to the event's action, run as
-//     the app itself;
+//     the app itself, and those of the databases its people have it follow
+//     (perPerson), as each of them (follows.go);
 //   - an organization that turned the app off in its pages gets no place
 //     and sends no event (place and deliver, the one door of each);
 //   - who may use the app is kept in its places hourly and as it changes,
@@ -67,7 +69,9 @@ type tablePart struct {
 
 // eventPart is a change the app hears of in its places, run by an action
 // of its: the change's types, and for a table's rows (dataSource, its key)
-// the properties changed and the values that hold.
+// the properties changed and the values that hold. With PerPerson it is a
+// change to the rows of a database someone's run named instead, wherever in
+// the pages it is, run as them (follows.go).
 type eventPart struct {
 	Key        string           `json:"key"`
 	Types      []string         `json:"types"`
@@ -75,6 +79,7 @@ type eventPart struct {
 	DataSource string           `json:"dataSource,omitempty"`
 	Properties []string         `json:"properties,omitempty"`
 	Where      []eventCondition `json:"where,omitempty"`
+	PerPerson  bool             `json:"perPerson,omitempty"`
 }
 
 type eventCondition struct {
@@ -117,6 +122,16 @@ func (manifest Manifest) checkTables(files map[string][]byte) error {
 		if event.DataSource != "" && !keys[event.DataSource] {
 			return fmt.Errorf("events %s dataSource must be one of the app's tables", event.Key)
 		}
+		if !event.PerPerson {
+			continue
+		}
+		if len(event.Types)+len(event.Properties)+len(event.Where) > 0 || event.DataSource != "" {
+			return fmt.Errorf("events %s: one with perPerson is a change to the rows of the databases its people's runs name (leafen_follow), and takes no types, dataSource, properties or where",
+				event.Key)
+		}
+		if manifest.Uses.Services[account.AppPages] == "" {
+			return fmt.Errorf(`events %s: one with perPerson is of what the app reads of the pages as its people: ask for "uses": {"pages": "read"}`, event.Key)
+		}
 	}
 	return nil
 }
@@ -140,9 +155,10 @@ func makesTable(file []byte, key string) bool {
 	})
 }
 
-// keepsPlaces says the app has a place in organizations: it declares tables or events.
+// keepsPlaces says the app has a place in organizations: it declares tables,
+// or events there. Those of its people's own databases (perPerson) need none.
 func (manifest Manifest) keepsPlaces() bool {
-	return len(manifest.Tables) > 0 || len(manifest.Events) > 0
+	return len(manifest.Tables) > 0 || slices.ContainsFunc(manifest.Events, func(each eventPart) bool { return !each.PerPerson })
 }
 
 // appTables are the app's tables as the pages take them, their setup files read from the package.
@@ -159,7 +175,8 @@ func (manifest Manifest) appTables(files func(name string) []byte) []account.App
 func (manifest Manifest) eventRules() []account.AppEventRule {
 	rules := []account.AppEventRule{}
 	for _, event := range manifest.Events {
-		rule := account.AppEventRule{Key: event.Key, Types: event.Types, Table: event.DataSource, Properties: event.Properties}
+		rule := account.AppEventRule{Key: event.Key, Types: event.Types, Table: event.DataSource, Properties: event.Properties,
+			PerPerson: event.PerPerson}
 		for _, where := range event.Where {
 			rule.Where = append(rule.Where, account.AppEventCondition(where))
 		}
@@ -171,7 +188,11 @@ func (manifest Manifest) eventRules() []account.AppEventRule {
 // tablesFit holds a package's tables and events to the pages' own rules,
 // before it is installed.
 func (service *Service) tablesFit(pack Package) error {
-	if !pack.Manifest.keepsPlaces() {
+	follows := slices.ContainsFunc(pack.Manifest.Events, func(each eventPart) bool { return each.PerPerson })
+	if follows && (service.checks.AppTables.Follow == nil || service.checks.AppTables.Reads == nil) {
+		return errors.New("this server tells apps of no changes to databases")
+	}
+	if !pack.Manifest.keepsPlaces() && !follows {
 		return nil
 	}
 	if service.checks.AppTables.Problems == nil || service.checks.AppTables.Ensure == nil {
@@ -311,6 +332,10 @@ func (service *Service) watchTables(slug string) {
 		return
 	}
 	appID := app.manifest.ID
+	// First what it follows for its people, as its version names it: what waited is held to it as the app watches again.
+	if err := service.keepFollows(context.Background(), app); err != nil {
+		log.Printf("leafen: what the app %s follows in the pages couldn't be read, so it hears of no change to its people's databases: %v", slug, err)
+	}
 	if !app.runs() || len(app.manifest.Events) == 0 || service.checks.AppTables.Watch == nil {
 		service.unwatch(appID)
 		return
@@ -337,7 +362,10 @@ func (service *Service) unwatch(appID string) {
 
 // deliver runs an event's action as the app itself — the one door of the
 // changes the pages hand: an app no longer installed, or turned off in the
-// organization, also as the event waited for its place, hears nothing. One
+// organization, also as the event waited for its place, hears nothing. A
+// change to a database it follows for someone runs it as them, while they let
+// it and it reads the database as them (followsAs), and names the database
+// alone. One
 // the app, or the engine, was too busy for, whose app was stopped meanwhile,
 // or whose organization couldn't be read, is the pages' to hand again:
 // nothing ran.
@@ -346,10 +374,15 @@ func (service *Service) deliver(ctx context.Context, slug string, event account.
 	if !held {
 		return nil
 	}
-	index := slices.IndexFunc(app.manifest.Events, func(each eventPart) bool { return each.Key == event.Rule })
+	index := slices.IndexFunc(app.manifest.Events, func(each eventPart) bool {
+		return each.Key == event.Rule && each.PerPerson == (event.Person != "")
+	})
 	if index < 0 {
 		return nil
 	}
+	at := event.At.UTC().Format(time.RFC3339)
+	told := map[string]any{"rule": event.Rule, "organization": event.OrganizationID, "change": event.Change, "at": at}
+	person := account.Identity{}
 	hears := func(ctx context.Context, app *installed) error {
 		off, err := service.offIn(ctx, app, event.OrganizationID)
 		switch {
@@ -360,17 +393,23 @@ func (service *Service) deliver(ctx context.Context, slug string, event account.
 		}
 		return nil
 	}
+	if event.Person != "" {
+		told = map[string]any{"rule": event.Rule, "dataSourceId": event.Source, "at": at}
+		hears = func(ctx context.Context, app *installed) (err error) {
+			person, err = service.followsAs(ctx, app, event)
+			return err
+		}
+	}
 	err := hears(ctx, app)
 	if err == nil {
-		_, err = service.perform(ctx, performance{app: app, person: account.Identity{}, action: app.manifest.Events[index].Action, by: byEvent,
-			told: map[string]any{"event": map[string]any{"rule": event.Rule, "organization": event.OrganizationID, "change": event.Change,
-				"at": event.At.UTC().Format(time.RFC3339)}}, stands: hears, line: eventRun})
+		_, err = service.perform(ctx, performance{app: app, person: person, action: app.manifest.Events[index].Action, by: byEvent,
+			told: map[string]any{"event": told}, stands: hears, line: eventRun})
 	}
 	stopped := appPaused{}
 	switch {
 	case errors.Is(err, errOtherVersion):
 		return service.deliver(ctx, slug, event)
-	case errors.Is(err, errAppGone), errors.Is(err, errOrganizationOff):
+	case errors.Is(err, errAppGone), errors.Is(err, errOrganizationOff), errors.Is(err, errPersonMayNot), errors.Is(err, errReadsNoMore):
 		return nil
 	case tooBusy(err), errors.As(err, &stopped):
 		return fmt.Errorf("%w: %w", account.ErrAppNotRun, err)

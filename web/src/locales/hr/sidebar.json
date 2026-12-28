@@ -51,6 +51,8 @@
   "logOutNoEmailTitle": "Odjaviti se na ovom uređaju?",
   "logOutNoEmailBody": "Ovaj je preglednik jedini način pristupa ovom računu: za povratak su potrebni drugi prijavljeni uređaj ili kod administratora. Lozinku ili pristupni ključ možete najprije postaviti u Postavke → Račun.",
   "logOutNoEmailBodyApp": "Ova je aplikacija jedini način pristupa ovom računu: za povratak je potreban drugi prijavljeni uređaj ili kod administratora. Lozinku ili pristupni ključ možete najprije postaviti u Postavke → Račun.",
+  "logOutNoEmailBodyService": "Ovaj je preglednik jedini način ulaska u ovaj račun: za povratak je potreban drugi prijavljeni uređaj ili kod od administratora. Najprije možete postaviti lozinku ili pristupni ključ u postavkama računa, koje se otvaraju iz izbornika računa.",
+  "logOutNoEmailBodyServiceApp": "Ova je aplikacija jedini način ulaska u ovaj račun: za povratak je potreban drugi prijavljeni uređaj ili kod od administratora. Najprije možete postaviti lozinku ili pristupni ključ u postavkama računa, koje se otvaraju iz izbornika računa.",
   "logOutWayBackUnreadBody": "Poslužitelj nije dostupan pa se ne može provjeriti ima li ovaj račun drugi način pristupa osim ovog preglednika. Ako ga nema, za povratak je potreban drugi prijavljeni uređaj ili kod administratora.",
   "logOutWayBackUnreadBodyApp": "Poslužitelj nije dostupan pa se ne može provjeriti ima li ovaj račun drugi način pristupa osim ove aplikacije. Ako ga nema, za povratak je potreban drugi prijavljeni uređaj ili kod administratora.",
   "remoteSignOutUnresolved": "Na ovom ste uređaju odjavljeni, ali sesija na poslužitelju još je otvorena. Pokušajte ponovno ili se obratite administratoru.",

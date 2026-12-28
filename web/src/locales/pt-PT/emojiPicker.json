@@ -102,6 +102,8 @@
       "hint": "Qualquer pessoa no espaço de trabalho pode usar o emoji que adicionar",
       "upload": "Carregar uma imagem",
       "name": "Nome do emoji",
+      "nameForm": "Não podem ser usadas maiúsculas nem símbolos, exceto - e _.",
+      "nameTaken": "Outro emoji já usa este nome.",
       "namePlaceholder": "folhinha-feliz",
       "cancel": "Cancelar",
       "save": "Guardar",

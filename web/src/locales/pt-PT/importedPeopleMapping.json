@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} menção",
   "usageMentions_many": "{{count}} menções",
   "usageMentions_other": "{{count}} menções",
-  "usageRecords": "em páginas, comentários ou reações da autoria dessa pessoa",
+  "usageRecords": "criou páginas, comentários ou reações",
   "place": "em «{{title}}»",
   "apply": "Aplicar associação",
   "applying": "A aplicar…",

@@ -152,7 +152,7 @@ type Picking = { kind: "add" } | { kind: "menu"; id: string } | { kind: "mode" }
  * An automation's editor in a phone's sheet: "←" and a blue "저장" in its
  * head; on white its name (with a clear), an open one's "활성" switch (at
  * once), where it applies ("〈DB|보기〉 ⌄ 의 모든 페이지에 적용", or a recurring one's
- * "〈DB〉에 적용"), "다음 경우에 사용:" (with two or more, "〈모든|하나라도 ⌄〉 조건 발생 시") over a
+ * "〈DB〉에 적용"), "다음 경우에 사용:" (with two or more, "조건이 〈모두|하나라도 ⌄〉 맞으면") over a
  * card per condition with "⋯", "+ 새 조건"/"+ 조건 추가" that lists the conditions
  * at the bottom, a line down to "작업", and the actions' cards with their own
  * "+ 새 작업". A condition on a deleted property is the desktop's red card, its

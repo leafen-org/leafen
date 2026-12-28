@@ -310,8 +310,26 @@ func (service *Service) began(name string, grant approoms.Grant) {
 				}
 				continue
 			}
-			began, well := time.Now(), false
 			told, _ := stop.now()
+			// Another version is put in: the loop goes on as that one.
+			if shut, is := app.places.people.shuts(); is {
+				select {
+				case <-shut:
+				case <-told:
+				case <-ctx.Done():
+				}
+				continue
+			}
+			// As the app stands now: its loop may be another of its actions, reach
+			// elsewhere, or be none.
+			if now := service.appByID(grant.App); now != nil {
+				app = now
+			}
+			if app.manifest.Realtime == nil || !app.manifest.Realtime.Loop {
+				service.loopGone(name, stop)
+				return
+			}
+			began, well := time.Now(), false
 			names := &roomNames{service: service, app: app, room: name}
 			guarded("a room's loop", func() {
 				_, err := service.perform(ctx, performance{app: app, action: app.manifest.Realtime.Action, by: byRoom, long: stop, loop: true,
@@ -352,6 +370,18 @@ func (service *Service) loopEnds(name string, stop *runStop, over bool) bool {
 	return true
 }
 
+// loopGone lets go of the loop of a room whose app has none any more: what is
+// said there is heard as in the app's other rooms.
+func (service *Service) loopGone(name string, stop *runStop) {
+	service.loopsMu.Lock()
+	defer service.loopsMu.Unlock()
+	stop.renewed()
+	if service.loops[name] == stop {
+		delete(service.loops, name)
+		service.rooms.CloseLoop(name)
+	}
+}
+
 // emptied tells a room's loop to stop once it closed: its last person left,
 // and no one's place is kept (approoms' standing.go) — unless someone came in
 // meanwhile, whose coming the room heard first.
@@ -366,7 +396,7 @@ func (service *Service) emptied(name string, _ approoms.Grant) {
 
 // outsideRoom is leafen_room_next and leafen_room_send in a run that isn't a room's loop.
 func outsideRoom(context.Context, []byte) ([]byte, error) {
-	return nil, errors.New("leafen_room_next and leafen_room_send are for the action of a room's loop (realtime.loop)")
+	return nil, saysNo(reasonRequest, "leafen_room_next and leafen_room_send are for the action of a room's loop (realtime.loop)")
 }
 
 // noRoom is leafen_room_listing in a run that no room's loop or message is.

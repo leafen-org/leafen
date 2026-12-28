@@ -117,8 +117,11 @@
    address under the cut. The card is those boxes and its line: 202 high with
    a picture and 102 without on an iPhone, 201.5 and 101.5 on a Galaxy A90,
    whose 1px line is drawn 0.76 high. */
+/* In one column that never wraps: a column that may wrap is as wide as its
+   longest line, and an address, which breaks nowhere, drew the picture and
+   the words out past the card. */
 :global([data-touch="true"]) .bookmarkCard[data-picture] {
-  flex-direction: column;
+  flex-flow: column nowrap;
 }
 :global([data-touch="true"]) .bookmarkPicture {
   height: 100px;

@@ -11,7 +11,7 @@ import {
 } from "@/lib/feedPostService";
 import type { CommentRecord } from "@/commentWire.generated";
 import { CreatedTime } from "@/components/CreatedTime";
-import { DotsHorizontal, SmileIcon } from "@/icons/leafen";
+import { AddReactionIcon, DotsHorizontal } from "@/icons/leafen";
 import { pageReactionsAfter, type PageReactionList } from "@/lib/commentReactions";
 import { hoverRestsAfterLayer } from "@/lib/hoverRest";
 import { newId } from "@/lib/ids";
@@ -203,15 +203,27 @@ export function FeedPost({
     return () => controller.abort();
   }, [rowId, service, visible]);
 
-  // Its line is read again once its discussion closes: replies, resolving
-  // and deleting happen there. The read waits for what the discussion still
+  // Its line and reactions are read again once its discussion closes: replies,
+  // resolving and deleting happen there. The read waits for what the discussion still
   // sends (ownWritesInFlight.ts): a reply sent just before closing could land
   // after that read, and the line kept the count before it.
   function closeThreads() {
     setThreadsOpen(false);
     if (!service) return;
     void afterOwnWrites().then(() => service.listComments(rowId, new AbortController().signal))
-      .then((value) => setComments({ status: "ready", value }), () => setComments({ status: "failed" }));
+      .then((value) => { setComments({ status: "ready", value }); setReactions(value.reactions); }, () => setComments({ status: "failed" }));
+  }
+
+  /** Resolves the post's reactions together, from its discussion: they go at once, and come back on a refusal. */
+  async function resolveReactions() {
+    if (!service) return;
+    const before = reactions;
+    setReactions({ pageReactions: [] });
+    try {
+      setReactions(await service.resolveReactions(rowId));
+    } catch {
+      setReactions(before);
+    }
   }
 
   /** Adds or takes back the reader's emoji: shown at once, put back on a refusal. */
@@ -292,7 +304,7 @@ export function FeedPost({
           {canReact ? (
             <button type="button" className={styles.action} aria-haspopup="dialog" data-feed-post-react data-press-keeps-focus
               aria-label={t("react")} title={t("react")} onClick={(event) => picker.open(event.currentTarget)}>
-              <SmileIcon size="small" aria-hidden="true" />
+              <AddReactionIcon size="small" aria-hidden="true" />
             </button>
           ) : null}
           <button type="button" className={styles.action} aria-haspopup="menu" data-feed-post-more
@@ -329,7 +341,7 @@ export function FeedPost({
       </FeedPostBodyBox>
       <section className={styles.comments} aria-label={t("commentsFor", { title })} data-feed-post-comments>
         {comments.status === "failed" ? <p className={styles.muted}>{t("commentsFailed")}</p> : null}
-        <CommentReactionChips reactions={reactions.pageReactions} userId={service?.userId ?? ""} workspaceId={analytics?.workspaceId}
+        <CommentReactionChips variant="post" reactions={reactions.pageReactions} userId={service?.userId ?? ""} workspaceId={analytics?.workspaceId}
           canReact={canReact} className={styles.reactions} onToggle={(emoji, reacted) => void react(emoji, reacted)}
           onOpenPicker={picker.open}
           addButton={canReact ? <AddReactionButton className={styles.addReaction} onOpen={picker.open} /> : null}
@@ -351,7 +363,8 @@ export function FeedPost({
         ) : null}
         {threadsOpen && session && analytics && summaryRef.current ? (
           <FeedPostThreads rowId={rowId} holderPageId={analytics.pageId} workspaceId={analytics.workspaceId} session={session}
-            canComment={!readOnly} anchor={summaryRef.current} onClose={closeThreads} />
+            canComment={!readOnly} reactions={reactions.pageReactions} onReact={(emoji, reacted) => void react(emoji, reacted)}
+            onResolveReactions={() => void resolveReactions()} anchor={summaryRef.current} onClose={closeThreads} />
         ) : null}
         {!readOnly && service && commentItems.length === 0 && comments.status !== "loading" ? (
           <div className={`${panelStyles.inlinePanel} ${styles.composer}`} data-feed-post-composer>

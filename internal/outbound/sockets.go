@@ -106,6 +106,8 @@ type SocketEntry struct {
 	Credentials []string
 	Setting     string
 	Unset       bool
+	// Trust are the certificates the administrator gave for it (trust.go).
+	Trust Trust
 	// Login is how Leafen logs in there before the run has the socket
 	// ("imap", "smtp"; login.go), "" for an address that is only connected to.
 	Login string
@@ -138,6 +140,10 @@ type Sockets struct {
 	// the socket counts among them.
 	Owner  string
 	Closed func() error
+	// Logins are the logins Leafen asks for the app itself, nil for an app
+	// that may ask them: what a socket carries can't be read, so none opens to
+	// a host of theirs.
+	Logins *Logins
 
 	open map[int]*socket
 	next int
@@ -177,10 +183,6 @@ var SocketTakes = reflect.TypeFor[socketRequest]()
 
 func socketAnswer(value any) ([]byte, error) { return json.Marshal(value) }
 
-func socketRefusal(message string) ([]byte, error) {
-	return socketAnswer(map[string]string{"error": message})
-}
-
 // socketNo is a refusal with why, by the names every no of the platform's has (refused.go).
 func socketNo(why, message string) ([]byte, error) {
 	return socketAnswer(map[string]string{"error": message, "reason": why})
@@ -190,14 +192,14 @@ func socketNo(why, message string) ([]byte, error) {
 func (run *Sockets) Call(ctx context.Context, name string, payload []byte) ([]byte, error) {
 	request := socketRequest{}
 	if err := json.Unmarshal(payload, &request); err != nil {
-		return socketRefusal("a socket call takes JSON")
+		return socketNo(WhyRequest, "a socket call takes JSON")
 	}
 	if name == "leafen_socket_open" {
 		return run.openSocket(ctx, request)
 	}
 	opened := run.open[request.Socket]
 	if opened == nil {
-		return socketRefusal("no such socket")
+		return socketNo(WhyGone, "no such socket")
 	}
 	switch name {
 	case "leafen_socket_write":
@@ -205,26 +207,26 @@ func (run *Sockets) Call(ctx context.Context, name string, payload []byte) ([]by
 			return run.measure(opened, request)
 		}
 		data, err := base64.StdEncoding.DecodeString(request.Data)
-		if err != nil || len(data) > SocketChunk {
-			return socketRefusal("data is base64 of up to 64 KB")
+		if why := chunkNo(data, err); why != "" {
+			return socketNo(why, "data is base64 of up to 64 KB")
 		}
 		if Mentions(string(data)) {
 			filled, err := run.Credentials.Fill(string(data), opened.credentials)
 			if err != nil {
-				return socketRefusal(err.Error())
+				return socketNo(whyOf(err, WhyListed), err.Error())
 			}
 			data = []byte(filled)
 		}
-		_ = opened.conn.SetWriteDeadline(time.Now().Add(SocketDial))
+		_ = opened.conn.SetWriteDeadline(by(ctx, SocketDial))
 		written, err := opened.conn.Write(data)
 		opened.Sent += int64(written)
 		if err != nil {
 			run.close(request.Socket, "write failed")
-			return socketRefusal("the connection broke")
+			return socketNo(WhyFailed, "the connection broke")
 		}
 		return socketAnswer(map[string]bool{"ok": true})
 	case "leafen_socket_read":
-		return run.read(request)
+		return run.read(ctx, request)
 	case "leafen_socket_close":
 		run.close(request.Socket, "closed")
 		return socketAnswer(map[string]bool{"ok": true})
@@ -235,7 +237,7 @@ func (run *Sockets) Call(ctx context.Context, name string, payload []byte) ([]by
 // read hands the run what the other end sent, the secrets it filled never
 // among it; what is held back for that goes out first once it may, and the
 // socket closes only with the last of what waits.
-func (run *Sockets) read(request socketRequest) ([]byte, error) {
+func (run *Sockets) read(ctx context.Context, request socketRequest) ([]byte, error) {
 	opened := run.open[request.Socket]
 	size := request.Max
 	if size <= 0 || size > SocketChunk {
@@ -254,7 +256,7 @@ func (run *Sockets) read(request socketRequest) ([]byte, error) {
 	// other end closes or the wait ends — so an empty answer always means the
 	// wait passed, however small the reads.
 	if len(data) == 0 && opened.ended == nil {
-		deadline := time.Now().Add(wait)
+		deadline := by(ctx, wait)
 		_ = opened.conn.SetReadDeadline(deadline)
 		buffer := make([]byte, size)
 		for len(data) == 0 && opened.ended == nil {
@@ -285,19 +287,43 @@ func (run *Sockets) read(request socketRequest) ([]byte, error) {
 	return socketAnswer(answer)
 }
 
+// by is when a wait is over that begins now, and no later than its run's.
+func by(ctx context.Context, wait time.Duration) time.Time {
+	over := time.Now().Add(wait)
+	if ends, has := ctx.Deadline(); has && ends.Before(over) {
+		return ends
+	}
+	return over
+}
+
+// chunkNo is why what a call hands a socket isn't taken: it isn't base64, or it is too long; "" where it is.
+func chunkNo(data []byte, unread error) string {
+	switch {
+	case unread != nil:
+		return WhyRequest
+	case len(data) > SocketChunk:
+		return WhySize
+	}
+	return ""
+}
+
 // measure answers how many bytes a write would send once Leafen fills the
 // credentials in it — fields not marked secret only — and sends nothing: a
 // protocol that writes a length before the bytes (an IMAP literal) can count
 // what it can't see.
 func (run *Sockets) measure(opened *socket, request socketRequest) ([]byte, error) {
 	data, err := base64.StdEncoding.DecodeString(request.Measure)
-	if err != nil || len(data) > SocketChunk || request.Data != "" {
-		return socketRefusal("measure is base64 of up to 64 KB, with no data")
+	why := chunkNo(data, err)
+	if request.Data != "" {
+		why = WhyRequest
+	}
+	if why != "" {
+		return socketNo(why, "measure is base64 of up to 64 KB, with no data")
 	}
 	length := len(data)
 	if Mentions(string(data)) {
 		if length, err = run.Credentials.Measure(string(data), opened.credentials); err != nil {
-			return socketRefusal(err.Error())
+			return socketNo(whyOf(err, WhyListed), err.Error())
 		}
 	}
 	return socketAnswer(map[string]int{"length": length})
@@ -340,7 +366,7 @@ func (run *Sockets) openSocket(ctx context.Context, request socketRequest) ([]by
 		return socketNo(WhyNotSet, fmt.Sprintf("the administrator hasn't set the app's %q yet (%s)", name, place))
 	}
 	if len(run.open) >= SocketsPerRun {
-		return socketRefusal("a run keeps at most 4 sockets open")
+		return socketNo(WhyTooMany, "a run keeps at most 4 sockets open")
 	}
 	opened := &socket{SocketRecord: SocketRecord{Address: address, Opened: time.Now()}, credentials: entry.Credentials}
 	if why, says := run.connect(ctx, opened, entry, request.Login); says != "" {

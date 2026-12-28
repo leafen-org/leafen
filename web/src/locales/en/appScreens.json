@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Kept as files",
       "lossExcalidraw": "Excalidraw drawings",
       "lossExcalidrawWhy": "Kept as files",
+      "lossCellFiles": "Pictures and files inside table cells",
+      "lossCellFilesWhy": "Placed right after the table",
+      "lossTitleFiles": "Pictures and files in a callout’s title",
+      "lossTitleFilesWhy": "Placed at the top inside the callout",
       "lossKept": "Files Leafen doesn’t keep (SVG, HTML, empty files)",
       "lossKeptWhy": "Not moved"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Opening the document…",
+    "opening": "Opening the editor… What you type goes in once it’s open.",
     "failed": "This document couldn’t be opened.",
     "none": "Press an HWP or HWPX file on a page to open it here.",
     "page": "Page {{at}} of {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Couldn’t save the file. Try again.",
     "printFailed": "Couldn’t print. Try again.",
     "downloadFailed": "Couldn’t download the file. Try again.",
+    "linkNowhere": "This link doesn’t go to a web page or an email address, so it can’t be opened here.",
     "savedAsHwpx": "This HWP couldn’t be written back whole, so it was saved as HWPX.",
     "noEditor": "The editor couldn’t start here, so the document is shown to read.",
     "touch": "Shown to read first on a touch screen.",
@@ -403,7 +409,11 @@
       "open": "Open",
       "unknown": "Hangul files protected this way can’t be opened here yet. Remove the password in Hancom Office, save the file and attach it again.",
       "distribution": "This .hwpx file was saved for distribution, so it can’t be opened here. Download it and open it in Hancom Office.",
-      "short": "This file opened to read: it can’t be saved with its password again, which is shorter than five characters."
+      "short": "This file opened to read: it can’t be saved with its password again, which is shorter than five characters.",
+      "leftOff": "It will be saved without its password",
+      "leftOffWhat": "This format can’t be locked with a password, so anyone who has the saved file can open it.",
+      "cancel": "Cancel",
+      "download": "Download"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown tools — an Obsidian vault, or Bear, Joplin, Craft, Roam and others’ Markdown exports"
     },
     "markdownPick": "Upload a Markdown export (.zip)",
-    "markdownLead": "For an Obsidian vault, zip the vault folder and choose it. From other tools, export your notes as Markdown (Bear: Export Notes › Markdown or TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), zip the folder and choose it.",
+    "markdownLead": "For an Obsidian vault, zip the vault folder and choose it. From other tools, export your notes as Markdown (Bear: Export Notes → Markdown or TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), zip the folder and choose it.",
     "markdownReading": "Reading the notes… {{done}} of {{total}}",
     "markdownAgain": "Moved this export here before: only what changed since comes in.",
     "obsidianAgain": "Moved this vault here before: only what changed since comes in.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Kept as text, not as a multi-select"
     },
     "siyuanPick": "Upload SiYuan notebooks (.zip)",
-    "siyuanLead": "Zip the workspace’s data folder (SiYuan › Settings › About shows where it is), or choose a notebook’s Export › SiYuan .sy.zip. Each notebook becomes a page with its documents under it.",
+    "siyuanLead": "Zip the workspace’s data folder (SiYuan → Settings → About shows where it is), or choose a notebook’s Export → SiYuan .sy.zip. Each notebook becomes a page with its documents under it.",
     "siyuanReading": "Reading the documents… {{done}} of {{total}}",
     "siyuanAgain": "Moved these notebooks here before: only what changed since comes in.",
     "noSiyuan": "No SiYuan documents (.sy) in this ZIP.",
@@ -476,7 +486,7 @@
     "evernotePick": "Upload Evernote exports (.enex)",
     "evernoteChosen_one": "{{count}} file",
     "evernoteChosen_other": "{{count}} files",
-    "evernoteLead": "In Evernote: a notebook’s ⋯ › Export notebook… › ENEX. Choose several notebooks’ files at once, or a ZIP of them. Each notebook becomes a database.",
+    "evernoteLead": "In Evernote: a notebook’s ⋯ → Export notebook… → ENEX. Choose several notebooks’ files at once, or a ZIP of them. Each notebook becomes a database.",
     "evernoteReading": "Reading the notes… {{done}}",
     "evernoteAgain": "Moved from Evernote here before: these notebooks carry that move on.",
     "noEnex": "No ENEX files among those.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Reading the site’s spaces…",
     "noSpaces": "This account can’t read any spaces on the site.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Make an API token at id.atlassian.com › Security › API tokens — a scoped one that can read Confluence works too. Pages, their tree, attachments and comments come over.",
+    "apiLead": "Make an API token at id.atlassian.com → Security → API tokens — a scoped one that can read Confluence works too. Pages, their tree, attachments and comments come over.",
     "siteMissing": "Type the site’s address first.",
     "authFailed": "Confluence didn’t accept the email and API token.",
     "siteFailed": "Couldn’t reach that Confluence site.",
@@ -512,7 +522,7 @@
     "pick": "Upload a Confluence export (.zip)",
     "choose": "Choose file",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "In Confluence: Space settings › Export space › HTML. Blog posts and comments aren’t in that export.",
+    "confluenceLead": "In Confluence: Space settings → Export space → HTML. Blog posts and comments aren’t in that export.",
     "go": "Import",
     "reading_one": "Reading the export… {{done}} of {{count}} page",
     "reading_other": "Reading the export… {{done}} of {{count}} pages",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "The export didn’t include them",
     "lossOutsideImage": "Pictures from other sites",
     "lossOutsideImageWhy": "Kept as bookmarks to their address",
-    "lossCellBlocks": "Pictures, lists and code inside table cells",
-    "lossCellBlocksWhy": "Cells keep their text only",
+    "lossCellBlocks": "Lists, code and tables inside table cells",
+    "lossCellBlocksWhy": "Lists and code kept as the cell’s text, tables placed right after",
+    "lossCellFiles": "Pictures and files inside table cells",
+    "lossCellFilesWhy": "Placed right after the table",
+    "lossTitleFiles": "Pictures and files in a callout’s title",
+    "lossTitleFilesWhy": "Placed at the top inside the callout",
     "lossOtherPage": "Links to pages outside the space",
     "lossOtherPageWhy": "Kept as text",
     "lossResolvedComments": "Resolved comments",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Opening the document…",
-    "opening": "Opening the editor… Read only until then.",
+    "opening": "Opening the editor… What you type goes in once it’s open.",
     "failed": "This document couldn’t be opened.",
     "none": "Press a docx, xlsx or pptx file on a page to open it here.",
     "reading": "Read only",
@@ -663,6 +677,7 @@
     "downloadFailed": "Couldn’t download",
     "undo": "Undo",
     "redo": "Redo",
+    "font": "Font",
     "openElsewhere": "Other files open from their pages: this window edits the file you opened here.",
     "pressWhere": "The place you pressed couldn’t be found. Press where you want to write.",
     "newElsewhere": "New documents are made in Leafen’s Library → Documents, with “New document”: this window edits the file you opened here.",
@@ -680,12 +695,62 @@
     "sealedWrong": "That password isn’t right. Try again.",
     "sealedPassword": "Password",
     "sealedOpen": "Open",
-    "sealedUnknown": "Files protected this way can’t be opened here yet. Remove the password in Word, Excel or PowerPoint, save the file and attach it again."
+    "sealedUnknown": "Files protected this way can’t be opened here yet. Remove the password in Word, Excel or PowerPoint, save the file and attach it again.",
+    "sealedLeftOff": "It will be saved without its password",
+    "sealedLeftOffWhat": "This format can’t be locked with a password, so anyone who has the saved file can open it.",
+    "sealedCancel": "Cancel",
+    "sealedDownload": "Download",
+    "refuses": {
+      "other": "This can’t be done here.",
+      "protected": "This sheet is protected, so it can’t be changed.",
+      "workbook": "The sheets of this file are protected, so they can’t be added, moved, or renamed.",
+      "array": "You can’t change part of an array formula’s result. Select the whole array to change it.",
+      "arrayInTable": "A table can’t hold an array formula that fills several cells.",
+      "name": "That isn’t a valid name or cell address.",
+      "nameTaken": "That name is already in use. Enter another one.",
+      "cutSize": "The cut cells and the range you’re pasting into are different sizes. Select a single cell or a range of the same size.",
+      "cutHidden": "Cut cells can’t be pasted into rows hidden by a filter.",
+      "cutInside": "Cut rows or columns can’t be inserted inside themselves.",
+      "merged": "This works only when all the merged cells are the same size.",
+      "pushedOff": "This would push cells with content off the sheet.",
+      "tableShift": "This would shift cells of a table on this sheet.",
+      "several": "This doesn’t work with several ranges selected.",
+      "tooLarge": "The range is too large to fill.",
+      "longFormula": "The formula is too long.",
+      "unchecked": "Only English is checked for spelling here. Text in other languages wasn’t checked."
+    },
+    "unlike": {
+      "gone": "Saving leaves out what this editor doesn’t support: {{things}}.",
+      "some": "This file uses features this editor doesn’t support, so saving may leave some of it out.",
+      "kept": "These don’t work in this editor but stay in the file: {{things}}.",
+      "things": {
+        "slicers": "slicers",
+        "timelines": "timelines",
+        "model": "the data model and data connections",
+        "formatting": "some conditional formatting",
+        "pivots": "some PivotTables (their values stay)",
+        "macros": "macros",
+        "controls": "form controls and embedded objects",
+        "headerPictures": "pictures in headers and footers",
+        "links": "links to other files",
+        "sheets": "some sheets",
+        "charts": "some charts",
+        "objects": "objects such as grouped shapes and SmartArt",
+        "formulas": "some formulas (their values stay)",
+        "values": "cell values that couldn’t be read",
+        "other": "other features"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Turn on Tailscale (free public address) under Server admin → Access from outside: Leafen gets an https address, and this one changes to it.",
     "member": "Once a server administrator turns on Server admin → Access from outside, Leafen has an https address and this one changes to it. Ask them to.",
     "turnOn": "Turn on outside access"
+  },
+  "typedAhead": {
+    "notYet": "Opening the editor… You can paste once it’s open.",
+    "where": "It isn’t clear where “{{words}}” goes. Press where you want it, and it goes in there.",
+    "field": "What goes in once the editor is open"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "The file is damaged or isn’t a PowerPoint presentation.",
       "hangul": "The file is damaged or isn’t a Hangul document."
     },
-    "next": "Download it to open it with another app."
+    "next": "Download it to open it with another app.",
+    "partly": "Part of the file is damaged, so it’s shown to read only. The damaged part may not show."
   },
   "appFailure": {
     "codes": {

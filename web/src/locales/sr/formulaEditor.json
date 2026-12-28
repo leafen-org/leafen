@@ -5,6 +5,7 @@
   "placeholder": "Ваша формула",
   "preview": "Преглед:",
   "previewSearch": "Претрага",
+  "closedProperty": "Својство које не можете да видите",
   "pickPreview": "Изабери страницу",
   "previewSheetTitle": "Преглед резултата формуле странице",
   "syntaxCheck": "Провера синтаксе",

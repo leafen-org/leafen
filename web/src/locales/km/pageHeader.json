@@ -23,6 +23,7 @@
     "pickDate": "ជ្រើសរើសកាលបរិច្ឆេទ",
     "untilAction": "ផ្ទៀងផ្ទាត់រហូតដល់ថ្ងៃនេះ",
     "verified": "បានផ្ទៀងផ្ទាត់",
+    "expired": "ការផ្ទៀងផ្ទាត់បានផុតកំណត់",
     "someone": "នរណាម្នាក់",
     "verifiedUntil": "រហូតដល់ {{date}}",
     "verifiedIndefinitelyTip": "ផ្ទៀងផ្ទាត់ដោយ <name>{{name}}</name> ដោយគ្មានកាលបរិច្ឆេទបញ្ចប់",

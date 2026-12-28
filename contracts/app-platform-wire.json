@@ -350,6 +350,7 @@
         { "goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string" },
         { "goName": "Version", "jsonName": "version", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>" },
+        { "goName": "Languages", "jsonName": "languages", "goType": "[]string", "tsType": "string[]", "optional": true },
         { "goName": "Description", "jsonName": "description", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Developer", "jsonName": "developer", "goType": "appDeveloperWire", "tsType": "AppDeveloper" },
         { "goName": "Trust", "jsonName": "trust", "goType": "string", "tsType": "\"builtin\" | \"catalog\" | \"signed\" | \"unsigned\"" },
@@ -1088,7 +1089,8 @@
         { "goName": "Status", "jsonName": "status", "goType": "int", "tsType": "number" },
         { "goName": "Headers", "jsonName": "headers", "goType": "map[string]string", "tsType": "Record<string, string>" },
         { "goName": "Body", "jsonName": "body", "goType": "string", "tsType": "string" },
-        { "goName": "BodyBase64", "jsonName": "bodyBase64", "goType": "bool", "tsType": "boolean" }
+        { "goName": "BodyBase64", "jsonName": "bodyBase64", "goType": "bool", "tsType": "boolean" },
+        { "goName": "URL", "jsonName": "url", "goType": "string", "tsType": "string" }
       ]
     },
     {

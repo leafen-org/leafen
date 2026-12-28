@@ -322,7 +322,7 @@ func deleteCommentRecordForTarget(
 			response = commentDeletionResponse{Deletion: renderCommentDeletion(job), Duplicate: true}
 			return nil
 		}
-		root, err := loadCommentForTarget(txApp, target, commentID)
+		root, err := loadCommentShownTo(txApp, actorID, target, commentID)
 		if err != nil {
 			return err
 		}

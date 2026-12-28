@@ -75,7 +75,6 @@ export async function takeUploads(by: Asker, asked: { most?: unknown; blob?: unk
 /** The window: where the files come from, then how they go. Answers those that came, null where the person let it be. */
 async function chosen(by: Asker, most: number): Promise<AppFile[] | null> {
   const text = wordsIn(by.language, "send");
-  const back = by.roomFor?.();
   let given: File[] | null = null, drive = false, came: AppFile[] | null = null;
   const input = element("input");
   input.type = "file";
@@ -158,7 +157,6 @@ async function chosen(by: Asker, most: number): Promise<AppFile[] | null> {
   } });
   if (drive && !given) came = await fromDrive(by, most);
   if (came) saidYes();
-  back?.();
   return came;
 }
 

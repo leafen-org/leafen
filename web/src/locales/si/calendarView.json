@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "පෙර දිනයට යන්න",
     "nextDay": "ඊළඟ දිනයට යන්න",
+    "noItems": "අයිතම නැත",
     "newItem": "නව අයිතමය"
   }
 }

@@ -27,6 +27,9 @@ const (
 	errorCodeAllowedEmailDomainInvalid = "LEAFEN_ALLOWED_EMAIL_DOMAIN_INVALID"
 	errorCodeAllowedEmailDomainUnused  = "LEAFEN_ALLOWED_EMAIL_DOMAIN_UNUSED"
 	joinableWorkspacesWindow           = 100
+	// allowedEmailDomainAddAuditAction is the log's line of who allowed a
+	// domain, whose word it is on whoever comes in by it (service_account_letting_in.go).
+	allowedEmailDomainAddAuditAction = "workspace.allowed_email_domain.add"
 )
 
 var (
@@ -177,7 +180,7 @@ func addWorkspaceAllowedEmailDomain(event *core.RequestEvent) error {
 		if added, _ := result.RowsAffected(); added == 0 {
 			return nil
 		}
-		return recordAllowedEmailDomainAudit(txApp, authorization, "workspace.allowed_email_domain.add", domain, now)
+		return recordAllowedEmailDomainAudit(txApp, authorization, allowedEmailDomainAddAuditAction, domain, now)
 	})
 	if errors.Is(err, errAllowedEmailDomainUnused) {
 		return apiError(event, http.StatusConflict, errorCodeAllowedEmailDomainUnused,
@@ -372,15 +375,17 @@ func joinWorkspaceByEmailDomain(event *core.RequestEvent) error {
 		} else if err != nil {
 			return err
 		}
+		domains, _, err := emailJoinsAvailable(txApp, user)
+		if err != nil {
+			return err
+		}
 		now := time.Now().UTC().UnixMilli()
-		if err := joinWorkspaceAsMember(txApp, workspaceID, user.Id, user.Id, now); err != nil {
+		if err := joinWorkspaceLetIn(txApp, workspaceID, user.Id, user.Id, now, func() error {
+			return keepWorkspaceLetInByDomain(txApp, workspaceID, user.Id, domains, now)
+		}); err != nil {
 			return err
 		}
 		if _, err := advanceWorkspacePermissionCursor(txApp, workspaceID, now); err != nil {
-			return err
-		}
-		domains, _, err := emailJoinsAvailable(txApp, user)
-		if err != nil {
 			return err
 		}
 		return recordOrganizationAuditEvent(txApp, organizationAuditEvent{

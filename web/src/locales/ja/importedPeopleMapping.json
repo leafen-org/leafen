@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}}件の値",
   "usageMentions_other": "{{count}}件のメンション",
-  "usageRecords": "本人が作成したページ、コメント、リアクション",
+  "usageRecords": "ページ、コメント、リアクションを作成",
   "place": "「{{title}}」内",
   "apply": "マッピングを適用",
   "applying": "適用中…",

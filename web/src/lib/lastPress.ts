@@ -280,6 +280,8 @@ const KEEPER = `${CONTROL}, [contenteditable], [role="menu"], [role="listbox"], 
  *  nothing, the next letter landing nowhere, the control lit). */
 export function openerOf(focused: HTMLElement | null): HTMLElement | null {
   if (keysFromNothing()) return null;
+  // What holds the typing from the press on (heldFromPress.ts) is no control: the one pressed is.
+  if (focused?.dataset.newPageTypingHold) focused = null;
   if (focused && (focused.matches(KEEPER) || focused.isContentEditable)) return focused;
   const control = pressed && !keyLast && pressed.element.isConnected && Date.now() - pressed.at < 1500 ? pressed.element : null;
   return control && (!focused || focused.contains(control)) ? control : focused;

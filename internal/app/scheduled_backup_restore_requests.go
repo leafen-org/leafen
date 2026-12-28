@@ -331,7 +331,7 @@ func stageRestore(work string, source scheduledBackupSnapshotSource, name string
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: name, SHA256: source.manifestSHA256,
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(),
-		RequestedBy: source.requestedBy, Made: source.manifest.CreatedAt, filesSettled: true,
+		RequestedBy: source.requestedBy, FirstSetup: source.firstSetup, Made: source.manifest.CreatedAt, filesSettled: true,
 	}); err != nil {
 		_ = dropRestoreFolder(staged)
 		return err

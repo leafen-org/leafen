@@ -15,12 +15,11 @@ import (
 // in their organization's audit log. Nobody else's access changes.
 
 // administratorContentTakeOverSQL marks such a page in the content list: a
-// private page of someone who is no longer a member, which the owner does
-// not hold in full yet.
-const administratorContentTakeOverSQL = `(` + administratorContentPrivateOwnerSQL + ` != ''
+// private page of someone who is no longer in the workspace
+// (workspacePersonSQL), which the owner does not hold in full yet.
+var administratorContentTakeOverSQL = `(` + administratorContentPrivateOwnerSQL + ` != ''
 	AND [[page]].[[private_owner_id]] != {:personId}
-	AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[member]]
-		WHERE [[member]].[[workspace_id]] = {:workspaceId} AND [[member]].[[user_id]] = [[page]].[[private_owner_id]])
+	AND NOT ` + workspacePersonSQL("{:workspaceId}", "[[page]].[[private_owner_id]]") + `
 	AND NOT EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[held]]
 		WHERE [[held]].[[page_id]] = [[page]].[[id]] AND [[held]].[[principal_type]] = 'user'
 			AND [[held]].[[principal_id]] = {:personId} AND [[held]].[[role]] = 'full_access'))`
@@ -34,13 +33,15 @@ const administratorContentPrivateOwnerSQL = `(CASE WHEN [[page]].[[private_owner
 	`' THEN '' ELSE COALESCE([[page]].[[private_owner_id]], '') END)`
 
 // workspaceContentMemberPrivateSQL is a page, aliased [[page]], that is
-// another member's own private page: its person is in the workspace still
-// and it is theirs, so its owner's view of the workspace's content leaves it
-// out, as their export of the workspace does. A private page whose person
-// left is in it, to be taken over.
-const workspaceContentMemberPrivateSQL = `(` + administratorContentPrivateOwnerSQL + ` NOT IN ('', {:personId})
-	AND EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[private_member]]
-		WHERE [[private_member]].[[workspace_id]] = {:workspaceId} AND [[private_member]].[[user_id]] = [[page]].[[private_owner_id]]))`
+// another person's own private page: they are in the workspace still
+// (workspacePersonSQL) and it is theirs, so an owner's view of the
+// workspace's content leaves it out, as their export of the workspace does.
+// A private page whose person left is in it, to be taken over. The owner the
+// workspace names has no membership: asked of the memberships alone, they
+// read as someone who left, and the owners beside them were shown their
+// private pages, to take over, and the files on them.
+var workspaceContentMemberPrivateSQL = `(` + administratorContentPrivateOwnerSQL + ` NOT IN ('', {:personId})
+	AND ` + workspacePersonSQL("{:workspaceId}", "[[page]].[[private_owner_id]]") + `)`
 
 var errAdministratorContentTakeOverRefused = errors.New("administrator content take-over refused")
 

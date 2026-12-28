@@ -17,7 +17,7 @@
   "usageMentions_few": "{{count}} згадки",
   "usageMentions_many": "{{count}} згадок",
   "usageMentions_other": "{{count}} згадки",
-  "usageRecords": "на сторінках, у коментарях або реакціях цієї особи",
+  "usageRecords": "Створені сторінки, коментарі або реакції",
   "place": "у «{{title}}»",
   "apply": "Зіставити",
   "applying": "Зіставлення…",

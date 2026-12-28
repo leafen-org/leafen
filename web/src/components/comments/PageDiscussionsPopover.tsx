@@ -9,7 +9,7 @@ import type { NativeComment } from "@/lib/commentService";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { Session } from "@/types";
 import { authorLabel, commentAuthorFace, commentPropertyId } from "./commentModel";
-import { openComments } from "./commentPanelEvents";
+import { goToDiscussion } from "./discussionPlace";
 import { DiscussionFilterSheet } from "./DiscussionFilterMenu";
 import {
   DISCUSSION_SECTION_LABELS, discussionFilterPeople, discussionLine, discussionPeople, discussionShown, filterChanged, latestReplyWords, listedDiscussions, OPEN_DISCUSSIONS,
@@ -94,14 +94,10 @@ function PageDiscussions({
   ), [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
   const style: CSSProperties = place ? popoverPlacementStyle(place) : { visibility: "hidden" };
 
-
-  // A database page's property thread opens beside its line where the page
-  // has room for its card there, else among all the page's discussions.
   function openThread(root: NativeComment) {
     if (visitor) return;
     onClose();
-    if (!commentPropertyId(root.body)) openComments({ pageId, blockId: root.blockId ?? null, activeCommentId: root.id });
-    else if (!openComments({ pageId, blockId: null, activeCommentId: root.id, linkedThreadId: root.id })) openComments({ pageId, all: true, activeCommentId: root.id });
+    goToDiscussion(pageId, root);
   }
 
   // A phone's is a "모든 토론" half sheet: white,

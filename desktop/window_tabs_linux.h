@@ -25,6 +25,8 @@ typedef struct {
 	// the window's ground is under its page, as till one of those has loaded.
 	char *home;
 	bool ground;
+	// Where a script last had its page, or a frame in it, go.
+	char *script;
 	// The script its first page alone runs, till that page is there.
 	WebKitUserScript *first;
 } LeafenTab;

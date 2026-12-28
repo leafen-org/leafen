@@ -37,7 +37,7 @@ func (formulas *interactiveAutomationFormulas) buttonPageField(reference databas
 		if id == "" {
 			return nil
 		}
-		return newDatabaseFormulaPeople(formulas.app, nil).personReference(id, "")
+		return newDatabaseFormulaPeople(formulas.app, nil).personReference(id, "", "")
 	}
 	switch name {
 	case interactiveAutomationButtonPageName:

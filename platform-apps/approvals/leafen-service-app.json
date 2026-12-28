@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.approvals",
   "slug": "approvals",
-  "version": "2.0.21",
+  "version": "2.0.24",
   "name": {"en": "Approvals", "ko": "결재"},
   "description": {"en": "Ask for approval, decide on what you're asked, and look back over every request.", "ko": "결재를 올리고, 받은 요청을 결정하고, 지난 요청을 모두 돌아봅니다."},
   "developer": {"name": "Leafen"},

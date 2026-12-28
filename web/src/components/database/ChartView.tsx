@@ -3,13 +3,15 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, DbView, Page } from "@/lib/types";
+import { usePageNames } from "@/lib/pageNames";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { applyView, type QueryBounds } from "./query";
 import { dateKey, formatDate } from "./dateUtils";
 import { compactNumberValue, formatNumberValue, numberDisplayForProperty } from "./numberFormat";
-import { percentPresentationProperty } from "./rollupNumberDisplay";
+import { shownNumberConfig } from "./rollupNumberDisplay";
 import { rollupDurationText } from "./rollupDateDisplay";
 import type { SummaryValueBounds } from "./summaryValue";
-import { chartStackGrouping, isChartGroupableProperty } from "./chartViewBuckets";
+import { chartStackGrouping, isChartGroupableProperty, type ChartValueContext } from "./chartViewBuckets";
 import { chartAxisKind, chartFirstAxis } from "./chartGroupingConfiguration";
 import {
   aggregateChartValue,
@@ -106,6 +108,12 @@ export function ChartView({
   const aggregateSupported = !notionChartAggregateRequiresProperty(aggregate) || !!aggregateBy;
   const aggregateFamily = notionChartAggregateFamily(aggregate);
 
+  // Its groups are named, and go by their names, as the screen knows them now: a guest's name is asked for once the
+  // chart names them, and one renamed changes under it.
+  const peopleNamed = usePeopleDirectoryRevision(), pageNames = usePageNames();
+  const valueContext: ChartValueContext = { properties: props, pagesById, bounds: snapshot.summaryValueBounds,
+    propertiesByDatabaseId: snapshot.propertiesByDatabaseId, names: pageNames };
+
   // Its filters' "현재" sprint is read after its rows: they are counted again once it comes.
   const sprints = useRelativeSprintsVersion();
   const shown = useMemo(
@@ -129,10 +137,11 @@ export function ChartView({
       snapshot.currentUserId,
       snapshot.queryBounds,
       sprints,
+      peopleNamed,
     ]
   );
-  const numberProperty = aggregateBy ? percentPresentationProperty(aggregateBy, props, snapshot.propertiesByDatabaseId) : undefined;
-  const propertyNumber = aggregateFamily === "number" && numberProperty ? numberDisplayForProperty({ config: { ...numberProperty.config } }) : null;
+  const propertyNumber = aggregateFamily === "number" && aggregateBy
+    ? numberDisplayForProperty({ config: shownNumberConfig(aggregateBy, props, snapshot.propertiesByDatabaseId) }) : null;
   const numberFormat = propertyNumber?.format ?? "number";
   // A number chart's value as a cell writes its calculation, and a date's. Its "기간" is written apart (dateSpan).
   const formatValue = (value: number, format = numberFormat, decimals?: number) => {
@@ -159,7 +168,7 @@ export function ChartView({
   const data = groupProp && aggregateSupported && chartType !== "number" ? chartData({
     rows: shown, groupProp, stackProp, settings, theme: view.config?.chartColorTheme,
     colorByValue: view.config?.chartColorByValue === true, slices: chartType === "donut", accumulate: chartCumulativeApplies(settings, aggregate),
-    personBounds: snapshot.queryBounds.personValue, valueContext: { properties: props, pagesById, bounds: snapshot.summaryValueBounds, propertiesByDatabaseId: snapshot.propertiesByDatabaseId },
+    personBounds: snapshot.queryBounds.personValue, valueContext,
     aggregate: dateCalculation ? () => null : valueOf, format: markText, perRow: aggregate === "value",
   }) : null;
   // In a dashboard widget it fills the card, less its own 4px top, 12px foot
@@ -219,7 +228,7 @@ export function ChartView({
   const onOpen = rowsSource ? (category: { key: string }) => setOpenedKey(category.key) : undefined;
   const rowsWindow = opened && rowsSource && groupProp ? <ChartRowsWindow source={rowsSource} category={opened} groupProp={groupProp} stackProp={stackProp}
     stackGrouping={chartStackGrouping(settings)}
-    personBounds={snapshot.queryBounds.personValue} valueContext={{ properties: props, pagesById, bounds: snapshot.summaryValueBounds, propertiesByDatabaseId: snapshot.propertiesByDatabaseId }}
+    personBounds={snapshot.queryBounds.personValue} valueContext={valueContext}
     onClose={() => setOpenedKey(null)} /> : null;
   // A donut's middle holds its calculation over the rows its groups hold, each row once — a row with two of a
   // multi-select's options counts once though it is in two slices — as a number chart of those rows counts it: the
@@ -247,8 +256,7 @@ export function ChartView({
     ? <DonutChart categories={categories} settings={settings} height={height} width={width} centerValue={donutCenterText} centerName={donutCenterLabel} ariaLabel={ariaLabel} onOpen={opens} />
     : data && chartType !== "number" ? <ChartCartesian data={data} kind={chartType} settings={settings} height={height} width={width} formatTick={markText}
       formatCategoryTick={(value) => {
-        const property = percentPresentationProperty(groupProp, props, snapshot.propertiesByDatabaseId);
-        const number = numberDisplayForProperty({ config: { ...property.config } });
+        const number = numberDisplayForProperty({ config: shownNumberConfig(groupProp, props, snapshot.propertiesByDatabaseId) });
         return formatNumberValue(value, number.format, number.decimals);
       }}
       {...valueAxis} axisNames={{ x: groupProp.name || t(`${CHART_NS}:untitledProperty`), y: valueName }}

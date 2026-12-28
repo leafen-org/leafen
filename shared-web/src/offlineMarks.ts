@@ -2,13 +2,13 @@
 // whether it is on, which files are here and which the person asked to be
 // ("Available offline"), how far keeping them is, and whether the server is
 // away. The drive's page keeps the files and says all of it
-// (drive-web/src/offline/offline.ts), a page of the office's those asked for
-// (office-web/src/keepingAsked.ts); a screen that only shows it reads what
+// (leafen-drive/drive-web/src/offline/offline.ts), a page of the office's those asked for
+// (leafen-office/office-web/src/keepingAsked.ts); a screen that only shows it reads what
 // is here (readOffline). Either asks for a file to be here, or no longer, the
 // same way (ask), and the pages that keep the files are told, in this tab or
 // another; and so is every page of what they keep (nowHere).
 import { useSyncExternalStore } from "react";
-import { canKeep, changeList, madeHere, readList, type KeptList } from "./offlineKept";
+import { canKeep, changedHere, changeList, letGoOf, madeHere, readList, type KeptList } from "./offlineKept";
 
 /** How far keeping is: files here of those to be here. */
 export type Progress = { done: number; of: number };
@@ -23,11 +23,13 @@ export type Offline = {
   progress: Progress | null;
   /** How many files made or changed here wait for the server. */
   waiting: number;
+  /** Those files, each with when it was last written in here, as the drive's page reads them. */
+  unsent: Record<string, string>;
   /** The browser had no room for all of what belongs here, as it was last kept. */
   full: boolean;
 };
 
-let state: Offline = { possible: canKeep(), on: false, away: navigator.onLine === false, list: null, progress: null, waiting: 0, full: false };
+let state: Offline = { possible: canKeep(), on: false, away: navigator.onLine === false, list: null, progress: null, waiting: 0, unsent: {}, full: false };
 const listeners = new Set<() => void>();
 
 export function setOffline(patch: Partial<Offline>): void {
@@ -85,12 +87,26 @@ export function nowHere(list: KeptList, progress: Progress | null): void {
   tabs?.postMessage(KEPT);
 }
 
-/** Asks for files to be here, or no longer, by name. */
+/** How many files' being turned off is remembered: more than are ever here for having been used lately. */
+const TURNED_OFF_MOST = 500;
+
+/**
+ * Asks for files to be here, or no longer, by name. One turned off goes at once, and stays away though it was used
+ * lately, till it is asked for again; with something changed in it here, it goes once that is in the drive.
+ */
 export async function ask(ids: string[], here: boolean): Promise<void> {
-  const list = await changeList((held) => ({
-    ...held, asked: here ? [...new Set([...held.asked, ...ids])] : held.asked.filter((id) => !ids.includes(id)),
-  }));
+  const waiting = here || !state.list ? [] : await changedHere(state.list.owner);
+  const goes = here ? [] : ids.filter((id) => !waiting.includes(id));
+  const list = await changeList((held) => {
+    const others = (of: string[] = []) => of.filter((id) => !ids.includes(id));
+    if (here) return { ...held, asked: [...others(held.asked), ...ids], turnedOff: others(held.turnedOff) };
+    return {
+      ...held, asked: others(held.asked), turnedOff: [...others(held.turnedOff), ...ids].slice(-TURNED_OFF_MOST),
+      files: held.files.filter((file) => !goes.includes(file.id)),
+    };
+  });
   if (!list) return;
+  await letGoOf(goes);
   setOffline({ list });
   heard();
   tabs?.postMessage("asked");

@@ -22,6 +22,7 @@ import { cellBoxIntoWindow } from "./cellBoxInWindow";
 import { closeFieldForStep, noteLetterOpened, noteStep, steppedBackToChosen } from "./tableCellUndoneChoice";
 import { releaseCellComposition } from "./cellCompositionRelease";
 import { writeFieldWords } from "./cellFieldWords";
+import { growWithWords, noteWrappedCell } from "./wrappedCellGrowth";
 export { chooseCellByKey } from "./tableCellReveal";
 export { keepCellChosen } from "./tableCellKeptChosen";
 import { revealOpenedCell } from "./tableCellReveal";
@@ -105,6 +106,28 @@ export function caretAtEndOfPressedText(event: { button: number; target: EventTa
 }
 
 /**
+ * Notes the height a table's cell takes for its value before that value is
+ * written: its box then stands over the cell and gives it none, and the cell
+ * keeps this height meanwhile (DatabaseTableRows `data-cell-rest`), so its row
+ * and the rows under it stay where they are. Read before the box opens, as a
+ * link's words give way to a field of one line, and with the cell let off its
+ * row's height for the reading: a row a neighbour made tall follows it as it
+ * is left shorter. A wrapped title or text then grows with its words
+ * (wrappedCellGrowth.ts).
+ */
+export function noteCellHeight(cell: HTMLElement) {
+  const editor = cell.querySelector<HTMLElement>(":scope > [data-cell-editor]");
+  if (!editor || getComputedStyle(editor).position === "absolute") return;
+  noteWrappedCell(cell);
+  const { alignSelf } = cell.style;
+  cell.style.alignSelf = "start";
+  const { height } = getComputedStyle(cell);
+  cell.style.alignSelf = alignSelf;
+  cell.style.setProperty("--cell-rest", height);
+  cell.dataset.cellRest = "true";
+}
+
+/**
  * Keeps the box a value is written in over its cell inside the window, 12px in from
  * its right and its left edge (cellBoxInWindow.ts), the table and the page first
  * rolled to a cell opened near their edge (tableCellReveal.ts); on a phone 12px over
@@ -119,6 +142,7 @@ export function fitCellEditor(cell: HTMLElement) {
   if (!editor) return;
   const phone = Boolean(cell.closest('[data-phone="true"]'));
   if (phone) keepPhoneCellBoxInSight(editor);
+  growWithWords(cell);
   // A box opening stands over its cell to be read; one held open by its own window keeps its place.
   const opening = !editor.querySelector("[data-field-held]");
   // Its value's own field taking the focus opens it; a picker's button the
@@ -241,6 +265,7 @@ export function editChosenCellByKey(cell: HTMLElement, key: string): boolean {
 /** Starts editing a chosen cell's value, its caret at the end; false when there is nothing to edit. */
 export function editChosenCell(cell: HTMLElement): boolean {
   releaseCellComposition(cell);
+  noteCellHeight(cell);
   const text = cellText(cell);
   if (text instanceof HTMLInputElement) {
     text.focus();
@@ -311,9 +336,10 @@ export function cellPressChoosesRow(type: string): boolean {
   return PRESS_CHOOSES_ROW.has(type);
 }
 
-/** How an editable cell of this property type takes typing, for its `data-cell-typing`. */
-export function cellTyping(type: string): "text" | "editor" | undefined {
+/** How an editable cell of this property type takes typing, for its `data-cell-typing`: a status by its letters alone, not Space. */
+export function cellTyping(type: string): "text" | "editor" | "letters" | undefined {
   if (TYPED_IN_PLACE.has(type)) return "text";
+  if (type === "status") return "letters";
   if (TYPED_INTO_EDITOR.has(type)) return "editor";
   return undefined;
 }
@@ -338,7 +364,7 @@ export function typeIntoChosenCell(
 ): boolean {
   const typing = cell.dataset.cellTyping;
   if (!typing || shortcutModifierHeld(event)) return false;
-  const character = event.key.length === 1 && event.key !== " " ? event.key : null;
+  const character = event.key.length === 1 && takesTyped(cell, event.key) ? event.key : null;
   // An input method's first key where the cell takes no composition itself
   // (chosenCellComposition.ts): it goes on in the editor where it can (a
   // title's or a text's), else the editor opens for the next.
@@ -351,17 +377,24 @@ export function typeIntoChosenCell(
 /**
  * Starts editing a chosen cell with `text` typed on it — a letter, or what an
  * input method composed on it — in place of its value; then `after`, once
- * the text is in. True when it went to an editor.
+ * the text is in. Space empties the value and leaves its editor open, no
+ * space standing in it: closed so, a title is empty, not a space. A choice's
+ * search takes it as any letter. `typed` may still come meanwhile (a function):
+ * the cell then takes it until the editor has the focus. True when it went to
+ * an editor.
  */
-export function typeTextIntoChosenCell(cell: HTMLElement, text: string, after?: () => void): boolean {
-  releaseCellComposition(cell);
-  if (cell.dataset.cellTyping === "text") {
+export function typeTextIntoChosenCell(cell: HTMLElement, typed: string | (() => string), after?: () => void): boolean {
+  const text = typeof typed === "string" ? typed : typed(), words = cell.dataset.cellTyping === "text";
+  if (text && !takesTyped(cell, text)) return false;
+  if (words || typed === text) releaseCellComposition(cell);
+  noteCellHeight(cell);
+  if (words) {
     const field = cellText(cell);
     if (!field) return false;
     noteLetterOpened(cell);
     field.focus();
     selectAllOf(field);
-    if (text && !document.execCommand("insertText", false, text)) writeFieldWords(field, text);
+    if (text && !typeOver(text)) writeFieldWords(field, text === " " ? "" : text);
     after?.();
     return true;
   }
@@ -376,10 +409,18 @@ export function typeTextIntoChosenCell(cell: HTMLElement, text: string, after?: 
     after?.();
     return true;
   }
-  if (text) typeIntoNextEditor(cell, text, after);
+  if (text) typeIntoNextEditor(cell, typed, after);
   control.click();
   return true;
 }
+
+// Whether a chosen cell takes this typed on it: a status opens at a letter, and Space leaves it as it is.
+function takesTyped(cell: HTMLElement, text: string) {
+  return text !== " " || cell.dataset.cellTyping !== "letters";
+}
+
+// What is typed on a chosen cell in place of the value selected in its editor: Space, of which none stays, empties it.
+const typeOver = (text: string) => text === " " ? document.execCommand("delete") : document.execCommand("insertText", false, text);
 
 function selectAllOf(target: HTMLElement) {
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) target.select();
@@ -389,7 +430,7 @@ function selectAllOf(target: HTMLElement) {
 // The editor a cell opens takes focus as it draws, maybe a frame later; what
 // was typed goes in place of what it holds then. Only an editor in the cell or
 // in the picker it opens takes it, and only for a moment.
-function typeIntoNextEditor(cell: HTMLElement, text: string, after?: () => void) {
+function typeIntoNextEditor(cell: HTMLElement, text: string | (() => string), after?: () => void) {
   const stop = () => {
     document.removeEventListener("focusin", typed, true);
     window.clearTimeout(timer);
@@ -399,8 +440,11 @@ function typeIntoNextEditor(cell: HTMLElement, text: string, after?: () => void)
     if (!(target instanceof HTMLElement) || !takesText(target)) return;
     if (!cell.contains(target) && !target.closest('[role="dialog"]')) return;
     stop();
+    const now = typeof text === "string" ? text : text();
     selectAllOf(target);
-    document.execCommand("insertText", false, text);
+    // A value's own editor stands in its cell, a choice's search over it.
+    if (cell.contains(target)) typeOver(now);
+    else document.execCommand("insertText", false, now);
     after?.();
   };
   document.addEventListener("focusin", typed, true);

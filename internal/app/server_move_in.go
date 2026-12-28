@@ -120,7 +120,9 @@ func (in *serverMoveIn) projectHeld() administratorServerMoveIn {
 		return administratorServerMoveIn{State: serverMoveInMoved, From: note.From, MovedAt: time.UnixMilli(note.At).UTC().Format(time.RFC3339),
 			Expected: note.Expected, Actual: serverContentsShown(in.app)}
 	}
-	projected := administratorServerMoveIn{State: serverMoveInNone, People: serverContentsShown(in.app).People, ErrorCode: in.refused}
+	// dropped read: shown only; unread, no one is said to use it, and opening it asks again.
+	people, _ := serverPeople(in.app)
+	projected := administratorServerMoveIn{State: serverMoveInNone, People: people, ErrorCode: in.refused}
 	if slot := in.current(); slot != nil {
 		projected.State, projected.Restart, projected.ErrorCode = slot.state, slot.restart, slot.failed
 		projected.ExpiresAt = time.UnixMilli(slot.code.Expires).UTC().Format(time.RFC3339)
@@ -146,9 +148,9 @@ func (in *serverMoveIn) open(event *core.RequestEvent) error {
 		return nil
 	}
 	// Who uses it decides: not read, nothing is opened.
-	if counts, err := countServerContents(event.App); err != nil {
+	if people, err := serverPeople(event.App); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeServerMoveFailed, "Couldn't read who uses this server.", err)
-	} else if counts.People > 1 {
+	} else if people > 1 {
 		return apiError(event, http.StatusConflict, errorCodeServerMoveNotEmpty,
 			"Other people use this server; a whole server moves only to one no one else uses yet.")
 	}

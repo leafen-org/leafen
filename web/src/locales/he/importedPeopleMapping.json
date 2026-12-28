@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} אזכור",
   "usageMentions_two": "{{count}} אזכורים",
   "usageMentions_other": "{{count}} אזכורים",
-  "usageRecords": "בדפים, בתגובות או בתגובות אמוג'י שיצרו",
+  "usageRecords": "יצירת דפים, תגובות או תגובות אמוג'י",
   "place": "בדף \"{{title}}\"",
   "apply": "החלת המיפוי",
   "applying": "בתהליך החלה…",

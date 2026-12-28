@@ -42,7 +42,7 @@ export type FeedPostComments = {
 };
 
 type FeedPostTransport = Pick<typeof api,
-  "listDatabaseRowComments" | "createDatabaseRowComment" | "setDatabaseRowPageReaction" | "getRowPageViews" | "contentGraph">;
+  "listDatabaseRowComments" | "createDatabaseRowComment" | "setDatabaseRowPageReaction" | "resolveDatabaseRowPageReactions" | "getRowPageViews" | "contentGraph">;
 
 function authorNames(profiles: readonly CommentActorProfile[]) {
   return Object.fromEntries(profiles.map((profile) => [profile.userId, profile.displayName]));
@@ -161,6 +161,12 @@ export function createFeedPostService(
     /** Adds or takes back the reader's emoji on the post; answers with all its reactions. */
     async setReaction(rowId: string, emoji: string, reacted: boolean, signal?: AbortSignal): Promise<PageReactionList> {
       const response = await transport.setDatabaseRowPageReaction(session, rowId, { emoji, reacted }, signal);
+      return { pageReactions: response.reactions, pageReactionPlaces: response.reactionPlaces };
+    },
+
+    /** Resolves the post's reactions together; answers with what is left. */
+    async resolveReactions(rowId: string, signal?: AbortSignal): Promise<PageReactionList> {
+      const response = await transport.resolveDatabaseRowPageReactions(session, rowId, signal);
       return { pageReactions: response.reactions, pageReactionPlaces: response.reactionPlaces };
     },
 

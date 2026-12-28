@@ -64,10 +64,13 @@ func checkServiceBodyLimits(service Service) {
 // registerServiceBodyLimits mounts a service's routes of a larger body,
 // each more particular than the prefix's own route, so the server's router
 // chooses it for a request it matches.
-func registerServiceBodyLimits(event *core.ServeEvent, service Service, routes http.Handler) {
+func registerServiceBodyLimits(event *core.ServeEvent, service Service) {
 	for _, limit := range service.BodyLimits {
 		method, path, _ := strings.Cut(limit.Route, " ")
-		event.Router.Route(method, path, serveServiceBody(service, routes, limit.Bytes)).Unbind(apis.DefaultBodyLimitMiddlewareId)
+		door := serviceDoor(service, func(routes http.Handler) func(*core.RequestEvent) error {
+			return serveServiceBody(service, routes, limit.Bytes)
+		})
+		event.Router.Route(method, path, door).Unbind(apis.DefaultBodyLimitMiddlewareId)
 	}
 }
 

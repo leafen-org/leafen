@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, ButtonClickIcon, XCircleIcon } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
 import { AutomationPhoneSheets } from "@/components/automation/AutomationActionMenus";
-import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { buttonConfigNamed, databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { PhoneSheet, PhoneSheetHeadButton, usePhoneSheetHead } from "../shell/PhoneSheet";
 import editorStyles from "./DatabaseAutomationPhone.module.css";
@@ -43,7 +43,7 @@ export function PhoneButtonAutomationScreen({ property, current, readOnly, actio
     const live = current() ?? property;
     const next = draft.current.trim();
     if (!next || readOnly) { setDraftName(databaseButtonLabel(live)); return; }
-    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: { ...live.config, buttonLabel: next } });
+    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: buttonConfigNamed(live.config, next) });
   };
   const done = () => { rename(); onDone(); };
   const title = t("tableView:editAutomation");

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Fájl vagy kép hozzáadása",
   "buttonExecutionFailed": "Nem sikerült futtatni a gombot",
+  "buttonExecutionPropertyClosed": "Ez a gomb olyan tulajdonságot használ, amelyet nem láthatsz vagy nem módosíthatsz, ezért nem futott le. Kérj meg valakit, akinek teljes hozzáférése van az adatbázishoz, hogy nyissa meg neked a tulajdonságot.",
   "buttonExecutionRefused": "A gomb tulajdonság egyik művelete nem futtatható. Ellenőrizd a Tulajdonság szerkesztése menüben.",
   "buttonExecutionTargetMissing": "A gomb tulajdonság művelete által hivatkozott adatbázis vagy oldal nincs itt. Válaszd ki újra a Tulajdonság szerkesztése menüben.",
   "calendarWeekdays": {

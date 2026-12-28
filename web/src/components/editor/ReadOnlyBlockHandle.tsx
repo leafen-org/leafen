@@ -24,6 +24,7 @@ import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { suggestedRemovalBlocks } from "./suggestedRemoval";
 import { suggestedNextBlock } from "./suggestingInputModel";
 import { useSuggestingMode } from "./suggestingMode";
+import { codeMenu } from "./codeBlockMenu";
 import { useBlockImageMenu } from "./useBlockImageMenu";
 import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
@@ -48,10 +49,10 @@ import { holdsHoverStill } from "@/lib/pointerHover";
  * search only while they suggest: a commenter's and a viewer's menu has
  * neither. Under a page's lock, whose rows change nothing of the page stay: a
  * link to a page opens it, and a sub-page's menu is its page's — a favorite,
- * the opens and its link, with no comment (useBlockPageMenu). The menu a
- * picture's or a PDF's own "⋯" opens has its search for
- * anyone, a viewer too, its field taking the next key; the "⋮⋮" one's
- * hasn't.
+ * the opens and its link, with no comment (useBlockPageMenu); a code block's
+ * copies its code. The menu a picture's, a PDF's or a code block's own "⋯"
+ * opens has its search for anyone, a viewer too, its field taking the next
+ * key; the "⋮⋮" one's hasn't.
  */
 type ReadOnlyHandleProps = {
   adapter: NativeEditorGraphAdapter;
@@ -127,6 +128,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
   const linkedPage = useLinkedPageOpens(adapter, linkedPageIdOf(block), () => setOpen(false), () => editorContext?.setSelection(new Set()));
   const underLock = adapter.database.lockableUnderPageLock === true;
   const database = underLock ? databaseMenu ?? (pageMenu ? { ...pageMenu, structureLocked: true } : undefined) : undefined;
+  const code = underLock && block.type === "code" ? codeMenu(adapter, block, () => setOpen(false), notify) : undefined;
   const openMenu = (at?: EditorBlockMenuAnchor) => {
     onSelect?.();
     setAnchor(at);
@@ -175,7 +177,7 @@ function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken 
           footer={editor ? <BlockMenuFooter session={adapter.session ?? null} pageId={adapter.pageId} blockIds={[block.id]}
             texts={blockMenuCountedTexts(adapter.graph, [block.id], (item) => blockMenuOwnTextReads(adapter, item,
               (page) => adapter.moveContext?.pages.find((entry) => entry.id === childPageBlockPageId(page))))} textsOf={adapter.graph} /> : undefined}
-          image={imageMenu.image} file={fileMenu.file} database={database} openPage={underLock ? linkedPage : undefined}
+          image={imageMenu.image} file={fileMenu.file} code={code} database={database} openPage={underLock ? linkedPage : undefined}
           onClose={() => setOpen(false)}
           onCopyLink={() => void copyBlockLink()}
           onSuggestRemoval={removable ? () => { setOpen(false); controller?.suggestRemoval([block.id]); } : undefined}

@@ -1,4 +1,5 @@
 import type { HTMLAttributes, MouseEvent, Ref } from "react";
+import { useOpenedFromHere } from "./openedFromHere";
 
 type BackdropProps = Omit<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | "aria-label" | "aria-hidden"> & {
   /** What lies on it: a window (a dialog, a peek, a sheet) or a menu, list, picker or popover. */
@@ -20,6 +21,7 @@ type BackdropProps = Omit<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | 
  * menus), as the button there before did in Chrome.
  */
 export function Backdrop({ under = "window", disabled, onClick, onMouseDown, ref, ...rest }: BackdropProps) {
+  useOpenedFromHere(true);
   const own = under === "menu" ? { "aria-hidden": true, tabIndex: -1 } as const : { role: "presentation" } as const;
   // Held while busy as a disabled button is: the press neither answers nor moves the focus.
   const down = (event: MouseEvent<HTMLDivElement>) => { if (disabled) event.preventDefault(); onMouseDown?.(event); };

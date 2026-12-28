@@ -142,7 +142,7 @@ func appUpdatesOutside(ctx context.Context, app core.App, plugins map[string]ins
 	if !ok {
 		return true
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.UpdateApp == nil || !serviceAnswers(ctx, service) {
 			continue
 		}

@@ -95,6 +95,10 @@ func notificationInboxHiddenItems(
 	if unlinked == 0 {
 		return 0, nil
 	}
+	params, err := tab.params(app, workspaceID, principalID)
+	if err != nil {
+		return 0, err
+	}
 	rows := []struct {
 		PageID string `db:"page_id"`
 		Target string `db:"target"`
@@ -106,7 +110,7 @@ func notificationInboxHiddenItems(
 		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
 			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
-	`).Bind(tab.params(workspaceID, principalID)).All(&rows); err != nil {
+	`).Bind(params).All(&rows); err != nil {
 		return 0, err
 	}
 	named := map[string]int{}

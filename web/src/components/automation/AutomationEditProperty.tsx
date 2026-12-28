@@ -1,6 +1,7 @@
 import { useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, CalendarViewIcon, CheckboxValueIcon, CheckmarkSquareIcon, ChevronRight, PersonCircleFillIcon, RelationIcon, TextJustifyStartIcon } from "@/icons/leafen";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import type { AutomationAction, DbProperty, EditPropertyAutomationAction, Page } from "@/lib/types";
 import { chipStyle } from "@/components/database/colors";
 import { FormulaEditorDialog } from "@/components/database/FormulaEditorDialog";
@@ -17,6 +18,7 @@ import { AutomationCheckboxValues } from "./AutomationCheckboxValues";
 import { AutomationPersonValues, PersonValueChips, automationPeopleOf, automationValueModeOf, usePersonCardWords } from "./AutomationPersonValue";
 import { AutomationOptionValues, OptionValueChips, automationChosenOptions } from "./AutomationOptionValues";
 import { AutomationRelationValues, RelationValueChips, automationRelationItemsOf } from "./AutomationRelationValue";
+import { automationNumberUnread } from "./automationStepUnset";
 import { automationValueTypeWrong, useAutomationResultProblem } from "./automationValueTypes";
 import { VALUE_FORMULA_BOUNDS, type AutomationFormulaFault } from "./automationFormulaFault";
 import type { PopoverRect } from "@/lib/popoverPlacement";
@@ -157,10 +159,12 @@ export function EditPropertySentence({ action, property, properties = [], surfac
   // A formula of a type the property can't take says so in red under it, one that
   // can't be read that it can't, and one naming what it doesn't know a type error too; so does a relation to the
   // page of a step no longer before it.
-  if (!stepGone && !fault && !automationValueTypeWrong(action.value, property, properties)) return words;
+  // Words set to a number with none in them say so there too.
+  const noNumber = automationNumberUnread(action, properties);
+  if (!stepGone && !fault && !noNumber && !automationValueTypeWrong(action.value, property, properties)) return words;
   return <span className={styles.sentenceWrong}>{words}
-    <span className={styles.typeWrong} data-automation-warning={stepGone ? "relation-step" : fault?.parse ? "formula-parse" : "formula-type"}>
-      {t(stepGone ? "actionProblems.relationStep" : fault?.parse ? "actionProblems.formulaParse" : "actionProblems.formulaType")}</span></span>;
+    <span className={styles.typeWrong} data-automation-warning={stepGone ? "relation-step" : noNumber ? "number" : fault?.parse ? "formula-parse" : "formula-type"}>
+      {t(stepGone ? "actionProblems.relationStep" : noNumber ? "actionProblems.numberUnread" : fault?.parse ? "actionProblems.formulaParse" : "actionProblems.formulaType")}</span></span>;
 }
 
 /**
@@ -332,7 +336,7 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
     : <>{head}{head && property.type === "checkbox" ? <span className={styles.rule} role="separator" /> : null}{value}
       {AUTOMATION_WORDS_TYPES.has(property.type) ? null : <div className={styles.foot}><span className={styles.rule} role="separator" />{formulaRow}</div>}</>;
   return <div ref={panel} className={styles.editor} data-automation-value-editor={action.id} data-automation-value-window
-    onKeyDown={(event) => { if (event.key === "Escape" && !formula) { event.stopPropagation(); onDone(); } }}>
+    onKeyDown={(event) => { if (fieldEscape(event) && !formula) { event.stopPropagation(); onDone(); } }}>
     {body}
     {dialog}
   </div>;

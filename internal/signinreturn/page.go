@@ -107,7 +107,7 @@ func whole(lines, english map[string]string) bool {
 		if strings.TrimSpace(lines[line]) == "" {
 			return false
 		}
-		for _, name := range []string{"{name}", "{service}", "{app}", "{account}"} {
+		for _, name := range []string{"{name}", "{service}", "{app}", "{account}", "{server}"} {
 			if strings.Count(lines[line], name) != strings.Count(words, name) {
 				return false
 			}

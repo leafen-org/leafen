@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "name": "live-line",
+  "about": "How a screen's live connections — its WebSockets — go by plain requests\nwhere a proxy before the server stops WebSockets. The screen's side\n(shared-web/src/liveLine.ts) and the server's (internal/liveline) carry what\na WebSocket would, whole: one request at a time says what the screen sends,\nand one the server holds hears what comes. A document's connections go\ntogether, each a line of its tab. What each side sends is numbered: the other\nsays how far it has it, one sent again is taken once, and what wasn't heard is\nsaid again.\n\nA request's body and its answer are each a head and the frames' bytes: four\nbytes give the head's length (the highest first), the head is a record below\nas JSON, and the bytes of its frames that have any follow in their order.",
+  "door": { "goName": "Path", "tsName": "liveLinePath", "path": "/api/leafen/v1/live-line",
+    "frame": { "goName": "FrameName", "tsName": "liveLineFrameName", "name": ".live-line",
+      "about": "What the door is called under an address a page with no origin of its own may\nopen already — an app's, at its files and its rooms —, whose policy then\nnames nothing more: a policy is said in every answer's headers, of which a\nreverse proxy takes 4 KB." } },
+  "kinds": [
+    { "goName": "isOpen", "tsName": "open", "value": "open", "about": "The screen opens a line: a WebSocket to path, offering protocols." },
+    { "goName": "isOpened", "tsName": "opened", "value": "opened", "about": "The server opened it, agreeing to protocol." },
+    { "goName": "isRefused", "tsName": "refused", "value": "refused", "about": "The server didn't open it, answering status, as a WebSocket is refused." },
+    { "goName": "isText", "tsName": "text", "value": "text", "about": "A message of text, either way." },
+    { "goName": "isBinary", "tsName": "binary", "value": "binary", "about": "A message of bytes, either way." },
+    { "goName": "isClose", "tsName": "close", "value": "close", "about": "The screen closes a line, by code and reason." },
+    { "goName": "isClosed", "tsName": "closed", "value": "closed", "about": "A line closed, by the code and reason a WebSocket's close event has." }
+  ],
+  "bounds": [
+    { "goName": "holdMilliseconds", "tsName": "holdMs", "value": 20000, "about": "How long the server holds a request that hears, at most: under the half\nminute the shortest-waiting proxies give a request." },
+    { "goName": "partBytes", "tsName": "partBytes", "value": 524288, "about": "The most a request's frames hold together. A longer message goes in parts,\none request each: nginx, unless told otherwise, refuses a body over 1 MB,\nand let a WebSocket's messages through whatever their size." },
+    { "goName": "headBytes", "tsName": "headBytes", "value": 262144, "about": "The most a request's head holds." },
+    { "goName": "framesMost", "tsName": "framesMost", "value": 512, "about": "The most frames in one request." },
+    { "goName": "linesMost", "tsName": "linesMost", "value": 64, "about": "The most lines a tab has open." }
+  ],
+  "records": [
+    {
+      "goName": "frame",
+      "tsName": "LiveLineFrame",
+      "about": "One thing said on one line.",
+      "fields": [
+        { "goName": "Line", "jsonName": "line", "goType": "int", "tsType": "number", "about": "Which of the tab's lines, as the screen numbers them." },
+        { "goName": "Is", "jsonName": "is", "goType": "string", "tsType": "LiveLineKind" },
+        { "goName": "Bytes", "jsonName": "bytes", "goType": "int", "tsType": "number", "optional": true, "about": "How many of the body's bytes are its message's." },
+        { "goName": "More", "jsonName": "more", "goType": "bool", "tsType": "boolean", "optional": true, "about": "Its message goes on in the line's next frame." },
+        { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Protocols", "jsonName": "protocols", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Protocol", "jsonName": "protocol", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Status", "jsonName": "status", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Code", "jsonName": "code", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "said",
+      "tsName": "LiveLineSaid",
+      "about": "A request's head. One with no tab asks only whether the server is there and\nhas this door, and is answered with an empty head.",
+      "fields": [
+        { "goName": "Tab", "jsonName": "tab", "goType": "string", "tsType": "string", "optional": true, "about": "The document's own key, made at random by it: whoever has it speaks on\nits lines, so it goes in the body, never in an address." },
+        { "goName": "Fresh", "jsonName": "fresh", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The tab was answered nothing yet: a server that doesn't know it begins it.\nOne it was answered of and the server doesn't know is gone (410)." },
+        { "goName": "At", "jsonName": "at", "goType": "string", "tsType": "string", "optional": true, "about": "The server's address as the page has it, said as the tab begins: only one\nthat found WebSockets stopped there does." },
+        { "goName": "Browser", "jsonName": "browser", "goType": "string", "tsType": "string", "optional": true, "about": "The browser's own key, the same in all its tabs: the server holds only so\nmany requests of one browser at a time, whose connections to a server are\nsix in all over HTTP/1.1." },
+        { "goName": "Wide", "jsonName": "wide", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The page came by HTTP/2 or later, whose requests share one connection." },
+        { "goName": "Seen", "jsonName": "seen", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The page is in view." },
+        { "goName": "Hold", "jsonName": "hold", "goType": "bool", "tsType": "boolean", "optional": true, "about": "It hears: answered with what comes, held until something does." },
+        { "goName": "Leaving", "jsonName": "leaving", "goType": "bool", "tsType": "boolean", "optional": true, "about": "The page is going: its lines close unless it says more." },
+        { "goName": "Heard", "jsonName": "heard", "goType": "int64", "tsType": "number", "about": "The number of the last frame the screen heard." },
+        { "goName": "First", "jsonName": "first", "goType": "int64", "tsType": "number", "about": "The number of the first of its frames; they follow one by one." },
+        { "goName": "Frames", "jsonName": "frames", "goType": "[]frame", "tsType": "LiveLineFrame[]" }
+      ]
+    },
+    {
+      "goName": "answer",
+      "tsName": "LiveLineAnswer",
+      "about": "An answer's head.",
+      "fields": [
+        { "goName": "Took", "jsonName": "took", "goType": "int64", "tsType": "number", "about": "The number of the last frame the server took." },
+        { "goName": "First", "jsonName": "first", "goType": "int64", "tsType": "number", "about": "The number of the first of its frames." },
+        { "goName": "Frames", "jsonName": "frames", "goType": "[]frame", "tsType": "LiveLineFrame[]" },
+        { "goName": "Again", "jsonName": "again", "goType": "int64", "tsType": "number", "optional": true, "about": "Not held, as the browser's other tabs are: it hears again after this many\nmilliseconds." }
+      ]
+    }
+  ]
+}

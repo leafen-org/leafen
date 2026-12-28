@@ -12,12 +12,14 @@ import { keepProfileListInApp } from "./keptProfileList";
 import { isPackagedClient, isPhoneApp } from "./packagedOrigins";
 import { activeProfileId, LOCAL_PROFILE_ID, profileAddress } from "./profileRegistry";
 import { followAddressChange } from "./addressChangeFollow";
+import { keptAtPlace } from "./quickSearchPlace";
 import { sendNewWindowsToApp } from "./newWindowRequests";
 import { installDesktopClipboard } from "./desktopClipboard";
 import { installDesktopTextMenu } from "./desktopTextMenu";
 import { checkServerKey } from "./serverKeyPin";
 import { followProfileAddress } from "./serverMoveCheck";
 import { setServerOrigin } from "./serverOrigin";
+import { keptForTab } from "./tabAccount";
 
 
 const PROFILE_PATH = "/leafen-local/profile";
@@ -139,7 +141,7 @@ async function openKeptSignIn(profile: string, setUp = true): Promise<void> {
       .then((after) => after ?? earlierFolder, () => earlierFolder);
     opened = value === earlierFolder ? "" : value;
   }
-  const kept = sessionFromStored(opened);
+  const kept = sessionFromStored(keptAtPlace(keptForTab(profile, opened)));
   const earlier = kept || !setUp ? null : loadSession();
   keepSessionsInMemory({ initial: kept ?? earlier, profile: credentials ? profile : undefined, kept: read ? value : undefined });
   if (earlier && credentials) void keepSessionInApp().catch(() => undefined);

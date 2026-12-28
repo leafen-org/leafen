@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Kunne ikke oprette database",
   "pasteRefused": "Indholdet i udklipsholderen er for stort, for dybt indlejret eller ikke understøttet. Intet blev indsat. Kopiér et mindre udsnit, og prøv igen.",
+  "pasteOnDatabasePage": "Kun elementer, der er kopieret fra denne database, kan indsættes her. Hvis du vil indsætte noget andet, skal du åbne en side og indsætte det inde i den.",
   "pasteTooLarge": "Der blev ikke indsat noget: én indsættelse kan højst omfatte {{lines}} linjer. Indsæt det i dele, eller importér det som en fil.",
   "pasteLimits": "Se grænser",
   "starter": {

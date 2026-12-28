@@ -95,6 +95,36 @@ func (lacks *replicaLacks) asOfRestored(ctx context.Context, client *replicaStor
 	return nil
 }
 
+// noteUnsent has each database say so whose server had, at its last beat, changes
+// on their way that didn't get there. Up to replicaBehindSaid they are the last
+// seconds a replica is without, which no restore stops for; that they are missing
+// is known all the same, and said.
+func (lacks *replicaLacks) noteUnsent(store scheduledBackupStore) error {
+	lease := replicaLease{}
+	if _, err := readReplicaJSON(store, replicaLeaseName, &lease); err != nil {
+		return err
+	}
+	for at, reach := range lacks.asOf {
+		lacks.asOf[at].unsent = reach.last > 0 && uint64(reach.last) < lease.Behind[reach.name]
+	}
+	return nil
+}
+
+// upTo is how the receipt of a restore says what may be missing after the last
+// change of each database.
+func (lacks *replicaLacks) upTo() string {
+	unsent := []string{}
+	for _, reach := range lacks.asOf {
+		if reach.unsent {
+			unsent = append(unsent, fmt.Sprintf("%s after %s", reach.name, reach.at.Format(time.RFC3339)))
+		}
+	}
+	if len(unsent) == 0 {
+		return replicaUpToNote
+	}
+	return "The server that wrote the replica still had changes on their way when it was last heard of, which aren't here: " + strings.Join(unsent, ", ") + "."
+}
+
 // lack notes a file's path as lacking.
 func (lacks *replicaLacks) lack(path string) {
 	if !strings.HasSuffix(path, storedFileAttributesSuffix) {
@@ -181,6 +211,10 @@ func (lacks *replicaLacks) String() string {
 const replicaListGapNote = "Part of the replica's list of files was gone, so the files were found by what the databases say of them. " +
 	"A file no record names can't be told of."
 
+// replicaUpToNote is said of a restore with nothing known to be missing: what a
+// server took in its last seconds may not have gone.
+const replicaUpToNote = "\"databases\" says the last change each of them holds. What the server that wrote the replica took in its last seconds may not have reached it."
+
 // replicaUnsaidNote is said of a replica that doesn't say what it was to hold.
 const replicaUnsaidNote = "An earlier version sent this replica, which doesn't say what it was to hold, so whether something else is missing can't be told: " +
 	"\"databases\" says what is there, and the last change of each."
@@ -226,7 +260,7 @@ func (lacks *replicaLacks) project() *administratorReplicaLacks {
 func projectReplicaReaches(reaches []replicaReach) []administratorReplicaReach {
 	projected := []administratorReplicaReach(nil)
 	for _, reach := range reaches {
-		database := administratorReplicaReach{Service: replicaDatabaseService(reach.name), Unsaid: reach.unsaid, Own: reach.own}
+		database := administratorReplicaReach{Service: replicaDatabaseService(reach.name), Unsaid: reach.unsaid, Own: reach.own, Unsent: reach.unsent}
 		if !reach.at.IsZero() {
 			database.Until = reach.at.UTC().Format(time.RFC3339)
 		}

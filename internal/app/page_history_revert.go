@@ -275,8 +275,10 @@ func pageHistoryRevertOperations(plan *pageHistoryRevertPlan) ([]graphOperation,
 		}
 		switch blockType := target.Type + now.Type; blockType {
 		case graphBlockTypeChildPage:
-			keep(id, pageHistoryRevertPageBlock)
-			continue
+			if !plan.SubPages[id] {
+				keep(id, pageHistoryRevertPageBlock)
+				continue
+			}
 		case graphBlockTypeInlineDatabase, graphBlockTypeChildDatabase:
 			// A linked database comes and goes as a block, with its views
 			// (page_history_revert_linked_views.go).

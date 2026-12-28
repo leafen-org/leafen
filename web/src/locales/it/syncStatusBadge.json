@@ -107,8 +107,9 @@
     "workspaceMoved": "Lo spazio di lavoro di questa pagina è stato spostato su un altro server, quindi qui non può essere modificata.",
     "workspaceSending": "Lo spazio di lavoro di questa pagina è in fase di spostamento su un altro server, quindi qui non può essere modificata.",
     "workspaceMoving": "Questa pagina è in corso di spostamento in un altro spazio di lavoro, quindi per il momento non può essere aperta. Si aprirà di nuovo appena lo spostamento sarà completato.",
-    "movingBack": "Per ora questa pagina può essere solo letta, perché il ritorno dei blocchi spostati tra questa e un'altra pagina è bloccato. Nulla è andato perso. Potrai modificarla di nuovo quando i blocchi saranno tornati; se il ritorno resta bloccato per circa un giorno, un amministratore del server può liberare la pagina in Amministrazione server → Backup.",
-    "workspaceMovingBack": "Per ora questa pagina può essere solo letta, perché il suo ritorno da un altro spazio di lavoro è bloccato. Nulla è andato perso. Potrai modificarla di nuovo quando sarà tornata; se il ritorno resta bloccato per circa un giorno, un amministratore del server può liberarla in Amministrazione server → Backup."
+    "movingBack": "Per ora questo contenuto può essere solo letto, perché il ritorno di blocchi o di un database spostati in un'altra pagina è bloccato. Nulla è andato perso. Potrai modificarlo di nuovo quando saranno tornati; se il ritorno resta bloccato per circa un giorno, un amministratore del server può liberarli in Amministrazione server → Backup.",
+    "workspaceMovingBack": "Per ora questa pagina può essere solo letta, perché il suo ritorno da un altro spazio di lavoro è bloccato. Nulla è andato perso. Potrai modificarla di nuovo quando sarà tornata; se il ritorno resta bloccato per circa un giorno, un amministratore del server può liberarla in Amministrazione server → Backup.",
+    "databaseMovingBack": "Il ritorno di un database che si stava spostando è bloccato, quindi per ora il database non può essere modificato e questa pagina non può essere spostata, duplicata, condivisa o eliminata per intero. Nulla è andato perso, e puoi ancora modificare il testo e gli altri database. Se il ritorno resta bloccato per circa un giorno, un amministratore del server può liberare il database in Amministrazione server → Backup."
   },
   "offlinePill": {
     "label": "Offline",
@@ -120,6 +121,13 @@
     "retryHint": "Premi per provare a connetterti ora",
     "heldLabel": "Non salvato",
     "heldHint": "Premi per rivedere l'avviso"
+  },
+  "liveLost": {
+    "label": "Nessuna connessione in tempo reale",
+    "tip": "Sei connesso al server, ma le connessioni in tempo reale non si aprono. Quello che digiti in questa pagina resta su questo dispositivo e viene inviato quando una si apre. La tua rete o un proxy davanti al server potrebbe bloccarle.",
+    "tipReadOnly": "Sei connesso al server, ma le connessioni in tempo reale non si aprono, quindi le modifiche degli altri non compaiono subito. La tua rete o un proxy davanti al server potrebbe bloccarle.",
+    "notice": "Nessuna connessione in tempo reale · Quello che digiti in questa pagina resta su questo dispositivo e viene inviato appena se ne apre una",
+    "noticeReadOnly": "Nessuna connessione in tempo reale · Le modifiche degli altri non compaiono subito"
   },
   "unsavedMark": {
     "saving": "Salvataggio…",

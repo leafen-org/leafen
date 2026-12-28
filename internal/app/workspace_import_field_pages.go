@@ -273,7 +273,7 @@ func placeWorkspaceImportBatchPage(
 		input.AnchorBlockID = anchor
 		return err
 	}
-	input.BodyPlacement, err = workspaceImportBatchPlacement(app, jobID, row)
+	input.BodyPlacement, err = workspaceImportBatchPlacement(app, jobID, row.Position, row.ParentPosition, input.ParentID)
 	return err
 }
 

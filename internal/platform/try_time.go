@@ -128,19 +128,20 @@ func (service *Service) tryUntil(ctx context.Context, to time.Time, before int) 
 		if err := tryapps.Here().MoveTo(next.Add(2 * time.Millisecond)); err != nil {
 			return false, err
 		}
-		if err := service.pushesSooner(ctx, appNow().Sub(stood)); err != nil {
+		if err := service.pushesSooner(service.openings.Now(), appNow().Sub(stood)); err != nil {
 			return false, err
 		}
 	}
 }
 
 // tryQuiet has all that is due now run, and waits until it did, while there is
-// time: false where there was none left.
+// time: false where there was none left. What runs is the server's, as on any:
+// whoever put the clock ahead may break that off, and it goes on to its end.
 func (service *Service) tryQuiet(ctx context.Context, over time.Time) (bool, error) {
-	rest := 2 * time.Millisecond
+	server, rest := service.openings.Now(), 2*time.Millisecond
 	for {
-		service.queueDue(ctx, appNow())
-		service.runWaiting(ctx)
+		service.queueDue(server, appNow())
+		service.runWaiting(server)
 		service.wakeLater()
 		service.wakeHooks()
 		due, err := service.tryDue(ctx)

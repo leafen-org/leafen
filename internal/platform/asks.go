@@ -56,6 +56,20 @@ type asksOfRun struct {
 	asks []ask
 	// need are the other apps it needed and wasn't given (app_asks.go).
 	need []appNeed
+	// anew says that its person is to be asked again what they let the app do (out_consent.go).
+	anew bool
+}
+
+func (run *asksOfRun) askAnew() {
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	run.anew = true
+}
+
+func (run *asksOfRun) outgrown() bool {
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	return run.anew
 }
 
 func (run *asksOfRun) add(waiting ask) {

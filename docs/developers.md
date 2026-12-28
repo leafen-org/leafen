@@ -154,6 +154,12 @@ curl -H "Authorization: Bearer $LEAFEN_TOKEN" https://leafen.example.com/api/lea
   for a different request is refused. Derive it from what caused the write —
   a webhook event's id, say — so retries are safe. A `mutationId` left out is
   made by the server, new each call, so such a call sent again acts again.
+  An operation that takes neither, and any call of the drive's or the
+  messenger's: send an `X-Leafen-Send-Id` header, a new UUID for each write.
+  The same request sent again with it by the same key is answered as the first
+  was, for five minutes and until the server starts again; a request that
+  differs in anything is another, and one refused for now (`429`, `5xx`) is
+  done when it comes again.
 - **Some calls ask first.** A call the person can't simply take back
   (permanent deletion — only the workspace owner brings a page back, within
   30 days —, sharing and permission changes, member changes, restores) answers
@@ -274,9 +280,30 @@ sorts; one counted from `p0000000000` puts it that many blocks from the start.
 A text block's words go in `textUpdates`; words given in its `content` instead
 (`rich` spans, or `text` as a string) become its text when it has none yet, and
 its content keeps none; words in another form are refused with
-`LEAFEN_GRAPH_INVALID` naming the field. `GET /pages/{pageId}/content-graph`
-reads the blocks, rows and views back. A mutation with a structural operation
-(databases, properties, views) needs the `structure` scope.
+`LEAFEN_GRAPH_INVALID` naming the field. To change the words a block has, send
+the new ones in `content` and the content you read, its words in the same form
+and its other fields with them, in `baseContent`:
+
+```json
+{ "kind": "upsertBlock", "block": { "id": "<uuid-1>", "parentId": null,
+  "type": "to_do", "position": "p0000000001",
+  "baseContent": { "checked": false, "text": "Call Ann" },
+  "content": { "checked": true, "text": "Call Ann today" } } }
+```
+
+Only what differs between the two is written, into the text as it is at that
+moment: what someone else types in the block meanwhile stays, and so do its
+formatting, comments and suggestions. Where someone changed the same words, the
+answer is 409 `LEAFEN_GRAPH_REVISION_CONFLICT`, naming the field: read the block
+again. A field left out of `baseContent` that the block has a value for is
+refused the same way when `content` changes it. The name of a page you can't
+open reads as marks; send them back as you read them, and the name stays. Words
+sent without `baseContent`, other than the ones the block has, are refused with
+409 `LEAFEN_GRAPH_TEXT_TARGET_CONFLICT`, and nothing of the change is made;
+`text` is `""` for a block to have none. `GET /pages/{pageId}/content-graph`
+reads the blocks, rows and views back, with `?text=blocks` each text block's
+words in its content too, as `text` and `rich`. A mutation with a structural
+operation (databases, properties, views) needs the `structure` scope.
 
 A row (`upsertRow`) writes its place and its values. Its icon, cover, full
 width and small text are its page's, and change with
@@ -355,7 +382,7 @@ function verified(header, body, secret) {
 Answer `2xx` once you've handled an event; a `429`, `5xx` or no answer is
 delivered again after 10 seconds, then 1, 5 and 15 minutes, then 1, 3 and 6
 hours. A subscription's events arrive one at a time, in the order the changes
-happened, and only for pages its maker can still read.
+happened, and only for pages its maker can still read, while their account is on.
 
 ## Register an app
 

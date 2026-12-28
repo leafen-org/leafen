@@ -8,7 +8,9 @@ import styles from "./editorStyles.generated.module.css";
  * (`data-holds-placed`). A database's row, and one a database stands in
  * (databaseBlockRowMarks' data-holds-database), rises only while a window,
  * menu or tip is open on the page (overlayLayer's body[data-layer-open]): its
- * own lists stand in it while none is.
+ * own lists stand in it while none is. The box a table's value is written in,
+ * wider than its cell, raises its row without one: it stands over a card
+ * beside the page's text the cell lies under.
  *
  * Asked with ":has()" on every row and top block, the browser looked through
  * all a top block holds again at each element put in or taken out anywhere in
@@ -23,8 +25,9 @@ const RISES = [
   `.${styles.pageLinkPicker}`, `.${styles.pastedUrlMenu}`, `.${styles.inlinePersonMenu}`,
   "[data-date-mention-editor]", '[role="dialog"]', '[role="menu"]', '[role="listbox"]', "[data-block-overlay]",
 ].join(", ");
-const PLACED = `${RISES}, [role="tooltip"], [data-inline-database-wrapper], [data-database-view]`;
-const WATCHED = ["role", "class", "data-date-mention-editor", "data-block-overlay", "data-inline-database-wrapper", "data-database-view"];
+const WRITTEN = '[data-cell-editor-held="true"]';
+const PLACED = `${RISES}, ${WRITTEN}, [role="tooltip"], [data-inline-database-wrapper], [data-database-view]`;
+const WATCHED = ["role", "class", "data-date-mention-editor", "data-block-overlay", "data-inline-database-wrapper", "data-database-view", "data-cell-editor-held"];
 const ROW = `.${styles.blockRow}`;
 const TOP_BLOCK = `.${styles.blockGroup}[data-depth="0"]`;
 const DATABASE_ROW = '[data-type="inline_database"], [data-holds-database]';
@@ -69,9 +72,10 @@ export function watchBlockHolderMarks(root: HTMLElement): () => void {
       for (let top = part.closest<HTMLElement>(TOP_BLOCK); top; top = top.parentElement?.closest<HTMLElement>(TOP_BLOCK) ?? null) {
         if (own(top)) nextTops.add(top);
       }
-      if (!part.matches(RISES)) continue;
+      const written = part.matches(WRITTEN);
+      if (!written && !part.matches(RISES)) continue;
       for (let row = part.closest<HTMLElement>(ROW); row; row = row.parentElement?.closest<HTMLElement>(ROW) ?? null) {
-        if (own(row) && (layerOpen || !row.matches(DATABASE_ROW))) nextRows.add(row);
+        if (own(row) && (layerOpen || written || !row.matches(DATABASE_ROW))) nextRows.add(row);
       }
     }
     swap(rows, nextRows, "holdsOverlay");

@@ -163,6 +163,8 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     services: serviceNames(record.services),
     // Those its administrators turned off (lib/serverServices.ts).
     servicesOff: serviceNames(record.servicesOff),
+    // Those whose data didn't open as the server started (lib/serverServices.ts).
+    servicesInMaintenance: serviceNames(record.servicesInMaintenance),
     // Where its pages start (lib/pagesEntrance.ts); a server that doesn't say opens them at its root.
     ...(typeof record.pagesEntrance === "string" && /^\/[a-z][a-z-]{0,31}$/u.test(record.pagesEntrance) ? { pagesEntrance: record.pagesEntrance } : {}),
     // That it reads the pages' addresses under that entrance (lib/pagesAddressSpace.mjs); one that doesn't say, the root's alone.

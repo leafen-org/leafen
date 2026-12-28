@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "@/icons/leafen";
+import { giveFocusBack } from "@/lib/focusGiveBack";
 import type { PropertyType } from "@/lib/types";
-import { useSidebarLayout } from "@/components/shell/AppShell";
+import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import { NewPropertyMenu } from "./NewPropertyMenu";
 import { PhoneNewPropertySheet } from "./PhoneNewPropertySheet";
 import { RelationPropertyCreationDialog } from "./RelationPropertyCreationDialog";
@@ -19,9 +20,9 @@ const NONE: readonly PropertyType[] = [];
  * column over it — a name, the icon tile, the types — and choosing one adds
  * a property of that type named as typed or for its type, whose settings
  * then open at its name; a relation first asks which database in the same
- * place, then opens its settings too. On a phone it is a "새 속성"
- * sheet instead, the layout's (PhoneNewPropertySheet): the button keeps the
- * focus behind it.
+ * place, then opens its settings too. On a touch screen, a tablet's as a
+ * phone's, it is a "새 속성" sheet instead, the layout's
+ * (PhoneNewPropertySheet): the button keeps the focus behind it.
  */
 export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }: {
   /** The data source, whose ID property dims "ID" and Verification leaves it out. */
@@ -34,7 +35,7 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
   relation?: { databaseId: string; creation: TableRelationCreation; takenNames?: readonly string[] };
 }) {
   const { t } = useTranslation(["rowProperties", "pageLayout"]);
-  const phone = useSidebarLayout(true).phone;
+  const touch = useSidebarLayout(true).touch;
   const [menuOpen, setMenuOpen] = useState(false);
   const [relationDraft, setRelationDraft] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -47,12 +48,12 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
       return;
     }
     if (type && onAdd(type, name, icon)) return;
-    window.requestAnimationFrame(() => buttonRef.current?.focus());
+    giveFocusBack({ to: buttonRef.current });
   }
 
   function endRelation() {
     setRelationDraft(null);
-    window.requestAnimationFrame(() => buttonRef.current?.focus());
+    giveFocusBack({ to: buttonRef.current });
   }
 
   return (
@@ -62,10 +63,12 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
         <Plus size="small" aria-hidden="true" />
         <span>{t("addProperty")}</span>
       </button>
-      {menuOpen && phone ? (
-        <PhoneNewPropertySheet label={t("pageLayout:newPropertyTitle")} source={idSource} types={ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !omit.includes(type))}
-          onCreate={(type, name, icon) => finish(type, name, icon)} onClose={() => setMenuOpen(false)}
-          data={{ "data-row-add-property-menu": "" }} />
+      {menuOpen && touch ? (
+        <TouchSheetLayout>
+          <PhoneNewPropertySheet label={t("pageLayout:newPropertyTitle")} source={idSource} types={ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !omit.includes(type))}
+            onCreate={(type, name, icon) => finish(type, name, icon)} onClose={() => setMenuOpen(false)}
+            data={{ "data-row-add-property-menu": "" }} />
+        </TouchSheetLayout>
       ) : menuOpen ? (
         <NewPropertyMenu anchor={buttonRef} label={t("newPropertyType")} idSource={idSource}
           types={ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !omit.includes(type))}
@@ -78,7 +81,7 @@ export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }
           onCreated={(property) => {
             setRelationDraft(null);
             if (onRelationMade) onRelationMade(property.id);
-            else window.requestAnimationFrame(() => buttonRef.current?.focus());
+            else giveFocusBack({ to: buttonRef.current });
           }} />
       ) : null}
     </>

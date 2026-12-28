@@ -11,7 +11,7 @@ import { databaseAutomationEditorBounds } from "@/components/database/databaseAu
 import { nativeDatabaseFilterSnapshot } from "@/components/database/databaseFilterSnapshot";
 import { ButtonClickIcon, Settings } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
-import { buttonActionsRefused, buttonExecutionCanRestart, buttonFirstLink, buttonTargetMissing, buttonRunNoticeOffers, buttonRunNoticeText, dispatchButtonClientOutcomes,
+import { buttonActionsRefused, buttonExecutionCanRestart, buttonFirstLink, buttonPropertyClosed, buttonTargetMissing, buttonRunNoticeOffers, buttonRunNoticeText, dispatchButtonClientOutcomes,
   openButtonLinkAtPress, pageButtonResultFromWire } from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
 import { buttonResultRequiresConfirmation } from "@/lib/buttonExecutionContract";
@@ -238,6 +238,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       // One its server won't run says so, with the way to its settings, as an
       // action lacking what it needs does (2026-11-03: a refused run said nothing).
       if (!adapter.isCurrent() || adapter.signal.aborted) return;
+      if (buttonPropertyClosed(error)) { toast?.notify(blockItemText("button.propertyClosed"), "error"); return; }
       const fixable = buttonTargetMissing(error) ? "button.targetMissing" : buttonActionsRefused(error) ? "button.refused" : null;
       if (fixable) {
         toast?.notify(blockItemText(fixable), "error", writable ? { label: blockItemText("button.configure"), onClick: openSetup } : undefined);

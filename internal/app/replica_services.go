@@ -101,6 +101,7 @@ func (session *replicationSession) serviceDatabase(dataDir string, file datafile
 	client.spool, client.guard, client.mayGo = leafenTempDir(dataDir), session.guard, session.files.mayGo
 	client.kept = session.aside.kept(file.Name, time.Now())
 	database := litestream.NewDB(path)
+	database.DiskFree = replicaDiskFree
 	database.Replica = litestream.NewReplicaWithClient(database, client)
 	return database
 }
@@ -156,17 +157,6 @@ func (session *replicationSession) stopWatchingServices() {
 	if session.services.stopWatch != nil {
 		session.services.stopWatch()
 	}
-}
-
-// syncServices sends what the services' files hold that the replica lacks,
-// as a handover answers only once everything is there.
-func (session *replicationSession) syncServices(ctx context.Context) error {
-	for _, database := range session.services.sent() {
-		if err := database.SyncAndWait(ctx); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // servicePositions says up to which transaction each service's file is

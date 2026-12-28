@@ -132,7 +132,7 @@ func serviceAgentToolMayAsk(tool agenttools.Tool) bool {
 
 // findServiceAgentTool is a mounted service's tool by its name.
 func findServiceAgentTool(name string) (serviceAgentTool, bool) {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		for _, group := range service.ToolGroups {
 			for _, tool := range group.Tools {
 				if tool.Name == name {
@@ -185,13 +185,13 @@ func serviceAgentToolsReached(app core.App, authority mcpAuthority) bool {
 // answer a call by name.
 func serviceAgentToolsListed(ctx context.Context, app core.App, authority mcpAuthority) []*mcp.Tool {
 	listed := []*mcp.Tool{}
-	if !slices.ContainsFunc(services, func(service Service) bool { return len(service.ToolGroups) > 0 }) {
+	if !slices.ContainsFunc(servicesOn(), func(service Service) bool { return len(service.ToolGroups) > 0 }) {
 		return listed
 	}
 	if !serviceAgentToolsReached(app, authority) {
 		return listed
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if len(service.ToolGroups) == 0 || !serviceAnswers(ctx, service) {
 			continue
 		}

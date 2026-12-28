@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.briefing",
   "slug": "briefing",
-  "version": "2.0.20",
+  "version": "2.0.23",
   "name": {"en": "Daily Briefing", "ko": "하루 브리핑"},
   "description": {"en": "Your day at a glance: tasks due, what's overdue and the mentions you haven't read.", "ko": "오늘 할 일, 밀린 일, 읽지 않은 멘션을 한눈에 봅니다."},
   "developer": {"name": "Leafen"},

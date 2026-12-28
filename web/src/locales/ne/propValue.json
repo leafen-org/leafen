@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} खोल्नुहोस्",
   "openOrDownloadFile": "{{name}} खोल्नुहोस् वा डाउनलोड गर्नुहोस्",
+  "computing": "गणना हुँदै",
   "noAccess": "पहुँच छैन",
   "formulaError": "त्रुटि"
 }

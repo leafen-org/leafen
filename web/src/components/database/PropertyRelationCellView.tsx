@@ -20,7 +20,7 @@ import { RelationSectionLineAdd, relationSectionLineClass } from "./relationSect
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
 import { UnseenRelationChip } from "./ReadonlyRelationChip";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 // A row page's lines show this many pages, then "외 N개 항목".
@@ -95,8 +95,11 @@ type ChipWays = {
  * peek with a relation of 100 pages drew its 1,400 parts again each time its
  * cell was.
  */
-const RelationChip = memo(function RelationChip({ page, title, line, removable, ways }: {
-  page: Page; title: string; line: boolean; removable: boolean; ways: RefObject<ChipWays>;
+const RelationChip = memo(function RelationChip({ page, title, line, opens, removable, ways }: {
+  page: Page; title: string; line: boolean;
+  /** Its cell only shows its value: the whole chip opens its page, where a press on the name opens the picker (cellReadOnly.ts). */
+  opens: boolean;
+  removable: boolean; ways: RefObject<ChipWays>;
 }) {
   const { t } = useTranslation("propertyCell");
   return (
@@ -105,10 +108,10 @@ const RelationChip = memo(function RelationChip({ page, title, line, removable, 
         onClick: (event: ReactMouseEvent<HTMLElement>) => ways.current.open(page.id, event),
         onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
           if (event.target === event.currentTarget && (fieldEnter(event) || event.key === " ")) ways.current.open(page.id, event);
-        } } : {})}>
+        } } : opens ? { "data-related-page-link": "", onClick: (event: ReactMouseEvent<HTMLElement>) => ways.current.open(page.id, event) } : {})}>
       <span className={styles.relationPageIcon} aria-hidden="true"><PageIconGlyph page={pageIconSource(page)} size={18} /></span>
       <span className={styles.relationChipLink} data-relation-page-name
-        onClick={line ? undefined : (event) => ways.current.open(page.id, event)}>
+        onClick={line || opens ? undefined : (event) => ways.current.open(page.id, event)}>
         <span className={styles.relationChipName} {...ownWords()}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
       </span>
       {/* A row page's line takes its page off or links another from a box at its end under the
@@ -190,7 +193,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
       >
         {(props.selectedPages.length > 0 || unseenAt !== null) && <span className={styles.valueMark}>{props.selectedPages.map((page, index) => <Fragment key={page.id}>{
           index === unseenAt ? <UnseenRelationChip /> : null}{!section ? index >= linesShown ? null : (
-          <RelationChip page={page} title={props.titleOf(page)} line={line} removable={Boolean(props.removePage)} ways={chipWays} />
+          <RelationChip page={page} title={props.titleOf(page)} line={line} opens={readOnly} removable={Boolean(props.removePage)} ways={chipWays} />
         ) : (
           <span className={section ? `${styles.relationChip} ${relationSectionLineClass}` : styles.relationChip} data-row-relation-chip
             {...(section && movable ? reorder.row(page.id, (source) => ordered.includes(source)) : {})}
@@ -208,7 +211,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
                 onFocus={(event) => { const end = event.currentTarget.value.length; event.currentTarget.setSelectionRange(end, end); }}
                 onKeyDown={(event) => {
                   if (fieldEnter(event)) { event.preventDefault(); event.currentTarget.blur(); }
-                  if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = props.titleOf(page); event.currentTarget.blur(); }
+                  if (fieldEscape(event)) { event.preventDefault(); event.stopPropagation(); event.currentTarget.value = props.titleOf(page); event.currentTarget.blur(); }
                 }}
                 onBlur={(event) => {
                   const title = event.currentTarget.value.trim();

@@ -66,6 +66,10 @@
     "exportsOff": "Eksportni tashkilotingiz yoki bu sahifaning jamoa maydoni o‘chirib qo‘ygan.",
     "move": "Bu sahifani ko‘chirish uchun unga to‘liq ruxsat kerak.",
     "moveAbove": "Bu sahifani ko‘chirish uchun undan yuqoridagi sahifani tahrirlash huquqi kerak.",
+    "moveTeamspace": "Bu sahifani ko‘chirish uchun uning jamoa maydonini tahrirlash ruxsati kerak.",
+    "moveSome": "Bulardan ayrimlarini ko‘chirish uchun yuqoriroq ruxsat kerak: {{names}}",
+    "moveSomeMore_one": "Bulardan ayrimlarini ko‘chirish uchun yuqoriroq ruxsat kerak: {{names}} va yana {{count}} ta",
+    "moveSomeMore_other": "Bulardan ayrimlarini ko‘chirish uchun yuqoriroq ruxsat kerak: {{names}} va yana {{count}} ta",
     "trash": "Bu sahifani savatga ko‘chirish uchun undan yuqoridagi sahifani tahrirlash ruxsati kerak."
   },
   "customize": {

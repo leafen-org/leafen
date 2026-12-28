@@ -3,9 +3,14 @@
 // row menu reads `rowMenuOpenedByKey` while it opens (useRowContextMenu).
 // Whether a menu opened from the row chooses it is asked here too
 // (rowMenuChoosesRow), and whether a long press opens it at all
-// (longPressKeptForWords).
+// (longPressKeptForWords). The lines that menu shows a key by do the same with
+// it shut (rowMenuLineKey): the view asks for its row's menu as ⌘/ does
+// (`doRowMenuLineByKey`), and the menu's opener does the line instead of
+// opening (`rowMenuLineAsked`).
 import type { MouseEvent } from "react";
 import { keepRightPress } from "@/lib/desktopTextMenu";
+import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { type KeyboardShortcutEventLike, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { phoneScreen } from "@/lib/screenKind";
 
 let openingByKey = false;
@@ -23,6 +28,49 @@ export function openRowMenuByKey(open: () => void) {
 /** Whether the row menu opening now is ⌘/'s over one chosen row or card. */
 export function rowMenuOpenedByKey() {
   return openingByKey;
+}
+
+/** A line of the row menu its key does with the menu shut: "새 탭에서 열기", "댓글", "옮기기" and "이름 바꾸기". */
+export type RowMenuLine = "new_tab" | "comment" | "move" | "rename";
+
+let lineAsked: RowMenuLine | null = null;
+
+/**
+ * The line of the menu of the `chosen` rows or cards a key does, the menu
+ * shut: ⌘⇧↵, ⌘⇧M, ⌘⇧P and ⌘⇧R, as ⌘/'s menu shows them — of several, whose
+ * menu opens, comments on and names none of them, ⌘⇧P alone. The rows' own
+ * keys — ⌘D, ⌘C, Delete — are the views' (useTableRowSelectionKeys,
+ * useCardSelection).
+ * A view with rows chosen asks this before the page around it or the item the
+ * focus was left on hears the key: ⌘⇧P with a row chosen moved the page the
+ * database is on, and ⌘⇧↵ after ↓ opened the card the choice had moved off.
+ */
+export function rowMenuLineKey(event: KeyboardShortcutEventLike, chosen: number): RowMenuLine | null {
+  if (chosen > 0 && matchesKeyboardShortcut("movePage", event)) return "move";
+  if (chosen !== 1) return null;
+  return matchesKeyboardShortcut("openInNewTab", event) ? "new_tab"
+    : matchesKeyboardShortcut("addComment", event) ? "comment"
+      : matchesKeyboardShortcut("renamePage", event) ? "rename" : null;
+}
+
+/** Whether a key opens the card it is on in a new tab: Enter with the command key, Shift or none. */
+export function newTabEnter(event: globalThis.KeyboardEvent) {
+  return primaryModifier(event) && !event.altKey && fieldEnter(event);
+}
+
+/** Does one line of a row's or card's menu, asked for through what opens that menu. */
+export function doRowMenuLineByKey(line: RowMenuLine, open: () => void) {
+  lineAsked = line;
+  try {
+    openRowMenuByKey(open);
+  } finally {
+    lineAsked = null;
+  }
+}
+
+/** The line to do instead of opening the row menu now asked for, if a key asked for one. */
+export function rowMenuLineAsked() {
+  return lineAsked;
 }
 
 /**

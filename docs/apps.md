@@ -246,7 +246,7 @@ each other only by `postMessage` to `"*"`, telling who sent a message by
 `event.source` rather than `event.origin`, and a worker starts from a `blob:`
 copy. A small script loaded first in the engine's pages can hand its messages
 on that way, as the office's Hangul editor's `studio-bridge.js`
-(`builtin-apps/hwp-viewer`) does.
+(`leafen-office/hwp-viewer`) does.
 
 Copy `sdk/app/dist/index.js` into `ui/` (`leafen app init` writes it as
 `ui/leafen-app-sdk.js`) and load your script as a module:
@@ -262,17 +262,17 @@ leafen.context;   // { locale, theme, screen, dateFormat, dateWords, path, homeU
 |---|---|
 | `api(method, path, body?)` | Leafen's native API (paths below `/api/leafen/v1`) as the person; answers `{status, body}` |
 | `action(name, input?)` | Runs one of the plugin's actions; answers `{output, runId}` |
-| `relay(request)` | An approved outside address through Leafen |
+| `relay(request)` | An approved outside address through Leafen; answers `{status, headers, body, bodyBase64, url}` |
 | `kv(request)` | The plugin's temporary store |
 | `storage.get(key)`, `storage.set(key, value)`, `storage.remove(key)`, `storage.keys()` | The person's own lasting store for the plugin, kept on the server: up to 200 keys of 1–100 characters, each value JSON (not null) of up to 16 KB, 256 KB in all; it goes with the person and the plugin |
 | `room(name)`, `guestLink(room, minutes?)`, `reportGuest(guest, options?)` | A ticket to a live room; a public link to a guest room; reporting (and blocking) a guest |
 | `joinRoom(name)` | Joins a room for its messages: `send(text)` to the server (the room's loop or function), `onMessage`, `onClose`, `close` |
-| `connectAccount(provider)`, `connectedAccounts()`, `disconnectAccount(provider)` | Outside logins; call `connectAccount` from a click |
+| `connectAccount(provider)`, `connectedAccounts()`, `disconnectAccount(provider)` | Outside logins; call `connectAccount` from a click. Where the browser opens no window by a click in the plugin, as Safari doesn't, Leafen asks the person and opens it by their press there |
 | `connectCredential(key)`, `credentials()`, `disconnectCredential(key)` | A person's own credentials: Leafen asks for them in its own window (call it from a click) and answers only which are given, `{enabled, credentials: [{key, connected}]}`; `LEAFEN_APP_CREDENTIALS_OFF` while the administrator has them off |
 | `navigate(path)` | Moves within the plugin; Leafen's address follows, and back and forward reach `onLocation` |
 | `link(path)` | The full public address of a place in the plugin (`context.homeUrl` plus the path), for mail and messages |
 | `openPage(pageId)` | Opens one of Leafen's pages in Leafen itself |
-| `openLink(url)` | Opens an outside page in a new tab after Leafen asks the person; an address on the Leafen server itself (its `homeUrl`'s origin) opens without asking — one of Leafen's screens, such as `/apps#app-passwords`, in place, a settings address (such as `/settings/people`) in the settings window over the plugin, which stays as it was, a server admin address (such as `/server/tunnel`, or the older `/admin/settings?section=tunnel`) on the server admin page, with its way back to the plugin, anything else the server serves in a new tab |
+| `openLink(url)` | Opens an outside page in a new tab after Leafen asks the person; an address on the Leafen server itself (its `homeUrl`'s origin) opens without asking — one of Leafen's screens, such as `/apps#app-passwords`, in place, a settings address (such as `/settings/people`) in the settings window over the plugin, which stays as it was, a server admin address (such as `/server/tunnel`, or the older `/admin/settings?section=tunnel`) on the server admin page, with its way back to the plugin, anything else the server serves in a new tab (asking first where the browser opens none by a click in the plugin, as Safari doesn't). Answers `true` once it opened, `false` when the person said no or the browser opened no tab |
 | `notice(message)` | A short message Leafen shows outside the frame |
 | `words(language?)` | The screen's words in the person's language, from `ui/locales/<language>.json` ([below](#words-in-each-language)) |
 | `printDocument(pdf)` | Prints a PDF the plugin made (up to 96 MB) in Leafen's page — a plugin's frame can't open a print dialog — once the person has used the page |
@@ -667,7 +667,7 @@ Host functions (module `extism:host/user`, one memory offset in and out, JSON):
 | Function | Request → answer |
 |---|---|
 | `leafen_api` | `{tenancy, method, path, query, body}` → `{status, body, text}` or `{error}`: the native API as the plugin's account in that organization's plugin workspace, or as the person for an action run as them; an answer of bytes (a file, an export) comes as `body_base64` with `content_type`, `bytes` and `filename`, up to 200 KiB, and a larger one as its `bytes` and a `note` on downloading it |
-| `leafen_relay` | A relay request → the response, or `{error}` |
+| `leafen_relay` | A relay request → `{status, headers, body, bodyBase64, url}` (`url` the address that answered, after any redirects), or `{error}` |
 | `leafen_kv` | A store command (with `tenancy` when the run has none) → `{result}` or `{error}` |
 | `leafen_tenancies` | → `[{tenancy, workspaceId}]` or `{error}` |
 | `leafen_log` | A line for the run's log (16 KB per run, kept with the run; a log that reaches it is cut there, at a whole character, and the lines after aren't kept — the jobs window and `leafen app dev` say so under it): administrators read it under the run in the plugin's jobs window, and `leafen app dev` prints it with each run; the log downloaded from the usage window leaves it out |
@@ -688,6 +688,8 @@ Each run has 64 MB of memory, 10 seconds, 200 host calls and 1 MB of output
 (16 MB for an endpoint's answer), unless its worker declares `memoryMb` (up to
 256) or `timeoutSeconds` (up to 60) for itself. An action past its time
 answers `LEAFEN_APP_ACTION_TIMED_OUT` (HTTP 504), so its screen can say so.
+What it waits for from outside — a relayed call, a socket — is over up to a
+second before that, so that the function hears of it and can still answer.
 Its clock is the server's and its random numbers are fresh for each run.
 On a server or a desktop each worker is a process of its own. On Windows, a
 run that computes for more than two and a half seconds of any ten comes after
@@ -898,6 +900,20 @@ order may come again or not at all. When the sorts or filters of the view you
 read, or the order it reads in, changed meanwhile, the cursor may be refused
 (`400`, `LEAFEN_DATABASE_QUERY_CURSOR_INVALID`): send the query again without
 `cursor` and read it from its first page, in place of the pages read so far.
+
+A query that names its filter, sort or search otherwise than above — `filter`,
+`conditions`, `orderBy`, `query` — is refused with `400`, and so is any name a
+filter group (`conjunction`, `filters`, `groups`, `order`), a condition
+(`propertyId`, `operator`, `value`, `datePart`, `rollupMatch`, `rollupKind`) or
+a sort (`propertyId`, `direction`) doesn't take: passed over, it would answer
+every row. A view's own `filterGroup` and `sorts` go as they were read, with
+what the view keeps beside (`id`, `locked`, `multiSource`). The other routes
+refuse a plugin's name the same way where it is plainly meant for one they read
+— `expect` for `expected` — before anything is done; the answer's `fields` say
+which, and what is read. A name that asks nothing of the route is passed over,
+and so is one held empty (`null`, `""`, `[]`, `{}`). A query is looked at
+whatever its size, the other routes in a body up to 64 KB.
+
 One row is `GET /database-rows/{rowId}/page`; `POST
 /database-rows/{rowId}/page/values` (`{mutationId, values: {property: {type,
 value}}}`, a property by its ID or its name, `type` and `mutationId` optional)
@@ -1006,7 +1022,9 @@ running for them; the plugin's own account has none.
   that gives each customer a site of its own, the host may start with `*.`:
   `https://*.atlassian.net/wiki/` takes `acme.atlassian.net`, one name more
   and no deeper, over a public domain of two names or more. Leafen checks the
-  address at connection time, follows at most three redirects (each checked),
+  address at connection time, follows at most three redirects (each under an
+  entry; the answer's `url` is the address that answered in the end, and a secret
+  isn't carried to another host, so ask there again under an entry of its own),
   allows 1 MB requests, 5 MB responses, 30 seconds, 120 calls a minute per plugin
   and person and 8 at once per plugin, and records host, path, status and size.
   Private-network addresses need `privateNetwork` and the administrator's
@@ -1337,7 +1355,8 @@ for a plugin chosen for the connection.
   `"mobile"`, `"desktop"` —, `screenshots` on each device, each its `url`,
   `sha256`, `width` and `height`, which a server fetches and checks itself
   before it shows them, `license`, and `changes` by language; and, as its maker says, `repo` — the
-  source's GitHub repository, owner/name, which the app's page in the market links to — and
+  source's GitHub repository, owner/name, which the app's page in the market links to and where
+  people's agents report problems in the app ([bug reports](bug-reports.md#a-problem-in-an-installed-app)) — and
   `example` — a sample, made to show how an app is built, marked "Sample" beside its name), `featured` ids, `retired` ids — entries
   the catalog still carries for the servers that installed them, which keep
   them and take their updates, but offers no other server — and `revoked`

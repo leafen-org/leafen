@@ -1,0 +1,5 @@
+# What searches by .gitignore (ripgrep, editors) still looks in the messenger, the drive and the office,
+# which are kept out of this repository and not out of sight.
+!/leafen-messenger/
+!/leafen-drive/
+!/leafen-office/

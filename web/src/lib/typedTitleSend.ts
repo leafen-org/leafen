@@ -33,6 +33,8 @@ export async function sendTitleOverBase<Now, Result>(options: {
   changed(error: unknown): boolean;
   /** The last try writes over whatever is there (a row's value); without, its refusal stands. */
   overLast?: boolean;
+  /** Sent for the first time, typed on `base` alone: the server holds none of what was typed yet (mergeTitleValues). */
+  unsent?: boolean;
 }): Promise<Result> {
   const { base, typed } = options;
   try {
@@ -43,7 +45,7 @@ export async function sendTitleOverBase<Now, Result>(options: {
   for (let tries = 2; ; tries += 1) {
     const now = await options.readNow();
     const held = now === null ? null : options.titleOf(now);
-    const title = held && !sameTitle(held, base) ? mergeTitleValues(base, typed, held) : typed;
+    const title = held && !sameTitle(held, base) ? mergeTitleValues(base, typed, held, options.unsent) : typed;
     try {
       return await options.write(title, options.overLast && tries >= CHANGED_TRIES ? null : now);
     } catch (error) {

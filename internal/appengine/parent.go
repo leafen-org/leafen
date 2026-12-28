@@ -147,21 +147,15 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 		return nil, err
 	}
 	child.loaded[key] = true
-	asked, begun := 0, false
-	// over ends the host calls as the call's time is up, from the first of them on.
-	over, first := time.AfterFunc(time.Hour, end), time.Time{}
-	over.Stop()
-	defer over.Stop()
+	asked, begun, first := 0, false, time.Time{}
 	// A host call may have the call last longer (Longer) as it is under way: the child hears of it first.
-	hosted := withLonger(ctx, ctx, func(lasts time.Duration) time.Time {
+	until := func(lasts time.Duration) time.Time {
 		if lasts > timeout && writeFrame(child.in, message{Op: "longer", ID: frame.ID, TimeoutMs: lasts.Milliseconds()}) == nil {
 			timeout = lasts
-			left := time.Until(first.Add(timeout))
-			late.Reset(left + margin)
-			over.Reset(left)
+			late.Reset(time.Until(first.Add(timeout)) + margin)
 		}
 		return first.Add(timeout)
-	})
+	}
 	for {
 		reply, err := readFrame(child.out)
 		if err != nil {
@@ -186,9 +180,8 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 			call.Printed(reply.Payload)
 		case reply.Op == "host" && reply.ID == frame.ID:
 			if asked++; asked == 1 {
-				// The module runs already, so its time is up by a timeout from now.
-				first = time.Now()
-				over.Reset(timeout)
+				// The module runs already, and its time is up a timeout from when it began.
+				first = time.Now().Add(-time.Duration(reply.RanMs) * time.Millisecond)
 			}
 			answer := message{Op: "host_reply", ID: frame.ID, HostID: reply.HostID}
 			host, ok := call.Hosts[reply.Name]
@@ -200,9 +193,12 @@ func (child *Child) Run(ctx context.Context, call Call) ([]byte, error) {
 			case !ok:
 				answer.Error = "no such host function"
 			default:
-				result, hostErr := host(hosted, reply.Payload)
+				// Its own deadline ends it as the call's time is up, so that it can tell that from a caller who went away.
+				within, done := context.WithDeadline(ctx, first.Add(timeout))
+				result, hostErr := host(withLonger(within, ctx, until), reply.Payload)
+				done()
 				if hostErr != nil {
-					answer.Error, answer.End = hostErr.Error(), errors.As(hostErr, new(ending))
+					answer.Error, answer.End = hostErr.Error(), EndsRun(hostErr)
 				} else {
 					answer.Result = result
 				}

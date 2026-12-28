@@ -80,10 +80,24 @@ type notionMigrationStagedPlace struct {
 	ParentSourceID string `db:"parent_source_id"`
 	ParentKind     string `db:"parent_kind"`
 	Position       int    `db:"position"`
+	Sequence       int64  `db:"sequence"`
 }
 
 func (staged notionMigrationStagedPlace) parent() string {
 	return staged.ParentKind + ":" + staged.ParentSourceID
+}
+
+// before reports whether one stands before another in their parent: the line
+// left where Notion didn't give something stands before what has its place
+// (notion_import_not_given_places.go), after such a line staged earlier.
+func (staged notionMigrationStagedPlace) before(other notionMigrationStagedPlace) bool {
+	if staged.Position != other.Position {
+		return staged.Position < other.Position
+	}
+	if !notionImportNotGivenLine(staged.SourceID) {
+		return false
+	}
+	return !notionImportNotGivenLine(other.SourceID) || staged.Sequence < other.Sequence
 }
 
 // loadNotionMigrationPagePlaces reads a page for a migration's run.
@@ -135,7 +149,7 @@ func loadNotionMigrationPagePlaces(app core.App, owner, jobID, migrationID, page
 	staged := []notionMigrationStagedPlace{}
 	if err := app.DB().NewQuery(`
 		SELECT [[mapping]].[[native_id]],[[mapping]].[[source_id]],[[source]].[[kind]],[[source]].[[parent_source_id]],
-			[[source]].[[parent_kind]],[[source]].[[position]]
+			[[source]].[[parent_kind]],[[source]].[[position]],[[source]].[[sequence]]
 		FROM {{leafen_notion_import_mappings}} AS [[mapping]]
 		JOIN {{leafen_notion_import_sources}} AS [[source]] ON [[source]].[[job_id]]=[[mapping]].[[job_id]]
 			AND [[source]].[[source_id]]=CASE WHEN [[mapping]].[[source_id]] LIKE '%:block'
@@ -269,12 +283,12 @@ func recordNotionMigrationBlockPlaces(app core.App, job storedJob, payload *noti
 }
 
 // notionMigrationSteady is the members of a group still in their old order:
-// the longest run of them whose old places rise in their order now.
+// the longest run of them whose old places don't fall in their order now.
 func notionMigrationSteady(ids []string, old map[string]int) map[string]struct{} {
 	tails, previous := []int{}, make([]int, len(ids))
 	for index, id := range ids {
 		key := old[id]
-		at := sort.Search(len(tails), func(i int) bool { return old[ids[tails[i]]] >= key })
+		at := sort.Search(len(tails), func(i int) bool { return old[ids[tails[i]]] > key })
 		previous[index] = -1
 		if at > 0 {
 			previous[index] = tails[at-1]
@@ -337,6 +351,7 @@ func (r *durableJobRunner) placeNotionMigrationMovedBlocks(
 		}); err != nil {
 			return false, err
 		}
+		payload.Touched.Moved, payload.Touched.MoveKept = notionMigrationTouches{}, notionMigrationTouches{}
 		// Databases go into the pages the source turned them into; blocks moved since are known by their pages.
 		if moving, err := r.turnAndRehomeNotionMigrationBlocks(ctx, job, payload); err != nil || moving {
 			return moving, err
@@ -354,7 +369,8 @@ func (r *durableJobRunner) placeNotionMigrationMovedBlocks(
 			return false, err
 		}
 		operations, kept, away := page.moves()
-		keptCount += kept
+		keptCount += len(kept)
+		payload.Touched.MoveKept.addBlocks(pageID, kept)
 		if err := markNotionMigrationBlocksLeaving(r.app, payload.MigrationID, page, away); err != nil {
 			return false, err
 		}
@@ -371,12 +387,14 @@ func (r *durableJobRunner) placeNotionMigrationMovedBlocks(
 			if isPermissionDenied(err) {
 				// The person can't change the page now; the blocks stay.
 				keptCount += len(operations) - start
+				payload.Touched.MoveKept.addBlocks(pageID, notionMigrationMovedIDs(operations[start:]))
 				break
 			}
 			if err != nil {
 				return false, err
 			}
 			movedCount += len(chunk)
+			payload.Touched.Moved.addBlocks(pageID, notionMigrationMovedIDs(chunk))
 		}
 	}
 	if !more {
@@ -397,12 +415,21 @@ func (r *durableJobRunner) placeNotionMigrationMovedBlocks(
 	return more, nil
 }
 
-// moves plans a page's moves, in the source's order, and counts the blocks
+// notionMigrationMovedIDs are the blocks moves move.
+func notionMigrationMovedIDs(moves []graphOperation) []string {
+	ids := make([]string, 0, len(moves))
+	for _, operation := range moves {
+		ids = append(ids, operation.Move.BlockID)
+	}
+	return ids
+}
+
+// moves plans a page's moves, in the source's order, and names the blocks
 // the source moved that stay because somebody moved them in Leafen. A block
 // that arrived from another page takes its place as the source has it,
 // unless somebody moved it since; one the source moved to another page is
 // named apart (away), for a move to that page.
-func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string) {
+func (page *notionMigrationPagePlaces) moves() ([]graphOperation, []string, []string) {
 	places := map[string]notionMigrationBlockPlace{}
 	leafenNow, leafenOld, leafenOrder, leafenIndex := map[string]string{}, map[string]string{}, map[string][]string{}, map[string]int{}
 	sourceNow, sourceOld, sourceIndex := map[string]string{}, map[string]string{}, map[string]int{}
@@ -441,7 +468,7 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 	}
 	for parent := range sourceOrder {
 		ids := sourceOrder[parent]
-		sort.Slice(ids, func(i, j int) bool { return page.staged[ids[i]].Position < page.staged[ids[j]].Position })
+		sort.Slice(ids, func(i, j int) bool { return page.staged[ids[i]].before(page.staged[ids[j]]) })
 	}
 	movedInSource := notionMigrationMoved(sourceNow, sourceOld, sourceOrder, sourceIndex)
 
@@ -456,13 +483,12 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 	}
 	for parent := range children {
 		ids := children[parent]
-		sort.Slice(ids, func(i, j int) bool { return page.staged[ids[i]].Position < page.staged[ids[j]].Position })
+		sort.Slice(ids, func(i, j int) bool { return page.staged[ids[i]].before(page.staged[ids[j]]) })
 	}
-	candidates := []string{}
-	kept := 0
+	candidates, kept := []string{}, []string{}
 	for id := range movedInSource {
 		if _, moved := movedInLeafen[id]; moved {
-			kept++
+			kept = append(kept, id)
 			continue
 		}
 		candidates = append(candidates, id)
@@ -474,7 +500,7 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 		if a.parent() != b.parent() {
 			return a.parent() < b.parent()
 		}
-		return a.Position < b.Position
+		return a.before(b)
 	})
 	order := make(map[string][]string, len(page.order))
 	parents := make(map[string]string, len(page.parents))
@@ -503,7 +529,7 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 			continue
 		}
 		if notionMigrationInside(parents, target, id) {
-			kept++
+			kept = append(kept, id)
 			continue
 		}
 		// It follows the nearest block before it in the source that stands in
@@ -512,7 +538,7 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 		siblings := children[staged.parent()]
 		for index := len(siblings) - 1; index >= 0; index-- {
 			sibling := siblings[index]
-			if _, moved := movedInLeafen[sibling]; moved || page.staged[sibling].Position >= staged.Position || sibling == id {
+			if _, moved := movedInLeafen[sibling]; moved || !page.staged[sibling].before(staged) || sibling == id {
 				continue
 			}
 			if parents[sibling] == target && structuralIndex(order[target], sibling) >= 0 {
@@ -544,6 +570,7 @@ func (page *notionMigrationPagePlaces) moves() ([]graphOperation, int, []string)
 		}
 		operations = append(operations, graphOperation{Kind: graphOperationKindMoveBlock, Move: move})
 	}
+	sort.Strings(kept)
 	return operations, kept, away
 }
 

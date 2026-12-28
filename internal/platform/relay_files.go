@@ -40,6 +40,8 @@ func (asked relayFile) any() bool { return asked.SaveTo != nil || asked.BodyFile
 type relayOne struct {
 	outbound.Request
 	relayFile
+	// Port looks whether an address of a list takes connections, and asks nothing there (addresses.go).
+	Port bool `json:"port"`
 }
 
 const (
@@ -53,7 +55,8 @@ const (
 )
 
 // sendWithFile makes a call that carries a file, and answers {"status",
-// "headers", "file"}, or the body where the answer went into none.
+// "headers", "url", "tookMs", "certificateUntil", "file"}, or the body where
+// the answer went into none.
 func (reach *reachOut) sendWithFile(ctx context.Context, asked relayOne) ([]byte, error) {
 	service, run := reach.service, reach.run
 	if err := service.doorOpen(ctx, run.app, "files"); err != nil {
@@ -116,15 +119,23 @@ func (reach *reachOut) sendWithFile(ctx context.Context, asked relayOne) ([]byte
 	reach.call.Large = large
 	response, err := reach.send(ctx, asked.Request)
 	if err != nil {
-		if no := fileNo(err); no.Reason != reasonFailed {
-			return nil, no
+		if no := *fileNo(err); no.Reason != reasonFailed {
+			no.URL = response.URL
+			return nil, &no
 		}
-		return nil, relayNo(err)
+		return nil, relayNo(err, response.URL)
 	}
 	if kept == nil {
 		return json.Marshal(response)
 	}
-	return json.Marshal(map[string]any{"status": response.Status, "headers": response.Headers, "file": told(*kept)})
+	answered := map[string]any{"status": response.Status, "headers": response.Headers, "url": response.URL, "tookMs": response.TookMS, "file": told(*kept)}
+	if response.CertificateUntil != "" {
+		answered["certificateUntil"] = response.CertificateUntil
+	}
+	if response.Secure != nil {
+		answered["secure"] = *response.Secure
+	}
+	return json.Marshal(answered)
 }
 
 // bodyOf reads a file of the app's a call sends, whole: the data rules read it

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -24,11 +25,11 @@ const workspaceImportBatchStorageInfix = ".batch-"
 
 func validWorkspaceImportBatchDocument(document workspaceImportBatchDocumentInput) bool {
 	if document.Position < 0 || utf8.RuneCountInString(document.Message) > workspaceImportBatchNoteRunes ||
-		utf8.RuneCountInString(document.Details) > workspaceImportBatchNoteRunes {
+		utf8.RuneCountInString(document.Details) > workspaceImportBatchNoteRunes || !validWorkspaceImportBatchLeftOut(document.LeftOut) {
 		return false
 	}
 	if document.Failed {
-		return document.Content == ""
+		return document.Content == "" && len(document.LeftOut) == 0
 	}
 	return (document.Format == workspaceImportFormatMarkdown || document.Format == workspaceImportFormatCSV) &&
 		len(document.Content) <= workspaceImportRawTextBytes
@@ -129,7 +130,9 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 	for index, document := range input.Documents {
 		if !validWorkspaceImportBatchDocument(document) {
 			return workspaceImportRefused(event, fmt.Sprintf(
-				"documents[%d] is a markdown or csv document of up to %d bytes at a position of 0 or more, or a failed one with no content", index, workspaceImportRawTextBytes))
+				"documents[%d] is a markdown or csv document of up to %d bytes at a position of 0 or more, or a failed one with no content; "+
+					"its leftOut names each kind once, a count of 1 or more and up to %d names of a line, %d characters each", index, workspaceImportRawTextBytes,
+				workspaceImportBatchLeftOutNames, workspaceImportBatchLeftOutNameRunes))
 		}
 		incoming += int64(len(document.Content))
 	}
@@ -155,6 +158,7 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 		if current.Status != durableJobStatusQueued || payload.Phase != workspaceImportPhaseBatchUpload {
 			return nil
 		}
+		told := false
 		for index, document := range input.Documents {
 			state, format, storageKey, digest := workspaceImportBatchItemReceived, document.Format, key, ""
 			offset, bytes := offsets[index], int64(len(document.Content))
@@ -163,6 +167,24 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 			} else {
 				sum := sha256.Sum256([]byte(document.Content))
 				digest = hex.EncodeToString(sum[:])
+			}
+			// What the document had to leave is counted as it first comes: a
+			// window sent again, its answer lost, says the same of it.
+			if len(document.LeftOut) > 0 {
+				var pageID string
+				first, err := queryRow(txApp.DB().NewQuery(`
+					SELECT [[page_id]] FROM {{leafen_workspace_import_batch_items}}
+					WHERE [[job_id]] = {:jobId} AND [[position]] = {:position} AND [[state]] IN ('pending', 'failed')
+				`).Bind(dbx.Params{"jobId": jobID, "position": document.Position}), &pageID)
+				if err != nil {
+					return err
+				}
+				for _, one := range document.LeftOut {
+					if first {
+						payload.LeftOut.addKind(pageID, one.What, one.Count, one.Names)
+						told = true
+					}
+				}
 			}
 			if _, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_workspace_import_batch_items}}
@@ -188,7 +210,15 @@ func (r *durableJobRunner) receiveWorkspaceImportBatchDocuments(event *core.Requ
 			return err
 		}
 		// The last of the text has come: a reload right now loses nothing.
-		_, err = r.beginWorkspaceImportBatch(txApp, current, payload)
+		if begun, err := r.beginWorkspaceImportBatch(txApp, current, payload); err != nil || begun || !told {
+			return err
+		}
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		_, err = txApp.DB().NewQuery(`UPDATE {{leafen_jobs}} SET [[payload_json]] = {:payload} WHERE [[id]] = {:id} AND [[status]] = 'queued'`).
+			Bind(dbx.Params{"id": jobID, "payload": string(encoded)}).Execute()
 		return err
 	})
 	if err != nil {

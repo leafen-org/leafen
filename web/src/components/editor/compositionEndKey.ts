@@ -10,8 +10,10 @@ type CompositionEndSeen = { input?: { compositionEndedAt: number } };
 /** ProseMirror's own "long ago" for a composition's end. */
 const LONG_AGO = -2e8;
 
-// Safari and the Mac app's WebKit on a Mac; an iPhone's or iPad's Return keeps its own way (AppleTouchPlainText).
-const macWebKit = typeof navigator !== "undefined" && /Apple Computer/u.test(navigator.vendor) && !appleTouchDevice();
+// Safari, the Mac app's and a phone app's window, and every browser of an iPhone or iPad.
+const webKit = typeof navigator !== "undefined" && /Apple Computer/u.test(navigator.vendor);
+// Whose key that ends a composition is the field's: a Mac's. An iPhone's or iPad's Return keeps its own way (AppleTouchPlainText).
+const macWebKit = webKit && !appleTouchDevice();
 
 /**
  * The key that ends a composition is the field's in WebKit as it is in
@@ -42,18 +44,19 @@ const macWebKit = typeof navigator !== "undefined" && /Apple Computer/u.test(nav
 export const CompositionEndKey = Extension.create({
   name: "compositionEndKey",
   addProseMirrorPlugins() {
-    if (!macWebKit) return [];
+    if (!webKit) return [];
     // Where the marked words stood when WebKit set out to put the chosen
     // ones in (commitInPlace), and the place its deletion left the caret.
     let marked: Marked | null = null;
     // The chosen words put in as the composition ends (settleLine).
     let chosen = "";
     return [new Plugin({
+      view: keepMarkedWordsChosen,
       props: {
         handleDOMEvents: {
           keydown: (view, event) => {
             const seen = (view as unknown as CompositionEndSeen).input;
-            if (seen && !imeComposing(view) && !imeComposing(event)) seen.compositionEndedAt = LONG_AGO;
+            if (macWebKit && seen && !imeComposing(view) && !imeComposing(event)) seen.compositionEndedAt = LONG_AGO;
             return false;
           },
           beforeinput: (view, event) => {
@@ -87,6 +90,41 @@ export const CompositionEndKey = Extension.create({
     })];
   },
 });
+
+/**
+ * A field left while its words are still marked (the ✓ over an iPhone's
+ * keyboard, a press on the page's title) loses the focus first, and WebKit
+ * then puts the marked words in for good: it chooses them, which gives the
+ * field its focus back, and puts the same words in over what is chosen. The
+ * editor's answer to that focus drew its own caret, after the marked words,
+ * so they went in behind themselves: "かいぎかいぎ", on an empty line and
+ * after other words alike. What is chosen as the focus comes to a field still
+ * composing is chosen again once the editor has answered.
+ */
+function keepMarkedWordsChosen(view: EditorView) {
+  const { dom } = view;
+  let marked: Range | null = null;
+  const comes = () => {
+    const selection = imeComposing(view) ? dom.ownerDocument.getSelection() : null;
+    marked = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  };
+  // Heard after ProseMirror's own listener, which this editor's view had before its plugins'.
+  const answered = () => {
+    const range = marked;
+    marked = null;
+    if (!range || range.collapsed || !dom.contains(range.commonAncestorContainer)) return;
+    const selection = dom.ownerDocument.getSelection();
+    if (selection?.isCollapsed) selection.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
+  };
+  dom.addEventListener("focus", comes, true);
+  dom.addEventListener("focus", answered);
+  return {
+    destroy: () => {
+      dom.removeEventListener("focus", comes, true);
+      dom.removeEventListener("focus", answered);
+    },
+  };
+}
 
 type Caret = { node: globalThis.Node; offset: number } | null;
 type Marked = { text: Text; length: number; from: number; to: number; words: string; left: Caret; /** Where they stand in the document, -1 where that isn't told. */ at: number };
@@ -126,6 +164,10 @@ function placeOf(view: EditorView, text: Text, offset: number): number {
  * reported '日本語歌詞' over '日本語歌詞中文'). Where the editor has put the caret
  * back in the line by then, after the words still there, the chosen ones went
  * in behind them: an empty line's first Korean syllable read twice ("둘둘").
+ * An iPhone's Safari does the same as a candidate over its keyboard is
+ * pressed (Japanese, Chinese), its caret by then at the start of the line
+ * after: '会議' stayed on its line and went in there too, '会議after'; on a
+ * page's last line it read '会議会議'. Its Korean keyboard composes nothing.
  * So the chosen words go into the marked words' place, the caret after them,
  * and the stray break comes out, wherever the marked ones are still there or
  * the caret is anywhere but their line.

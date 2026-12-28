@@ -22,7 +22,8 @@
     "wiki": "'n Bladsy wat hierdie gasuitnodigingskakel deel, word tans na of van 'n wiki omgeskakel, so jy kan nou nie inkom nie. Die skakel is nie gebruik nie: maak dit weer oop sodra dit klaar is.",
     "other": "'n Bladsy wat hierdie gasuitnodigingskakel deel, is besig met 'n ander verandering, so jy kan nou nie inkom nie. Die skakel is nie gebruik nie: maak dit weer oop sodra dit klaar is.",
     "movingBack": "Blokke is geskuif tussen ’n bladsy wat hierdie gasuitnodigingskakel deel en ’n ander bladsy, en sit op die terugpad vas, so jy kan nie nou inkom nie. Die skakel is nie gebruik nie. Die bediener probeer elke 5 minute weer, so maak dit later weer oop; as dit so bly, laat die persoon wat dit gestuur het, weet.",
-    "workspaceMovingBack": "’n Bladsy wat hierdie gasuitnodigingskakel deel, sit op die terugpad uit ’n ander werkruimte vas, so jy kan nie nou inkom nie. Die skakel is nie gebruik nie. Die bediener probeer elke 5 minute weer, so maak dit later weer oop; as dit so bly, laat die persoon wat dit gestuur het, weet."
+    "workspaceMovingBack": "’n Bladsy wat hierdie gasuitnodigingskakel deel, sit op die terugpad uit ’n ander werkruimte vas, so jy kan nie nou inkom nie. Die skakel is nie gebruik nie. Die bediener probeer elke 5 minute weer, so maak dit later weer oop; as dit so bly, laat die persoon wat dit gestuur het, weet.",
+    "databaseMovingBack": "’n Databasis wat tussen ’n bladsy wat hierdie gasuitnodigingskakel deel en ’n ander bladsy geskuif is, sit op die terugpad vas, so jy kan nie nou inkom nie. Die skakel is nie gebruik nie. Die bediener probeer elke 5 minute weer, so maak dit later weer oop; as dit so bly, laat die persoon wat dit gestuur het, weet."
   },
   "nameInvitationUsed": "Hierdie uitnodiging is al gebruik. Vra die persoon wat jou uitgenooi het vir 'n nuwe een.",
   "nameInvitationWithdrawn": "Hierdie uitnodiging is teruggetrek. Vra die persoon wat jou uitgenooi het vir 'n nuwe een.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Jy is genooi",
   "invitationLeadBy": "{{inviter}} het jou gevra om by {{place}} aan te sluit.",
   "invitationLeadPageBy": "{{inviter}} het jou na die bladsy {{place}} genooi.",
+  "invitationLeadSharedBy": "{{inviter}} het {{place}} met jou gedeel in {{service}}.",
   "invitationLeadTo": "'n Uitnodiging van {{place}}.",
   "invitationBody": "Kies 'n naam en jy is in.",
   "invitationBodyAsks": "Kies 'n naam en vra dan om by hierdie werkruimte aan te sluit.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Die bediener het ’n openbare adres, so jou foon kan dit ook oopmaak.",
   "signedInLink": {
     "invitationTitle": "Hierdie uitnodiging skep 'n nuwe rekening",
+    "invitationOverTitle": "Hierdie uitnodiging kan nie gebruik word nie",
     "guestLinkTitle": "Dit is ’n gasuitnodigingskakel",
     "guestLinkNotTaken": "{{account}} kon nie hierdie gasuitnodigingskakel aanvaar nie. Maak dit weer oop, en as dit steeds nie werk nie, sê dit vir die persoon wat dit gestuur het.",
     "invitationBodyFor": "Dit is {{invited}} se uitnodiging om ’n rekening te skep en aan te sluit. Hierdie blaaier is as {{account}} aangemeld, so dit is nie hier gebruik nie. Maak dit oop op die genooide persoon se toestel, of in ’n ander blaaier of ’n privaat venster.",

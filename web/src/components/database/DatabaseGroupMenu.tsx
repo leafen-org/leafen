@@ -15,7 +15,6 @@ import { chipStyle } from "./colors";
 import { GroupPageGlyph } from "./GroupPageGlyph";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { NO_BOARD_GROUP } from "./tableGrouping";
-import { numberFormatForProperty } from "./numberFormat";
 import { offeredGroupProperty } from "./arrangeChoices";
 import { statusGroupTitle } from "./StatusGroupLabel";
 import { databaseViewLabels } from "./databaseViewLabels";
@@ -27,6 +26,7 @@ import { GroupNumberRangeScreen } from "./GroupNumberRangeFields";
 import { groupsByComputedDates } from "./computedDateValue";
 import { boardSubgroupOrderType, boardSubgroupsByValueAlone } from "./boardSubgroupModel";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
+import { usePeopleNamesRead } from "./viewPeopleNames";
 import { useGroupListRows } from "./groupListRows";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import {
@@ -129,10 +129,12 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], query, su
   const named = table || (boardLike && isBoardValueGroupProperty(groupProperty));
   // Its groups are the rows' its filters and search leave, as the view shows them; a chart's every row's, which it counts whatever its search says.
   const listedRows = useGroupListRows(activeView, properties, rows, chart ? undefined : query, subitems);
+  usePeopleNamesRead(groupProperty);
+  const groupPages = tableGroupPages(properties, rows, pagesById, propsByDatabaseId);
   const groupsOf = (counted: readonly GraphRow[]) => (named || chart) && groupProperty ? tableGroupsWithCounts(groupProperty,
     counted.map(tableGroupValueReader(groupProperty, properties, rows, pagesById, propsByDatabaseId)),
     activeView.config, tableGroupsOf(groupProperty, tableGrouper(groupProperty, { config: activeView.config, currentUserId,
-      ...tableGroupPages(properties, rows, pagesById) }))) : [];
+      ...groupPages }))) : [];
   const groups = groupsOf(listedRows);
   // Moves, "모두 숨기기" and an order by hand take every group the rows make, those a search or filter leaves out too.
   const groupKeys = (listedRows.length === rows.length ? groups : groupsOf(rows)).map(({ key }) => key);
@@ -188,7 +190,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], query, su
     return (
       <>
         {heading ? <div className={styles.toolbarMenuLabel}>{labels.groupNumberBy}</div> : null}
-        <GroupNumberRangeScreen grouping={tableNumberGrouping(activeView.config)} format={numberFormatForProperty(groupProperty)} sheet={sheet} onBack={() => setRanging(false)}
+        <GroupNumberRangeScreen grouping={tableNumberGrouping(activeView.config)} format={groupPages.numberFormat(groupProperty)} sheet={sheet} onBack={() => setRanging(false)}
           onChange={(range) => update({ numberGroupRange: range })} />
       </>
     );

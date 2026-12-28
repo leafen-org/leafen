@@ -20,6 +20,9 @@ const (
 	interactiveAutomationSourcePageButton     = "page_button"
 	interactiveAutomationSourceDatabaseButton = "database_button"
 	interactiveAutomationSourceLegacyTemplate = "legacy_template"
+	// An automation's run: a change of its database, or its schedule.
+	interactiveAutomationSourceEvent    = "database_event"
+	interactiveAutomationSourceSchedule = "database_schedule"
 )
 
 type interactiveAutomationSourceLocator struct {
@@ -36,6 +39,16 @@ func (locator interactiveAutomationSourceLocator) sourceID() string {
 		return locator.BlockID
 	}
 	return strings.Join([]string{locator.DatabaseID, locator.RowID, locator.PropertyID}, ":")
+}
+
+// keptKind is the kind a run is kept under: a template block pressed on its
+// page is a button on that page, its block telling them apart — kept as a kind
+// of its own, which the runs' table doesn't take, none of its presses went in.
+func (locator interactiveAutomationSourceLocator) keptKind() string {
+	if locator.Kind == interactiveAutomationSourceLegacyTemplate {
+		return interactiveAutomationSourcePageButton
+	}
+	return locator.Kind
 }
 
 func (locator interactiveAutomationSourceLocator) valid() bool {
@@ -149,7 +162,7 @@ func applyInteractiveAutomationButtonPhase(event *core.RequestEvent, ygo *pocket
 			return pageAuthorization{}, err
 		}
 		previous := storedInteractiveAutomationResult{}
-		if found && stored.PageID == locator.PageID && stored.SourceKind == locator.Kind &&
+		if found && stored.PageID == locator.PageID && stored.SourceKind == locator.keptKind() &&
 			stored.SourceID == locator.sourceID() && json.Unmarshal([]byte(stored.ResultJSON), &previous) == nil &&
 			previous.Progress != nil && previous.Progress.PendingCopyJob != "" {
 			return authorizePageBodyWithOwnedCopy(app, user.Id, locator.PageID, permissionWorkspaceWrite, previous.Progress.PendingCopyJob)
@@ -267,6 +280,9 @@ func interactiveAutomationError(event *core.RequestEvent, err error, stage strin
 	case errors.Is(err, errInteractiveAutomationUnsupported):
 		status, code, message = http.StatusConflict,
 			errorCodeInteractiveAutomationUnsupported, interactiveAutomationRefusalMessage("This action can't run yet.", err)
+	case errors.Is(err, errInteractiveAutomationPropertyHidden):
+		status, code, message = http.StatusForbidden,
+			errorCodeInteractiveAutomationPropertyHidden, interactiveAutomationRefusalMessage("This action didn't run.", err)
 	case errors.Is(err, errInteractiveAutomationConflict):
 		status, code, message = http.StatusConflict,
 			errorCodeInteractiveAutomationConflict, interactiveAutomationConflictMessage(err)

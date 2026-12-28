@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 import { AppSelect } from "@/components/AppSelect";
 import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
@@ -52,10 +53,13 @@ function RetentionRow({ kind, days, disabled, save }: {
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [mode, setMode] = useState<Mode>(modeOf(days));
-  const [draft, setDraft] = useState(String(days || YEAR));
+  const [draft, setDraft, given] = useTypedOver(String(days || YEAR));
+  // Kept otherwise elsewhere: not while a number of days is being typed here.
+  const kept = useRef(days);
   useEffect(() => {
-    setMode(modeOf(days));
-    setDraft(String(days || YEAR));
+    if (mode !== "period" || draft === String(kept.current || YEAR) || draft === String(days)) setMode(modeOf(days));
+    kept.current = days;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as it is kept, not at each key
   }, [days]);
   const choose = (next: Mode) => {
     setMode(next);
@@ -81,7 +85,9 @@ function RetentionRow({ kind, days, disabled, save }: {
       {mode === "period" ? (
         <form className={rows.inlineField} onSubmit={(event) => {
           event.preventDefault();
-          if (valid) void save(draft);
+          if (!valid) return;
+          given();
+          void save(draft);
         }}>
           <label>
             {t("activityRetention.days")}

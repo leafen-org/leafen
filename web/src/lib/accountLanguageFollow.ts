@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import {
-  cacheLanguagePreference, i18next, isSelectableLanguagePreference, resolvedLanguageForPreference, switchLanguage,
+  cacheLanguagePreference, i18next, isSelectableLanguagePreference, languageStorageKey, resolvedLanguageForPreference, switchLanguage,
 } from "@/i18n";
 import type { Session } from "@/types";
 import { createAccountLanguageService } from "./accountLanguageService";
-import { onAccountPreferencesChanged } from "./accountPreferencesEvents";
+import { hearAccountPreferences, onAccountPreferencesChanged } from "./accountPreferencesEvents";
 import { reloadWhenAtRest } from "./reloadAtRest";
 
 /**
@@ -15,7 +15,12 @@ import { reloadWhenAtRest } from "./reloadAtRest";
  * a page draws only as it starts (2026-11-29: an agent set its person's
  * language to Hebrew, and their open app stayed in Korean until they
  * reloaded it). One the page reads already, this tab's own choice among
- * them, changes nothing.
+ * them, changes nothing. A page out of sight hears nothing of the server's
+ * (useWorkspaceChangeFollow.ts), but another tab here keeping a new one, and
+ * in the Leafen app's window a service's tab reading one
+ * (hearAccountPreferences): its own tab is called in it at once, as the
+ * services' are (shared-web accountLanguage.ts), and so are the window's row
+ * of tabs and menu bar, which speak what its own page does.
  */
 export function useAccountLanguageFollow(session: Session) {
   useEffect(() => {
@@ -48,9 +53,15 @@ export function useAccountLanguageFollow(session: Session) {
       }
     };
     const stop = onAccountPreferencesChanged(() => void read());
+    const stopHearing = hearAccountPreferences();
+    const key = languageStorageKey(session.user.id);
+    const kept = (event: StorageEvent) => { if (event.key === key && event.newValue) void read(); };
+    window.addEventListener("storage", kept);
     return () => {
       controller.abort();
       stop();
+      stopHearing();
+      window.removeEventListener("storage", kept);
     };
   }, [session]);
 }

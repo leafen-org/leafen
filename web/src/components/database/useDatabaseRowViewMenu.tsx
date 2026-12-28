@@ -76,7 +76,7 @@ export function useDatabaseRowViewMenu({
   searchMoveTargets?: DatabaseRowMoveTargetSearch;
   onFavorite?: (favorite: boolean) => Promise<void>;
   onOpenMode?: (mode: DatabaseRowMenuOpenMode) => void;
-  onCopyLink: () => Promise<void>;
+  onCopyLink?: () => Promise<void>;
   copyLinkLabel?: string;
   onDuplicate?: () => Promise<void>;
   onMove?: (target: DatabaseRowMoveTarget) => Promise<void>;
@@ -150,7 +150,7 @@ export function useDatabaseRowViewMenu({
 
   // The page's own lines: link, duplicate, move, those the open page lends (lock, suggest edits, import, export, history), archive, trash.
   const pageActions = () => [
-    item("link", copyLinkLabel ?? t("rowMenu:actions.copyLink"), <LinkIcon size="regular" aria-hidden="true" />, () => void onCopyLink()),
+    onCopyLink ? item("link", copyLinkLabel ?? t("rowMenu:actions.copyLink"), <LinkIcon size="regular" aria-hidden="true" />, () => void onCopyLink()) : null,
     onDuplicate ? item("duplicate", t("rowMenu:actions.duplicate"), <Copy size="regular" aria-hidden="true" />, () => void onDuplicate(),
       { hint: menuKeyHint("⌘D"), disabled: readOnly }) : null,
     onMove && visible(t("rowMenu:actions.moveTo")) ? (

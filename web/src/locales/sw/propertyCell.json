@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Ongeza faili au picha",
   "buttonExecutionFailed": "Imeshindwa kuendesha kitufe",
+  "buttonExecutionPropertyClosed": "Kitufe hiki kinatumia sifa usiyoweza kuiona au kuibadilisha, kwa hivyo hakikufanya kazi. Mwombe mtu mwenye ufikiaji kamili wa hifadhidata akufungulie sifa hiyo.",
   "buttonExecutionRefused": "Sifa hii ya kitufe ina kitendo ambacho hakiwezi kuendeshwa. Kiangalie katika Hariri sifa.",
   "buttonExecutionTargetMissing": "Hifadhidata au ukurasa unaolengwa na kitendo cha sifa hii ya kitufe haupo hapa. Chagua tena katika Hariri sifa.",
   "calendarWeekdays": {

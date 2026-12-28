@@ -85,6 +85,7 @@ export function audienceSection(managing: Managing): HTMLElement {
   const show = () => {
     some.hidden = of !== "some";
     acts.hidden = !changed();
+    acts.toggleAttribute("data-unsaved", changed());
     chosen.hidden = !people.length && !groups.length;
     chosen.replaceChildren(...people.map((each) => chip(each.name || each.email, () => { people = people.filter((other) => other !== each); })),
       ...groups.map((each) => chip(withNames(text.groupNamed, { name: each.name }), () => { groups = groups.filter((other) => other !== each); })));
@@ -129,6 +130,8 @@ export function audienceSection(managing: Managing): HTMLElement {
     problem.textContent = "";
     for (const radio of choices.querySelectorAll("input")) radio.checked = radio.value === of;
     show();
+    // This button goes with what it took back.
+    choices.querySelector<HTMLInputElement>("input:checked")?.focus();
   });
   save.addEventListener("click", () => {
     if (of === "some" && !people.length && !groups.length) {
@@ -136,8 +139,12 @@ export function audienceSection(managing: Managing): HTMLElement {
       return;
     }
     managing.run([save, undo], problem, async () => {
+      const given = { who: { ...app.who, of, ...(of === "some" ? { people } : {}) }, groups: of === "some" ? groups : app.groups };
       await managing.send("admin/audience", of === "some" ? { people: people.map((each) => each.userId), groups: groups.map((each) => each.id) } : { everyone: true, guests: of === "guests" });
-      await managing.again(`audience ${of}`);
+      // Chosen on meanwhile: that is still to be saved, over what was now.
+      Object.assign(app, given);
+      show();
+      await managing.again(`audience ${given.who.of}`);
     });
   });
   show();

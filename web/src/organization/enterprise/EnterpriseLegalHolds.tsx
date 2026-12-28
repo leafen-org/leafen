@@ -20,7 +20,13 @@ import type {
 import { EnterpriseActionFeedback, type EnterpriseActionResult } from "./EnterpriseActionFeedback";
 import own from "./EnterpriseLegalHolds.module.css";
 import { EnterpriseScopePicker, type EnterpriseScopeChoice } from "./EnterpriseScopePicker";
-import { listed } from "@/lib/sentenceGap";
+import { joinSentences, listed } from "@/lib/sentenceGap";
+
+// What a hold of each scope keeps from being deleted for good, said as it is made.
+const HOLD_COVERS: Record<LegalHoldScopeKind, string> = {
+  all: "enterpriseHoldCoversAll", workspace: "enterpriseHoldCoversWorkspaces",
+  custodian: "enterpriseHoldCoversPeople", page: "enterpriseHoldCoversPages",
+};
 
 /** "법적 보존": what is held, and making and ending a hold. */
 export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, service, snapshot }: {
@@ -156,6 +162,9 @@ function HoldDialog({ organizationId, workspaces, busy, result, onCreate, onClos
             <option value="page">{t("enterprisePages")}</option>
           </AppSelect>
         </div>
+        <p className={dialogs.dialogNote} data-hold-covers={kind}>{joinSentences([
+          t(HOLD_COVERS[kind]), ...(kind === "page" ? [t("enterpriseHoldCoversMoved")] : []), t("enterpriseHoldCoversNot"),
+        ])}</p>
         {kind !== "all" ? (
           <EnterpriseScopePicker kind={kind} organizationId={organizationId} workspaces={workspaces} label={t(scopeLabel)}
             selected={choices} onChange={setChoices} />

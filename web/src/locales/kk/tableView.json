@@ -10,6 +10,7 @@
   "editProperty": "Қасиетті өңдеу",
   "verified": "Расталған",
   "verifiedUntil": "{{date}} дейін",
+  "verificationExpiredAgo": "Мерзімі өтті: {{ago}}",
   "verifiedForTip": "<name>{{name}}</name> растаған · {{start}} – {{end}} ({{time}}) аралығында жарамды",
   "verifiedOnTip": "<name>{{name}}</name> {{date}} күні растаған",
   "verificationFilterVerified": "Расталған",

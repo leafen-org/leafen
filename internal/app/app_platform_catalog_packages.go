@@ -17,6 +17,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/applisting"
 )
 
 // A catalog's packages and revocations (docs/app-platform.md 16, T5): a
@@ -299,8 +300,10 @@ func fetchAppCatalogPackage(ctx context.Context, app core.App, catalogID, appID,
 		return "", err
 	}
 	// A version first uploaded by hand is the catalog's once fetched from it.
-	if _, err := app.DB().NewQuery(`UPDATE {{leafen_app_packages}} SET [[trust]] = 'catalog', [[catalog_id]] = {:catalog}
-		WHERE [[hash]] = {:hash} AND [[trust]] != 'builtin'`).Bind(dbx.Params{"catalog": catalog.ID, "hash": pkg.Hash}).Execute(); err != nil {
+	if _, err := app.DB().NewQuery(`UPDATE {{leafen_app_packages}} SET [[trust]] = 'catalog', [[catalog_id]] = {:catalog},
+			[[repository]] = COALESCE(NULLIF({:repository}, ''), [[repository]])
+		WHERE [[hash]] = {:hash} AND [[trust]] != 'builtin'`).
+		Bind(dbx.Params{"catalog": catalog.ID, "repository": applisting.RepoName(entry.Repo), "hash": pkg.Hash}).Execute(); err != nil {
 		return "", err
 	}
 	return pkg.Hash, nil

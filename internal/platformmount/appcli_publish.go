@@ -14,6 +14,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"os"
 	"path"
@@ -23,6 +24,7 @@ import (
 	"strings"
 
 	"leafen.org/leafen/internal/applisting"
+	"leafen.org/leafen/internal/appwords"
 	"leafen.org/leafen/internal/platform"
 )
 
@@ -99,11 +101,7 @@ func publishApp(program Program, args []string, stdout io.Writer) error {
 	manifest := pack.Manifest
 	sum := sha256.Sum256(data)
 	release := manifest.Slug + "-" + manifest.Version + ".zip"
-	languages := []string{}
-	for language := range manifest.Name {
-		languages = append(languages, language)
-	}
-	sort.Strings(languages)
+	languages, _ := appwords.SpokenBy(maps.Keys(pack.Files), manifest.Name)
 	uses := []map[string]any{}
 	for service, may := range manifest.Uses.Services {
 		use := map[string]any{"service": service, "may": string(may)}

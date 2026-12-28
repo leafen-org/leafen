@@ -20,6 +20,7 @@ import { AppFrameBox } from "./AppFrameBox";
 import { AppFrameStopped } from "./AppFrameStopped";
 import styles from "./AppHost.module.css";
 import { randomUUID } from "@/lib/browserCrypto";
+import { namedSending } from "../../../../shared-web/src/signedInRequests";
 import { appScreenContext } from "@/lib/leafenAppWords";
 
 // A guest's view of an app (docs/app-platform.md 9, T9): someone with a
@@ -108,9 +109,9 @@ export function GuestAppView() {
   useEffect(() => {
     if (!app) return undefined;
     const call = async <T,>(path: string, body: unknown) => {
-      const response = await leafensAnswer(await fetch(serverPath(`${API_ROOT}${path}`), {
+      const response = await leafensAnswer(await fetch(serverPath(`${API_ROOT}${path}`), namedSending({
         method: "POST", headers: { "x-leafen-guest": app.guestToken, "content-type": "application/json" }, body: JSON.stringify(body),
-      }));
+      })));
       // Refused before the link's time is up, the session was ended — the link
       // cut, guests turned off, the app stopped or removed — and says so as an
       // opening refused does, not that the time ran out.

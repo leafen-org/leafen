@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Không gian làm việc này do một ứng dụng quản lý. Những người có thể dùng ứng dụng sẽ thấy trang này; chủ sở hữu tổ chức hoặc quản trị viên IT chọn những người đó.",
   "noAccessOpenApp": "Mở plugin",
   "noAccessOpenPlatform": "Mở ứng dụng",
+  "noAccessUnproven": "<name>{{account}}</name> chưa được xác nhận là của bạn, nên lời mời gửi đến địa chỉ đó không mở trang cho bạn. Hãy vào bằng liên kết mời bạn đã nhận, hoặc nhờ người chia sẻ trang chia sẻ đích danh với bạn.",
   "noAccessAccount": "Đã đăng nhập với tư cách <name>{{account}}</name>",
   "noAccessAddAccount": "Thêm tài khoản khác",
   "requestAccess": "Yêu cầu quyền truy cập",

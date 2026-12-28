@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { phoneTools, watchPhoneTools } from "./phoneTools";
-import { softKeyboardShown } from "./softKeyboard";
+import { softKeyboardShown, windowHeight } from "./softKeyboard";
 
 /*
  * The room the notices at the screen's foot — the connection notice
@@ -34,8 +34,8 @@ export function phoneToolsRoom(): number | null {
   const viewport = window.visualViewport;
   const foot = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
   const tools = phoneTools();
-  if (tools && tools.bottom >= foot - AT_FOOT) return Math.max(0, Math.ceil(window.innerHeight - tools.top + GAP));
-  const covered = window.innerHeight - foot;
+  if (tools && tools.bottom >= foot - AT_FOOT) return Math.max(0, Math.ceil(windowHeight() - tools.top + GAP));
+  const covered = windowHeight() - foot;
   return covered > 0 && softKeyboardShown() ? Math.ceil(covered + GAP) : null;
 }
 

@@ -24,7 +24,7 @@ import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { useRouter } from "@/lib/router";
 import { archivesPages, pageMenuForPointer, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 import { touchScreen } from "@/lib/screenKind";
-import { usePageFullAccess } from "@/lib/pageActionAccessContext";
+import { useFullAccessReason, usePageFullAccess } from "@/lib/pageActionAccessContext";
 import type { BlockTurnChoice } from "./blockTurnInto";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { inlineDatabaseViews } from "./InlineDatabaseBlock";
@@ -133,6 +133,7 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   // menu's other rows, by the person's edit, nothing dimmed for a read not answered (holdsFullAccess).
   const reads = open && Boolean(session) && isDatabase;
   const canManage = usePageFullAccess(reads ? pageId : "", reads);
+  const simpleTableClosed = useFullAccessReason(reads ? pageId : "", t("blockHandle:database.simpleTableNeedsFullAccess"));
   const viewAdapter = adapter.database.databaseViewAdapter;
   if (block.type !== "inline_database" || adapter.fixedBody || !viewAdapter) return undefined;
   // A view block's menu — a linked database's, a waiting link's or a
@@ -179,8 +180,8 @@ export function useBlockDatabaseMenu(adapter: NativeEditorGraphAdapter, block: G
   const rows: (BlockMenuDatabaseRow | false)[] = [
     editable && !viewBlock && !locked && table && { id: "to-table", label: t("blockHandle:database.turnIntoSimpleTable"), en: "turn into simple table",
       // Dimmed without full access, its reason beside it (dimmedRowTips.ts).
-      place: "top", attributes: { "data-database-simple-table": true, ...(canManage ? {} : dimmedRowTip(t("blockHandle:database.simpleTableNeedsFullAccess"))) },
-      disabled: canManage ? undefined : t("blockHandle:database.simpleTableNeedsFullAccess"),
+      place: "top", attributes: { "data-database-simple-table": true, ...(canManage ? {} : dimmedRowTip(simpleTableClosed)) },
+      disabled: canManage ? undefined : simpleTableClosed,
       run: () => { onDone(); void import("./simpleTableFromDatabase").then(({ simpleTableFromDatabase }) => {
         let tooLarge = false;
         adapter.changeLayout((graph) => {

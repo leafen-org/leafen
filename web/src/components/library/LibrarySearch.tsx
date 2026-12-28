@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search, X } from "@/icons/leafen";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import panelStyles from "./LibraryPanel.module.css";
 
 /**
@@ -40,7 +41,7 @@ export function LibrarySearch({ open, value, placeholder, onOpen, onChange, onCl
       <input ref={field} value={value} placeholder={placeholder} aria-label={t("search")}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
+          if (!fieldEscape(event)) return;
           event.preventDefault();
           onClose();
         }} />

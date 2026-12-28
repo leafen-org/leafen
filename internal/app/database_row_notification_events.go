@@ -463,5 +463,5 @@ func (visibility *databaseRowNotificationVisibility) sees(userID string, propert
 		}
 		return peopleInValue([]byte(before[propertyID]))
 	}})
-	return level != propertyAccessNone, err
+	return propertyAccessShowsValues(level), err
 }

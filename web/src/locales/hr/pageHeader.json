@@ -27,6 +27,7 @@
     "pickDate": "Odaberi datum",
     "untilAction": "Potvrdi do ovog datuma",
     "verified": "Potvrđeno",
+    "expired": "Potvrda je istekla",
     "someone": "netko",
     "verifiedUntil": "Do {{date}}",
     "verifiedIndefinitelyTip": "Potvrda: <name>{{name}}</name>, bez datuma završetka",

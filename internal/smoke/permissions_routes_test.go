@@ -124,8 +124,10 @@ func TestRouteClasses(t *testing.T) {
 // forAnyoneByDesign are the listed operations that do what they are asked
 // for with no sign-in at all, as they are meant to: the ways to sign in or
 // to ask for a sign-in, what a sign-in or setup screen reads first, the
-// setup's answers to a screen still waiting on it, and the documents Leafen
-// publishes for other programs. A route is added here only on purpose, as a
+// setup's answers to a screen still waiting on it, the documents Leafen
+// publishes for other programs, and where a tab a screen opened ahead goes
+// (opened_tabs.go), which a sign-in's screen opens too and the browser that
+// opened it alone is sent by. A route is added here only on purpose, as a
 // route open to anyone is a choice.
 var forAnyoneByDesign = []string{
 	"GET /auth/address-handoff/arrive",
@@ -148,6 +150,7 @@ var forAnyoneByDesign = []string{
 	"GET /notion-migration-formats/progress",
 	"GET /notion-migration-formats/reading",
 	"OPTIONS /server-move/in/{id}/dav/{path...}",
+	"POST /opened-tabs/{tab}",
 }
 
 // listedOperations are the operations the API lists, each "METHOD /path".

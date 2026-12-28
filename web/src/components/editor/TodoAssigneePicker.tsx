@@ -15,7 +15,7 @@ import { pageUnreachablePeople } from "./mentionInvite";
 import { findInvitedPeople, PeoplePickerEmpty } from "@/components/database/PeoplePickerEmpty";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { SelfMark } from "@/components/people/SelfMark";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "./openedFieldCaret";
 import { peopleAnsweredFor, personTextHolds } from "@/lib/peopleSearchAnswer";
 
@@ -118,7 +118,7 @@ export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, p
   return (
     <CellMenuPortal triggerRef={triggerRef} onClose={onClose} ariaLabel={t("blockItem:todo.addAssignee")}
       className={styles.peopleMenu} backdropClassName={styles.menuBackdrop} width={240}
-      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
+      onKeyDown={(event) => { if (fieldEscape(event)) { event.preventDefault(); onClose(); } }}>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div className={styles.selectField} onClick={() => searchRef.current?.focus()}>
         {assignees.map((id) => {

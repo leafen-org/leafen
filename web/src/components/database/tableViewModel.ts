@@ -1,7 +1,7 @@
 import { compareGraphOrder, type GraphRow } from "@/contentGraph";
 import { keptItems, mapItems, moveItems, placesById, replaceItems, spliceItems, splicedBefore, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 import type { StatusStage } from "./propertyStatusPolicy";
-import { resizeTableColumn, tableColumnUnresizedWidth } from "./tableInteractionModel";
+import { tableColumnUnresizedWidth } from "./tableInteractionModel";
 import type { GroupPage } from "./GroupPageGlyph";
 import { orderViewProperties } from "./viewPropertyOrder";
 import { changesQueryAlone } from "./databasePersonalQuery";
@@ -390,7 +390,8 @@ function regrouped(kept: Grouped<{ key: string }>, { shown, changes }: { shown: 
 }
 
 /**
- * A column's width: the one it was given, else that of a column nobody
+ * A column's width: the one saved with the view, however narrow — the one
+ * number the table, its copies and the API read — else that of a column nobody
  * resized (tableColumnUnresizedWidth).
  */
 export function tableColumnWidth(config: Record<string, unknown>, propertyId: string, type?: string) {
@@ -398,10 +399,7 @@ export function tableColumnWidth(config: Record<string, unknown>, propertyId: st
   const widths = config.propertyWidths;
   if (!widths || typeof widths !== "object" || Array.isArray(widths)) return fallback;
   const value = Number((widths as Record<string, unknown>)[propertyId]);
-  if (!Number.isFinite(value) || value <= 0) return fallback;
-  // A status shown as a checkbox may be as narrow as the box, as a private task database's.
-  const checkbox = Array.isArray(config.statusCheckboxColumns) && config.statusCheckboxColumns.includes(propertyId);
-  return checkbox ? Math.max(32, Math.round(value)) : resizeTableColumn(value, type);
+  return Number.isFinite(value) && value > 0 ? Math.max(1, Math.round(value)) : fallback;
 }
 
 /** Whether the view's filters may be what keeps a group empty: quick filters, or an advanced filter with conditions. */

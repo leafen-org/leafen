@@ -191,11 +191,11 @@ var appWorkerHostFunctions = []string{"leafen_log", "leafen_api", "leafen_relay"
 // it doesn't take, the native API's error) reaches the module as
 // {"error": "…"}, which each SDK gives as an error; the run's bounds passed
 // (its host calls) end the run.
-func appWorkerHosts(host func(string, []byte) ([]byte, error)) map[string]appengine.HostFunc {
+func appWorkerHosts(host appWorkerAnswers) map[string]appengine.HostFunc {
 	hosts := map[string]appengine.HostFunc{}
 	for _, name := range appWorkerHostFunctions {
-		hosts[name] = func(_ context.Context, payload []byte) ([]byte, error) {
-			result, err := answerAppWorkerHost(host, name, payload)
+		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
+			result, err := answerAppWorkerHost(ctx, host, name, payload)
 			if bound := appRunBoundError(""); errors.As(err, &bound) {
 				return nil, appengine.EndRun(err)
 			}
@@ -207,7 +207,7 @@ func appWorkerHosts(host func(string, []byte) ([]byte, error)) map[string]appeng
 
 // call runs one function on a worker of the app, answering its host calls
 // with host; a worker that breaks or runs past its time is ended.
-func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host func(string, []byte) ([]byte, error)) ([]byte, error) {
+func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host appWorkerAnswers) ([]byte, error) {
 	pool.mu.Lock()
 	halts := pool.halts[call.InstallID]
 	pool.mu.Unlock()
@@ -242,10 +242,10 @@ func (pool *appWorkerPool) call(ctx context.Context, call appWorkerCall, host fu
 	// The app's place comes back however the call ends.
 	defer pool.give(call.InstallID, conn)
 	defer pool.up(call.InstallID, conn)
-	output, err := pool.exchange(conn, call, func(name string, payload []byte) ([]byte, error) {
+	output, err := pool.exchange(conn, call, func(ctx context.Context, name string, payload []byte) ([]byte, error) {
 		// A module that calls the server runs: its compiling is behind it.
 		pool.up(call.InstallID, conn)
-		return host(name, payload)
+		return host(ctx, name, payload)
 	})
 	if conn.halted {
 		return nil, errAppWorkerHalted
@@ -410,7 +410,7 @@ func (pool *appWorkerPool) give(installID string, conn *appWorkerConn) {
 // exchange runs the call on the worker with the platform's bounds, its host
 // calls answered by host; the engine ends a worker whose answer is late or
 // garbled.
-func (pool *appWorkerPool) exchange(conn *appWorkerConn, call appWorkerCall, host func(string, []byte) ([]byte, error)) ([]byte, error) {
+func (pool *appWorkerPool) exchange(conn *appWorkerConn, call appWorkerCall, host appWorkerAnswers) ([]byte, error) {
 	timeout := call.Timeout
 	if timeout <= 0 {
 		timeout = 10 * time.Second

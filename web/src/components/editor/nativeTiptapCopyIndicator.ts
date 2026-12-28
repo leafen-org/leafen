@@ -7,8 +7,8 @@ import styles from "./editorStyles.generated.module.css";
 
 const COPYING = "leafen:copying-block";
 const key = new PluginKey<Indicators>("nativeCopyIndicator");
-/** A copy's place: after a block, until the copy (`until`, once known) is there. */
-export type CopyPlace = { after: string; until?: string };
+/** A copy's place: after a block, or first in one, until the copy (`until`, once known) is there. */
+export type CopyPlace = { until?: string } & ({ after: string } | { inside: string });
 type Request = { owner: string; places: readonly CopyPlace[] };
 type Indicators = { asked: ReadonlyMap<string, readonly CopyPlace[]>; set: DecorationSet };
 
@@ -19,8 +19,8 @@ export function requestEditorCopyIndicator(blockId: string | null) {
 
 /**
  * Shows copies an action of `owner`'s is waiting for, each right after the
- * block it will follow, several after one in their order, until the copy is
- * there; none takes them away.
+ * block it will follow, or first in the block it goes in, several after one
+ * in their order, until the copy is there; none takes them away.
  */
 export function requestEditorCopyIndicators(owner: string, places: readonly CopyPlace[]) {
   window.dispatchEvent(new CustomEvent<Request>(COPYING, { detail: { owner, places } }));
@@ -47,10 +47,14 @@ export const NativeTiptapCopyIndicator = Extension.create({
     const draw = (doc: Parameters<typeof DecorationSet.create>[0], asked: Indicators["asked"]) => {
       if (!asked.size) return DecorationSet.empty;
       const blocks = new Map(projectedBlocks(doc).map((block) => [block.nativeId, block]));
-      const widgets = [...asked].flatMap(([owner, places]) => places.flatMap(({ after, until }, index) => {
-        const block = blocks.get(after);
-        return block && !(until && blocks.has(until))
-          ? [Decoration.widget(block.contentFrom - 2 + block.container.nodeSize, indicator, { side: -1, key: `copy-indicator-${owner}-${index}` })] : [];
+      const widgets = [...asked].flatMap(([owner, places]) => places.flatMap((place, index) => {
+        const block = blocks.get("after" in place ? place.after : place.inside);
+        if (!block || place.until && blocks.has(place.until)) return [];
+        const from = block.contentFrom - 2, held = block.container.lastChild;
+        // Inside a block that holds none yet, at its end, where what it holds goes.
+        const at = "after" in place || !held ? from + block.container.nodeSize
+          : from + block.container.nodeSize - 1 - (held.type.name === "nativeChildren" ? held.nodeSize - 1 : 0);
+        return [Decoration.widget(at, indicator, { side: -1, key: `copy-indicator-${owner}-${index}` })];
       }));
       return DecorationSet.create(doc, widgets);
     };

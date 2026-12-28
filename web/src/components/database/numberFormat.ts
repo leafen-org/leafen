@@ -211,6 +211,11 @@ function writtenSeparators(chosen: ChosenSeparators) {
   return separators;
 }
 
+/** A written number without the marks between its groups: "151,050" as "151050". */
+export function ungroupedNumberText(text: string) {
+  return text.replaceAll(writtenSeparators(numberSeparators()).group, "");
+}
+
 // A percent and a currency in the language's own digits (Arabic "٢٥٪؜",
 // "‏١٬٢٣٤٫٥٠ US$").
 const percentFormatters = new Map<string, Intl.NumberFormat>();

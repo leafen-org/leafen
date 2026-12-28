@@ -3,7 +3,7 @@ import { type KeyboardEvent, type MouseEvent, useEffect, useLayoutEffect, useRef
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@/lib/router";
 import { buttonResultRequiresConfirmation, type ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
-import { buttonActionsRefused, buttonFirstLink, buttonRunNoticeOffers, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress }
+import { buttonActionsRefused, buttonFirstLink, buttonPropertyClosed, buttonRunNoticeOffers, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress }
   from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
 import { databaseButtonActions, databaseButtonLabel } from "@/lib/databaseButtonConfig";
@@ -23,6 +23,7 @@ import { rollupShownText } from "./rollupDateDisplay";
 import { rollupFormatProperty, rollupGivesNumber, rollupNumberShown, rollupNumberText } from "./rollupNumberDisplay";
 import { placePropertySummary, placePropertyValue } from "./structuredPropertyValues";
 import { CellMenuPortal, propertyValueCell, valueCellFoot } from "./PropertyCellMenu";
+import { CellPickerHeld } from "./cellPickerHold";
 import { PlacePicker } from "./PlacePicker";
 import { PlaceSearchOffer } from "./PlaceSearchOffer";
 import { PLACE_PICKER_LARGE_WIDTH, PLACE_PICKER_WIDTH } from "./placePickerView";
@@ -30,6 +31,9 @@ import { abortWhileRunning, capturePropertyCellRequest, type PropertyCellEnviron
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { FormulaEditorDialog } from "./FormulaEditorDialog";
 import { formulaRelatedReady, formulaRelatedSources } from "./formulaRelatedSources";
+import { computedWaits } from "./computedReach";
+import { ComputedWaitMark } from "./ComputedWaitMark";
+import { useDatabasesComing } from "@/lib/databasesComing";
 import styles from "./databaseSheet";
 import { NumberValueDisplay } from "./NumberValueDisplay";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
@@ -71,11 +75,10 @@ export function PlaceCell({ row, prop, value, onInput, context, operations }: Pr
           className={styles.selectMenu} backdropClassName={styles.menuBackdrop} width={large ? PLACE_PICKER_LARGE_WIDTH : PLACE_PICKER_WIDTH} rise={large} cover>
           {/* One picker while it is open: a save starts a new request
               generation, and keying it by that drew a new picker over the
-              words being typed. Its writes check the generation they're in. */}
+              words being typed. */}
           <PlacePicker key={`${row.id}/${prop.id}`} value={place} large={large} onLarge={setLarge} offer={<PlaceSearchOffer />}
- isCurrent={() => context.currentGeneration() === context.generation}
  search={operations.searchPlaces ? (query,signal) => operations.searchPlaces!(query,signal,context) : undefined}
- onChange={(next) => { if (context.currentGeneration() === context.generation) onInput(next); }} onRemove={() => {
+ onChange={onInput} onRemove={() => {
             onInput(null);
             setOpen(false);
           }} />
@@ -97,6 +100,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
   // no page its steps may act on.
   const readOnly = useCellReadOnly() || snapshot.templateValues === true;
   const [challenge, setChallenge] = useState<ButtonConfirmationChallenge | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const label = databaseButtonLabel(prop);
   const actions = databaseButtonActions(prop);
   const configured = actions.length > 0;
@@ -150,7 +154,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
       setChallenge(null);
     } catch (error) {
       // One its server won't run says where to fix it.
-      if (!request.signal.aborted) operations.notify(t(buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
+      if (!request.signal.aborted) operations.notify(t(buttonPropertyClosed(error) ? "propertyCell:buttonExecutionPropertyClosed" : buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
         : buttonActionsRefused(error) ? "propertyCell:buttonExecutionRefused" : "propertyCell:buttonExecutionFailed"), "error");
     } finally {
       if (!request.signal.aborted) setRunning(false);
@@ -164,6 +168,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
           anything to do, when pressing it does nothing — the name its
           automation's head gave it, else the property's. */}
       <button
+        ref={buttonRef}
         type="button"
         className={styles.databaseButtonCell}
         aria-busy={running || undefined}
@@ -174,6 +179,7 @@ export function DatabaseButtonCell({ row, prop, snapshot, operations, context }:
       >
         <span>{label}</span>
       </button>
+      {editing || challenge ? <CellPickerHeld openerRef={buttonRef} /> : null}
       {editing ? <DatabaseButtonCellEditor property={prop} properties={properties ?? [prop]} pagesById={snapshot.pagesById} readOnly={structureLocked}
         onSave={(config) => void operations.updateProperty(prop.id, { config }, context)} onClose={() => setEditing(false)} /> : null}
       {challenge && (
@@ -208,6 +214,7 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
   }, [context, operations, relatedSources]);
   const relatedReady = !relatedSources || formulaRelatedReady(row, prop, props, { propsByDb: snapshot.propertiesByDataSourceId,
     pagesById: snapshot.pagesById, hydrated: snapshot.hydratedRelationTargetIds, bounds: snapshot.formulaBounds.rollup });
+  const waits = computedWaits(row, prop, snapshot.propertiesByDataSourceId, useDatabasesComing(), snapshot.formulaBounds.rollup);
   const ran = evaluateFormulaRun({ row, prop, props, pagesById: snapshot.pagesById, propsByDb: snapshot.propertiesByDataSourceId, bounds: snapshot.formulaBounds });
   const display = formulaDisplay(row, prop, snapshot.formulaBounds, untitledPageDisplayTitle("page"), () => ran.value);
   // Pressing the cell opens the formula editor where the
@@ -249,7 +256,8 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
       if (fieldEnter(event)) { event.preventDefault(); open(event.currentTarget); }
     },
   } : {};
-  const editor = editorAnchor ? (
+  const editor = editorAnchor ? (<>
+    <CellPickerHeld openerRef={opener} />
     <FormulaEditorDialog
       prop={prop}
       props={props}
@@ -263,9 +271,10 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
       onSave={(formula, result) => void operations.updateProperty(prop.id, { config: { ...prop.config, formula, ...result } }, context)}
       onClose={close}
     />
-  ) : null;
+  </>) : null;
   // Until the pages it reads are known, the wait mark a rollup's shows, not a value worked out without them.
-  if (!relatedReady) return <span className={styles.rollupValue} {...trigger}><span className={styles.cellEmpty}>…</span>{editor}</span>;
+  if (!relatedReady || waits) return <span className={styles.rollupValue} data-number={prop.config?.formulaResultType === "number" ? "" : undefined}
+    {...trigger}><ComputedWaitMark />{editor}</span>;
   // One reading itself, by itself or through other formulas, says so on every page (FormulaErrorValue).
   if (ran.run?.key === "cycle") return <span className={styles.rollupValue} {...trigger}><FormulaErrorValue />{editor}</span>;
   // A true or false result is a checkbox a formula alone sets.
@@ -297,7 +306,7 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
   const pages = display.pages?.flatMap((id) => snapshot.pagesById[id] ? [snapshot.pagesById[id]] : []);
   if (display.people || (pages && pages.length === display.pages?.length)) {
     return (
-      <span className={styles.rollupValue} {...trigger}>
+      <span className={styles.computedPeopleOrPages} {...trigger}>
         {display.people ? <span className={styles.peopleReadonly}>
           {display.people.map((id, index) => <PersonBadge key={`${id}:${index}`} id={id} currentUserId={snapshot.userId} />)}
         </span> : <RollupPageLinks pages={pages ?? []} />}
@@ -324,6 +333,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
 } & PropertyCellEnvironment) {
   const { t } = useTranslation(["propertyCell", "common", "propValue"]);
   usePeopleDirectoryRevision(); // A person a related text cell mentions reads by their name now, drawn again as it changes.
+  const coming = useDatabasesComing();
   const sourceProps = snapshot.propertiesByDataSourceId[prop.databaseId] ?? [];
   const relationProp = sourceProps.find((item) => item.id === prop.config?.rollupRelationPropertyId);
   const missingRelation = Boolean(prop.config?.rollupRelationPropertyId && !relationProp);
@@ -357,6 +367,10 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
   }
   const targetReady = !prop.config?.rollupTargetPropertyId
     || targetProps.some((property) => property.id === prop.config?.rollupTargetPropertyId);
+  if (computedWaits(row, prop, snapshot.propertiesByDataSourceId, coming, snapshot.formulaBounds.rollup)) {
+    const target = targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId);
+    return <span className={styles.rollupValue} data-number={rollupGivesNumber(prop.config?.rollupFunction, target, prop.config) ? "" : undefined}><ComputedWaitMark /></span>;
+  }
   // Pages shown as they are are those pages, each with its icon (rolledUpPageIds), named on one line
   // as a relation's are, each a link to its page (RollupPageLinks).
   const rolledFunction = rollupShownFunction(prop.config) ?? "show_original";
@@ -410,7 +424,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
       data-number={shown || (value && rollupGivesNumber(prop.config?.rollupFunction, targetProperty, prop.config)) ? "" : undefined}
       data-computed-empty={targetReady && !shown && !value ? "" : undefined}>
       {/* A row relating no page waits for nothing: a database closed to its reader never tells its properties. */}
-      {!targetReady ? relatedIds.length ? <span className={styles.cellEmpty}>…</span> : " "
+      {!targetReady ? relatedIds.length ? <ComputedWaitMark /> : " "
         : shown ? <NumberValueDisplay value={shown.value} property={{ config: shown.config }} /> : value ? <ReadOwnWay>{value}</ReadOwnWay> : " "}
     </span>
   );

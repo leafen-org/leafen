@@ -204,7 +204,10 @@ func admitVerifiedEmailInvitations(app core.App, user *core.Record) error {
 	if err := admitPendingEmailShareGuests(app, user); err != nil {
 		return err
 	}
-	return notifyEmailSharesOnAdmission(app, user)
+	if err := notifyEmailSharesOnAdmission(app, user); err != nil || user == nil {
+		return err
+	}
+	return joinPersonShares(app, user.Id, time.Now())
 }
 
 type pendingWorkspaceInvitation struct {

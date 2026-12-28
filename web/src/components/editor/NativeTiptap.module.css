@@ -5,7 +5,11 @@
    app's engine goes through on every frame and walks past as each line is
    drawn: such a page was drawn whole in about 82 s and 92 s of CPU, 65 s and
    76 s without it (2026-12-08, the Mac app, seven runs each). */
-.surface :global(.tiptap) { outline: none; white-space: pre-wrap; }
+/* The surface around it takes the focus from code alone, as blocks are chosen
+   by a drag (EditorDropLayer): where keys came last the browser ringed the
+   whole body, and kept the ring once the blocks were gone. */
+.surface, .surface :global(.tiptap) { outline: none; }
+.surface :global(.tiptap) { white-space: pre-wrap; }
 /* A body that can't be changed (a locked page) takes keys without a ring. */
 .surface :global(.tiptap[contenteditable="false"]:focus-visible) { box-shadow: none; }
 .blockContent > :global([data-node-view-content-react]) { display: contents; }
@@ -15,8 +19,15 @@
 /* 7px above and below, so two one-line columns stand 64px.
    It places the handle in each gap for its height (EditorColumns .columnResize). */
 .columns > div > :global([data-node-view-content-react]) { position: relative; display: flex; align-items: flex-start; gap: 46px; margin: 7px -6px; }
-.columns :global([data-native-column]) { padding-inline: 6px; }
+/* That 6px is the column's box's own, so a column with no room for it narrows
+   to nothing, only the gaps between left (NativeTiptapColumnView). */
+.columns :global([data-native-column] > [data-column-id]) { margin-inline: 6px; }
 .columns > div > :global([data-node-view-content-react]) > :global(.node-nativeBlock) { display: contents; }
+/* A block in a list outside any column, as an import once left a first
+   column's, takes the room of a column of no weight of its own (100,
+   columnWeights) beside them: with none, a table there was a few pixels
+   wide. */
+.columns > div > :global([data-node-view-content-react]) > :global(.node-nativeBlock) > :global(*:not([data-native-column])) { flex: 100 1 0; min-width: 0; padding-inline: 6px; }
 /* A simple table's rows share its columns: each box from the table down to a
    row's cells passes its tracks on, so a column is as wide in every row; its
    auto columns as the room it has lays them out (useSimpleTableAutoColumns). */
@@ -55,6 +66,9 @@
 @media not print {
   [data-table-tracks="fixed"] .table[data-table-large="true"]:not([data-table-merged="true"]) [role="row"]:not([data-arriving]) {
     content-visibility: auto; contain-intrinsic-size: var(--simple-table-tracks-width) auto 35px; }
+  /* One about to come into view is laid out, held as it was otherwise (useSimpleTableRowsAhead). */
+  [data-table-tracks="fixed"] .table[data-table-large="true"]:not([data-table-merged="true"]) [role="row"][data-near]:not([data-arriving]) {
+    content-visibility: visible; contain: layout paint style; }
 }
 /* A table with merged cells puts each cell straight on its grid at its row
    and column, a merged one across its rows and columns as an HTML table's
@@ -78,6 +92,11 @@
 :global(:is([data-phone="true"], [data-stack-columns="true"])) .columns > div > :global([data-node-view-content-react]) { flex-direction: column; gap: 18px; }
 :global([data-phone="true"]) .columns > div > :global([data-node-view-content-react]) { gap: 24px; }
 :global(:is([data-phone="true"], [data-stack-columns="true"])) .columns :global([data-native-column]) { width: 100%; flex-basis: auto !important; }
+:global(:is([data-phone="true"], [data-stack-columns="true"]))
+  .columns > div > :global([data-node-view-content-react]) > :global(.node-nativeBlock) > :global(*:not([data-native-column])) {
+  width: 100%;
+  flex-basis: auto;
+}
 /* A list widened past the page (columnListWidth) keeps the page's width where its columns stack. */
 :global(:is([data-phone="true"], [data-stack-columns="true"])) .block[data-native-column-list] { width: auto !important; margin-inline: 0 !important; padding-inline: 0 !important; }
 

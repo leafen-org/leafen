@@ -166,7 +166,7 @@ export function TeamspaceHeadAdd({ teamspace, canAdd, creatingPage, onCreate }: 
   return (
     <button type="button" className={`${styles.sectionAction} ${styles.sectionAdd}`}
       aria-label={t("addPageToTeamspace", { name: teamspace.name })} disabled={creatingPage}
-      onClick={() => onCreate(teamspace.id)}>
+      data-types-next="" onClick={() => onCreate(teamspace.id)}>
       <Plus size="small" aria-hidden="true" />
     </button>
   );

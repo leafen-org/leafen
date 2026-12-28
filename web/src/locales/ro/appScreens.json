@@ -333,6 +333,10 @@
       "lossCanvasWhy": "Păstrate ca fișiere",
       "lossExcalidraw": "Desene Excalidraw",
       "lossExcalidrawWhy": "Păstrate ca fișiere",
+      "lossCellFiles": "Imagini și fișiere în celulele tabelului",
+      "lossCellFilesWhy": "Amplasate imediat după tabel",
+      "lossTitleFiles": "Imagini și fișiere în titlul casetei evidențiate",
+      "lossTitleFilesWhy": "Amplasate în partea de sus a casetei evidențiate",
       "lossKept": "Fișiere pe care Leafen nu le păstrează (SVG, HTML, fișiere goale)",
       "lossKeptWhy": "Nemutate"
     },
@@ -385,6 +389,7 @@
   },
   "hwp-viewer": {
     "loading": "Se deschide documentul…",
+    "opening": "Se deschide editorul… Ce scrii se adaugă după ce se deschide.",
     "failed": "Acest document nu a putut fi deschis.",
     "none": "Apasă pe un fișier HWP sau HWPX dintr-o pagină pentru a-l deschide aici.",
     "page": "Pagina {{at}} din {{of}}",
@@ -396,6 +401,7 @@
     "notSavedNotice": "Fișierul nu a putut fi salvat. Încearcă din nou.",
     "printFailed": "Nu s-a putut imprima. Încearcă din nou.",
     "downloadFailed": "Nu s-a putut descărca fișierul. Încearcă din nou.",
+    "linkNowhere": "Acest link nu duce la o pagină web sau la o adresă de e-mail, așa că nu poate fi deschis aici.",
     "savedAsHwpx": "Acest HWP nu a putut fi rescris în întregime, așa că a fost salvat ca HWPX.",
     "noEditor": "Editorul nu a putut porni aici, așa că documentul este afișat doar pentru citire.",
     "touch": "Afișat mai întâi doar pentru citire pe un ecran tactil.",
@@ -415,7 +421,11 @@
       "open": "Deschide",
       "unknown": "Fișierele Hangul protejate în acest fel nu pot fi deschise încă aici. Elimină parola în Hancom Office, salvează fișierul și atașează-l din nou.",
       "distribution": "Acest fișier .hwpx a fost salvat pentru distribuire, așa că nu poate fi deschis aici. Descarcă-l și deschide-l în Hancom Office.",
-      "short": "Fișierul s-a deschis doar pentru citire: nu mai poate fi salvat cu parola lui, care are mai puțin de cinci caractere."
+      "short": "Fișierul s-a deschis doar pentru citire: nu mai poate fi salvat cu parola lui, care are mai puțin de cinci caractere.",
+      "leftOff": "Fișierul va fi salvat fără parola lui",
+      "leftOffWhat": "Acest format nu poate fi blocat cu o parolă, așa că oricine are fișierul salvat îl poate deschide.",
+      "cancel": "Anulează",
+      "download": "Descarcă"
     }
   },
   "import-toolbox": {
@@ -430,7 +440,7 @@
       "item4": "Instrumente Markdown — un seif Obsidian sau exporturi Markdown din Bear, Joplin, Craft, Roam și altele"
     },
     "markdownPick": "Încarcă un export Markdown (.zip)",
-    "markdownLead": "Pentru un seif Obsidian, arhivează folderul seifului ca ZIP și alege-l. Din alte instrumente, exportă notele ca Markdown (Bear: Exportă notițele › Markdown sau TextBundle; Joplin: Exportă › MD; Craft: Exportă › Markdown; Roam: Exportă tot › Markdown), arhivează folderul ca ZIP și alege-l.",
+    "markdownLead": "Pentru un seif Obsidian, arhivează folderul seifului ca ZIP și alege-l. Din alte instrumente, exportă notele ca Markdown (Bear: Exportă notițele → Markdown sau TextBundle; Joplin: Exportă → MD; Craft: Exportă → Markdown; Roam: Exportă tot → Markdown), arhivează folderul ca ZIP și alege-l.",
     "markdownReading": "Se citesc notele… {{done}} din {{total}}",
     "markdownAgain": "Acest export a mai fost mutat aici: intră doar ce s-a schimbat între timp.",
     "obsidianAgain": "Ai mai mutat acest seif aici: intră doar ce s-a schimbat între timp.",
@@ -475,7 +485,7 @@
       "lossTagsWhy": "Păstrate ca text, nu ca selecție multiplă"
     },
     "siyuanPick": "Încarcă caiete SiYuan (.zip)",
-    "siyuanLead": "Arhivează folderul data al spațiului de lucru (SiYuan › Setări › Despre arată unde se află) sau alege din caiet Export › SiYuan .sy.zip. Fiecare caiet devine o pagină, cu documentele sale sub ea.",
+    "siyuanLead": "Arhivează folderul data al spațiului de lucru (SiYuan → Setări → Despre arată unde se află) sau alege din caiet Export → SiYuan .sy.zip. Fiecare caiet devine o pagină, cu documentele sale sub ea.",
     "siyuanReading": "Se citesc documentele… {{done}} din {{total}}",
     "siyuanAgain": "Aceste caiete au mai fost mutate aici: se importă doar ce s-a schimbat de atunci.",
     "noSiyuan": "Nu există documente SiYuan (.sy) în acest ZIP.",
@@ -491,7 +501,7 @@
     "evernoteChosen_one": "{{count}} fișier",
     "evernoteChosen_few": "{{count}} fișiere",
     "evernoteChosen_other": "{{count}} de fișiere",
-    "evernoteLead": "În Evernote: ⋯ al unui caiet › Exportă caietul… › ENEX. Alege fișierele mai multor caiete deodată sau un ZIP cu ele. Fiecare caiet devine o bază de date.",
+    "evernoteLead": "În Evernote: ⋯ al unui caiet → Exportă caietul… → ENEX. Alege fișierele mai multor caiete deodată sau un ZIP cu ele. Fiecare caiet devine o bază de date.",
     "evernoteReading": "Se citesc notele… {{done}}",
     "evernoteAgain": "Aceste caiete au mai fost mutate din Evernote aici: ele continuă acea migrare.",
     "noEnex": "Nu există fișiere ENEX printre acestea.",
@@ -518,7 +528,7 @@
     "loadingSpaces": "Se citesc spațiile site-ului…",
     "noSpaces": "Acest cont nu poate citi niciun spațiu de pe site.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Creează un token API la id.atlassian.com › Securitate › Tokenuri API — este acceptat și unul cu acces limitat care poate citi Confluence. Paginile, arborele lor, atașamentele și comentariile se transferă.",
+    "apiLead": "Creează un token API la id.atlassian.com → Securitate → Tokenuri API — este acceptat și unul cu acces limitat care poate citi Confluence. Paginile, arborele lor, atașamentele și comentariile se transferă.",
     "siteMissing": "Introdu mai întâi adresa site-ului.",
     "authFailed": "Confluence nu a acceptat e-mailul și tokenul API.",
     "siteFailed": "Nu s-a putut accesa acel site Confluence.",
@@ -528,7 +538,7 @@
     "pick": "Încarcă un export Confluence (.zip)",
     "choose": "Alege fișier",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "În Confluence: Setări spațiu › Export spațiu › HTML. Postările de blog și comentariile nu apar în acel export.",
+    "confluenceLead": "În Confluence: Setări spațiu → Export spațiu → HTML. Postările de blog și comentariile nu apar în acel export.",
     "go": "Importă",
     "reading_one": "Se citește exportul… {{done}} din {{count}} pagină",
     "reading_few": "Se citește exportul… {{done}} din {{count}} pagini",
@@ -568,8 +578,12 @@
     "lossMissingFileWhy": "Exportul nu le-a inclus",
     "lossOutsideImage": "Imagini de pe alte site-uri",
     "lossOutsideImageWhy": "Păstrate ca marcaje cu adresa lor",
-    "lossCellBlocks": "Imagini, liste și cod în celulele tabelului",
-    "lossCellBlocksWhy": "Celulele păstrează doar textul",
+    "lossCellBlocks": "Liste, cod și tabele în celulele tabelului",
+    "lossCellBlocksWhy": "Liste și cod păstrate ca text al celulei, tabele amplasate imediat după",
+    "lossCellFiles": "Imagini și fișiere în celulele tabelului",
+    "lossCellFilesWhy": "Amplasate imediat după tabel",
+    "lossTitleFiles": "Imagini și fișiere în titlul casetei evidențiate",
+    "lossTitleFilesWhy": "Amplasate în partea de sus a casetei evidențiate",
     "lossOtherPage": "Linkuri către pagini din afara spațiului",
     "lossOtherPageWhy": "Păstrate ca text",
     "lossResolvedComments": "Comentarii rezolvate",
@@ -668,7 +682,7 @@
   },
   "office-editor": {
     "loading": "Se deschide documentul…",
-    "opening": "Se deschide editorul… Până atunci, poți doar să citești.",
+    "opening": "Se deschide editorul… Ce scrii se adaugă după ce se deschide.",
     "failed": "Acest document nu a putut fi deschis.",
     "none": "Apasă pe un fișier docx, xlsx sau pptx de pe o pagină pentru a-l deschide aici.",
     "reading": "Doar citire",
@@ -687,6 +701,7 @@
     "downloadFailed": "Nu s-a putut descărca",
     "undo": "Anulează",
     "redo": "Refă",
+    "font": "Font",
     "openElsewhere": "Alte fișiere se deschid din paginile lor: această fereastră editează fișierul deschis aici.",
     "pressWhere": "Nu s-a găsit locul pe care ai apăsat. Apasă unde vrei să scrii.",
     "newElsewhere": "Documentele noi se creează în Leafen, în Bibliotecă → Documente, cu „Document nou”: această fereastră editează doar fișierul deschis aici.",
@@ -704,12 +719,62 @@
     "sealedWrong": "Parola nu este corectă. Încearcă din nou.",
     "sealedPassword": "Parolă",
     "sealedOpen": "Deschide",
-    "sealedUnknown": "Fișierele protejate în acest fel nu pot fi deschise încă aici. Elimină parola în Word, Excel sau PowerPoint, salvează fișierul și atașează-l din nou."
+    "sealedUnknown": "Fișierele protejate în acest fel nu pot fi deschise încă aici. Elimină parola în Word, Excel sau PowerPoint, salvează fișierul și atașează-l din nou.",
+    "sealedLeftOff": "Fișierul va fi salvat fără parola lui",
+    "sealedLeftOffWhat": "Acest format nu poate fi blocat cu o parolă, așa că oricine are fișierul salvat îl poate deschide.",
+    "sealedCancel": "Anulează",
+    "sealedDownload": "Descarcă",
+    "refuses": {
+      "other": "Asta nu se poate face aici.",
+      "protected": "Această foaie este protejată, așa că nu poate fi modificată.",
+      "workbook": "Filele acestui fișier sunt protejate, așa că nu pot fi adăugate, mutate sau redenumite.",
+      "array": "Nu poți modifica o parte din rezultatul unei formule matrice. Selectează întreaga matrice pentru a o modifica.",
+      "arrayInTable": "Un tabel nu poate conține o formulă matrice care umple mai multe celule.",
+      "name": "Nu este un nume sau o adresă de celulă validă.",
+      "nameTaken": "Acest nume este deja folosit. Introdu altul.",
+      "cutSize": "Celulele tăiate și intervalul în care lipești au dimensiuni diferite. Selectează o singură celulă sau un interval de aceeași dimensiune.",
+      "cutHidden": "Celulele tăiate nu pot fi lipite în rânduri ascunse de un filtru.",
+      "cutInside": "Rândurile sau coloanele tăiate nu pot fi inserate în interiorul lor.",
+      "merged": "Funcționează doar când toate celulele îmbinate au aceeași dimensiune.",
+      "pushedOff": "Aceasta ar împinge celulele cu conținut în afara foii.",
+      "tableShift": "Aceasta ar deplasa celulele unui tabel de pe această foaie.",
+      "several": "Nu funcționează cu mai multe intervale selectate.",
+      "tooLarge": "Intervalul este prea mare pentru a fi completat.",
+      "longFormula": "Formula este prea lungă.",
+      "unchecked": "Aici se verifică ortografia doar pentru engleză. Textul în alte limbi nu a fost verificat."
+    },
+    "unlike": {
+      "gone": "La salvare se omite ce nu acceptă acest editor: {{things}}.",
+      "some": "Acest fișier folosește funcții pe care acest editor nu le acceptă, așa că la salvare s-ar putea omite o parte din el.",
+      "kept": "Acestea nu funcționează în acest editor, dar rămân în fișier: {{things}}.",
+      "things": {
+        "slicers": "segmentatoare",
+        "timelines": "cronologii",
+        "model": "modelul de date și conexiunile de date",
+        "formatting": "o parte din formatarea condiționată",
+        "pivots": "unele tabele pivot (valorile rămân)",
+        "macros": "macrocomenzi",
+        "controls": "controale de formular și obiecte încorporate",
+        "headerPictures": "imagini în antete și subsoluri",
+        "links": "linkuri către alte fișiere",
+        "sheets": "unele foi",
+        "charts": "unele grafice",
+        "objects": "obiecte precum forme grupate și SmartArt",
+        "formulas": "unele formule (valorile rămân)",
+        "values": "valori ale celulelor care nu au putut fi citite",
+        "other": "alte funcții"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Activează Tailscale (adresă publică gratuită) în Administrare server → Acces din exterior: Leafen primește o adresă https, care o înlocuiește pe aceasta.",
     "member": "După ce un administrator al serverului activează Administrare server → Acces din exterior, Leafen are o adresă https, care o înlocuiește pe aceasta. Cere-i unui administrator să facă asta.",
     "turnOn": "Activează accesul extern"
+  },
+  "typedAhead": {
+    "notYet": "Se deschide editorul… Poți lipi după ce se deschide.",
+    "where": "Nu este clar unde ajunge „{{words}}”. Apasă unde vrei și ajunge acolo.",
+    "field": "Ce se adaugă după ce editorul se deschide"
   },
   "unopened": {
     "damaged": {
@@ -718,7 +783,8 @@
       "pptx": "Fișierul este deteriorat sau nu este o prezentare PowerPoint.",
       "hangul": "Fișierul este deteriorat sau nu este un document Hangul."
     },
-    "next": "Descarcă-l pentru a-l deschide cu o altă aplicație."
+    "next": "Descarcă-l pentru a-l deschide cu o altă aplicație.",
+    "partly": "O parte din fișier este deteriorată, așa că se afișează doar pentru citire. Partea deteriorată poate să nu apară."
   },
   "appFailure": {
     "codes": {

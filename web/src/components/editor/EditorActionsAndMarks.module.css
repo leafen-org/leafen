@@ -216,17 +216,21 @@
 /* Turn into and color open beside the block menu: a 205px list with 4px
    inside, 28px rows 1px apart, a 20px
    type icon or a 26px swatch before 14px names, and a check at the block's
-   own type. The row the pointer or the keys reach is marked. */
-.blockSubmenu {
-  z-index: 1002;
+   own type. The row the pointer or the keys reach is marked. Its rows scroll
+   in the 4px inside it, fading at the ends (EdgeFadeRows). */
+.blockSubmenu,
+.blockSubmenuRows {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+.blockSubmenu {
+  z-index: 1002;
   /* 220 wide, or as its rows need. */
   width: max-content;
   min-width: 220px;
   max-width: calc(100vw - 2 * var(--popover-edge));
-  padding: 4px;
+  padding: 0;
 }
 /* The main menu's search finds the turn choices as they are listed there
    (rows 28 high, a 20px icon, 14px words). */
@@ -273,9 +277,20 @@
    22.25 under the row before, the first row 9.648 under them). A later
    group's name: 4 + 6 + 6 + 6 under the row
    before, less the list's 1px. */
-.blockSubmenu .colorList + .menuLabel,
-.blockSubmenu .colorItem + .menuLabel {
+.blockSubmenu :is(.colorList, .colorItem) + .menuLabel,
+.blockSubmenu .colorGroup + .colorGroup > .menuLabel {
   margin-top: 21px;
+}
+/* A 1px line parts each group of colors from the one before, 9 under that
+   one's last row, in the room between them. */
+.blockSubmenu .colorList + .menuLabel::before,
+.blockSubmenu .colorGroup + .colorGroup > .menuLabel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  height: 1px;
+  margin-top: -12px;
+  background: var(--menu-divider);
 }
 /* The main menu's search finds the colors as rows of the color submenu
    (28 high, a 26px swatch, the name 42 in). */
@@ -283,9 +298,13 @@
 .blockMenu[data-block-menu-panel="main"] .colorItem {
   grid-template-columns: 26px 1fr;
 }
-/* The color last used ends in its keys (⌘⇧H). */
-.blockSubmenu .colorItem[data-block-color-recent="true"] {
+/* The color last used ends in its keys (⌘⇧H), the block's own color in a
+   check. */
+.blockSubmenu .colorItem:is([data-block-color-recent="true"], :has(> .colorCheck)) {
   grid-template-columns: 26px 1fr auto;
+}
+.blockSubmenu .colorItem .colorCheck {
+  color: var(--text-default);
 }
 .blockSubmenu .colorSwatch,
 .blockMenu[data-block-menu-panel="main"] .colorItem .colorSwatch {
@@ -302,6 +321,10 @@
 .blockMenu[data-block-menu-panel="main"] .colorItem .colorSwatch[data-color="default_background"] {
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-default) 11%, transparent);
+}
+/* The block's own color is ringed 2px in that color's strong border. */
+.blockSubmenu .colorSwatch[data-chosen="true"] {
+  box-shadow: inset 0 0 0 2px var(--chosen-ring, var(--text-default));
 }
 .menuHint {
   margin-inline-start: auto;
@@ -415,9 +438,6 @@
 .colorItem:focus-visible {
   outline: none;
 }
-.colorItem[aria-checked="true"] {
-  font-weight: 500;
-}
 .colorSwatch {
   display: inline-flex;
   align-items: center;
@@ -453,6 +473,25 @@
 .colorSwatch[data-color="purple_background"] { background: var(--c-bg-purple); }
 .colorSwatch[data-color="pink_background"] { background: var(--c-bg-pink); }
 .colorSwatch[data-color="red_background"] { background: var(--c-bg-red); }
+/* A color's strong border, which rings the block's or the words' own. */
+.colorSwatch:is([data-color="gray"], [data-color="gray_background"]) { --chosen-ring: #d4d3cf; }
+.colorSwatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #e0cdc0; }
+.colorSwatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #eaccb2; }
+.colorSwatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #e8d497; }
+.colorSwatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #bed9c9; }
+.colorSwatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #b6d4f3; }
+.colorSwatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #dbc8e8; }
+.colorSwatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #eac4d5; }
+.colorSwatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #f0c5be; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="gray"], [data-color="gray_background"], [data-color="default_background"]) { --chosen-ring: #5f5e59; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #6d5340; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #88522f; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #836426; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #37674c; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #355f8b; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #674d7b; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #7b4760; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #924943; }
 .colorCheck {
   display: inline-flex;
   align-items: center;

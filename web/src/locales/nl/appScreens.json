@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Behouden als bestanden",
       "lossExcalidraw": "Excalidraw-tekeningen",
       "lossExcalidrawWhy": "Behouden als bestanden",
+      "lossCellFiles": "Afbeeldingen en bestanden in tabelcellen",
+      "lossCellFilesWhy": "Direct na de tabel geplaatst",
+      "lossTitleFiles": "Afbeeldingen en bestanden in de titel van een kader",
+      "lossTitleFilesWhy": "Bovenaan in het kader geplaatst",
       "lossKept": "Bestanden die Leafen niet bewaart (SVG, HTML, lege bestanden)",
       "lossKeptWhy": "Niet verplaatst"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Document openen…",
+    "opening": "Editor openen… Wat je typt, komt erin zodra die open is.",
     "failed": "Kan dit document niet openen.",
     "none": "Druk op een HWP- of HWPX-bestand op een pagina om het hier te openen.",
     "page": "Pagina {{at}} van {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Kan het bestand niet opslaan. Probeer het opnieuw.",
     "printFailed": "Kan niet afdrukken. Probeer het opnieuw.",
     "downloadFailed": "Kan het bestand niet downloaden. Probeer het opnieuw.",
+    "linkNowhere": "Deze link gaat niet naar een webpagina of een e-mailadres en kan hier daarom niet worden geopend.",
     "savedAsHwpx": "Dit HWP-bestand kon niet volledig worden teruggeschreven en is daarom als HWPX opgeslagen.",
     "noEditor": "De editor kon hier niet starten, dus wordt het document alleen weergegeven om te lezen.",
     "touch": "Wordt op een touchscreen eerst alleen-lezen weergegeven.",
@@ -403,7 +409,11 @@
       "open": "Openen",
       "unknown": "Hangul-bestanden die op deze manier zijn beveiligd, kunnen hier nog niet worden geopend. Verwijder het wachtwoord in Hancom Office, sla het bestand op en voeg het opnieuw als bijlage toe.",
       "distribution": "Dit .hwpx-bestand is opgeslagen voor distributie, dus het kan hier niet worden geopend. Download het en open het in Hancom Office.",
-      "short": "Dit bestand is alleen geopend om te lezen: het kan niet opnieuw met het wachtwoord worden opgeslagen, want dat is korter dan vijf tekens."
+      "short": "Dit bestand is alleen geopend om te lezen: het kan niet opnieuw met het wachtwoord worden opgeslagen, want dat is korter dan vijf tekens.",
+      "leftOff": "Het wordt opgeslagen zonder het wachtwoord",
+      "leftOffWhat": "Deze indeling kan niet met een wachtwoord worden vergrendeld, dus iedereen die het opgeslagen bestand heeft, kan het openen.",
+      "cancel": "Annuleren",
+      "download": "Downloaden"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown-tools — een Obsidian-kluis, of de Markdown-exports van Bear, Joplin, Craft, Roam en andere"
     },
     "markdownPick": "Markdown-export (.zip) uploaden",
-    "markdownLead": "Voor een Obsidian-kluis zip je de map van de kluis en kies je die. Exporteer in andere tools je notities als Markdown (Bear: Notities exporteren › Markdown of TextBundle; Joplin: Exporteren › MD; Craft: Exporteren › Markdown; Roam: Alles exporteren › Markdown), zip de map en kies die.",
+    "markdownLead": "Voor een Obsidian-kluis zip je de map van de kluis en kies je die. Exporteer in andere tools je notities als Markdown (Bear: Notities exporteren → Markdown of TextBundle; Joplin: Exporteren → MD; Craft: Exporteren → Markdown; Roam: Alles exporteren → Markdown), zip de map en kies die.",
     "markdownReading": "Notities lezen… {{done}} van {{total}}",
     "markdownAgain": "Je hebt deze export eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt overgezet.",
     "obsidianAgain": "Je hebt deze kluis al eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt meegenomen.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Behouden als tekst, niet als meerdere selecties"
     },
     "siyuanPick": "SiYuan-notitieblokken (.zip) uploaden",
-    "siyuanLead": "Zip de datamap van de workspace (SiYuan › Instellingen › Over laat zien waar die staat), of kies de Export › SiYuan .sy.zip van een notitieblok. Elk notitieblok wordt een pagina met de documenten eronder.",
+    "siyuanLead": "Zip de datamap van de workspace (SiYuan → Instellingen → Over laat zien waar die staat), of kies de Export → SiYuan .sy.zip van een notitieblok. Elk notitieblok wordt een pagina met de documenten eronder.",
     "siyuanReading": "Documenten lezen… {{done}} van {{total}}",
     "siyuanAgain": "Deze notitieblokken zijn eerder hierheen verplaatst: alleen wat sindsdien is gewijzigd, wordt overgenomen.",
     "noSiyuan": "Geen SiYuan-documenten (.sy) in deze ZIP.",
@@ -476,7 +486,7 @@
     "evernotePick": "Evernote-exports uploaden (.enex)",
     "evernoteChosen_one": "{{count}} bestand",
     "evernoteChosen_other": "{{count}} bestanden",
-    "evernoteLead": "In Evernote: de ⋯ van een notitieblok › Notitieblok exporteren… › ENEX. Kies de bestanden van meerdere notitieblokken tegelijk, of een ZIP ervan. Elk notitieblok wordt een database.",
+    "evernoteLead": "In Evernote: de ⋯ van een notitieblok → Notitieblok exporteren… → ENEX. Kies de bestanden van meerdere notitieblokken tegelijk, of een ZIP ervan. Elk notitieblok wordt een database.",
     "evernoteReading": "Notities lezen… {{done}}",
     "evernoteAgain": "Eerder al van Evernote hierheen verplaatst: deze notitieblokken zetten die verhuizing voort.",
     "noEnex": "Geen ENEX-bestanden ertussen.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Ruimtes van de site lezen…",
     "noSpaces": "Dit account kan geen ruimtes op de site lezen.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Maak een API-token aan op id.atlassian.com › Beveiliging › API-tokens — een token met beperkte reikwijdte dat Confluence kan lezen, werkt ook. Pagina's, hun paginaboom, bijlagen en opmerkingen worden overgezet.",
+    "apiLead": "Maak een API-token aan op id.atlassian.com → Beveiliging → API-tokens — een token met beperkte reikwijdte dat Confluence kan lezen, werkt ook. Pagina's, hun paginaboom, bijlagen en opmerkingen worden overgezet.",
     "siteMissing": "Typ eerst het adres van de site.",
     "authFailed": "Confluence heeft het e-mailadres en API-token niet geaccepteerd.",
     "siteFailed": "Kan die Confluence-site niet bereiken.",
@@ -512,7 +522,7 @@
     "pick": "Confluence-export (.zip) uploaden",
     "choose": "Bestand kiezen",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "In Confluence: Ruimte-instellingen › Ruimte exporteren › HTML. Blogberichten en opmerkingen zitten niet in die export.",
+    "confluenceLead": "In Confluence: Ruimte-instellingen → Ruimte exporteren → HTML. Blogberichten en opmerkingen zitten niet in die export.",
     "go": "Importeren",
     "reading_one": "De export lezen… {{done}} van {{count}} pagina",
     "reading_other": "De export lezen… {{done}} van {{count}} pagina's",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Niet opgenomen in de export",
     "lossOutsideImage": "Afbeeldingen van andere sites",
     "lossOutsideImageWhy": "Bewaard als bladwijzers naar hun adres",
-    "lossCellBlocks": "Afbeeldingen, lijsten en code in tabelcellen",
-    "lossCellBlocksWhy": "Cellen behouden alleen tekst",
+    "lossCellBlocks": "Lijsten, code en tabellen in tabelcellen",
+    "lossCellBlocksWhy": "Lijsten en code blijven als tekst van de cel, tabellen direct erna",
+    "lossCellFiles": "Afbeeldingen en bestanden in tabelcellen",
+    "lossCellFilesWhy": "Direct na de tabel geplaatst",
+    "lossTitleFiles": "Afbeeldingen en bestanden in de titel van een kader",
+    "lossTitleFilesWhy": "Bovenaan in het kader geplaatst",
     "lossOtherPage": "Links naar pagina's buiten de ruimte",
     "lossOtherPageWhy": "Behouden als tekst",
     "lossResolvedComments": "Opgeloste opmerkingen",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Document openen…",
-    "opening": "De editor wordt geopend… Tot die tijd alleen-lezen.",
+    "opening": "Editor openen… Wat je typt, komt erin zodra die open is.",
     "failed": "Dit document kon niet worden geopend.",
     "none": "Klik op een docx-, xlsx- of pptx-bestand op een pagina om het hier te openen.",
     "reading": "Alleen lezen",
@@ -663,6 +677,7 @@
     "downloadFailed": "Kan niet downloaden",
     "undo": "Ongedaan maken",
     "redo": "Opnieuw",
+    "font": "Lettertype",
     "openElsewhere": "Andere bestanden open je vanaf hun pagina: dit venster bewerkt het bestand dat je hier hebt geopend.",
     "pressWhere": "De plek waar je hebt gedrukt, kon niet worden gevonden. Druk waar je wilt schrijven.",
     "newElsewhere": "Nieuwe documenten maak je in de Bibliotheek van Leafen → Documenten, met “Nieuw document”: dit venster bewerkt alleen het bestand dat je hier hebt geopend.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Dat wachtwoord is niet juist. Probeer het opnieuw.",
     "sealedPassword": "Wachtwoord",
     "sealedOpen": "Openen",
-    "sealedUnknown": "Bestanden die op deze manier zijn beveiligd, kunnen hier nog niet worden geopend. Verwijder het wachtwoord in Word, Excel of PowerPoint, sla het bestand op en voeg het opnieuw als bijlage toe."
+    "sealedUnknown": "Bestanden die op deze manier zijn beveiligd, kunnen hier nog niet worden geopend. Verwijder het wachtwoord in Word, Excel of PowerPoint, sla het bestand op en voeg het opnieuw als bijlage toe.",
+    "sealedLeftOff": "Het wordt opgeslagen zonder het wachtwoord",
+    "sealedLeftOffWhat": "Deze indeling kan niet met een wachtwoord worden vergrendeld, dus iedereen die het opgeslagen bestand heeft, kan het openen.",
+    "sealedCancel": "Annuleren",
+    "sealedDownload": "Downloaden",
+    "refuses": {
+      "other": "Kan hier niet worden gedaan.",
+      "protected": "Dit blad is beveiligd en kan niet worden gewijzigd.",
+      "workbook": "De bladen van dit bestand zijn beveiligd; ze kunnen niet worden toegevoegd, verplaatst of hernoemd.",
+      "array": "Je kunt een deel van het resultaat van een matrixformule niet wijzigen. Selecteer de hele matrix om die te wijzigen.",
+      "arrayInTable": "Een tabel kan geen matrixformule bevatten die meerdere cellen vult.",
+      "name": "Dat is geen geldige naam of celverwijzing.",
+      "nameTaken": "Die naam is al in gebruik. Voer een andere naam in.",
+      "cutSize": "De geknipte cellen en het bereik waarin je plakt zijn niet even groot. Selecteer één cel of een bereik van dezelfde grootte.",
+      "cutHidden": "Geknipte cellen kunnen niet worden geplakt in rijen die door een filter zijn verborgen.",
+      "cutInside": "Geknipte rijen of kolommen kunnen niet in zichzelf worden ingevoegd.",
+      "merged": "Dit werkt alleen als alle samengevoegde cellen even groot zijn.",
+      "pushedOff": "Hierdoor zouden cellen met inhoud van het blad worden geduwd.",
+      "tableShift": "Hierdoor zouden cellen van een tabel op dit blad verschuiven.",
+      "several": "Dit werkt niet als er meerdere bereiken zijn geselecteerd.",
+      "tooLarge": "Het bereik is te groot om te vullen.",
+      "longFormula": "De formule is te lang.",
+      "unchecked": "Hier wordt alleen de spelling van het Engels gecontroleerd. Tekst in andere talen is niet gecontroleerd."
+    },
+    "unlike": {
+      "gone": "Bij opslaan wordt weggelaten wat deze editor niet ondersteunt: {{things}}.",
+      "some": "Dit bestand gebruikt functies die deze editor niet ondersteunt, dus bij opslaan kan een deel ervan wegvallen.",
+      "kept": "Deze werken niet in deze editor, maar blijven in het bestand: {{things}}.",
+      "things": {
+        "slicers": "slicers",
+        "timelines": "tijdlijnen",
+        "model": "het gegevensmodel en gegevensverbindingen",
+        "formatting": "sommige voorwaardelijke opmaak",
+        "pivots": "sommige draaitabellen (hun waarden blijven)",
+        "macros": "macro's",
+        "controls": "formulierbesturingselementen en ingesloten objecten",
+        "headerPictures": "afbeeldingen in kop- en voetteksten",
+        "links": "koppelingen naar andere bestanden",
+        "sheets": "sommige bladen",
+        "charts": "sommige grafieken",
+        "objects": "objecten zoals gegroepeerde vormen en SmartArt",
+        "formulas": "sommige formules (hun waarden blijven)",
+        "values": "celwaarden die niet gelezen konden worden",
+        "other": "andere functies"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Zet Tailscale (gratis openbaar adres) aan onder Serverbeheer → Toegang van buitenaf: Leafen krijgt een https-adres en dit adres verandert daarin.",
     "member": "Zodra een serverbeheerder Serverbeheer → Toegang van buitenaf aanzet, krijgt Leafen een https-adres en verandert dit adres daarin. Vraag een serverbeheerder om dat te doen.",
     "turnOn": "Toegang van buitenaf inschakelen"
+  },
+  "typedAhead": {
+    "notYet": "Editor openen… Je kunt plakken zodra die open is.",
+    "where": "Het is niet duidelijk waar “{{words}}” moet komen. Druk waar je het wilt hebben, dan komt het daar.",
+    "field": "Wat erin komt zodra de editor open is"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Het bestand is beschadigd of is geen PowerPoint-presentatie.",
       "hangul": "Het bestand is beschadigd of is geen Hangul-document."
     },
-    "next": "Download het bestand om het met een andere app te openen."
+    "next": "Download het bestand om het met een andere app te openen.",
+    "partly": "Een deel van het bestand is beschadigd, dus het wordt alleen-lezen getoond. Het beschadigde deel wordt mogelijk niet weergegeven."
   },
   "appFailure": {
     "codes": {

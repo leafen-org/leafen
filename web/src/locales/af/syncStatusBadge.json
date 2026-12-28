@@ -101,8 +101,9 @@
     "workspaceMoved": "Hierdie bladsy se werkruimte het na 'n ander bediener verskuif, daarom kan dit nie hier gewysig word nie.",
     "workspaceSending": "Hierdie bladsy se werkruimte is besig om na 'n ander bediener te skuif, daarom kan dit nie hier gewysig word nie.",
     "workspaceMoving": "Hierdie bladsy word na ’n ander werkruimte geskuif, so dit kan vir ’n oomblik nie oopgemaak word nie. Dit maak weer oop sodra dit daar is.",
-    "movingBack": "Hierdie bladsy kan voorlopig net gelees word, want blokke wat tussen hierdie en ’n ander bladsy geskuif is, sit op die terugpad vas. Niks is verlore nie. Jy kan weer wysig sodra hulle terug is; as hulle omtrent ’n dag lank vassit, kan ’n bedieneradministrateur die bladsy in Bedieneradministrasie → Rugsteune vrymaak.",
-    "workspaceMovingBack": "Hierdie bladsy kan voorlopig net gelees word, want dit sit op die terugpad uit ’n ander werkruimte vas. Niks is verlore nie. Jy kan weer wysig sodra dit terug is; as dit omtrent ’n dag lank vassit, kan ’n bedieneradministrateur dit in Bedieneradministrasie → Rugsteune vrymaak."
+    "movingBack": "Dit kan voorlopig net gelees word, want blokke of ’n databasis wat na ’n ander bladsy geskuif is, sit op die terugpad vas. Niks is verlore nie. Jy kan weer wysig sodra hulle terug is; as hulle omtrent ’n dag lank vassit, kan ’n bedieneradministrateur hulle in Bedieneradministrasie → Rugsteune vrymaak.",
+    "workspaceMovingBack": "Hierdie bladsy kan voorlopig net gelees word, want dit sit op die terugpad uit ’n ander werkruimte vas. Niks is verlore nie. Jy kan weer wysig sodra dit terug is; as dit omtrent ’n dag lank vassit, kan ’n bedieneradministrateur dit in Bedieneradministrasie → Rugsteune vrymaak.",
+    "databaseMovingBack": "’n Databasis wat geskuif is, sit op die terugpad vas, so die databasis kan voorlopig nie verander word nie, en hierdie bladsy kan nie as geheel geskuif, gedupliseer, gedeel of uitgevee word nie. Niks is verlore nie, en jy kan steeds die teks en die ander databasisse wysig. As dit omtrent ’n dag lank vassit, kan ’n bedieneradministrateur dit in Bedieneradministrasie → Rugsteune vrymaak."
   },
   "offlinePill": {
     "label": "Vanlyn",
@@ -113,6 +114,13 @@
     "retryHint": "Druk om nou weer te probeer verbind",
     "heldLabel": "Nie gestoor nie",
     "heldHint": "Druk om die kennisgewing weer te sien"
+  },
+  "liveLost": {
+    "label": "Geen lewende verbinding nie",
+    "tip": "Jy is aan die bediener gekoppel, maar lewende verbindings maak nie oop nie. Wat jy in hierdie bladsy tik, word op hierdie toestel gehou en gestuur sodra een oopmaak. Jou netwerk, of ’n proxy voor die bediener, blokkeer dit moontlik.",
+    "tipReadOnly": "Jy is aan die bediener gekoppel, maar lewende verbindings maak nie oop nie, so wat ander verander, wys nie dadelik nie. Jou netwerk, of ’n proxy voor die bediener, blokkeer dit moontlik.",
+    "notice": "Geen lewende verbinding nie · Wat jy in hierdie bladsy tik, word op hierdie toestel gehou en gestuur sodra daar een is",
+    "noticeReadOnly": "Geen lewende verbinding nie · Wat ander verander, wys nie dadelik nie"
   },
   "unsavedMark": {
     "saving": "Stoor tans…",

@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { Page, Session } from "@/types";
 import { createPageActionAccess, holdsFullAccess, type PageActionAccessReader } from "./pageActionAccess";
 import { forgetPlaceChanges } from "./pageAccessPlaceChanges";
+import { pageBusyNoticeKey } from "./pageBusy";
 import { movesFromPage } from "./pageReaderChrome";
 
 const PageActionAccessContext = createContext<PageActionAccessReader | null>(null);
@@ -71,9 +73,9 @@ export function useGuestEditsPageAbove(parentId: string | null | undefined, gues
 }
 
 /**
- * Whether the page may leave the page it is in — move elsewhere or go to the
- * trash — as its own access read says: not when the page above isn't the
- * person's to edit: "옮기기" and "휴지통으로 이동" are dimmed then, for anyone
+ * Whether the page may leave where it is — the page it is in, or the
+ * teamspace it tops — for elsewhere or for the trash, as its own access read
+ * says: not when that isn't the person's to edit: "옮기기" and "휴지통으로 이동" are dimmed then, for anyone
  * (the server's page_move_access.go refuses the same). Until
  * that read is answered nothing is dimmed; outside the product, nothing is.
  */
@@ -120,6 +122,19 @@ export function PageActionAccessProvider({ session, revision, pages, children }:
 export function usePageHeldBy(pageId: string): string {
   const access = useContext(PageActionAccessContext);
   return useSyncExternalStore(access?.subscribe ?? noSubscribe, () => access?.busy(pageId) ?? "");
+}
+
+/**
+ * Why what takes a page's full access is closed on it, one rule for every
+ * place that says so: what holds the page for now, which closes it to its
+ * owner too, or else `words`, the access it takes. A page whose database is
+ * being taken back (pageBusyDatabaseMovingBack) is edited meanwhile, and its
+ * "옮기기" told its owner it takes the full access they have.
+ */
+export function useFullAccessReason(pageId: string, words: string): string {
+  const { t } = useTranslation();
+  const held = usePageHeldBy(pageId);
+  return held ? t(pageBusyNoticeKey(held)) : words;
 }
 
 export function usePageActionAccessReader() {
@@ -208,11 +223,19 @@ export function useAccessHold(opening: string | null, waiting: boolean, read?: (
 /** How a held menu stands: placed as it is, unseen and out of the pointer's way (useAccessHold). */
 export const accessHeldStyle = { opacity: 0, pointerEvents: "none" } as const;
 
-/** useAccessHold for a menu whose rows follow the page's access, while it is open (`pageId` given). */
+/**
+ * useAccessHold for a menu, or a window opened by its key, that follows the
+ * page's access, while it is open (`pageId` given). Drawn once, it stands: an
+ * access forgotten while it is open (forget: the page moved elsewhere
+ * meanwhile) is read again with it in its place, as was typed in it.
+ */
 export function usePageAccessHold(pageId: string | undefined): boolean {
-  const access = useContext(PageActionAccessContext);
+  const access = useContext(PageActionAccessContext), drawn = useRef<string | undefined>(undefined);
   const unknown = useSyncExternalStore(access?.subscribe ?? noSubscribe, () => Boolean(access && pageId && !access.knows(pageId)), () => false);
-  return useAccessHold(pageId ?? null, unknown, () => (access && pageId ? access.read(pageId) : Promise.resolve()));
+  const holds = useAccessHold(pageId ?? null, unknown && drawn.current !== pageId, () => (access && pageId ? access.read(pageId) : Promise.resolve()));
+  useEffect(() => { drawn.current = holds ? undefined : pageId; }, [holds, pageId]);
+  useEffect(() => { if (unknown && pageId) void access?.read(pageId).catch(() => undefined); }, [access, unknown, pageId]);
+  return holds;
 }
 
 /**

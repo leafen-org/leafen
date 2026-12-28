@@ -1,6 +1,7 @@
 import type { GraphRow, GraphRowValue } from "@/contentGraph";
 import { duplicateRowCopyId } from "@/databaseRowPageApi";
 import { graphPositionBetween } from "@/lib/graphPosition";
+import { rowMadeTimes } from "@/lib/graphRowsMadeHere";
 import { copyNameWithSpans } from "@/lib/pageDuplicationService";
 import { rowsWithSubitems } from "@/lib/rowsShownAtPress";
 
@@ -80,6 +81,7 @@ export function rowCopiesHere(rows: readonly GraphRow[], targets: ReadonlyMap<st
   position: string | undefined, userId: string, now: string): GraphRow[] {
   const copied = rows.filter((row) => targets.has(row.id));
   const places = copyPlaces(rows, copied[0]?.dataSourceId ?? "", copied.map((row) => row.position));
+  let made = 0;
   return rows.flatMap((row) => {
     const id = targets.get(row.id);
     if (!id) return [];
@@ -101,7 +103,7 @@ export function rowCopiesHere(rows: readonly GraphRow[], targets: ReadonlyMap<st
       ...(row.cover !== undefined ? { cover: row.cover, coverPosition: row.coverPosition } : {}),
       ...(row.hasContent !== undefined ? { hasContent: row.hasContent } : {}),
       ...(row.hiddenValues ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues ? { readOnlyValues: row.readOnlyValues } : {}),
-      createdAt: now, createdBy: userId, updatedAt: now, lastEditedBy: userId,
+      ...rowMadeTimes(now, made++), createdBy: userId, lastEditedBy: userId,
     }];
   });
 }

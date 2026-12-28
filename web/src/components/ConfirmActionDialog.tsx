@@ -152,7 +152,9 @@ export function confirmChoice(request: ConfirmActionRequest & { choices: readonl
 /**
  * Asks with several actions stacked above "취소". Resolves the chosen action's value, or null when cancelled.
  */
-export function confirmActions(request: Omit<ConfirmActionRequest, "confirmLabel"> & { actions: readonly { value: string; label: ReactNode; danger?: boolean }[] }): Promise<string | null> {
+export function confirmActions(request: Omit<ConfirmActionRequest, "confirmLabel"> & Pick<ConfirmCardOptions, "markers"> & {
+  actions: readonly { value: string; label: ReactNode; danger?: boolean }[];
+}): Promise<string | null> {
   return openConfirm<string | null>(null, (answer) => <ConfirmActionDialog {...request} confirmLabel="" onAnswer={answer} />);
 }
 

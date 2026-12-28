@@ -137,6 +137,7 @@
     "partial": {
       "length": "Yalnızca başlangıç aranabilir — geri kalanı aramanın kapsadığı uzunluğu aşıyor",
       "size": "İçerik aranamıyor — dosya 64 MB'tan büyük",
+      "letters": "Bazı sözcükler aranamıyor — yazı tipleri hangi harfler olduklarını söylemiyor",
       "unread": "İçerik aranamıyor — dosya okunamadı"
     },
     "table": "Belgeler",

@@ -224,7 +224,7 @@ func advanceDatabaseQueryDependencyEvaluation(
 					leaf = value
 				}
 				if databaseRollupShowsValues(function) {
-					value = databaseRollupShownValue(targetProperty, value, context.People)
+					value = databaseRollupShownValue(targetProperty, value, context)
 				}
 			}
 			state.Accumulator.InputCount++

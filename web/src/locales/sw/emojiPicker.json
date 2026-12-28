@@ -102,6 +102,8 @@
       "hint": "Kila mtu katika nafasi ya kazi anaweza kutumia emoji unayoongeza",
       "upload": "Pakia picha",
       "name": "Jina la emoji",
+      "nameForm": "Herufi kubwa na alama haziwezi kutumiwa, isipokuwa - na _.",
+      "nameTaken": "Emoji nyingine tayari inatumia jina hili.",
       "namePlaceholder": "jani-dogo-lenye-furaha",
       "cancel": "Ghairi",
       "save": "Hifadhi",

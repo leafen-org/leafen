@@ -78,6 +78,9 @@ func startPageDuplication(event *core.RequestEvent) error {
 		return pageDuplicationError(event, refusal, "validate")
 	}
 
+	if err := pageDuplicationBesideRefusal(event.App, user.Id, input); err != nil {
+		return pageDuplicationError(event, err, "validate")
+	}
 	admission, err := admitPageDuplication(event.App, user.Id, sourcePageID, input)
 	if err != nil {
 		return pageDuplicationError(event, err, "admit")

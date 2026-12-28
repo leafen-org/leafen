@@ -61,24 +61,17 @@ func disableDatabaseSprints(
 }
 
 // assertDatabaseSprintPagesDeletable refuses turning sprints off while a
-// legal hold covers the sprint pages, their subpages or their owners: every
-// page under them is checked, however many, each once, before anything
-// changes.
+// legal hold keeps the sprint pages or anything the deletion takes with them
+// — a sprint, a page under one, a template — before anything changes. Asked
+// of the pages under them alone, one keeping a sprint refused the deletion
+// after the tasks had lost their sprint (2026-12-28).
 func assertDatabaseSprintPagesDeletable(app core.App, stored storedDatabaseSprints) error {
 	workspace, err := app.FindRecordById(workspacesCollection, stored.WorkspaceID)
 	if err != nil {
 		return err
 	}
 	organizationID := workspace.GetString("organization")
-	pending := []string{stored.BoardPageID, stored.SprintsPageID}
-	seen := map[string]bool{}
-	for len(pending) > 0 {
-		pageID := pending[0]
-		pending = pending[1:]
-		if pageID == "" || seen[pageID] {
-			continue
-		}
-		seen[pageID] = true
+	for _, pageID := range []string{stored.BoardPageID, stored.SprintsPageID} {
 		if _, err := app.FindRecordById(pagesCollection, pageID); storageFailure(err) {
 			return err
 		} else if err != nil {
@@ -89,17 +82,8 @@ func assertDatabaseSprintPagesDeletable(app core.App, stored storedDatabaseSprin
 		}); err != nil {
 			return err
 		}
-		children := []struct {
-			ID string `db:"id"`
-		}{}
-		if err := app.DB().NewQuery(`
-			SELECT [[id]] FROM {{leafen_pages}}
-			WHERE [[workspace]] = {:workspaceId} AND [[parent_id]] = {:parentId}
-		`).Bind(dbx.Params{"workspaceId": stored.WorkspaceID, "parentId": pageID}).All(&children); err != nil {
+		if err := assertNoLegalHoldInPageTree(app, pageTreeHoldJudgement{}, stored.WorkspaceID, organizationID, pageID); err != nil {
 			return err
-		}
-		for _, child := range children {
-			pending = append(pending, child.ID)
 		}
 	}
 	return nil

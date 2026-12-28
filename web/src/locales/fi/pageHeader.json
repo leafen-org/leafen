@@ -25,6 +25,7 @@
     "pickDate": "Valitse päivämäärä",
     "untilAction": "Vahvista tähän päivään asti",
     "verified": "Vahvistettu",
+    "expired": "Vahvistus vanhentui",
     "someone": "joku",
     "verifiedUntil": "{{date}} asti",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> on vahvistanut sivun toistaiseksi",

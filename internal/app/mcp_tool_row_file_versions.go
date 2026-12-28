@@ -25,7 +25,7 @@ func mcpRowFileOutput(target rowFileTarget, content graphFileBlockContent) leafe
 func authorizeMCPRowFile(
 	app core.App, authority mcpAuthority, pageID, property, fileID string, requirement permissionRequirement,
 ) (rowFileTarget, error) {
-	rowID, property, fileID := mcpLocalID(app, pageID), strings.TrimSpace(property), strings.TrimSpace(fileID)
+	rowID, property, fileID := mcpLocalID(app, pageID), writtenPropertyName(property), strings.TrimSpace(fileID)
 	if rowID == "" || property == "" || fileID == "" {
 		return rowFileTarget{}, mcpInvalid("page_id names the database item, property the file property, and file_id the file in it")
 	}
@@ -36,7 +36,7 @@ func authorizeMCPRowFile(
 	if _, err := selectMCPWorkspace(app, authority, mcpWorkspaceInput{PageChecked: true, WorkspaceID: row.WorkspaceID}, requirement); err != nil {
 		return rowFileTarget{}, mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
 	}
-	target, err := rowFileIn(app, row, property, fileID)
+	target, err := rowFileIn(app, authority.PrincipalID, row, property, fileID)
 	var missing rowFileMissing
 	if errors.As(err, &missing) {
 		return rowFileTarget{}, fmt.Errorf("%w: %s", errMCPToolInvalid, missing.Error())

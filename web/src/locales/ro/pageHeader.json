@@ -27,6 +27,7 @@
     "pickDate": "Alege o dată",
     "untilAction": "Verifică până la această zi",
     "verified": "Verificată",
+    "expired": "Verificarea a expirat",
     "someone": "cineva",
     "verifiedUntil": "Până la {{date}}",
     "verifiedIndefinitelyTip": "Verificată de <name>{{name}}</name>, fără dată de încheiere",

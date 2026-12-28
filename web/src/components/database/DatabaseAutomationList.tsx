@@ -4,7 +4,7 @@ import { DatabaseAutomationReaderNote } from "./DatabaseAutomationReaderNote";
 import { DatabaseAutomationReaderPopover } from "./DatabaseAutomationReaderPopover";
 import { SwitchMark } from "@/components/Switch";
 import { GuideHeadMark } from "@/components/GuideHelp";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Copy, DotsHorizontal, LightningIcon, PauseIcon, Pencil, Plus, Trash, X } from "@/icons/leafen";
@@ -120,8 +120,9 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
   const hideTip = () => { window.clearTimeout(tipTimer.current); setTip(null); };
   // A press takes a card's tip and its wait, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(true, hideTip);
-  const showTip = (automation: DatabaseAutomationDefinition, card: HTMLElement) => {
-    if (!mouseBringsTips()) return;
+  const showTip = (automation: DatabaseAutomationDefinition, event: MouseEvent<HTMLElement>) => {
+    if (!mouseBringsTips(event)) return;
+    const card = event.currentTarget;
     window.clearTimeout(tipTimer.current);
     tipTimer.current = window.setTimeout(() => setTip({ automation, rect: card.getBoundingClientRect() }), TIP_DELAY_MS);
   };
@@ -164,7 +165,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
           return (
             <article key={automation.id} className={styles.card} data-desktop-automation={automation.id}
               data-menu-open={menu?.automation.id === automation.id || undefined}
-              onMouseEnter={(event) => showTip(automation, event.currentTarget)} onMouseLeave={hideTip}>
+              onMouseEnter={(event) => showTip(automation, event)} onMouseLeave={hideTip}>
               <button type="button" className={styles.open} disabled={busy}
                 aria-label={t(readOnly ? "databaseView:viewAutomationNamed" : "databaseView:editAutomationNamed", { name: nameOf(automation) })}
                 onClick={() => { hideTip(); onOpen(automation); }}>

@@ -66,6 +66,10 @@
     "exportsOff": "Exporte sind von deiner Organisation oder dem Teamspace dieser Seite deaktiviert.",
     "move": "Zum Verschieben dieser Seite ist Vollzugriff nötig.",
     "moveAbove": "Das Verschieben dieser Seite erfordert Bearbeitungszugriff auf die übergeordnete Seite.",
+    "moveTeamspace": "Das Verschieben dieser Seite erfordert Bearbeitungszugriff auf ihren Teamspace.",
+    "moveSome": "Für einige davon ist zum Verschieben mehr Zugriff nötig: {{names}}",
+    "moveSomeMore_one": "Für einige davon ist zum Verschieben mehr Zugriff nötig: {{names}} und {{count}} weitere",
+    "moveSomeMore_other": "Für einige davon ist zum Verschieben mehr Zugriff nötig: {{names}} und {{count}} weitere",
     "trash": "Um diese Seite in den Papierkorb zu verschieben, brauchst du Bearbeitungszugriff auf die übergeordnete Seite."
   },
   "customize": {

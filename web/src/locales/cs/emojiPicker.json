@@ -102,6 +102,8 @@
       "hint": "Přidané emoji může používat kdokoli v pracovním prostoru",
       "upload": "Nahrát obrázek",
       "name": "Název emoji",
+      "nameForm": "Nelze použít velká písmena a symboly, kromě - a _.",
+      "nameTaken": "Tento název už používá jiné emoji.",
       "namePlaceholder": "vesely-maly-list",
       "cancel": "Zrušit",
       "save": "Uložit",

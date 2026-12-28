@@ -1,5 +1,11 @@
 {
  "af": {
+  "agent.body": "'n Agent op die web wil deur die tonnel aan hierdie rekenaar se Leafen koppel. Maak dit oop om toe te laat of te weier.",
+  "agent.bodyHere": "'n Agent op hierdie rekenaar wil aan Leafen koppel. Maak dit oop om toe te laat of te weier.",
+  "agent.later": "Later",
+  "agent.open": "Maak oop",
+  "agent.title": "{{client}} vra om van buite aan te koppel",
+  "agent.titleHere": "{{client}} vra om aan te koppel",
   "appName": "Leafen",
   "caption.close": "Sluit",
   "caption.maximize": "Maksimeer",
@@ -129,6 +135,12 @@
   "update.openDownload": "Open aflaaibladsy"
  },
  "am": {
+  "agent.body": "በድር ላይ ያለ ኤጀንት በቱነሉ በኩል በዚህ ኮምፒውተር ላይ ካለው Leafen ጋር መገናኘት ይፈልጋል። ለመፍቀድ ወይም ውድቅ ለማድረግ ይክፈቱት።",
+  "agent.bodyHere": "በዚህ ኮምፒውተር ላይ ያለ ኤጀንት ከLeafen ጋር መገናኘት ይፈልጋል። ለመፍቀድ ወይም ለመከልከል ይክፈቱት።",
+  "agent.later": "በኋላ",
+  "agent.open": "ክፈት",
+  "agent.title": "{{client}} ከውጭ ለመገናኘት እየጠየቀ ነው",
+  "agent.titleHere": "{{client}} ለመገናኘት እየጠየቀ ነው",
   "appName": "Leafen",
   "caption.close": "ዝጋ",
   "caption.maximize": "አስፋ",
@@ -258,6 +270,12 @@
   "update.openDownload": "የማውረጃ ገጹን ክፈት"
  },
  "ar": {
+  "agent.body": "يريد وكيل على الويب الاتصال بـ Leafen على هذا الكمبيوتر عبر النفق. افتحه للسماح أو الرفض.",
+  "agent.bodyHere": "يريد وكيل على هذا الكمبيوتر الاتصال بـ Leafen. افتحه للسماح أو الرفض.",
+  "agent.later": "لاحقاً",
+  "agent.open": "فتح",
+  "agent.title": "يطلب {{client}} الاتصال من الخارج",
+  "agent.titleHere": "يطلب {{client}} الاتصال",
   "appName": "Leafen",
   "caption.close": "إغلاق",
   "caption.maximize": "تكبير",
@@ -387,6 +405,12 @@
   "update.openDownload": "فتح صفحة التنزيل"
  },
  "az": {
+  "agent.body": "Vebdəki agent tunel vasitəsilə bu kompüterdəki Leafen-ə qoşulmaq istəyir. İcazə vermək və ya rədd etmək üçün onu açın.",
+  "agent.bodyHere": "Bu kompüterdəki agent Leafen-ə qoşulmaq istəyir. İcazə vermək və ya rədd etmək üçün onu açın.",
+  "agent.later": "Sonra",
+  "agent.open": "Aç",
+  "agent.title": "{{client}} kənardan qoşulmaq istəyir",
+  "agent.titleHere": "{{client}} qoşulmaq istəyir",
   "appName": "Leafen",
   "caption.close": "Bağla",
   "caption.maximize": "Böyüt",
@@ -516,6 +540,12 @@
   "update.openDownload": "Endirmə səhifəsini aç"
  },
  "bg": {
+  "agent.body": "Агент в интернет иска да се свърже с Leafen на този компютър през тунела. Отворете заявката, за да я разрешите или отхвърлите.",
+  "agent.bodyHere": "Агент на този компютър иска да се свърже с Leafen. Отворете заявката, за да я разрешите или отхвърлите.",
+  "agent.later": "По-късно",
+  "agent.open": "Отваряне",
+  "agent.title": "{{client}} иска да се свърже отвън",
+  "agent.titleHere": "{{client}} иска да се свърже",
   "appName": "Leafen",
   "caption.close": "Затваряне",
   "caption.maximize": "Максимизиране",
@@ -645,6 +675,12 @@
   "update.openDownload": "Отваряне на страницата за изтегляне"
  },
  "bn": {
+  "agent.body": "ওয়েবের একটি এজেন্ট টানেলের মাধ্যমে এই কম্পিউটারের Leafen-এ সংযোগ করতে চাইছে। অনুমতি দিতে বা প্রত্যাখ্যান করতে এটি খুলুন।",
+  "agent.bodyHere": "এই কম্পিউটারের একটি এজেন্ট Leafen-এ সংযোগ করতে চাইছে। অনুমতি দিতে বা প্রত্যাখ্যান করতে এটি খুলুন।",
+  "agent.later": "পরে",
+  "agent.open": "খুলুন",
+  "agent.title": "{{client}} বাইরে থেকে সংযোগ করার অনুরোধ করছে",
+  "agent.titleHere": "{{client}} সংযোগ করার অনুরোধ করছে",
   "appName": "Leafen",
   "caption.close": "বন্ধ করুন",
   "caption.maximize": "বড় করুন",
@@ -774,6 +810,12 @@
   "update.openDownload": "ডাউনলোড পৃষ্ঠা খুলুন"
  },
  "cs": {
+  "agent.body": "Agent na webu se chce přes tunel připojit k Leafenu na tomto počítači. Otevřete žádost a připojení povolte nebo zamítněte.",
+  "agent.bodyHere": "Agent na tomto počítači se chce připojit k Leafenu. Otevřete žádost a připojení povolte nebo zamítněte.",
+  "agent.later": "Později",
+  "agent.open": "Otevřít",
+  "agent.title": "{{client}} žádá o připojení zvenčí",
+  "agent.titleHere": "{{client}} žádá o připojení",
   "appName": "Leafen",
   "caption.close": "Zavřít",
   "caption.maximize": "Maximalizovat",
@@ -903,6 +945,12 @@
   "update.openDownload": "Otevřít stránku ke stažení"
  },
  "da": {
+  "agent.body": "En agent på nettet vil oprette forbindelse til denne computers Leafen gennem tunnelen. Åbn anmodningen for at tillade eller afvise.",
+  "agent.bodyHere": "En agent på denne computer vil oprette forbindelse til Leafen. Åbn anmodningen for at tillade eller afvise.",
+  "agent.later": "Senere",
+  "agent.open": "Åbn",
+  "agent.title": "{{client}} anmoder om forbindelse udefra",
+  "agent.titleHere": "{{client}} anmoder om forbindelse",
   "appName": "Leafen",
   "caption.close": "Luk",
   "caption.maximize": "Maksimér",
@@ -1032,6 +1080,12 @@
   "update.openDownload": "Åbn downloadsiden"
  },
  "de": {
+  "agent.body": "Ein Agent im Web möchte über den Tunnel eine Verbindung zum Leafen auf diesem Computer herstellen. Öffne die Anfrage, um sie zuzulassen oder abzulehnen.",
+  "agent.bodyHere": "Ein Agent auf diesem Computer möchte sich mit Leafen verbinden. Öffne die Anfrage, um sie zuzulassen oder abzulehnen.",
+  "agent.later": "Später",
+  "agent.open": "Öffnen",
+  "agent.title": "{{client}} möchte sich von außen verbinden",
+  "agent.titleHere": "{{client}} möchte sich verbinden",
   "appName": "Leafen",
   "caption.close": "Schließen",
   "caption.maximize": "Maximieren",
@@ -1161,6 +1215,12 @@
   "update.openDownload": "Downloadseite öffnen"
  },
  "el": {
+  "agent.body": "Ένας πράκτορας στον ιστό θέλει να συνδεθεί με το Leafen αυτού του υπολογιστή μέσω του τούνελ. Ανοίξτε το αίτημα για να το επιτρέψετε ή να το απορρίψετε.",
+  "agent.bodyHere": "Ένας πράκτορας σε αυτόν τον υπολογιστή θέλει να συνδεθεί με το Leafen. Ανοίξτε το αίτημα για να το επιτρέψετε ή να το απορρίψετε.",
+  "agent.later": "Αργότερα",
+  "agent.open": "Άνοιγμα",
+  "agent.title": "Το {{client}} ζητά να συνδεθεί από εξωτερικό δίκτυο",
+  "agent.titleHere": "Το {{client}} ζητά σύνδεση",
   "appName": "Leafen",
   "caption.close": "Κλείσιμο",
   "caption.maximize": "Μεγιστοποίηση",
@@ -1290,6 +1350,12 @@
   "update.openDownload": "Άνοιγμα σελίδας λήψης"
  },
  "en": {
+  "agent.body": "An agent on the web wants to connect to this computer’s Leafen through the tunnel. Open it to allow or decline.",
+  "agent.bodyHere": "An agent on this computer wants to connect to Leafen. Open it to allow or decline.",
+  "agent.later": "Later",
+  "agent.open": "Open",
+  "agent.title": "{{client}} asks to connect from outside",
+  "agent.titleHere": "{{client}} asks to connect",
   "appName": "Leafen",
   "caption.close": "Close",
   "caption.maximize": "Maximize",
@@ -1419,6 +1485,12 @@
   "update.openDownload": "Open download page"
  },
  "es": {
+  "agent.body": "Un agente de la web quiere conectarse al Leafen de esta computadora a través del túnel. Ábrelo para permitir o rechazar.",
+  "agent.bodyHere": "Un agente de esta computadora quiere conectarse a Leafen. Ábrelo para permitir o rechazar.",
+  "agent.later": "Más tarde",
+  "agent.open": "Abrir",
+  "agent.title": "{{client}} solicita conectarse desde el exterior",
+  "agent.titleHere": "{{client}} solicita conectarse",
   "appName": "Leafen",
   "caption.close": "Cerrar",
   "caption.maximize": "Maximizar",
@@ -1548,6 +1620,12 @@
   "update.openDownload": "Abrir página de descarga"
  },
  "fa": {
+  "agent.body": "یک ایجنت در وب می‌خواهد از طریق تونل به Leafen روی این رایانه متصل شود. برای اجازه دادن یا رد کردن، آن را باز کنید.",
+  "agent.bodyHere": "یک ایجنت روی این رایانه می‌خواهد به Leafen متصل شود. برای اجازه دادن یا رد کردن، آن را باز کنید.",
+  "agent.later": "بعداً",
+  "agent.open": "باز کردن",
+  "agent.title": "{{client}} درخواست اتصال از بیرون دارد",
+  "agent.titleHere": "{{client}} درخواست اتصال دارد",
   "appName": "Leafen",
   "caption.close": "بستن",
   "caption.maximize": "بزرگ کردن",
@@ -1677,6 +1755,12 @@
   "update.openDownload": "باز کردن صفحهٔ دانلود"
  },
  "fi": {
+  "agent.body": "Verkossa oleva agentti haluaa muodostaa tunnelin kautta yhteyden tämän tietokoneen Leafeniin. Avaa pyyntö, niin voit sallia tai hylätä sen.",
+  "agent.bodyHere": "Tällä tietokoneella oleva agentti haluaa muodostaa yhteyden Leafeniin. Avaa pyyntö, niin voit sallia tai hylätä sen.",
+  "agent.later": "Myöhemmin",
+  "agent.open": "Avaa",
+  "agent.title": "{{client}} pyytää yhteyttä ulkopuolelta",
+  "agent.titleHere": "{{client}} pyytää yhteyttä",
   "appName": "Leafen",
   "caption.close": "Sulje",
   "caption.maximize": "Suurenna",
@@ -1806,6 +1890,12 @@
   "update.openDownload": "Avaa lataussivu"
  },
  "fil": {
+  "agent.body": "May agent sa web na gustong kumonekta sa Leafen ng computer na ito sa pamamagitan ng tunnel. Buksan ito para payagan o tanggihan.",
+  "agent.bodyHere": "May agent sa computer na ito na gustong kumonekta sa Leafen. Buksan ito para payagan o tanggihan.",
+  "agent.later": "Mamaya",
+  "agent.open": "Buksan",
+  "agent.title": "Hinihiling ng {{client}} na kumonekta mula sa labas",
+  "agent.titleHere": "Hinihiling ng {{client}} na kumonekta",
   "appName": "Leafen",
   "caption.close": "Isara",
   "caption.maximize": "I-maximize",
@@ -1935,6 +2025,12 @@
   "update.openDownload": "Buksan ang page ng download"
  },
  "fr": {
+  "agent.body": "Un agent sur le web veut se connecter au Leafen de cet ordinateur via le tunnel. Ouvrez-le pour autoriser ou refuser.",
+  "agent.bodyHere": "Un agent sur cet ordinateur veut se connecter à Leafen. Ouvrez-le pour autoriser ou refuser.",
+  "agent.later": "Plus tard",
+  "agent.open": "Ouvrir",
+  "agent.title": "{{client}} demande à se connecter depuis l’extérieur",
+  "agent.titleHere": "{{client}} demande à se connecter",
   "appName": "Leafen",
   "caption.close": "Fermer",
   "caption.maximize": "Agrandir",
@@ -2064,6 +2160,12 @@
   "update.openDownload": "Ouvrir la page de téléchargement"
  },
  "gu": {
+  "agent.body": "વેબ પરનો એજન્ટ ટનલ દ્વારા આ કમ્પ્યુટરના Leafen સાથે કનેક્ટ થવા માંગે છે. મંજૂરી આપવા કે નકારવા માટે તેને ખોલો.",
+  "agent.bodyHere": "આ કમ્પ્યુટરનો એજન્ટ Leafen સાથે કનેક્ટ થવા માંગે છે. મંજૂરી આપવા કે નકારવા માટે તેને ખોલો.",
+  "agent.later": "પછી",
+  "agent.open": "ખોલો",
+  "agent.title": "{{client}} બહારથી કનેક્ટ થવાની વિનંતી કરે છે",
+  "agent.titleHere": "{{client}} કનેક્ટ થવાની વિનંતી કરે છે",
   "appName": "Leafen",
   "caption.close": "બંધ કરો",
   "caption.maximize": "મેક્સિમાઇઝ કરો",
@@ -2193,6 +2295,12 @@
   "update.openDownload": "ડાઉનલોડ પેજ ખોલો"
  },
  "ha": {
+  "agent.body": "Wani wakili a yanar gizo yana son haɗawa da Leafen na wannan kwamfutar ta hanyar tunnel. Ku buɗe shi don ba da izini ko ƙi.",
+  "agent.bodyHere": "Wani wakili a wannan kwamfutar yana son haɗawa da Leafen. Ku buɗe shi don ba da izini ko ƙi.",
+  "agent.later": "Daga baya",
+  "agent.open": "Buɗe",
+  "agent.title": "{{client}} yana neman haɗawa daga waje",
+  "agent.titleHere": "{{client}} yana neman haɗawa",
   "appName": "Leafen",
   "caption.close": "Rufe",
   "caption.maximize": "Faɗaɗa",
@@ -2322,6 +2430,12 @@
   "update.openDownload": "Buɗe shafin zazzagewa"
  },
  "he": {
+  "agent.body": "סוכן באינטרנט רוצה להתחבר ל-Leafen של המחשב הזה דרך המנהרה. יש לפתוח את הבקשה כדי לאשר או לדחות.",
+  "agent.bodyHere": "סוכן במחשב הזה רוצה להתחבר ל-Leafen. יש לפתוח את הבקשה כדי לאשר או לדחות.",
+  "agent.later": "מאוחר יותר",
+  "agent.open": "פתיחה",
+  "agent.title": "{{client}} מבקש להתחבר מבחוץ",
+  "agent.titleHere": "{{client}} מבקש להתחבר",
   "appName": "Leafen",
   "caption.close": "סגירה",
   "caption.maximize": "הגדלה",
@@ -2451,6 +2565,12 @@
   "update.openDownload": "פתיחת דף ההורדות"
  },
  "hi": {
+  "agent.body": "वेब पर एक एजेंट टनल के ज़रिए इस कंप्यूटर के Leafen से कनेक्ट करना चाहता है। अनुमति देने या अस्वीकार करने के लिए इसे खोलें।",
+  "agent.bodyHere": "इस कंप्यूटर पर मौजूद एक एजेंट Leafen से कनेक्ट करना चाहता है। अनुमति देने या अस्वीकार करने के लिए इसे खोलें।",
+  "agent.later": "बाद में",
+  "agent.open": "खोलें",
+  "agent.title": "{{client}} ने बाहर से कनेक्ट करने का अनुरोध किया है",
+  "agent.titleHere": "{{client}} ने कनेक्ट करने का अनुरोध किया है",
   "appName": "Leafen",
   "caption.close": "बंद करें",
   "caption.maximize": "मैक्सिमाइज़ करें",
@@ -2580,6 +2700,12 @@
   "update.openDownload": "डाउनलोड पेज खोलें"
  },
  "hr": {
+  "agent.body": "Agent na webu želi se preko tunela povezati s Leafenom na ovom računalu. Otvorite zahtjev da biste ga dopustili ili odbili.",
+  "agent.bodyHere": "Agent na ovom računalu želi se povezati s Leafenom. Otvorite zahtjev da biste ga dopustili ili odbili.",
+  "agent.later": "Kasnije",
+  "agent.open": "Otvori",
+  "agent.title": "{{client}} traži povezivanje izvana",
+  "agent.titleHere": "{{client}} traži povezivanje",
   "appName": "Leafen",
   "caption.close": "Zatvori",
   "caption.maximize": "Maksimiziraj",
@@ -2709,6 +2835,12 @@
   "update.openDownload": "Otvori stranicu za preuzimanje"
  },
  "hu": {
+  "agent.body": "Egy webes ügynök az alagúton keresztül szeretne csatlakozni az ezen a számítógépen futó Leafenhez. Nyisd meg, hogy engedélyezd vagy elutasítsd.",
+  "agent.bodyHere": "Egy ezen a számítógépen futó ügynök szeretne csatlakozni a Leafenhez. Nyisd meg, hogy engedélyezd vagy elutasítsd.",
+  "agent.later": "Később",
+  "agent.open": "Megnyitás",
+  "agent.title": "{{client}} kívülről szeretne csatlakozni",
+  "agent.titleHere": "{{client}} csatlakozni szeretne",
   "appName": "Leafen",
   "caption.close": "Bezárás",
   "caption.maximize": "Maximalizálás",
@@ -2838,6 +2970,12 @@
   "update.openDownload": "Letöltési oldal megnyitása"
  },
  "id": {
+  "agent.body": "Agen di web ingin terhubung ke Leafen di komputer ini melalui terowongan. Buka untuk mengizinkan atau menolak.",
+  "agent.bodyHere": "Agen di komputer ini ingin terhubung ke Leafen. Buka untuk mengizinkan atau menolak.",
+  "agent.later": "Nanti",
+  "agent.open": "Buka",
+  "agent.title": "{{client}} meminta koneksi dari luar",
+  "agent.titleHere": "{{client}} meminta koneksi",
   "appName": "Leafen",
   "caption.close": "Tutup",
   "caption.maximize": "Maksimalkan",
@@ -2967,6 +3105,12 @@
   "update.openDownload": "Buka halaman unduhan"
  },
  "it": {
+  "agent.body": "Un agente sul web vuole connettersi al Leafen di questo computer tramite il tunnel. Apri la richiesta per consentire o rifiutare.",
+  "agent.bodyHere": "Un agente su questo computer vuole connettersi a Leafen. Apri la richiesta per consentire o rifiutare.",
+  "agent.later": "Più tardi",
+  "agent.open": "Apri",
+  "agent.title": "{{client}} chiede di connettersi dall'esterno",
+  "agent.titleHere": "{{client}} chiede di connettersi",
   "appName": "Leafen",
   "caption.close": "Chiudi",
   "caption.maximize": "Ingrandisci",
@@ -3096,6 +3240,12 @@
   "update.openDownload": "Apri pagina di download"
  },
  "ja": {
+  "agent.body": "Web上のエージェントが、トンネル経由でこのコンピューターのLeafenに接続しようとしています。開いて許可または却下してください。",
+  "agent.bodyHere": "このコンピューター上のエージェントがLeafenに接続しようとしています。開いて許可または却下してください。",
+  "agent.later": "後で",
+  "agent.open": "開く",
+  "agent.title": "{{client}}が外部からの接続を要求しています",
+  "agent.titleHere": "{{client}}が接続を要求しています",
   "appName": "Leafen",
   "caption.close": "閉じる",
   "caption.maximize": "最大化",
@@ -3225,6 +3375,12 @@
   "update.openDownload": "ダウンロードページを開く"
  },
  "kk": {
+  "agent.body": "Вебтегі агент туннель арқылы осы компьютердегі Leafen-ге қосылуды қалайды. Рұқсат беру немесе қабылдамау үшін ашыңыз.",
+  "agent.bodyHere": "Осы компьютердегі агент Leafen-ге қосылуды қалайды. Рұқсат беру немесе қабылдамау үшін ашыңыз.",
+  "agent.later": "Кейінірек",
+  "agent.open": "Ашу",
+  "agent.title": "{{client}} сырттан қосылуды сұрайды",
+  "agent.titleHere": "{{client}} қосылуды сұрайды",
   "appName": "Leafen",
   "caption.close": "Жабу",
   "caption.maximize": "Үлкейту",
@@ -3354,6 +3510,12 @@
   "update.openDownload": "Жүктеп алу бетін ашу"
  },
  "km": {
+  "agent.body": "ភ្នាក់ងារមួយនៅលើអ៊ីនធឺណិតចង់ភ្ជាប់ទៅ Leafen នៅលើកុំព្យូទ័រនេះ តាមរយៈផ្លូវរូង។ បើកវាដើម្បីអនុញ្ញាត ឬបដិសេធ។",
+  "agent.bodyHere": "ភ្នាក់ងារមួយនៅលើកុំព្យូទ័រនេះចង់ភ្ជាប់ទៅ Leafen។ បើកវាដើម្បីអនុញ្ញាត ឬបដិសេធ។",
+  "agent.later": "ពេលក្រោយ",
+  "agent.open": "បើក",
+  "agent.title": "{{client}} ស្នើសុំភ្ជាប់ពីខាងក្រៅ",
+  "agent.titleHere": "{{client}} ស្នើសុំភ្ជាប់",
   "appName": "Leafen",
   "caption.close": "បិទ",
   "caption.maximize": "ពង្រីក",
@@ -3483,6 +3645,12 @@
   "update.openDownload": "បើកទំព័រទាញយក"
  },
  "kn": {
+  "agent.body": "ವೆಬ್‌ನಲ್ಲಿರುವ ಏಜೆಂಟ್ ಟನೆಲ್ ಮೂಲಕ ಈ ಕಂಪ್ಯೂಟರ್‌ನ Leafen ಗೆ ಸಂಪರ್ಕಿಸಲು ಬಯಸುತ್ತದೆ. ಅನುಮತಿಸಲು ಅಥವಾ ನಿರಾಕರಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ.",
+  "agent.bodyHere": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿರುವ ಏಜೆಂಟ್ Leafen ಗೆ ಸಂಪರ್ಕಿಸಲು ಬಯಸುತ್ತದೆ. ಅನುಮತಿಸಲು ಅಥವಾ ನಿರಾಕರಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ.",
+  "agent.later": "ನಂತರ",
+  "agent.open": "ತೆರೆಯಿರಿ",
+  "agent.title": "{{client}} ಹೊರಗಿನಿಂದ ಸಂಪರ್ಕಿಸಲು ವಿನಂತಿಸುತ್ತಿದೆ",
+  "agent.titleHere": "{{client}} ಸಂಪರ್ಕಿಸಲು ವಿನಂತಿಸುತ್ತಿದೆ",
   "appName": "Leafen",
   "caption.close": "ಮುಚ್ಚಿ",
   "caption.maximize": "ಗರಿಷ್ಠಗೊಳಿಸಿ",
@@ -3612,6 +3780,12 @@
   "update.openDownload": "ಡೌನ್‌ಲೋಡ್ ಪುಟ ತೆರೆಯಿರಿ"
  },
  "ko": {
+  "agent.body": "웹의 에이전트가 터널로 이 컴퓨터의 리펜에 연결하려 합니다. 확인하면 허용 화면이 열립니다.",
+  "agent.bodyHere": "이 컴퓨터의 에이전트가 리펜에 연결하려 합니다. 확인하면 허용 화면이 열립니다.",
+  "agent.later": "나중에",
+  "agent.open": "확인",
+  "agent.title": "{{client}}이(가) 외부에서 연결을 요청합니다",
+  "agent.titleHere": "{{client}}이(가) 연결을 요청합니다",
   "appName": "리펜",
   "caption.close": "닫기",
   "caption.maximize": "최대화",
@@ -3741,6 +3915,12 @@
   "update.openDownload": "다운로드 페이지 열기"
  },
  "ml": {
+  "agent.body": "വെബിലെ ഒരു ഏജന്റ് ടണലിലൂടെ ഈ കമ്പ്യൂട്ടറിലെ Leafen-ലേക്ക് കണക്ട് ചെയ്യാൻ ആഗ്രഹിക്കുന്നു. അനുവദിക്കാനോ നിരസിക്കാനോ ഇത് തുറക്കുക.",
+  "agent.bodyHere": "ഈ കമ്പ്യൂട്ടറിലെ ഒരു ഏജന്റ് Leafen-ലേക്ക് കണക്ട് ചെയ്യാൻ ആഗ്രഹിക്കുന്നു. അനുവദിക്കാനോ നിരസിക്കാനോ ഇത് തുറക്കുക.",
+  "agent.later": "പിന്നീട്",
+  "agent.open": "തുറക്കുക",
+  "agent.title": "{{client}} പുറത്തുനിന്ന് കണക്ട് ചെയ്യാൻ ആവശ്യപ്പെടുന്നു",
+  "agent.titleHere": "{{client}} കണക്ട് ചെയ്യാൻ ആവശ്യപ്പെടുന്നു",
   "appName": "Leafen",
   "caption.close": "അടയ്ക്കുക",
   "caption.maximize": "വലുതാക്കുക",
@@ -3870,6 +4050,12 @@
   "update.openDownload": "ഡൗൺലോഡ് പേജ് തുറക്കുക"
  },
  "mr": {
+  "agent.body": "वेबवरील एक एजंट टनेलद्वारे या संगणकावरील Leafen शी कनेक्ट होऊ इच्छितो. परवानगी देण्यासाठी किंवा नाकारण्यासाठी ती विनंती उघडा.",
+  "agent.bodyHere": "या संगणकावरील एक एजंट Leafen शी कनेक्ट होऊ इच्छितो. परवानगी देण्यासाठी किंवा नाकारण्यासाठी ती विनंती उघडा.",
+  "agent.later": "नंतर",
+  "agent.open": "उघडा",
+  "agent.title": "{{client}} बाहेरून कनेक्ट होण्याची विनंती करत आहे",
+  "agent.titleHere": "{{client}} कनेक्ट होण्याची विनंती करत आहे",
   "appName": "Leafen",
   "caption.close": "बंद करा",
   "caption.maximize": "मॅक्सिमाइझ करा",
@@ -3999,6 +4185,12 @@
   "update.openDownload": "डाउनलोड पृष्ठ उघडा"
  },
  "ms": {
+  "agent.body": "Ejen di web ingin menyambung ke Leafen pada komputer ini melalui terowong. Buka untuk membenarkan atau menolak.",
+  "agent.bodyHere": "Ejen pada komputer ini ingin menyambung ke Leafen. Buka untuk membenarkan atau menolak.",
+  "agent.later": "Nanti",
+  "agent.open": "Buka",
+  "agent.title": "{{client}} meminta untuk menyambung dari luar",
+  "agent.titleHere": "{{client}} meminta untuk menyambung",
   "appName": "Leafen",
   "caption.close": "Tutup",
   "caption.maximize": "Maksimumkan",
@@ -4128,6 +4320,12 @@
   "update.openDownload": "Buka halaman muat turun"
  },
  "my": {
+  "agent.body": "ဝဘ်ပေါ်ရှိ အေးဂျင့်တစ်ခုက ဤကွန်ပျူတာ၏ Leafen သို့ တန်နယ်မှတစ်ဆင့် ချိတ်ဆက်လိုနေပါသည်။ ခွင့်ပြုရန် သို့မဟုတ် ငြင်းပယ်ရန် ဖွင့်ပါ။",
+  "agent.bodyHere": "ဤကွန်ပျူတာရှိ အေးဂျင့်တစ်ခုက Leafen သို့ ချိတ်ဆက်လိုနေပါသည်။ ခွင့်ပြုရန် သို့မဟုတ် ငြင်းပယ်ရန် ဖွင့်ပါ။",
+  "agent.later": "နောက်မှ",
+  "agent.open": "ဖွင့်ရန်",
+  "agent.title": "{{client}} က ပြင်ပမှ ချိတ်ဆက်ရန် တောင်းဆိုနေပါသည်",
+  "agent.titleHere": "{{client}} က ချိတ်ဆက်ရန် တောင်းဆိုနေပါသည်",
   "appName": "Leafen",
   "caption.close": "ပိတ်ရန်",
   "caption.maximize": "ချဲ့ရန်",
@@ -4257,6 +4455,12 @@
   "update.openDownload": "ဒေါင်းလုဒ်စာမျက်နှာဖွင့်ရန်"
  },
  "nb": {
+  "agent.body": "En agent på nettet vil koble til Leafen på denne datamaskinen gjennom tunnelen. Åpne forespørselen for å tillate eller avslå.",
+  "agent.bodyHere": "En agent på denne datamaskinen vil koble til Leafen. Åpne forespørselen for å tillate eller avslå.",
+  "agent.later": "Senere",
+  "agent.open": "Åpne",
+  "agent.title": "{{client}} ber om å koble til utenfra",
+  "agent.titleHere": "{{client}} ber om å koble til",
   "appName": "Leafen",
   "caption.close": "Lukk",
   "caption.maximize": "Maksimer",
@@ -4386,6 +4590,12 @@
   "update.openDownload": "Åpne nedlastingssiden"
  },
  "ne": {
+  "agent.body": "वेबमा रहेको एजेन्ट टनेलमार्फत यो कम्प्युटरको Leafen मा जडान हुन चाहन्छ। अनुमति दिन वा अस्वीकार गर्न यसलाई खोल्नुहोस्।",
+  "agent.bodyHere": "यो कम्प्युटरमा रहेको एजेन्ट Leafen मा जडान हुन चाहन्छ। अनुमति दिन वा अस्वीकार गर्न यसलाई खोल्नुहोस्।",
+  "agent.later": "पछि",
+  "agent.open": "खोल्नुहोस्",
+  "agent.title": "{{client}} ले बाहिरबाट जडान गर्न अनुरोध गर्दैछ",
+  "agent.titleHere": "{{client}} ले जडान गर्न अनुरोध गर्दैछ",
   "appName": "Leafen",
   "caption.close": "बन्द गर्नुहोस्",
   "caption.maximize": "ठूलो बनाउनुहोस्",
@@ -4515,6 +4725,12 @@
   "update.openDownload": "डाउनलोड पृष्ठ खोल्नुहोस्"
  },
  "nl": {
+  "agent.body": "Een agent op het web wil via de tunnel verbinding maken met Leafen op deze computer. Open het verzoek om het toe te staan of te weigeren.",
+  "agent.bodyHere": "Een agent op deze computer wil verbinding maken met Leafen. Open het verzoek om het toe te staan of te weigeren.",
+  "agent.later": "Later",
+  "agent.open": "Openen",
+  "agent.title": "{{client}} vraagt om verbinding van buitenaf",
+  "agent.titleHere": "{{client}} vraagt om verbinding",
   "appName": "Leafen",
   "caption.close": "Sluiten",
   "caption.maximize": "Maximaliseren",
@@ -4644,6 +4860,12 @@
   "update.openDownload": "Downloadpagina openen"
  },
  "pa": {
+  "agent.body": "ਵੈੱਬ 'ਤੇ ਇੱਕ ਏਜੰਟ ਟਨਲ ਰਾਹੀਂ ਇਸ ਕੰਪਿਊਟਰ ਦੇ Leafen ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹੈ। ਇਜਾਜ਼ਤ ਦੇਣ ਜਾਂ ਇਨਕਾਰ ਕਰਨ ਲਈ ਇਸਨੂੰ ਖੋਲ੍ਹੋ।",
+  "agent.bodyHere": "ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ ਇੱਕ ਏਜੰਟ Leafen ਨਾਲ ਕਨੈਕਟ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹੈ। ਇਜਾਜ਼ਤ ਦੇਣ ਜਾਂ ਇਨਕਾਰ ਕਰਨ ਲਈ ਇਸਨੂੰ ਖੋਲ੍ਹੋ।",
+  "agent.later": "ਬਾਅਦ ਵਿੱਚ",
+  "agent.open": "ਖੋਲ੍ਹੋ",
+  "agent.title": "{{client}} ਵੱਲੋਂ ਬਾਹਰੋਂ ਕਨੈਕਟ ਕਰਨ ਦੀ ਬੇਨਤੀ ਹੈ",
+  "agent.titleHere": "{{client}} ਵੱਲੋਂ ਕਨੈਕਟ ਕਰਨ ਦੀ ਬੇਨਤੀ ਹੈ",
   "appName": "Leafen",
   "caption.close": "ਬੰਦ ਕਰੋ",
   "caption.maximize": "ਵੱਡਾ ਕਰੋ",
@@ -4773,6 +4995,12 @@
   "update.openDownload": "ਡਾਊਨਲੋਡ ਪੇਜ ਖੋਲ੍ਹੋ"
  },
  "pl": {
+  "agent.body": "Agent w internecie chce połączyć się przez tunel z Leafen na tym komputerze. Otwórz jego prośbę, aby zezwolić lub odmówić.",
+  "agent.bodyHere": "Agent na tym komputerze chce połączyć się z Leafen. Otwórz jego prośbę, aby zezwolić lub odmówić.",
+  "agent.later": "Później",
+  "agent.open": "Otwórz",
+  "agent.title": "{{client}} prosi o połączenie z zewnątrz",
+  "agent.titleHere": "{{client}} prosi o połączenie",
   "appName": "Leafen",
   "caption.close": "Zamknij",
   "caption.maximize": "Maksymalizuj",
@@ -4902,6 +5130,12 @@
   "update.openDownload": "Otwórz stronę pobierania"
  },
  "pt-BR": {
+  "agent.body": "Um agente na web quer se conectar ao Leafen deste computador pelo túnel. Abra para permitir ou recusar.",
+  "agent.bodyHere": "Um agente neste computador quer se conectar ao Leafen. Abra para permitir ou recusar.",
+  "agent.later": "Depois",
+  "agent.open": "Abrir",
+  "agent.title": "{{client}} quer se conectar de fora",
+  "agent.titleHere": "{{client}} quer se conectar",
   "appName": "Leafen",
   "caption.close": "Fechar",
   "caption.maximize": "Maximizar",
@@ -5031,6 +5265,12 @@
   "update.openDownload": "Abrir página de download"
  },
  "pt-PT": {
+  "agent.body": "Um agente na Web quer ligar-se ao Leafen deste computador através do túnel. Abra o pedido para o permitir ou recusar.",
+  "agent.bodyHere": "Um agente neste computador quer ligar-se ao Leafen. Abra o pedido para o permitir ou recusar.",
+  "agent.later": "Mais tarde",
+  "agent.open": "Abrir",
+  "agent.title": "{{client}} pede para se ligar a partir do exterior",
+  "agent.titleHere": "{{client}} pede para se ligar",
   "appName": "Leafen",
   "caption.close": "Fechar",
   "caption.maximize": "Maximizar",
@@ -5160,6 +5400,12 @@
   "update.openDownload": "Abrir página de transferência"
  },
  "ro": {
+  "agent.body": "Un agent de pe web vrea să se conecteze prin tunel la Leafen de pe acest computer. Deschide cererea pentru a o permite sau a o refuza.",
+  "agent.bodyHere": "Un agent de pe acest computer vrea să se conecteze la Leafen. Deschide cererea pentru a o permite sau a o refuza.",
+  "agent.later": "Mai târziu",
+  "agent.open": "Deschide",
+  "agent.title": "{{client}} solicită conectarea din exterior",
+  "agent.titleHere": "{{client}} solicită conectarea",
   "appName": "Leafen",
   "caption.close": "Închide",
   "caption.maximize": "Maximizează",
@@ -5289,6 +5535,12 @@
   "update.openDownload": "Deschide pagina de descărcare"
  },
  "ru": {
+  "agent.body": "Агент из интернета хочет подключиться к Leafen на этом компьютере через туннель. Откройте запрос, чтобы разрешить или отклонить подключение.",
+  "agent.bodyHere": "Агент на этом компьютере хочет подключиться к Leafen. Откройте запрос, чтобы разрешить или отклонить.",
+  "agent.later": "Позже",
+  "agent.open": "Открыть",
+  "agent.title": "{{client}} запрашивает подключение извне",
+  "agent.titleHere": "{{client}} запрашивает подключение",
   "appName": "Leafen",
   "caption.close": "Закрыть",
   "caption.maximize": "Развернуть",
@@ -5418,6 +5670,12 @@
   "update.openDownload": "Открыть страницу загрузки"
  },
  "si": {
+  "agent.body": "වෙබයේ සිටින ඒජන්තයෙකුට ටනලය හරහා මෙම පරිගණකයේ Leafen වෙත සම්බන්ධ වීමට අවශ්‍යයි. ඉඩ දීමට හෝ ප්‍රතික්ෂේප කිරීමට එය විවෘත කරන්න.",
+  "agent.bodyHere": "මෙම පරිගණකයේ සිටින ඒජන්තයෙකුට Leafen වෙත සම්බන්ධ වීමට අවශ්‍යයි. ඉඩ දීමට හෝ ප්‍රතික්ෂේප කිරීමට එය විවෘත කරන්න.",
+  "agent.later": "පසුව",
+  "agent.open": "විවෘත කරන්න",
+  "agent.title": "{{client}} පිටතින් සම්බන්ධ වීමට ඉල්ලයි",
+  "agent.titleHere": "{{client}} සම්බන්ධ වීමට ඉල්ලයි",
   "appName": "Leafen",
   "caption.close": "වසන්න",
   "caption.maximize": "උපරිම කරන්න",
@@ -5547,6 +5805,12 @@
   "update.openDownload": "බාගැනීමේ පිටුව විවෘත කරන්න"
  },
  "sk": {
+  "agent.body": "Agent na webe sa chce cez tunel pripojiť k Leafenu na tomto počítači. Otvorte žiadosť a pripojenie povoľte alebo odmietnite.",
+  "agent.bodyHere": "Agent na tomto počítači sa chce pripojiť k Leafenu. Otvorte žiadosť a pripojenie povoľte alebo odmietnite.",
+  "agent.later": "Neskôr",
+  "agent.open": "Otvoriť",
+  "agent.title": "{{client}} žiada o pripojenie zvonku",
+  "agent.titleHere": "{{client}} žiada o pripojenie",
   "appName": "Leafen",
   "caption.close": "Zavrieť",
   "caption.maximize": "Maximalizovať",
@@ -5676,6 +5940,12 @@
   "update.openDownload": "Otvoriť stránku na stiahnutie"
  },
  "sl": {
+  "agent.body": "Agent v spletu se želi prek tunela povezati z Leafenom na tem računalniku. Odprite zahtevo, da povezavo dovolite ali zavrnete.",
+  "agent.bodyHere": "Agent na tem računalniku se želi povezati z Leafenom. Odprite zahtevo, da povezavo dovolite ali zavrnete.",
+  "agent.later": "Pozneje",
+  "agent.open": "Odpri",
+  "agent.title": "{{client}} zahteva povezavo od zunaj",
+  "agent.titleHere": "{{client}} zahteva povezavo",
   "appName": "Leafen",
   "caption.close": "Zapri",
   "caption.maximize": "Maksimiraj",
@@ -5805,6 +6075,12 @@
   "update.openDownload": "Odpri stran za prenos"
  },
  "sr": {
+  "agent.body": "Агент са веба жели да се преко тунела повеже са Leafen-ом на овом рачунару. Отворите захтев да бисте га дозволили или одбили.",
+  "agent.bodyHere": "Агент на овом рачунару жели да се повеже са Leafen-ом. Отворите захтев да бисте га дозволили или одбили.",
+  "agent.later": "Касније",
+  "agent.open": "Отвори",
+  "agent.title": "{{client}} тражи да се повеже споља",
+  "agent.titleHere": "{{client}} тражи да се повеже",
   "appName": "Leafen",
   "caption.close": "Затвори",
   "caption.maximize": "Максимизирај",
@@ -5934,6 +6210,12 @@
   "update.openDownload": "Отвори страницу за преузимање"
  },
  "sv": {
+  "agent.body": "En agent på webben vill ansluta till Leafen på den här datorn via tunneln. Öppna begäran för att tillåta eller neka.",
+  "agent.bodyHere": "En agent på den här datorn vill ansluta till Leafen. Öppna begäran för att tillåta eller neka.",
+  "agent.later": "Senare",
+  "agent.open": "Öppna",
+  "agent.title": "{{client}} vill ansluta utifrån",
+  "agent.titleHere": "{{client}} vill ansluta",
   "appName": "Leafen",
   "caption.close": "Stäng",
   "caption.maximize": "Maximera",
@@ -6063,6 +6345,12 @@
   "update.openDownload": "Öppna nedladdningssidan"
  },
  "sw": {
+  "agent.body": "Wakala aliye kwenye wavuti anataka kuunganishwa na Leafen ya kompyuta hii kupitia tuneli. Fungua ombi ili uruhusu au ukatae.",
+  "agent.bodyHere": "Wakala aliye kwenye kompyuta hii anataka kuunganishwa na Leafen. Fungua ombi ili uruhusu au ukatae.",
+  "agent.later": "Baadaye",
+  "agent.open": "Fungua",
+  "agent.title": "{{client}} inaomba kuunganishwa kutoka nje",
+  "agent.titleHere": "{{client}} inaomba kuunganishwa",
   "appName": "Leafen",
   "caption.close": "Funga",
   "caption.maximize": "Panua",
@@ -6192,6 +6480,12 @@
   "update.openDownload": "Fungua ukurasa wa kupakua"
  },
  "ta": {
+  "agent.body": "இணையத்தில் உள்ள ஒரு முகவர், டன்னல் வழியாக இந்தக் கணினியின் Leafen-உடன் இணைய விரும்புகிறது. அதைத் திறந்து அனுமதிக்கவும் அல்லது மறுக்கவும்.",
+  "agent.bodyHere": "இந்தக் கணினியில் உள்ள ஒரு முகவர் Leafen-உடன் இணைய விரும்புகிறது. அதைத் திறந்து அனுமதிக்கவும் அல்லது மறுக்கவும்.",
+  "agent.later": "பிறகு",
+  "agent.open": "திற",
+  "agent.title": "{{client}} வெளியிலிருந்து இணைய அனுமதி கேட்கிறது",
+  "agent.titleHere": "{{client}} இணைய அனுமதி கேட்கிறது",
   "appName": "Leafen",
   "caption.close": "மூடு",
   "caption.maximize": "பெரிதாக்கு",
@@ -6321,6 +6615,12 @@
   "update.openDownload": "பதிவிறக்கப் பக்கத்தைத் திற"
  },
  "te": {
+  "agent.body": "వెబ్‌లోని ఒక ఏజెంట్ టన్నెల్ ద్వారా ఈ కంప్యూటర్‌లోని Leafenకు కనెక్ట్ అవ్వాలని కోరుతోంది. అనుమతించడానికి లేదా తిరస్కరించడానికి దాన్ని తెరవండి.",
+  "agent.bodyHere": "ఈ కంప్యూటర్‌లోని ఒక ఏజెంట్ Leafenకు కనెక్ట్ అవ్వాలని కోరుతోంది. అనుమతించడానికి లేదా తిరస్కరించడానికి దాన్ని తెరవండి.",
+  "agent.later": "తర్వాత",
+  "agent.open": "తెరవండి",
+  "agent.title": "{{client}} బయటి నుండి కనెక్ట్ అవ్వాలని కోరుతోంది",
+  "agent.titleHere": "{{client}} కనెక్ట్ అవ్వాలని కోరుతోంది",
   "appName": "Leafen",
   "caption.close": "మూసివేయండి",
   "caption.maximize": "గరిష్ఠీకరించండి",
@@ -6450,6 +6750,12 @@
   "update.openDownload": "డౌన్‌లోడ్ పేజీ తెరవండి"
  },
  "th": {
+  "agent.body": "เอเจนต์บนเว็บต้องการเชื่อมต่อกับ Leafen บนคอมพิวเตอร์เครื่องนี้ผ่านทันเนล เปิดเพื่ออนุญาตหรือปฏิเสธ",
+  "agent.bodyHere": "เอเจนต์บนคอมพิวเตอร์เครื่องนี้ต้องการเชื่อมต่อกับ Leafen เปิดเพื่ออนุญาตหรือปฏิเสธ",
+  "agent.later": "ไว้ทีหลัง",
+  "agent.open": "เปิด",
+  "agent.title": "{{client}} ขอเชื่อมต่อจากภายนอก",
+  "agent.titleHere": "{{client}} ขอเชื่อมต่อ",
   "appName": "Leafen",
   "caption.close": "ปิด",
   "caption.maximize": "ขยาย",
@@ -6579,6 +6885,12 @@
   "update.openDownload": "เปิดหน้าดาวน์โหลด"
  },
  "tr": {
+  "agent.body": "Web'deki bir ajan, tünel üzerinden bu bilgisayardaki Leafen'e bağlanmak istiyor. İzin vermek veya reddetmek için açın.",
+  "agent.bodyHere": "Bu bilgisayardaki bir ajan Leafen'e bağlanmak istiyor. İzin vermek veya reddetmek için açın.",
+  "agent.later": "Daha sonra",
+  "agent.open": "Aç",
+  "agent.title": "{{client}} dışarıdan bağlanmak istiyor",
+  "agent.titleHere": "{{client}} bağlanmak istiyor",
   "appName": "Leafen",
   "caption.close": "Kapat",
   "caption.maximize": "Ekranı kapla",
@@ -6708,6 +7020,12 @@
   "update.openDownload": "İndirme sayfasını aç"
  },
  "uk": {
+  "agent.body": "Агент у вебі хоче підключитися до Leafen на цьому комп’ютері через тунель. Відкрийте, щоб дозволити або відхилити.",
+  "agent.bodyHere": "Агент на цьому комп’ютері хоче підключитися до Leafen. Відкрийте, щоб дозволити або відхилити.",
+  "agent.later": "Пізніше",
+  "agent.open": "Відкрити",
+  "agent.title": "{{client}} просить підключитися ззовні",
+  "agent.titleHere": "{{client}} просить підключитися",
   "appName": "Leafen",
   "caption.close": "Закрити",
   "caption.maximize": "Розгорнути",
@@ -6837,6 +7155,12 @@
   "update.openDownload": "Відкрити сторінку завантаження"
  },
  "ur": {
+  "agent.body": "ویب پر موجود ایک ایجنٹ ٹنل کے ذریعے اس کمپیوٹر کے Leafen سے جڑنا چاہتا ہے۔ اجازت دینے یا مسترد کرنے کے لیے اسے کھولیں۔",
+  "agent.bodyHere": "اس کمپیوٹر پر موجود ایک ایجنٹ Leafen سے جڑنا چاہتا ہے۔ اجازت دینے یا مسترد کرنے کے لیے اسے کھولیں۔",
+  "agent.later": "بعد میں",
+  "agent.open": "کھولیں",
+  "agent.title": "{{client}} باہر سے جڑنے کی درخواست کر رہا ہے",
+  "agent.titleHere": "{{client}} جڑنے کی درخواست کر رہا ہے",
   "appName": "Leafen",
   "caption.close": "بند کریں",
   "caption.maximize": "بڑا کریں",
@@ -6966,6 +7290,12 @@
   "update.openDownload": "ڈاؤن لوڈ صفحہ کھولیں"
  },
  "uz": {
+  "agent.body": "Internetdagi agent tunnel orqali ushbu kompyuterdagi Leafen’ga ulanishni xohlaydi. Ruxsat berish yoki rad etish uchun uni oching.",
+  "agent.bodyHere": "Ushbu kompyuterdagi agent Leafen’ga ulanishni xohlaydi. Ruxsat berish yoki rad etish uchun uni oching.",
+  "agent.later": "Keyinroq",
+  "agent.open": "Ochish",
+  "agent.title": "{{client}} tashqaridan ulanishni so‘ramoqda",
+  "agent.titleHere": "{{client}} ulanishni so‘ramoqda",
   "appName": "Leafen",
   "caption.close": "Yopish",
   "caption.maximize": "Kattalashtirish",
@@ -7095,6 +7425,12 @@
   "update.openDownload": "Yuklab olish sahifasini ochish"
  },
  "vi": {
+  "agent.body": "Một trợ lý trên web muốn kết nối với Leafen trên máy tính này qua đường hầm. Mở yêu cầu để cho phép hoặc từ chối.",
+  "agent.bodyHere": "Một trợ lý trên máy tính này muốn kết nối với Leafen. Mở yêu cầu để cho phép hoặc từ chối.",
+  "agent.later": "Để sau",
+  "agent.open": "Mở",
+  "agent.title": "{{client}} yêu cầu kết nối từ bên ngoài",
+  "agent.titleHere": "{{client}} yêu cầu kết nối",
   "appName": "Leafen",
   "caption.close": "Đóng",
   "caption.maximize": "Phóng to",
@@ -7224,6 +7560,12 @@
   "update.openDownload": "Mở trang tải xuống"
  },
  "zh-Hans": {
+  "agent.body": "网页上的智能体想通过隧道连接这台计算机上的 Leafen。打开后可允许或拒绝。",
+  "agent.bodyHere": "这台计算机上的智能体想连接 Leafen。打开后可允许或拒绝。",
+  "agent.later": "稍后",
+  "agent.open": "打开",
+  "agent.title": "{{client}} 请求从外部连接",
+  "agent.titleHere": "{{client}} 请求连接",
   "appName": "Leafen",
   "caption.close": "关闭",
   "caption.maximize": "最大化",
@@ -7353,6 +7695,12 @@
   "update.openDownload": "打开下载页面"
  },
  "zh-Hant": {
+  "agent.body": "網路上的代理程式想透過通道連接這部電腦的 Leafen。開啟即可允許或拒絕。",
+  "agent.bodyHere": "這部電腦上的代理程式想連接 Leafen。開啟即可允許或拒絕。",
+  "agent.later": "稍後",
+  "agent.open": "開啟",
+  "agent.title": "{{client}} 要求從外部連接",
+  "agent.titleHere": "{{client}} 要求連接",
   "appName": "Leafen",
   "caption.close": "關閉",
   "caption.maximize": "最大化",

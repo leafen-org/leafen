@@ -172,7 +172,7 @@ func parseMCPDataSourceUpdateStatement(raw string) (mcpDataSourceUpdateStatement
 func readMCPDataSourceStatementName(body string) (string, int, string) {
 	name, next, ok := readMCPDatabaseQuotedIdentifier(body, 0)
 	if !ok || !validMCPDatabasePropertyName(name) {
-		return "", 0, fmt.Sprintf(`a column's name is in double quotes, without spaces around it, at most %d characters, as "Name"`,
+		return "", 0, fmt.Sprintf(`a column's name is in double quotes, more than spaces, at most %d characters, as "Name"`,
 			maxGraphIdentifierLength)
 	}
 	return name, next, ""
@@ -227,6 +227,6 @@ func hasMCPDatabaseStatementPrefix(value, prefix string) bool {
 }
 
 func validMCPDatabasePropertyName(name string) bool {
-	return name != "" && strings.TrimSpace(name) == name &&
+	return writtenPropertyName(name) != "" &&
 		utf8.RuneCountInString(name) <= maxGraphIdentifierLength
 }

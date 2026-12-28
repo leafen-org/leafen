@@ -51,6 +51,7 @@ var (
 func workspaceSearchByTime(
 	app core.App,
 	authorization workspaceAuthorization,
+	reading *workspaceSearchReading,
 	queryFolded string,
 	match workspaceSearchMatch,
 	filter workspaceSearchFilter,
@@ -87,8 +88,7 @@ func workspaceSearchByTime(
 	// The index rows holding every keyword, as one list, from the rows each
 	// keyword holds, which the rest of the search reads too
 	// (workspace_search_row_sets.go).
-	tiers := newWorkspaceSearchTiers(app, authorization.WorkspaceID, queryFolded, match, filter.TitleOnly)
-	tiers.rows = sets
+	tiers := newWorkspaceSearchTiers(app, reading, queryFolded, match, filter.TitleOnly, sets)
 	held, err := tiers.rows.rows(match.Every)
 	if err != nil {
 		return nil, err

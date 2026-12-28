@@ -165,14 +165,15 @@
 .templatePromptAction:focus-visible { outline: none; box-shadow: var(--keyboard-focus-ring); border-radius: 2px; }
 /* The templates to choose: 32px lines 2px apart 24 under the words over them (its hint's 24px foot), the pointed one shaded; none looks chosen until ↑
    or ↓ chooses one, every line's words the secondary gray and its mark the tertiary, under the tertiary words over them, on a
-   computer and a tablet alike. */
-.templateList { display: flex; flex-direction: column; gap: 2px; margin-top: 21px; }
+   computer and a tablet alike. A line runs 6px past the column, so its mark, 16px drawn 1.2 times over, starts where the
+   page's title does and its name 34px after (a touch screen's in rowPageTemplateTouch.module.css). */
+.templateList { display: flex; flex-direction: column; gap: 2px; margin-block-start: 21px; margin-inline: -6px; }
 .templateRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 32px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -188,7 +189,9 @@
 }
 /* Once ↑ or ↓ is pressed in the body, the chosen line is shaded. */
 .templateList[data-engaged] .templateRow[aria-selected="true"] { background: var(--bg-hover); color: var(--text-default); }
-.templateRowIcon { display: inline-flex; flex: none; justify-content: center; width: 20px; color: var(--icon-tertiary); }
+.templateRowIcon { display: inline-flex; flex: none; width: 24px; color: var(--icon-tertiary); }
+.templateList:not(:global([data-touch="true"]) *) .templateRowIcon > :is(svg, img) { width: 19.2px; height: 19.2px; }
+:global([data-touch="true"]) .templateRowIcon { justify-content: center; }
 /* A template line's "···", at its right end under the pointer. */
 .templateRowMore {
   display: inline-flex;
@@ -199,7 +202,7 @@
   height: 24px;
   min-height: 24px;
   margin-block: -30px 4px;
-  margin-inline: 0 4px;
+  margin-inline: 0 10px;
   padding: 0;
   border: 0;
   border-radius: 4px;

@@ -4,6 +4,7 @@ import { PeopleSearchFailed, usePeopleSearch } from "@/components/people/PeopleS
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SelfMark } from "@/components/people/SelfMark";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { scheduleOrganizationPeopleTypeahead } from "@/lib/typeaheadSearch";
 import type { OrganizationProfile } from "@/lib/types";
 import { NativePickerOption } from "@/lib/nativeAutocomplete";
@@ -79,7 +80,7 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
   return (
     <CellMenuPortal triggerRef={triggerRef} onClose={onClose} ariaLabel={ariaLabel} className={`${styles.peopleMenu} ${menuStyles.groupPeopleMenu}`}
       backdropClassName={styles.menuBackdrop} width={240} gap={gap} halfHigh
-      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
+      onKeyDown={(event) => { if (fieldEscape(event)) { event.preventDefault(); onClose(); } }}>
       {/* A box of its own, not a property picker's strip. */}
       <div className={styles.peopleSearchBox}>
         <input {...picker.inputProps} ref={searchRef} className={styles.peopleSearch} type="text"

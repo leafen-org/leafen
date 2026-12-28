@@ -175,6 +175,9 @@ func (reader accountHistoryReader) page(cursor accountHistoryCursor, limit int) 
 	position := cursor
 	for pass := 0; pass < accountHistoryPasses; pass++ {
 		batch, safe, more, err := reader.batch(position)
+		if err == nil && reader.scope == "self" {
+			err = reader.learnOpens(batch)
+		}
 		if err != nil {
 			return nil, "", err
 		}
@@ -351,10 +354,22 @@ func (reader accountHistoryReader) signIns(position accountHistoryCursor) ([]acc
 	return items, nil
 }
 
-// seen is an item as the viewer may see it, or not at all.
+// seen is an item as the viewer may see it, or not at all. One's own history
+// keeps its lines of a page closed to them — one they left, or the page
+// holding a database shared with them alone — without the page's name, now or
+// as the line kept it; a read's line of a page gone since keeps none either,
+// as the page may have been closed to them.
 func (reader accountHistoryReader) seen(item accountHistoryItem) (accountHistoryItem, bool, error) {
 	if item.PageID != "" && item.TargetName == nil {
 		item.TargetName = reader.title(item.PageID)
+		if reader.scope == "self" && !reader.readable[item.PageID] {
+			delete(item.Metadata, "title")
+			if item.TargetName != nil {
+				item.TargetName, item.Masked = nil, true
+				delete(item.Metadata, "name")
+				delete(item.Metadata, "previousName")
+			}
+		}
 	}
 	if reader.scope != "scoped" {
 		return item, true, nil
@@ -378,6 +393,26 @@ func (reader accountHistoryReader) hasFull(pageID string) (bool, error) {
 	}
 	reader.full[pageID] = err == nil
 	return err == nil, nil
+}
+
+// learnOpens works out together which of the items' pages the viewer may
+// open now.
+func (reader accountHistoryReader) learnOpens(items []accountHistoryItem) error {
+	asked := []string{}
+	for _, item := range items {
+		if _, known := reader.readable[item.PageID]; !known && item.PageID != "" {
+			reader.readable[item.PageID] = false
+			asked = append(asked, item.PageID)
+		}
+	}
+	if len(asked) == 0 {
+		return nil
+	}
+	open, err := personReader(reader.viewerID).opensAbove(reader.app, asked)
+	for id := range open {
+		reader.readable[id] = open[id]
+	}
+	return err
 }
 
 // title is a page's title now, "" for one without, or nil for a page gone,

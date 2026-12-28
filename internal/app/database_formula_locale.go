@@ -56,6 +56,9 @@ type databaseFormulaLocale struct {
 	zones map[string]map[int]string
 	// untitledPage is what an untitled page's name reads in format().
 	untitledPage string
+	// anonymousPerson and unknownPerson are what someone with no name here
+	// reads (personWithoutName).
+	anonymousPerson, unknownPerson string
 }
 
 var databaseFormulaEnglishWeekdays = []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
@@ -82,6 +85,7 @@ var databaseFormulaEnglishLocale = func() *databaseFormulaLocale {
 			"llll": "ddd, MMM D, YYYY h:mm A",
 		},
 		zones: englishTimeZoneShortNames, untitledPage: notionUntitledPageMentionTitle,
+		anonymousPerson: "Anonymous", unknownPerson: "Unknown user",
 	}
 }()
 
@@ -110,6 +114,7 @@ var databaseFormulaKoreanLocale = func() *databaseFormulaLocale {
 			"llll": "YYYY년 MMMM D일 dddd A h:mm",
 		},
 		zones: koreanTimeZoneShortNames, untitledPage: "새 페이지",
+		anonymousPerson: "익명", unknownPerson: "알 수 없는 사용자",
 	}
 }()
 

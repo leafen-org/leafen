@@ -33,6 +33,9 @@ import (
 // errDataBusy is a call that waited for its app's data past its time.
 var errDataBusy = failure(failedBusy, "the app's data is busy: another of its calls is using it")
 
+// errStatementLimit ends a call's statements at statementLimit, and not with their run.
+var errStatementLimit = errors.New("the statements' own time is up")
+
 // errDataClosed is a call whose app was removed, or whose server is stopping.
 var errDataClosed = failure(failedBusy, "the app's data is closed")
 
@@ -82,7 +85,9 @@ func (data *appData) answer(ctx context.Context, payload []byte, later func(ctx 
 	statements, batch, err := readSQL(payload)
 	answers := [][]byte(nil)
 	if err == nil {
-		err = later(ctx, statements)
+		if err = later(ctx, statements); err != nil && ctx.Err() != nil {
+			err = failure(failedTime, "%s", ended(ctx, "before its statements ran"))
+		}
 	}
 	if err == nil {
 		answers, err = data.inTurn(ctx, statements, batch, reading)
@@ -96,14 +101,30 @@ func (data *appData) answer(ctx context.Context, payload []byte, later func(ctx 
 	return answers[0], nil
 }
 
+// stepsKey is what a run's ctx says how many steps its version's data has by (ofSteps).
+type stepsKey struct{}
+
+// ofSteps is the ctx of a run of a version whose data has taken so many steps.
+func ofSteps(ctx context.Context, steps int) context.Context {
+	return context.WithValue(ctx, stepsKey{}, int64(steps))
+}
+
 // inTurn runs a call's statements once its turn at the app's data comes,
-// within statementLimit for all of them.
+// within statementLimit for all of them. A run that ended already has no turn,
+// nor has one that would change the data of another version's steps, which may
+// mean something else by the same column.
 func (data *appData) inTurn(ctx context.Context, statements []appStatement, batch, reading bool) (answers [][]byte, err error) {
+	if over := ended(ctx, "before it asked for the app's data"); over != "" {
+		return nil, failure(failedTime, "%s", over)
+	}
 	if err := data.take(ctx); err != nil {
 		return nil, err
 	}
 	defer data.give()
-	limited, cancel := context.WithTimeout(ctx, statementLimit)
+	if steps, known := ctx.Value(stepsKey{}).(int64); known && !reading && steps != data.stands.Load() {
+		return nil, failure(failedTime, "another version of the app was installed as this ran, and the data is that version's now")
+	}
+	limited, cancel := context.WithTimeoutCause(ctx, statementLimit, errStatementLimit)
 	defer cancel()
 	err = data.conn.Raw(func(any) (asked error) {
 		answers, asked = data.ask(limited, statements, batch, reading)
@@ -118,8 +139,16 @@ func (data *appData) take(ctx context.Context) error {
 	case data.turn <- struct{}{}:
 		return nil
 	case <-ctx.Done():
-		return errDataBusy
+		return outOfTurn(ctx)
 	}
+}
+
+// pastTime is why a statement, or a batch, was interrupted: its own time, or its run's end.
+func pastTime(ctx context.Context, what string) *sqlFailure {
+	if errors.Is(context.Cause(ctx), errStatementLimit) {
+		return failure(failedTime, "the %s ran past %s", what, statementLimit)
+	}
+	return failure(failedTime, "%s", ended(ctx, "during the "+what))
 }
 
 // ask runs an app's statements in one transaction of the platform's, undone
@@ -186,7 +215,7 @@ func (data *appData) each(ctx context.Context, statements []appStatement, batch,
 			if batch {
 				what = "batch"
 			}
-			failed = failure(failedTime, "the %s ran past %s", what, statementLimit)
+			failed = pastTime(ctx, what)
 		}
 		if batch {
 			failed = failed.of(index)

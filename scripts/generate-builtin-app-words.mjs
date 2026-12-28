@@ -1,6 +1,6 @@
 // Writes the screen words of Leafen's own apps — the built-in ones
-// (internal/app/builtinapps) and those of Leafen's catalog (catalog-apps) —
-// into the web app's catalogs as the namespace builtinApps, English and
+// (internal/app/builtinapps), those of Leafen's catalog (catalog-apps) and the
+// office's engines — into the web app's catalogs as the namespace builtinApps, English and
 // Korean from each app's leafen-app.json, its one source. An app's manifest
 // names things in English and Korean; a screen in any other language read
 // them in English (2026-11-29: every description on a German Apps screen),
@@ -16,14 +16,14 @@
 //        node scripts/generate-builtin-app-words.mjs --check
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines } from './app-repositories.mjs'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const localesRoot = resolve(productRoot, 'web/src/locales')
 const builtinRoot = resolve(productRoot, 'internal/app/builtinapps')
 const catalogRoot = resolve(productRoot, 'catalog-apps')
-const sourcesRoot = resolve(productRoot, 'builtin-apps')
 const NAMESPACE = 'builtinApps'
 const write = process.argv.includes('--write')
 if (!write && !process.argv.includes('--check')) {
@@ -31,16 +31,19 @@ if (!write && !process.argv.includes('--check')) {
   process.exit(2)
 }
 
+const hangulEngine = appEngines.filter((folder) => folder.endsWith('/hwp-viewer'))
+const packageFolders = (folders) => folders.map((folder) => resolve(productRoot, folder))
+  .sort((a, b) => (basename(a) < basename(b) ? -1 : 1)).map((folder) => resolve(folder, 'leafen-app.json')).filter((file) => existsSync(file))
 const manifests = [
   ...JSON.parse(readFileSync(resolve(builtinRoot, 'builtin.json'), 'utf8')).apps.map((app) => app.folder)
     .filter((folder) => existsSync(resolve(builtinRoot, folder, 'leafen-app.json')))
     .map((folder) => resolve(builtinRoot, folder, 'leafen-app.json')),
-  // The office's Hangul engine, whose package is in its source folder; its
-  // Word, Excel and PowerPoint engine's is read with the catalog's folders.
-  ...readdirSync(sourcesRoot, { withFileTypes: true }).filter((item) => item.isDirectory())
-    .map((item) => resolve(sourcesRoot, item.name, 'leafen-app.json')).filter((file) => existsSync(file)).sort(),
-  ...readdirSync(catalogRoot, { withFileTypes: true }).filter((item) => item.isDirectory())
-    .map((item) => resolve(catalogRoot, item.name, 'leafen-app.json')).filter((file) => existsSync(file)).sort(),
+  // The office's engines, whose packages are in their source folders: the
+  // Hangul one, and the Word, Excel and PowerPoint one among the catalog's by
+  // its name, the order every language's catalog has them in.
+  ...packageFolders(hangulEngine),
+  ...packageFolders([...appEngines.filter((folder) => !hangulEngine.includes(folder)),
+    ...readdirSync(catalogRoot, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => `catalog-apps/${item.name}`)]),
 ]
 
 const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/u

@@ -110,7 +110,8 @@
 /* A day over the whole screen: a 44px head with "‹ day ›" in its
    middle (16px/600) and a blue "완료", a line under it; its items as 65px
    white rows with their title 16px in (16px/600), 28px under the line; 28px
-   further "+ 새 항목" in a 45px row, the "+" 20px in and the words at 56. */
+   further "+ 새 항목" in a 45px row, the "+" 20px in and the words at 56.
+   A day of no items says so where they would be, in a 45px row in gray. */
 .daySheet {
   position: fixed;
   inset: 0;
@@ -159,6 +160,7 @@
   background-clip: padding-box;
 }
 .dayItem,
+.dayEmpty,
 .dayAdd {
   display: flex;
   align-items: center;
@@ -177,6 +179,11 @@
   gap: 6px;
   min-height: 65px;
   padding: 12px 16px;
+}
+.dayEmpty {
+  height: 45px;
+  padding: 0 16px;
+  color: var(--text-secondary);
 }
 /* A timed item's date above its title, 14px gray (87.4px row). */
 .dayItem[data-dated="true"] {

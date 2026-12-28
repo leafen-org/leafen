@@ -78,12 +78,6 @@ func notionFormulaParseFault(expression string) string {
 	return ""
 }
 
-// notionFormulaParses reports whether a formula reads as a formula of today
-// that Leafen keeps as written.
-func notionFormulaParses(expression string) bool {
-	return expression == "" || notionFormulaRead(expression).strict != nil && notionFormulaLeafenFault(expression) == ""
-}
-
 // notionFormulaLeafenFault is Leafen's own fault for a formula it would keep
 // that Notion's reading reads but Leafen's doesn't — a name in letters
 // Leafen's formulas don't have — or "".

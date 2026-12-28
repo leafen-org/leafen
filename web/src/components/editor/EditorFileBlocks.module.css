@@ -178,7 +178,9 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   border-radius: 0;
   background: rgb(226, 226, 226);
 }
-.pdfBlock[data-file-source="managed"]:not([data-upload-box="column"]) .pdfFrame {
+/* Sized, one uploaded is its block less 8px each side as every framed block is (steppedFrameWidth), so it stands 2px in
+   its figure like a linked one: dragged in 126px, 704 goes to 416. */
+.pdfBlock[data-file-source="managed"]:not([data-upload-box="column"], [data-sized]) .pdfFrame {
   margin: 0 8px;
 }
 /* An uploaded PDF in the middle of its column keeps a 708px box as an

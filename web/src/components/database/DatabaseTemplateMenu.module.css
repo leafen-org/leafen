@@ -106,16 +106,17 @@
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
 /* Its "?" to the guide's chapter on templates at the head's end, 8px in from the menu's. */
 .templateMenuHead > [data-guide-button] {
   margin-inline: auto -8px;
 }
-.templateMenuHead span:last-of-type {
+/* A long name gives way to the words around it, before or after. */
+.templateMenuHead > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .templateMenuRow {
   position: relative;

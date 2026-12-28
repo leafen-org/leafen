@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -28,11 +29,15 @@ import (
 // Then both are kept: the data from before doesn't go with its week while the
 // data in place hasn't opened, and once it couldn't be brought up to date it
 // takes a name no version lets go of by itself, as the version to go back to
-// may be one that would; the failure says where it is (updateFailure).
+// may be one that would; the failure says where it is (updateFailure), and so
+// does each one after it, for as long as the data is there and no other restore
+// came since.
 
 // restoreKeptPrefix names data from before a restore that only a person lets
 // go of.
 const restoreKeptPrefix = "kept-"
+
+var restoreKeptPattern = regexp.MustCompile(`^` + restoreKeptPrefix + `[0-9]{13}$`)
 
 // unopenedRestore is the record of a restore whose data the version that
 // restored it never opened, nil for none; an error where that can't be read.
@@ -175,22 +180,55 @@ func restoreKeepWaits(dataDir string) bool {
 // keepFromBefore has the data from before a restore kept until a person lets go
 // of it, where what the restore brought back was used since and this start
 // couldn't bring it up to date. It gives back where in the data folder that is,
-// "" for any other data.
+// also where an earlier start kept it, "" for any other data.
 func keepFromBefore(dataDir string) (string, error) {
 	state, err := unopenedRestore(dataDir)
-	if err != nil || state == nil {
+	if err != nil {
 		return "", err
+	}
+	if state == nil {
+		return standingFromBefore(dataDir)
 	}
 	work := restoreWorkDir(dataDir)
 	kept := filepath.Join(work, keptFromBefore(state.Before))
 	if err := os.Rename(filepath.Join(work, state.Before), kept); err != nil {
 		return "", err
 	}
-	place, err := filepath.Rel(dataDir, kept)
-	if err != nil {
-		place = kept
+	return placeInData(dataDir, kept), settleKeptFromBefore(dataDir)
+}
+
+// standingFromBefore is where an earlier start kept the data from before the
+// last restore, "" for none. The restore's record went as it was kept, so where
+// there is one, or a restore to go on with, another came since and the data in
+// place isn't what that data was put aside for.
+func standingFromBefore(dataDir string) (string, error) {
+	work := restoreWorkDir(dataDir)
+	for _, note := range []string{restorePendingName, restoreStateName} {
+		if _, err := os.Lstat(filepath.Join(work, note)); err == nil || !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
 	}
-	return filepath.ToSlash(place), settleKeptFromBefore(dataDir)
+	entries, err := os.ReadDir(work)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	} else if err != nil {
+		return "", err
+	}
+	// By name, so by the time of the restore: the last is the last one's.
+	for _, entry := range slices.Backward(entries) {
+		if kept := filepath.Join(work, entry.Name()); entry.IsDir() && restoreKeptPattern.MatchString(entry.Name()) && holdsServerData(kept) {
+			return placeInData(dataDir, kept), nil
+		}
+	}
+	return "", nil
+}
+
+// placeInData is a path as it is said, from the data folder on.
+func placeInData(dataDir, path string) string {
+	if place, err := filepath.Rel(dataDir, path); err == nil {
+		path = place
+	}
+	return filepath.ToSlash(path)
 }
 
 // startCouldntOpen is a start's error with where the data from before a restore

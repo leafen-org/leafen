@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · hanya lihat",
       "shared": "Data bersama",
-      "kept": "Data yang disimpan aplikasi",
+      "kept": "Data yang disimpan plugin",
       "mine": "{{name}} · data saya"
     },
     "wikiNames": {
@@ -163,6 +163,8 @@
     "retry": "Coba lagi",
     "openLink": "Plugin ingin membuka {{host}}, situs di luar Leafen. Buka?",
     "openLinkAction": "Buka",
+    "openSignIn": "Plugin ingin membuka jendela login untuk menghubungkan akun. Buka jendela itu?",
+    "openTab": "Plugin ingin membuka halaman di tab baru. Buka halaman itu?",
     "by": "Oleh {{developer}}",
     "openWorkspace": "Buka ruang kerja plugin",
     "more": "Lainnya",

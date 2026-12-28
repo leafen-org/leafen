@@ -116,7 +116,7 @@ function GroupTerms({ root, path, properties, snapshot, onCommit }: NodeProps) {
   const conjunction = group.conjunction === "or" ? "or" : "and";
   const joinWord = conjunction === "or" ? labels.sheetOr : labels.sheetAnd;
   const join = (place: number) => place === 0 ? null : place === 1 ? (
-    <MenuSelect className={styles.joinSelect} buttonClassName={styles.choice} ariaLabel={labels.sheetConjunction} value={conjunction} unmarked
+    <MenuSelect className={styles.joinSelect} buttonClassName={styles.choice} ariaLabel={labels.sheetConjunction} value={conjunction} plain
       options={[{ value: "and", label: labels.sheetAnd, description: labels.sheetAndHint }, { value: "or", label: labels.sheetOr, description: labels.sheetOrHint }]}
       onChange={(next) => edit((current) => ({ ...current, conjunction: next === "or" ? "or" : "and" }))} />
   ) : <span className={styles.joinWord}>{joinWord}</span>;
@@ -222,7 +222,7 @@ function RuleCells({ filter, properties, snapshot, onChange, actions }: {
         <div className={styles.propertyCell} data-filter-date-part>
           {property}
           <MenuSelect className={styles.datePart} buttonClassName={styles.choice} ariaLabel={dateFilterLabels().datePartFor(prop.name)}
-            value={filter.datePart === "end" ? "end" : "start"} unmarked
+            value={filter.datePart === "end" ? "end" : "start"} plain
             options={(["start", "end"] as const).map((part) => ({ value: part, label: dateFilterLabels().parts[part] }))}
             onChange={(part) => onChange({ datePart: part === "end" ? "end" : undefined })} />
         </div>
@@ -231,7 +231,7 @@ function RuleCells({ filter, properties, snapshot, onChange, actions }: {
         {/* A rollup asks which of its values first, at the condition's start. */}
         {rollupMatch ? (
           <MenuSelect className={styles.operator} buttonClassName={styles.choice} ariaLabel={labels.filterRollupMatch}
-            value={filter.rollupMatch ?? "any"} unmarked options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
+            value={filter.rollupMatch ?? "any"} plain options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
             onChange={(key) => onChange(rollupMatchPatch(key))} />
         ) : null}
         {/* Its conditions as a pill's: a list 190 wide right under it, 28px rows a pixel apart 4px in, the chosen

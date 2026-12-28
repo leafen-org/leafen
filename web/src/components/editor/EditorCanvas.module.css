@@ -393,6 +393,12 @@ div.pageStarterMenu {
 :global(.ProseMirror-hideselection) .editable {
   --text-selection: transparent;
 }
+/* The caret is its words' color wherever text is written. An iPhone draws it
+   by the field that has the focus, the whole editor, not by the line it is in
+   (EditorText.module.css): in the system's blue where the field names none. */
+:global(.ProseMirror) {
+  caret-color: var(--text-default);
+}
 :global(.ProseMirror-hideselection) {
   caret-color: transparent;
 }

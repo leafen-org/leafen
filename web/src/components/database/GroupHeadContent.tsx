@@ -73,7 +73,7 @@ export function GroupHeadContent({ group, collapsed, count, onToggle, onMenu, on
         ) : null}
         {onAdd ? (
           <button type="button" className={styles.tableGroupAction} aria-label={t("boardView:addToGroup", { groupName: groupLabel })}
-            onClick={onAdd} data-table-group-add><Plus size="small" aria-hidden="true" /></button>
+            onClick={onAdd} data-table-group-add data-types-next=""><Plus size="small" aria-hidden="true" /></button>
         ) : null}
       </span>
     </>

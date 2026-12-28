@@ -435,3 +435,27 @@ func (data *appData) clearLater(ctx context.Context, now time.Time) error {
 func (data *appData) endPersonLater(ctx context.Context, person string) error {
 	return data.dropLines(ctx, `runs_as = 'person' AND person = ? AND state <> 'running'`, person)
 }
+
+// laterPutOff is how long what waits for its person's answer (errAskedAnew) is
+// put off by: they are asked as they open the app, and answering takes it up at
+// once, but the way out may be shut again instead, which nothing here is told.
+const laterPutOff = 10 * time.Minute
+
+// putOffLater puts off all that came due for a person who is to be asked
+// again what they let the app do; what needs nothing they let goes on.
+func (data *appData) putOffLater(ctx context.Context, person string, now time.Time) error {
+	return data.changeLater(ctx, func(tx *sql.Tx) (int64, int64, error) {
+		_, err := tx.ExecContext(ctx, `UPDATE _leafen_later SET next = ? WHERE runs_as = 'person' AND person = ? AND state = 'waiting' AND next <= ?
+			AND allowed NOT IN ('', '{}')`, now.Add(laterPutOff).UnixMilli(), person, now.UnixMilli())
+		return 0, 0, err
+	})
+}
+
+// takeUpPutOff has what was put off for a person run now, as they answered.
+func (data *appData) takeUpPutOff(ctx context.Context, person string, now time.Time) error {
+	return data.changeLater(ctx, func(tx *sql.Tx) (int64, int64, error) {
+		_, err := tx.ExecContext(ctx, `UPDATE _leafen_later SET next = ? WHERE runs_as = 'person' AND person = ? AND state = 'waiting' AND due <= ? AND next > ?`,
+			now.UnixMilli(), person, now.UnixMilli(), now.UnixMilli())
+		return 0, 0, err
+	})
+}

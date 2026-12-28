@@ -5,15 +5,22 @@ import type { WorkspaceImportJob } from "@/workspaceImportWire.generated";
 import { FilePagesLeftOut } from "../FilePagesLeftOut";
 import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
 import { ownWords } from "@/lib/textDirection";
+import { ImportEnded, ImportLeftOutKinds } from "./ImportLeftOutKinds";
+import styles from "./ImportLeftOutKinds.module.css";
 
 /** How many pages the line of places names. */
 const NAMED_PAGES = 5;
 
-/** What of a Leafen file didn't come in as it was, the rest having come in:
- * how many files it named and didn't hold, and how many places couldn't be
- * put back, each with the pages they're on, which open. */
+/** What of an import didn't come in as it was, the rest having come in: how
+ * many, and each kind with its pages and names (ImportLeftOutKinds); of a
+ * Leafen file, how many files it named and didn't hold, and how many places
+ * couldn't be put back, each with the pages they're on, which open. */
 export function ImportNotWholeLines({ className, job }: { className?: string; job: WorkspaceImportJob }) {
   const { t } = useTranslation(["importDialog", "common"]);
+  if (job.leftOut?.kinds?.length) return <>
+    <ImportEnded className={className ?? styles.ended} ended={job.ended} />
+    <ImportLeftOutKinds left={job.leftOut} />
+  </>;
   const pages = [...new Map((job.leftOut?.places ?? []).flatMap((place) => place.pageId
     ? [[place.pageId, place.pageTitle?.trim() || t("common:labels.untitled")] as const] : []))];
   return <>

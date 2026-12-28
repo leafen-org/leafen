@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -50,19 +51,25 @@ const checkRestMost = time.Minute
 // a 7.5 GB data.db over four minutes on a NAS's slower cores, and more beside
 // requests that keep the server busy, which are answered as quickly as
 // without it — and a stop cuts it off at once. A file a service keeps closed
-// at this start (Rest) isn't opened for it. A file it couldn't check for
+// (Rest) isn't opened for it; among, when given, checks the files of those
+// services alone, as they are turned on. A file it couldn't check for
 // another reason than its damage — one being changed under it as it began, a
 // disk that doesn't answer — is in the error, beside the damages found in the
 // others; one cut off by ctx ends it.
-func Damaged(ctx context.Context, dataDir string) ([]Damage, error) {
+func Damaged(ctx context.Context, dataDir string, among ...string) ([]Damage, error) {
 	type checked struct{ name, service string }
-	files := []checked{{DocumentsFile, Documents}}
+	files := []checked{}
+	if len(among) == 0 {
+		files = append(files, checked{DocumentsFile, Documents})
+	}
 	for _, file := range Services() {
-		if !Resting(file) {
+		if !Resting(file) && (len(among) == 0 || slices.Contains(among, file.Service)) {
 			files = append(files, checked{file.Name, file.Service})
 		}
 	}
-	files = append(files, checked{logFile, ""})
+	if len(among) == 0 {
+		files = append(files, checked{logFile, ""})
+	}
 	damaged, failed := []Damage{}, []error{}
 	for index, file := range files {
 		path := filepath.Join(dataDir, file.name)

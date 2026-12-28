@@ -92,13 +92,12 @@ func workspaceCreationResponseFromReceipt(
 }
 
 // createWorkspaceStarterPage makes a new workspace's starter page, its
-// welcome page, at the top of its maker's pages; sharedWithWorkspace opens it
-// to everyone in the workspace (shareWelcomePageWithWorkspace).
+// welcome page, at the top of its maker's private pages, which no one else
+// sees until they share it.
 func createWorkspaceStarterPage(
 	app core.App,
 	organizationID, ownerID, workspaceID string,
 	welcome *workspaceWelcomePageInput,
-	sharedWithWorkspace bool,
 ) (*pageResponse, error) {
 	nextCursor, err := nextWorkspaceUserStateCursor(app, ownerID)
 	if err != nil {
@@ -131,11 +130,6 @@ func createWorkspaceStarterPage(
 	createdAt := time.Now().UTC().UnixMilli()
 	if err := app.Save(page); err != nil {
 		return nil, err
-	}
-	if sharedWithWorkspace {
-		if err := shareWelcomePageWithWorkspace(app, workspaceID, page.Id, ownerID, createdAt); err != nil {
-			return nil, err
-		}
 	}
 	if err := followCreatedPageComments(app, workspaceID, page.Id, ownerID, createdAt); err != nil {
 		return nil, err
@@ -317,11 +311,7 @@ func createWorkspaceRecords(txApp core.App, user *core.Record, input workspaceCr
 	}
 	var page *pageResponse
 	if !input.SkipDefaultPages {
-		// The first run's own workspace keeps its welcome page its maker's;
-		// one made after it shares it with everyone it will hold.
-		page, createErr = createWorkspaceStarterPage(
-			txApp, organization.Id, user.Id, workspace.Id, welcome, !input.EnsureInitialWorkspace,
-		)
+		page, createErr = createWorkspaceStarterPage(txApp, organization.Id, user.Id, workspace.Id, welcome)
 		if createErr != nil {
 			return response, false, createErr
 		}

@@ -72,6 +72,8 @@ export function peopleDirectoryRevision() {
 // same moment (workspacePeopleDirectory.ts sets the lookup).
 let lookupPeople: ((ids: string[]) => void) | null = null;
 const askedPeople = new Set<string>();
+// The people a lookup named, whom the workspace's list needn't hold.
+let lookedUp = new Set<string>();
 
 /**
  * Who a page Leafen makes on its own is by — a repeating template's, a
@@ -89,6 +91,7 @@ let lookupTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function setPeopleLookup(lookup: ((ids: string[]) => void) | null) {
   lookupPeople = lookup;
+  lookedUp.clear();
   askedPeople.clear();
   waitingPeople = [];
   if (lookupTimer !== null) clearTimeout(lookupTimer);
@@ -110,14 +113,17 @@ function askForPerson(id: string) {
 /**
  * Adds people a lookup found. The answer leaves a false out (scripts/wire-field-tag.mjs): one named unsaid is no
  * invitee (an account proved the address, people_value_invitees.go) and no former guest (shared again, 2026-11-23).
+ * One of those it was `asked` for whom it no longer names is out of the reader's sight, and named no more.
  */
-export function addLookedUpPeople(maxEntries: number, people: PersonDirectoryEntry[]) {
+export function addLookedUpPeople(maxEntries: number, people: PersonDirectoryEntry[], asked: readonly string[] = []) {
   const next = new Map(peopleByUserId);
+  const named = new Set(people.map((person) => person.userId.trim()));
+  for (const id of asked) if (!named.has(id) && lookedUp.delete(id)) next.delete(id);
+  for (const id of named) lookedUp.add(id);
   for (const person of people) mergePerson(next, { ...person, suspended: person.suspended === true, bot: person.bot === true,
     invitee: person.invitee === true, deactivated: person.deactivated === true });
   assertDirectorySize(next, maxEntries);
-  peopleByUserId = next;
-  announceDirectory();
+  setPeople(next);
 }
 
 /**
@@ -171,16 +177,34 @@ function assertDirectorySize(map: Map<string, PersonDirectoryEntry>, maxEntries:
   }
 }
 
-/** Replace the directory with a workspace's people, as its server lists them. */
-export function setWorkspaceDirectoryPeople(maxEntries: number, people: PersonDirectoryEntry[]) {
+/** Replace the directory with a workspace's people, as its server lists them; `told` though it holds the same ones. */
+export function setWorkspaceDirectoryPeople(maxEntries: number, people: PersonDirectoryEntry[], told = false) {
   assertInputBound(people.length, maxEntries, "workspace people");
   const next = new Map<string, PersonDirectoryEntry>();
   for (const person of people) mergePerson(next, person);
-  peopleByUserId = next;
   // People a lookup named and this list doesn't hold — a workspace's guests
-  // in a person property — are asked for again as they show.
+  // in a person property — keep their names while they are asked for again:
+  // read at each return to the window, the list left them "알 수 없는 사용자" till
+  // the answer, and moved what is grouped or ordered by their names twice.
+  const unnamed = [...askedPeople].some((id) => !peopleByUserId.has(id));
   askedPeople.clear();
-  announceDirectory();
+  lookedUp = new Set([...lookedUp].filter((id) => !next.has(id) && peopleByUserId.has(id)));
+  for (const id of lookedUp) {
+    next.set(id, peopleByUserId.get(id)!);
+    askForPerson(id);
+  }
+  // One it couldn't name is asked for again as they show.
+  setPeople(next, told || unnamed);
+}
+
+const samePerson = (person: PersonDirectoryEntry, other: PersonDirectoryEntry | undefined) => !!other
+  && (Object.keys(person) as (keyof PersonDirectoryEntry)[]).every((key) => person[key] === other[key]);
+
+// The directory from now on, told of where it changed, or `told` either way: the same people read again redraw nothing.
+function setPeople(next: Map<string, PersonDirectoryEntry>, told = false) {
+  const same = next.size === peopleByUserId.size && [...next].every(([id, person]) => samePerson(person, peopleByUserId.get(id)));
+  peopleByUserId = next;
+  if (told || !same) announceDirectory();
 }
 
 export function normalizePersonIds(value: unknown, bounds: PersonValueBounds): string[] {
@@ -304,6 +328,11 @@ export function directoryPeopleCount() {
 export function directoryPeople(): PersonDirectoryEntry[] {
   return [...peopleByUserId.values()].filter((person) => !person.suspended && !person.deactivated && !person.bot && !person.invitee)
     .sort((left, right) => displayName(left).localeCompare(displayName(right)) || left.userId.localeCompare(right.userId));
+}
+
+/** Those invited who have no account yet, as far as the directory knows, each named by the address. */
+export function directoryInvitees(): PersonDirectoryEntry[] {
+  return [...peopleByUserId.values()].filter((person) => person.invitee && !person.deactivated);
 }
 
 /** Whether the value names a connection's bot, which shows as an integration does. */

@@ -43,7 +43,8 @@ export function rowMentionItem(
       ...(row.archived ? { archived: true } : {}) };
   }
   // "Page / Database", as the @ menu shows a database page.
-  const place = pagesById[row.containerPageId] ? databasePagePlace(row.containerPageId, byId, row, row.rowId) : undefined;
+  const place = pagesById[row.containerPageId] || row.inlineDatabase
+    ? databasePagePlace(row.containerPageId, byId, row, row.rowId, row.containerTitle) : undefined;
   return {
     kind: "page", id: `row:${row.rowId}`, label: title(page),
     ...(place ? { place } : {}),

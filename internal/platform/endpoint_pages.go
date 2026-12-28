@@ -18,8 +18,9 @@ import (
 const sitePrefix = "site/"
 
 // servePage sends one of the package's site/ files as the worker named it.
+// One to be kept goes in a page of Leafen's that keeps for it (endpoint_keeps.go).
 func (service *Service) servePage(response http.ResponseWriter, request *http.Request, app *installed, endpoint endpointPart, name string,
-	status int, plain func(int, string)) {
+	keeps bool, status int, plain func(int, string)) {
 	clean := path.Clean("/" + name)[1:]
 	if !endpoint.Pages || clean == "" || clean != name {
 		plain(http.StatusBadGateway, "The app's answer isn't one Leafen sends.")
@@ -33,6 +34,15 @@ func (service *Service) servePage(response http.ResponseWriter, request *http.Re
 	if !found {
 		plain(http.StatusNotFound, "Not found.")
 		return
+	}
+	if keeps && status == http.StatusOK {
+		sent, err := service.serveKept(response, request, app, endpoint, clean, data)
+		if err != nil && !sent {
+			plain(http.StatusInternalServerError, "Leafen couldn't read the app.")
+		}
+		if err != nil || sent {
+			return
+		}
 	}
 	header := response.Header()
 	outbound.SealAnswer(header)

@@ -62,6 +62,11 @@ func remapBlockCopyContent(
 			return nil, err
 		}
 	}
+	if blockType != graphBlockTypeInlineDatabase {
+		if err := blockCopyNamesWithinRoot(app, jobID, sourceBlockID, pageMappings, blocks); err != nil {
+			return nil, err
+		}
+	}
 	rewritePageDuplicationReferences(content, false, pageMappings, blocks, dataSources, views)
 	if err := nameCopiedButtonSteps(app, jobID, []map[string]any{content}); err != nil {
 		return nil, err

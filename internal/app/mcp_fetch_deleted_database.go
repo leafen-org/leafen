@@ -86,7 +86,7 @@ func readMCPDeletedDatabase(txApp core.App, authority mcpAuthority, databaseID s
 		if err != nil {
 			return mcpReadDatabase{}, err
 		}
-		properties, _, err := loadMCPDataSourceSchema(txApp, source, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(txApp, source, authority)
 		if err != nil {
 			return mcpReadDatabase{}, err
 		}

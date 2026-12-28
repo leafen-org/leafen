@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -26,7 +27,8 @@ func validateWorkspaceExportLinksInside(
 // workspaceExportLinksOutside are the databases outside an archive that its
 // linked databases show and its relations target. A database out of everyone's
 // sight, in its 30 days or being deleted, is none: the archive leaves out what
-// names it, as once it is gone (workspace_export_gone_links.go).
+// names it, as once it is gone (workspace_export_gone_links.go). Nor is one a
+// relation closed to the exporter targets, which their archive goes without.
 func workspaceExportLinksOutside(
 	app core.App,
 	authorization workspaceAuthorization,
@@ -34,6 +36,10 @@ func workspaceExportLinksOutside(
 	targetID, linkedScope, sourceScope string,
 ) ([]workspaceExportOutsideDatabase, error) {
 	outside := []workspaceExportOutsideDatabase{}
+	closed, err := closedRelationProperties(app, authorization.PrincipalID, authorization.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
 	reach := ` AND ` + linkedScope + ` AND NOT ` + sourceScope + `
 			AND ` + pageOutsideDeletionFenceSQL("[[source]].[[page_id]]", "{:workspaceId}") + `
 		ORDER BY 1, 2 LIMIT {:most}`
@@ -62,12 +68,13 @@ func workspaceExportLinksOutside(
 			ON [[target]].[[data_source_id]]=[[relation]].[[target_source_id]] AND [[target]].[[source_container_id]]=''
 		JOIN {{leafen_database_containers}} AS [[source]]
 			ON [[source]].[[id]]=[[target]].[[container_id]] AND [[source]].[[owner]]=[[relation]].[[owner]]
-		WHERE [[relation]].[[owner]]={:owner} AND [[relation]].[[workspace_id]]={:workspaceId}`,
+		WHERE [[relation]].[[owner]]={:owner} AND [[relation]].[[workspace_id]]={:workspaceId}
+			AND [[relation]].[[property_id]] NOT IN (SELECT [[value]] FROM json_each({:closed}))`,
 	} {
 		rows := []workspaceExportOutsideDatabase{}
 		if err := app.DB().NewQuery(query + reach).Bind(dbx.Params{
 			"jobId": job.ID, "owner": authorization.OwnerID, "workspaceId": authorization.WorkspaceID,
-			"actorId": authorization.PrincipalID, "targetId": targetID, "most": workspaceExportOutsideMost,
+			"actorId": authorization.PrincipalID, "targetId": targetID, "most": workspaceExportOutsideMost, "closed": closed,
 		}).All(&rows); err != nil {
 			return nil, err
 		}
@@ -106,4 +113,25 @@ func workspaceExportScopeTopSQL(payload workspaceExportJobPayload) string {
 	return `(([[scope]].[[is_root]] OR [[scope]].[[parent_id]] = '') AND NOT EXISTS (
 		SELECT 1 FROM {{leafen_workspace_export_scope_pages}} AS [[above]]
 		WHERE [[above]].[[job_id]] = {:jobId} AND [[above]].[[page_id]] = [[pages]].[[parent_id]]))`
+}
+
+// closedRelationProperties are a workspace's relations that show someone
+// nothing, as a JSON list.
+func closedRelationProperties(app core.App, readerID, workspaceID string) (string, error) {
+	closed, sight := []string{}, newDatabaseValueSight(app, readerID)
+	ruled := []string{}
+	if err := app.DB().NewQuery(`SELECT [[access]].[[property_id]] FROM {{leafen_database_property_access}} AS [[access]]
+		JOIN {{leafen_database_relation_property_targets}} AS [[relation]] ON [[relation]].[[property_id]] = [[access]].[[property_id]]
+		WHERE [[relation]].[[workspace_id]] = {:workspaceId}`).Bind(dbx.Params{"workspaceId": workspaceID}).Column(&ruled); err != nil {
+		return "", err
+	}
+	for _, propertyID := range ruled {
+		if shown, err := sight.property(propertyID); err != nil {
+			return "", err
+		} else if !shown.Named {
+			closed = append(closed, propertyID)
+		}
+	}
+	encoded, err := json.Marshal(closed)
+	return string(encoded), err
 }

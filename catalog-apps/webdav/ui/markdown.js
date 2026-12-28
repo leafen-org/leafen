@@ -12,6 +12,11 @@ const COMMON = [
   ["strike", /^~~(?=\S)([\s\S]+?\S)~~/u], ["italic", /^([*_])(?=\S)([\s\S]+?\S)\1/u], ["escape", /^\\([!"#$%&'()*+,\-.\/:;<=>?@[\\\]^_`{|}~])/u],
 ];
 
+/** A link's address without its percent-encoding; one whose "%" encodes nothing ("50%.png") as it is. */
+export function decoded(address) {
+  try { return decodeURIComponent(address); } catch { return address; }
+}
+
 /**
  * The runs of a line. A tool's `patterns` ([name, regexp at the start]) are
  * tried before the common ones; `handle(name, found, marks, at)` takes what

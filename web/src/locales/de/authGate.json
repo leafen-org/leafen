@@ -22,7 +22,8 @@
     "wiki": "Eine Seite, die über diesen Gast-Einladungslink geteilt wird, wird gerade in ein Wiki umgewandelt oder daraus zurückverwandelt, deshalb kommst du im Moment nicht hinein. Der Link wurde nicht verwendet: Öffne ihn erneut, sobald das erledigt ist.",
     "other": "An einer Seite, die über diesen Gast-Einladungslink geteilt wird, läuft gerade eine andere Änderung, deshalb kommst du im Moment nicht hinein. Der Link wurde nicht verwendet: Öffne ihn erneut, sobald das erledigt ist.",
     "movingBack": "Blöcke, die zwischen einer über diesen Gast-Einladungslink geteilten Seite und einer anderen Seite verschoben wurden, stecken beim Zurückverschieben fest, deshalb kommst du im Moment nicht hinein. Der Link wurde nicht verwendet. Der Server versucht es alle 5 Minuten erneut, öffne den Link also später noch einmal; wenn es so bleibt, sag der Person Bescheid, die ihn gesendet hat.",
-    "workspaceMovingBack": "Eine Seite, die über diesen Gast-Einladungslink geteilt wird, steckt beim Zurückverschieben aus einem anderen Workspace fest, deshalb kommst du im Moment nicht hinein. Der Link wurde nicht verwendet. Der Server versucht es alle 5 Minuten erneut, öffne den Link also später noch einmal; wenn es so bleibt, sag der Person Bescheid, die ihn gesendet hat."
+    "workspaceMovingBack": "Eine Seite, die über diesen Gast-Einladungslink geteilt wird, steckt beim Zurückverschieben aus einem anderen Workspace fest, deshalb kommst du im Moment nicht hinein. Der Link wurde nicht verwendet. Der Server versucht es alle 5 Minuten erneut, öffne den Link also später noch einmal; wenn es so bleibt, sag der Person Bescheid, die ihn gesendet hat.",
+    "databaseMovingBack": "Eine Datenbank wurde zwischen einer Seite, die dieser Gast-Einladungslink teilt, und einer anderen Seite verschoben und steckt beim Zurückverschieben fest. Deshalb kommst du gerade nicht hinein. Der Link wurde nicht verbraucht. Der Server versucht es alle 5 Minuten erneut, öffne den Link also später noch einmal; bleibt es dabei, sag der Person Bescheid, die ihn gesendet hat."
   },
   "nameInvitationUsed": "Diese Einladung wurde bereits verwendet. Bitte die Person, die dich eingeladen hat, um eine neue.",
   "nameInvitationWithdrawn": "Diese Einladung wurde zurückgezogen. Bitte die Person, die dich eingeladen hat, um eine neue.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Du bist eingeladen",
   "invitationLeadBy": "{{inviter}} hat dich eingeladen, {{place}} beizutreten.",
   "invitationLeadPageBy": "{{inviter}} hat dich zur Seite {{place}} eingeladen.",
+  "invitationLeadSharedBy": "{{inviter}} hat {{place}} in {{service}} mit dir geteilt.",
   "invitationLeadTo": "Eine Einladung von {{place}}.",
   "invitationBody": "Wähle einen Namen aus, und du bist dabei.",
   "invitationBodyAsks": "Wähle einen Namen aus und bitte dann um Beitritt zu diesem Workspace.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Der Server hat eine öffentliche Adresse, daher kann dein Smartphone ihn ebenfalls öffnen.",
   "signedInLink": {
     "invitationTitle": "Diese Einladung erstellt ein neues Konto",
+    "invitationOverTitle": "Diese Einladung kann nicht verwendet werden",
     "guestLinkTitle": "Dies ist ein Gast-Einladungslink",
     "guestLinkNotTaken": "{{account}} konnte diesen Gast-Einladungslink nicht annehmen. Öffne ihn erneut, und wenn es weiterhin nicht funktioniert, sage der Person Bescheid, die ihn gesendet hat.",
     "invitationBodyFor": "Das ist die Einladung für {{invited}}, ein Konto zu erstellen und beizutreten. Dieser Browser ist als {{account}} angemeldet, deshalb wurde sie hier nicht verwendet. Öffne sie auf dem Gerät der eingeladenen Person oder in einem anderen Browser bzw. einem privaten Fenster.",

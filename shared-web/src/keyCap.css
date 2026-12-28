@@ -1,0 +1,4 @@
+/* A mark drawn is over the letter it is, which isn't seen and keeps the box in its line (keyCap.tsx). */
+.leafen-key-cap { position: relative; display: inline-grid; place-items: center; }
+.leafen-key-letter { opacity: 0; }
+.leafen-key-cap > svg { position: absolute; inset: 0; margin: auto; }

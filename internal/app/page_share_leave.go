@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -158,13 +159,14 @@ func authorizePublicMutationChange(app core.App, actorID, pageID string, input p
 // wider to its leaver (errPageShareLeaveRaises).
 func removePageSharePermission(
 	app core.App, authorization pageAuthorization, state storedPublicMutationState, input publicMutationInput,
+	before storedPublicMutationPermission, now time.Time,
 ) error {
 	actorID := authorization.Workspace.PrincipalID
 	own, err := ownPageShareID(app, actorID, state.PageID)
 	if err != nil {
 		return err
 	}
-	if err := removePublicMutationPermission(app, state, input); err != nil || own == "" || own != input.PermissionID {
+	if err := removePublicMutationPermission(app, state, input, before, actorID, now); err != nil || own == "" || own != input.PermissionID {
 		return err
 	}
 	after, err := authorizePublicMutationReader(app, actorID, state.PageID)

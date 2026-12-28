@@ -23,6 +23,7 @@ import { PlatformAppNetworkDialog } from "./PlatformAppNetworkDialog";
 import { appEventLabel } from "./appPermissionWords";
 import { runFailure } from "./appRunWords";
 import { PlatformAppLinks } from "./PlatformAppLinks";
+import { outsideHost } from "./outsideAddress";
 import { PlatformAppManagers } from "./PlatformAppManagers";
 import { platformUseText } from "./PlatformAppUses";
 import { chosenText, PlatformAppPeopleDialog } from "./PlatformAppWho";
@@ -44,20 +45,23 @@ const audienceOf = (app: PlatformApp): Audience => app.who ? (app.who.of === "so
 
 /**
  * Where an app reaches outside, in a line: its hosts, the private network
- * said, how many of its secrets, addresses and accounts wait to be given, and what comes in to it —
- * its logins, webhooks and endpoints (those open to anyone said).
+ * said, how many of its secrets, addresses and accounts wait to be given (none a part that is off alone uses), and what comes in to it —
+ * its logins, webhooks and endpoints (those open to anyone said). "" for one
+ * that only asks people for accounts of theirs: its menu has the window of them.
  */
 function reachText(app: PlatformApp, t: (key: string, options?: Record<string, unknown>) => string) {
-  const hosts = [...new Set([...(app.network ?? []).map((relay) => { try { return new URL(relay.url).host; } catch { return relay.setting ?? relay.url; } }),
+  const hosts = [...new Set([...(app.network ?? []).map((relay) => outsideHost(relay.url, relay.setting)),
     ...(app.sockets ?? []).map((socket) => socket.setting ?? socket.url.replace(/^[a-z]+:\/\//u, ""))])];
-  const missing = new Set((app.network ?? []).flatMap((relay) => (relay.secrets ?? []).filter((secret) => !secret.set || secret.unread).map((secret) => secret.name)));
-  const unset = (app.settings ?? []).filter((setting) => !setting.value).length;
-  const without = (app.accounts ?? []).filter((account) => !account.given || account.unread).length;
+  const missing = new Set((app.network ?? []).flatMap((relay) => (relay.secrets ?? []).filter((secret) => (!secret.set && !secret.spare) || secret.unread).map((secret) => secret.name)));
+  const unset = (app.settings ?? []).filter((setting) => !setting.value && !setting.lines?.length && !setting.idle).length;
+  const without = (app.accounts ?? []).filter((account) => (!account.given || account.unread) && !account.idle).length;
   const opened = (app.endpoints ?? []).filter((endpoint) => endpoint.open).length;
   return [inList(hosts),
+    ...(app.settings ?? []).filter((setting) => setting.lines?.length).map((setting) => t("apps.platform.addresses.count", { name: setting.name, count: setting.lines!.length })),
+    ...(app.hookAddresses ? [t("apps.platform.rowHookAddresses", { count: app.hookAddresses.addresses.length })] : []),
     ...(app.web ? [t("apps.platform.rowWeb")] : []),
     ...(app.outsidePages?.length ? [t("apps.platform.rowOutside")] : []),
-    ...([...(app.network ?? []), ...(app.sockets ?? [])].some((each) => each.privateNetwork) ? [t("apps.platform.privateNetwork")] : []),
+    ...([...(app.network ?? []), ...(app.sockets ?? [])].some((each) => each.privateNetwork) || app.settings?.some((setting) => setting.lines?.some((line) => line.inside)) ? [t("apps.platform.privateNetwork")] : []),
     ...(missing.size ? [t("apps.platform.secretsMissing", { count: missing.size })] : []),
     ...(unset ? [t("apps.platform.settingsMissing", { count: unset })] : []),
     ...(without ? [t("apps.platform.accountsMissing", { count: without })] : []),
@@ -291,7 +295,7 @@ export function PlatformAppAbout({ session, slug, catalog, busy, onUpdate, onChe
               <PlatformAppGuestActs app={app} contact={overview.mail?.contact || overview.mail?.contactName || ""} />
             </>
           ) : null}
-          {reaches(app) ? (
+          {reachText(app, t) ? (
             <>
               <span className={own.title}>{t("apps.platform.networkShort")}</span>
               <span data-platform-app-reach>

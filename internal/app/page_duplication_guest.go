@@ -192,7 +192,7 @@ func storePageDuplicationReadableFiles(
 // a copy brings: those of what it carries
 // (pageDuplicationCarriedFileReferences) that its maker may read, so those of
 // a database item they may not open (its file cells', its page icon's) stay
-// behind with the item. A visitor's copy takes those its site shows alone
+// behind with the item, and those of a value they don't see with the value. A visitor's copy takes those its site shows alone
 // (siteCopyFileReferences), of a database copied alone its own
 // (databaseAloneCopyFiles).
 func pageDuplicationBroughtFiles(
@@ -226,7 +226,7 @@ func pageDuplicationBroughtFiles(
 			kept = append(kept, reference)
 		}
 	}
-	return kept, nil
+	return withoutClosedValueFiles(app, job.ActorID, kept)
 }
 
 // readableRowDuplicateTree is an item's tree its duplicate takes: without

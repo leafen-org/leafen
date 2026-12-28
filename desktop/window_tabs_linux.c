@@ -45,6 +45,7 @@ static void leafenFreeTab(gpointer data) {
 	g_object_unref(tab->view);
 	leafenViewGone(tab->id);
 	g_free(tab->home);
+	g_free(tab->script);
 	g_free(tab->id);
 	g_free(tab);
 }

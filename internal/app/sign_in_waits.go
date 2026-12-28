@@ -1,10 +1,14 @@
 package app
 
 import (
+	"maps"
+	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/account"
 )
 
 // endSignIns ends the sign-ins still open that where picks, with its
@@ -24,7 +28,11 @@ func endSignIns(app core.App, where string, params dbx.Params) (int64, error) {
 // endOwnSignIn ends a sign-in its own device logs out of: the pages its list
 // keys were given drop the account.
 func endOwnSignIn(app core.App, sessionID, ownerID string) (int64, error) {
-	return endSignInsAnd(app, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": ownerID}, "", switcherKeySignedOut)
+	ended, err := endSignInsAnd(app, `[[id]] = {:id} AND [[owner_id]] = {:ownerId}`, dbx.Params{"id": sessionID, "ownerId": ownerID}, "", switcherKeySignedOut)
+	if err == nil && ended > 0 {
+		tellSignInNews(app, ownerID, account.SignedOut)
+	}
+	return ended, err
 }
 
 // endSignInsAnd ends sign-ins as endSignIns: `goesOn`, one of them, is a
@@ -81,6 +89,7 @@ func endSignInWaits(app core.App, ownerIDs ...string) {
 			return true
 		})
 		tellSignInsEnded(app, owners)
+		documentsDeliveryOf(app).server.DesktopWaitsOver(slices.Collect(maps.Keys(owners))...)
 	}
 	if transaction := app.TxInfo(); transaction != nil {
 		transaction.OnComplete(func(err error) error {

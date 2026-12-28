@@ -12,16 +12,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines, appServers, serviceScreens } from '../../scripts/app-repositories.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const APPS = ['web', 'messenger-web', 'drive-web', 'office-web', 'platform-web']
+const APPS = ['web', ...serviceScreens]
 
 // Bundles whose quotes are values to write or an agent's own text.
 const VALUES = new Set(['formulaEditor', 'agentPrompt'])
 // Lines about another program's, company's or release's screens.
 const ELSEWHERE = [
   /^authGate:(?:administratorCode|setupLink|setupCode|setupRestoreAgentPrompt)/, /^workspaceSettingsDialog:ssoDirectory\./, /^appScreens:(?:webdav|import-toolbox|vault|mail)\./,
-  /^propertyCell:placeLocationRefused/, /^desktopBackground:openAtLogin/, /^importDialog:(?:handoff\.firstWords|notionSteps\.)/, /^builtinApps:/,
+  /^propertyCell:placeLocationRefused/, /^desktopBackground:openAtLogin/, /^importDialog:(?:handoff\.firstWords|notionSteps\.)/, /^builtinApps:/, /^serverConsole:remoteChoice\.live\./,
   /^agentPasteGuide:/, /^agentConnectorGuide:/, /^app:openInApp\./, /^workspaceSettingsDialog:(?:notificationsPushHomeScreen|agents\.connectorHint)/, /^office:voice\./,
   /^drive:import\.how/, /^messenger:importStep/, /[eE]arlierLeafen$/, /^pageExport:pdfNote$/, /^productErrors:meanings\.growRailwayVolume$/,
 ]
@@ -49,7 +50,7 @@ const JOSA = /(?:에서는|에서도|에서만|에서|에게|으로|이나|까�
 
 // A line no code names is on no screen: its key's last part is nowhere in the
 // sources, nor does a template there make its beginning (`status.${state}`).
-const SOURCES = [...APPS, 'shared-web'].map((app) => join(app, 'src')).concat('internal', 'desktop', 'organization', 'builtin-apps', 'catalog-apps', 'scripts')
+const SOURCES = [...APPS, 'shared-web'].map((app) => join(app, 'src')).concat('internal', 'desktop', 'organization', 'builtin-apps', 'catalog-apps', 'scripts', appServers, appEngines)
 const written = new Set(), beginnings = new Set()
 function read(folder) {
   for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
@@ -76,7 +77,6 @@ function catalog(language) {
   const all = []
   for (const app of APPS) {
     const folder = join(root, app, 'src', 'locales', language)
-    if (!existsSync(folder)) continue
     for (const file of readdirSync(folder)) {
       if (!file.endsWith('.json') || file === '_meta.json') continue
       const bundle = file.slice(0, -'.json'.length)
@@ -104,6 +104,15 @@ for (const language of ['en', 'ko']) {
   const of = new Map(all.map(([, key, words]) => [key, named(words)]))
   const sections = { [of.get('workspaceSettingsDialog:settingsWindowTitle')]: new Set(sectionKeys.filter(({ server }) => !server).map(({ key }) => of.get(key))),
     [of.get('workspaceSettingsDialog:navServerAdmin')]: new Set(sectionKeys.filter(({ server }) => server).map(({ key }) => of.get(key))) }
+  // What another service calls the same thing, in brackets: all of it to the bracket's end, as a row's old name may begin
+  // with the one it has now ("모바일에서 로그인하기").
+  const theirs = new Set(all.filter(([app, key]) => app === 'leafen-messenger/messenger-web' && shown(key)).map(([, , words]) => named(words)))
+  for (const [app, key, words] of all) {
+    for (const [, inside] of words.matchAll(language === 'ko' ? /\(메신저는 ([^()]+)\)/gu : /\(in the messenger, ([^()]+)\)/gu)) {
+      const row = inside.split(' → ').at(-1)
+      if (!theirs.has(named(row))) found.push(`${language} ${app} ${key}: ${row}, in the messenger`)
+    }
+  }
   // A step at a path's start or end stands among other words, and a Korean one before its particle.
   const forms = (step, end) => {
     const words = step.trim().split(' ')

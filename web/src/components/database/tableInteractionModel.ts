@@ -20,11 +20,12 @@ export function moveTableIds(
 }
 
 /**
- * How narrow a table column drags: a checkbox's 32px, any other's 100px;
- * none has a widest.
+ * How narrow a table column `width` wide drags: a checkbox to 32px, any other
+ * to 100px, one already under that, as the API saves it, to 32px too, and one
+ * under 32px no narrower than it is; none has a widest.
  */
-export function tableColumnMinWidth(type: string | undefined) {
-  return type === "checkbox" ? 32 : 100;
+export function tableColumnMinWidth(type: string | undefined, width: number) {
+  return type !== "checkbox" && width >= 100 ? 100 : Math.min(32, width);
 }
 
 // The types whose values are a full date that may hold a time.
@@ -40,8 +41,9 @@ export function tableColumnUnresizedWidth(type: string | undefined) {
   return type === "title" ? 280 : type && DATE_TIME_COLUMNS.has(type) ? 209 : 200;
 }
 
-export function resizeTableColumn(width: number, type: string | undefined) {
-  return Math.max(tableColumnMinWidth(type), Math.round(width));
+/** The width a column `from` wide, one nobody resized unless told, is given when it is dragged or keyed to `width`. */
+export function resizeTableColumn(width: number, type: string | undefined, from = tableColumnUnresizedWidth(type)) {
+  return Math.max(tableColumnMinWidth(type, from), Math.round(width));
 }
 
 /**

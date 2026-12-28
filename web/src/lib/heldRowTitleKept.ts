@@ -1,5 +1,8 @@
+import { loadSession } from "./authSessionStore";
+import { saveLeftRowTitleBy } from "./heldInPlace";
 import { newId } from "./ids";
 import { holdingTyping } from "./pageTitleFocus";
+import { sendRowValues } from "./rowValuesKept";
 import { rowValueRecord, typedDraftsKept } from "./typedDraftSender";
 
 /*
@@ -13,7 +16,8 @@ import { rowValueRecord, typedDraftsKept } from "./typedDraftSender";
  * held is kept, at each letter, as the row's title typed — once the page its
  * making goes to is known, behind which it goes as a title typed in the row's
  * field does — till the title takes it and keeps its own keys in its place,
- * or, held for nothing (the row not opening), a while after it is let go.
+ * or, held for nothing (the row not opening), a while after it is let go. Its
+ * title gone before it took it, it goes from here (sendHeldRowTitle).
  */
 
 // The hold's own field, as pageTitleFocus.ts marks it.
@@ -84,3 +88,23 @@ export function heldTitleGoesTo(rowId: string, pageId: string) {
   held.pageId = pageId;
   held.keep();
 }
+
+/** Keeps what is held for the empty title of a row there already, its page opened, the same (DatabaseRowPage). */
+export function keepHeldTypingOnRow(rowId: string, propertyId: string, pageId: string) {
+  if (held?.rowId === rowId) return;
+  keepHeldTypingAsTitle(rowId, propertyId);
+  heldTitleGoesTo(rowId, pageId);
+}
+
+/** The title what is held is for is gone from the screen: it is saved as the title typed, behind the row's making. */
+function sendHeldRowTitle() {
+  const own = held, session = loadSession(), drafts = typedDraftsKept();
+  const title = own?.field instanceof HTMLTextAreaElement ? own.field.value.split("\n")[0] : "";
+  if (!own || !session || !title.trim()) return false;
+  own.stop();
+  void sendRowValues(session, own.rowId, { mutationId: own.mutationId, values: { [own.propertyId]: { type: "title", value: title } },
+    expected: { [own.propertyId]: { type: "title", value: "" } } }, own.pageId).catch(() => undefined)
+    .then(() => (own.turn ? drafts?.settle(rowValueRecord(own.rowId, own.propertyId), own.turn) : undefined)).catch(() => undefined);
+  return true;
+}
+saveLeftRowTitleBy(sendHeldRowTitle);

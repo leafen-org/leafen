@@ -18,6 +18,7 @@ import { styles } from "./sidebarStyles";
 import pickerStyles from "./SidebarPagePicker.module.css";
 import { lockRefused } from "@/components/moveRefusedDestinations";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { offeredFor, type FoundFor } from "../../../../shared-web/src/foundFor";
 import { pageTrashRoot } from "@/lib/pageTrash";
 import { usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { pageMapOf, pagesByIdOf } from "@/lib/pageIndex";
@@ -100,7 +101,7 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
   const inputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<readonly Page[]>([]);
+  const [found, setFound] = useState<FoundFor<Page> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const visits = usePageVisits(session, workspaceId);
 
@@ -117,7 +118,7 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void searchWorkspacePages(session, trimmed, LISTED, workspaceId, { signal: controller.signal })
-        .then(result => { if (!controller.signal.aborted) setFound(result.pages.filter(page => !page.inTrash)); })
+        .then(result => { if (!controller.signal.aborted) setFound({ words: trimmed, all: result.pages.filter(page => !page.inTrash) }); })
         .catch(() => {
           // The pages already known still answer the search.
         });
@@ -128,15 +129,17 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
     };
   }, [query, session, workspaceId]);
 
+  // Null while the search of the words typed now is out and none found before says them.
+  const searched = useMemo(() => offeredFor(found, query, (page) => [pageNames.title(page)]), [found, pageNames, query]);
   const choices = useMemo(() => {
     const byId = pageMapOf(pages);
-    if (query.trim()) return found.slice(0, LISTED);
+    if (query.trim()) return (searched ?? []).slice(0, LISTED);
     const visited = [...new Set(visits.map(({ pageId }) => pageId))].flatMap((id) => {
       const page = byId.get(id);
       return page && !pageTrashRoot(page, (parentId) => byId.get(parentId)) ? [page] : [];
     });
     return (visited.length > 0 ? visited : pages.filter((page) => !page.parentId && !page.inTrash)).slice(0, LISTED);
-  }, [found, pages, query, visits]);
+  }, [pages, query, searched, visits]);
   const pagesById = pagesByIdOf(pages);
   usePathsAboveShown(choices, pagesById);
   const rows: Array<{ id: string; page?: Page; place?: Place }> = [
@@ -179,7 +182,7 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
             </>}
           </NativePickerOption>
         ))}
-        {rows.length === 0 && query.trim() ? <p className={styles.customizeEmpty}>{t("noDataSources")}</p> : null}
+        {rows.length === 0 && query.trim() && searched ? <p className={styles.customizeEmpty}>{t("noDataSources")}</p> : null}
       </div>
     </div>
   );

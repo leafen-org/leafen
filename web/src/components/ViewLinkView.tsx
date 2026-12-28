@@ -70,6 +70,7 @@ export function ViewLinkView() {
   const sourceRevision = state.status === "ready" ? state.document.sourceRevision : undefined;
   const pageSource = useMemo<PublicPageSource | null>(() => sourceRevision === undefined ? null : {
     site: false,
+    follow: service.follow,
     read: (pageId, graphCursor, signal) => service.snapshot(
       { pageId, sourceRevision, ...(graphCursor ? { graphCursor } : {}) }, { signal },
     ).then(publicContentPageWindow),

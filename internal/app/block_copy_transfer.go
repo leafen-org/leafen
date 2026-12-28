@@ -402,7 +402,7 @@ func copyBlockCopyText(app core.App, jobID string, sourceText, targetText *crdt.
 	// Read before the change: a read takes its document's lock, which
 	// Transact holds (YText.ToDelta). Its mentions name the copies the copy
 	// made (block_copy_page_links.go).
-	delta, err := remapBlockCopyTextDelta(app, jobID, source.ToDelta())
+	delta, err := remapBlockCopyTextDelta(app, jobID, sourceID, source.ToDelta())
 	if err != nil {
 		return err
 	}

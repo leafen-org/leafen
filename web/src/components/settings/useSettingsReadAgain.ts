@@ -7,6 +7,7 @@ import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import { onServerAnswersAgain } from "@/lib/serverAnswers";
 import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
 import { onSettingsNoAnswer, type SettingsNoAnswer } from "@/lib/settingsErrors";
+import { keepShownOnce, leaveShownOnce } from "@/lib/shownOnce";
 import { onUncertainWritesSettled } from "@/lib/uncertainWrites";
 import { settingsChangesUnsaved } from "./settingsUnsaved";
 import type { WorkspaceSettingsAccess } from "./WorkspaceSettingsPage";
@@ -92,6 +93,7 @@ export function useSettingsReadAgain(
         if (!now || typing || settingsChangesUnsaved()) return;
         if (layerOpenOver(now)) { waitForLayers(); return; }
         heldPlace.current = placeIn(now);
+        keepShownOnce();
         setReadAgain((count) => count + 1);
       };
       if (!withWindow) { draw(); return; }
@@ -145,6 +147,8 @@ export function useSettingsReadAgain(
     heldPlace.current = null;
     return place && panelRef.current ? keepPlace(panelRef.current, place) : undefined;
   }, [readAgain]);
+  // What the section drew once stays as it is drawn again, and goes with the section.
+  useEffect(() => leaveShownOnce, [section]);
   return readAgain;
 }
 

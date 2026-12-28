@@ -79,11 +79,15 @@ func workspaceExportOpensPage(app core.App, actorID, pageID string) (bool, error
 }
 
 // recordWorkspaceExportChildren records in a page export's scope the pages
-// found under a page of it that its exporter opens, each to be read for its
-// own; one they don't open stays out with every page under it.
+// found under pages of it, as deep as each other, that its exporter opens,
+// each to be read for its own; one they don't open stays out with every page
+// under it. One found under two goes by the first, as they were found.
 func recordWorkspaceExportChildren(
-	app core.App, job storedJob, actorID string, parent storedWorkspaceExportScopePage, children []discoveredWorkspaceExportPage,
+	app core.App, job storedJob, actorID string, parents []storedWorkspaceExportScopePage, children []discoveredWorkspaceExportPage,
 ) error {
+	if len(children) == 0 {
+		return nil
+	}
 	ids := make([]string, 0, len(children))
 	for _, child := range children {
 		ids = append(ids, child.ID)
@@ -102,6 +106,7 @@ func recordWorkspaceExportChildren(
 	for _, id := range unlinked {
 		asked[id] = true
 	}
+	taken := make([][3]any, 0, len(children))
 	for _, child := range children {
 		if asked[child.ID] {
 			opens, err := workspaceExportOpensPage(app, actorID, child.ID)
@@ -112,17 +117,18 @@ func recordWorkspaceExportChildren(
 				continue
 			}
 		}
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_workspace_export_scope_pages}}
-				([[job_id]], [[page_id]], [[parent_id]], [[is_root]], [[expanded]], [[discovered]], [[row_page]])
-			VALUES ({:jobId}, {:pageId}, {:parentId}, FALSE, FALSE, {:discovered}, {:rowPage})
-			ON CONFLICT ([[job_id]], [[page_id]]) DO NOTHING
-		`).Bind(dbx.Params{
-			"jobId": job.ID, "pageId": child.ID, "parentId": parent.PageID,
-			"discovered": parent.Discovered + 1, "rowPage": child.RowPage,
-		}).Execute(); err != nil {
-			return err
-		}
+		taken = append(taken, [3]any{child.ID, parents[child.Above].PageID, child.RowPage})
 	}
-	return nil
+	if encoded, err = json.Marshal(taken); err != nil {
+		return err
+	}
+	_, err = app.DB().NewQuery(`
+		INSERT INTO {{leafen_workspace_export_scope_pages}}
+			([[job_id]], [[page_id]], [[parent_id]], [[is_root]], [[expanded]], [[discovered]], [[row_page]])
+		SELECT {:jobId}, json_extract([[taken]].[[value]], '$[0]'), json_extract([[taken]].[[value]], '$[1]'), FALSE, FALSE,
+			{:discovered}, json_extract([[taken]].[[value]], '$[2]')
+		FROM json_each({:taken}) AS [[taken]] WHERE TRUE ORDER BY [[taken]].[[key]]
+		ON CONFLICT ([[job_id]], [[page_id]]) DO NOTHING
+	`).Bind(dbx.Params{"jobId": job.ID, "taken": string(encoded), "discovered": parents[0].Discovered + 1}).Execute()
+	return err
 }

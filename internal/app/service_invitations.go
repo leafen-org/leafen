@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -80,17 +81,22 @@ func (invitation serviceInvitation) join() accountJoin {
 	return accountJoin{Kind: kind, Service: invitation.Service, InviterID: invitation.InviterID}
 }
 
-// ended is why the invitation lets no one in once it doesn't: one to an
-// address keeps one line of every way it may have ended, as the documents'
-// email invitations do; a link was turned off, or is past its time.
-func (invitation serviceInvitation) ended(past bool) error {
+// ended is why the invitation lets no one in once it doesn't: a link was
+// turned off, or is past its time; one to an address was withdrawn, taken or
+// is past its time, where its service says how it ended (asked), and keeps one
+// line of every way otherwise, as the documents' email invitations do.
+func (invitation serviceInvitation) ended(past bool, asked serviceInvitationsAsked) error {
 	switch {
-	case invitation.Email != "":
-		return invitationEnded{serviceInvitationUnusable}
-	case past:
+	case invitation.Email == "" && !past:
+		return invitationEnded{inviteLinkOff}
+	case asked.end == account.InvitationWithdrawn:
+		return invitationEnded{nameInvitationWithdrawn}
+	case asked.end == account.InvitationTaken:
+		return invitationEnded{nameInvitationUsed}
+	case past && (asked.told || invitation.Email == ""):
 		return invitationEnded{inviteLinkExpired}
 	}
-	return invitationEnded{inviteLinkOff}
+	return invitationEnded{serviceInvitationUnusable}
 }
 
 // loadServiceInvitation is the invitation a code opens; a code no
@@ -115,16 +121,16 @@ func admitServiceInvitation(app core.App, token, email string, now time.Time, as
 		return signupAdmission{}, err
 	}
 	if invitation.Email != "" && invitation.Email != normalizePageShareEmail(email) {
-		return signupAdmission{}, invitation.ended(false)
+		return signupAdmission{}, invitation.ended(false, serviceInvitationsAsked{})
 	}
 	if invitation.ExpiresAt <= now.UnixMilli() {
-		return signupAdmission{}, invitation.ended(true)
+		return signupAdmission{}, invitation.ended(true, asked)
 	}
 	if asked.err != nil {
 		return signupAdmission{}, asked.err
 	}
 	if !asked.waits(invitation) {
-		return signupAdmission{}, invitation.ended(false)
+		return signupAdmission{}, invitation.ended(false, asked)
 	}
 	return signupAdmission{Invited: true, ProvesEmail: invitation.Email != "", Join: invitation.join()}, nil
 }
@@ -247,7 +253,8 @@ func ensureServiceInvitation(ctx context.Context, txApp core.App, invitation ser
 	return token, err
 }
 
-// servicePlaceOf is a place of the service's own an invitation leads to: a
+// servicePlaceOf is a place of the service's own an invitation leads to, or of
+// one that runs on it (Service.Needs), as a drive file's in the office: a
 // path under its prefix, with its query, never another address nor a path
 // that climbs out of it; its first screen for none.
 func servicePlaceOf(service Service, next string) (string, error) {
@@ -255,8 +262,11 @@ func servicePlaceOf(service Service, next string) (string, error) {
 		return service.Prefix, nil
 	}
 	place, err := url.Parse(next)
+	under := func(prefix string) bool {
+		return strings.HasPrefix(next, prefix) && strings.HasPrefix(path.Clean(place.Path)+"/", prefix)
+	}
 	if err != nil || len(next) > maxServiceInvitationNextPath || strings.Contains(next, "\\") ||
-		!strings.HasPrefix(next, service.Prefix) || !strings.HasPrefix(path.Clean(place.Path)+"/", service.Prefix) {
+		!under(service.Prefix) && !slices.ContainsFunc(mountedServices, func(one Service) bool { return one.Needs == service.Name && under(one.Prefix) }) {
 		return "", fmt.Errorf("the %s service's invitation leads outside its own path %s", service.Name, service.Prefix)
 	}
 	return next, nil

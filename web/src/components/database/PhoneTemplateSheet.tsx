@@ -91,7 +91,7 @@ export function PhoneTemplateSheet({ templates, noneWords, defaultTemplate, writ
     <PhoneSheet title={labels.sheetTemplates} label={labels.sheetTemplates} size="half" sheetRef={sheetRef} zIndex={zIndex}
       onClose={onClose} data={{ "data-database-template-menu": "" }}>
       {templates.length ? <PhoneSheetGroup>
-        {templates.map((candidate) => row(candidate.id, <TemplateIconGlyph icon={candidate.icon} empty={!candidate.hasContent} />,
+        {templates.map((candidate) => row(candidate.id, <TemplateIconGlyph icon={candidate.icon} empty={!candidate.hasContent} size="wide" />,
           nameOf(candidate), candidate.id === defaultTemplate?.id, () => onCreateRow(candidate.id)))}
         {row("", <FileBlank size="regular" />, t("templateMenu.empty"), !defaultTemplate, () => onCreateRow(""))}
       </PhoneSheetGroup> : noneWords ? <PhoneSheetGroup><p className={phoneSheetStyles.groupNote}>{noneWords}</p></PhoneSheetGroup> : null}

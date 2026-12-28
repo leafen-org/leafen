@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImageIcon, ReplaceIcon } from "@/icons/leafen";
 import { loadSession } from "@/lib/authSessionStore";
 import { createWorkspaceCustomEmoji, renameWorkspaceCustomEmoji, type WorkspaceCustomEmoji } from "@/lib/customEmoji";
+import { emojiNameOfFile } from "@/lib/customEmojiName";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { useWorkspaceFileUrl } from "@/lib/fileUrls";
 import { newId } from "@/lib/ids";
 import { useWaitingNote } from "@/lib/pendingChoice";
@@ -14,12 +16,8 @@ import { uploadWorkspaceFile, type WorkspaceFileTarget } from "@/lib/storage";
 import { useSendAgainWhenAnswered } from "@/lib/uncertainWrites";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
+import { CustomEmojiNameField, customEmojiNameTaken, useCustomEmojiNameProblem } from "./CustomEmojiNameField";
 import styles from "./CustomEmojiAddDialog.module.css";
-
-/** A picked file's name without its extension. */
-export function emojiNameOfFile(file: File) {
-  return Array.from(file.name.replace(/\.[^.]+$/u, "").trim()).slice(0, 100).join("");
-}
 
 /** A picked picture under "미리 보기", on white and on black. */
 export function CustomEmojiPreview({ src, large, onReplace, onBroken }: { src: string; large?: boolean; onReplace?: () => void; onBroken?: () => void }) {
@@ -46,8 +44,9 @@ export function CustomEmojiPreview({ src, large, onReplace, onBroken }: { src: s
  * line saying everyone in the workspace can use it, "이미지 업로드" — the
  * picked picture then shows on the screen's ground first, then the other
  * (white then black in light, black then white in dark), with "바꾸기" — and the
- * emoji's name, its file's name to start with, the caret in it; "취소" at the
- * left, "저장" at the right. Saved, the emoji joins the workspace's own.
+ * emoji's name, one made of its file's to start with, the caret in it, with why
+ * it can't be the emoji's under it as it is typed; "취소" at the left, "저장" at
+ * the right, dim until it can. Saved, the emoji joins the workspace's own.
  * Given an emoji, it is "사용자 지정 이모지 편집" for it, as settings' "⋯ ›
  * 편집" opens it: its picture, "바꾸기", its name.
  */
@@ -62,7 +61,6 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
 }) {
   const { t } = useTranslation("emojiPicker");
   const toast = useOptionalProductToast();
-  const nameId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [name, setName] = useState(editing?.name ?? "");
@@ -70,6 +68,9 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
   const shown = preview || current || "";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [taken, setTaken] = useState("");
+  const read = useCustomEmojiNameProblem(uploadTarget.workspaceId, name, editing);
+  const problem = read || (taken && taken === name.trim() ? "taken" : "");
   // A file no picture can be drawn from isn't kept as an emoji.
   const [broken, setBroken] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -122,7 +123,7 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
     const session = loadSession();
     const workspaceId = uploadTarget.workspaceId;
     const trimmed = name.trim();
-    if (!changed || !session || !workspaceId || saving || broken) return;
+    if (!changed || problem || !session || !workspaceId || saving || broken) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setSaving(true);
@@ -153,6 +154,11 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
       onAdded(emoji);
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (customEmojiNameTaken(error)) {
+        setTaken(trimmed);
+        setSaving(false);
+        return;
+      }
       // A new emoji's make that went unanswered is sent again once the
       // server answers, and the window ends as answered; meanwhile it says so.
       const waiting = !editing && sendAgain(error, () => save());
@@ -165,7 +171,7 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
     <PopoverLayer><div ref={ref} className={styles.dialog} role="dialog" aria-label={t(editing ? "custom.edit.title" : "custom.add.title")} data-custom-emoji-add
       style={popoverPlacementStyle(place)}
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        if (!fieldEscape(event)) return;
         event.preventDefault();
         event.stopPropagation();
         onClose();
@@ -190,17 +196,14 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFoc
           if (next?.type.startsWith("image/")) chooseFile(next);
           event.target.value = "";
         }} />
-      <label className={styles.nameLabel} htmlFor={nameId}>{t("custom.add.name")}</label>
       {/* Enter in the name saves nothing: the emoji is made by "저장" alone, so a key meant to end the name keeps
           the window, the caret in its name. */}
-      <input ref={nameRef} id={nameId} className={styles.field} value={name} placeholder={t("custom.add.namePlaceholder")}
-        maxLength={100} autoFocus
-        onChange={(event) => setName(event.target.value)} />
+      <CustomEmojiNameField inputRef={nameRef} value={name} problem={problem} autoFocus onChange={setName} />
       {error ? <div className={styles.error} role="alert" {...writeUncertainMark(error)}>{error}</div>
         : waitingNote ? <div className={styles.error} role="status" data-write-uncertain="">{waitingNote}</div> : null}
       <div className={styles.actions}>
         <button type="button" className={styles.cancel} onClick={onClose}>{t("custom.add.cancel")}</button>
-        <button type="button" className={styles.save} disabled={!changed || saving || broken} aria-busy={saving}
+        <button type="button" className={styles.save} disabled={!changed || Boolean(problem) || saving || broken} aria-busy={saving}
           onClick={() => void save()}>{t("custom.add.save")}</button>
       </div>
     </div></PopoverLayer>

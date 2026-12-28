@@ -45,7 +45,7 @@ func buildWorkspaceImportCSVItems(
 		// A date column reads its days of two numbers in one order
 		// (workspace_import_csv_day_order.go).
 		if types[index] == graphValueTypeDate {
-			columns[index].dayFirst = reading.dayFirst(headers[index], workspaceImportCSVColumnCells(rows, index), formats[index])
+			columns[index].dayOrder = reading.dayOrder(headers[index], workspaceImportCSVColumnCells(rows, index), formats[index])
 		}
 	}
 	counting := false
@@ -171,8 +171,10 @@ func buildWorkspaceImportCSVItems(
 	if title := slices.Index(types, graphValueTypeTitle); title >= 0 {
 		titleName = headers[title]
 	}
-	viewOrder := workspaceImportCSVViewOrder(shown, titleName, chosen)
-	settings["propertyOrder"], settings["visibleProperties"], settings["propertyWidths"] = viewOrder, viewOrder, widths
+	// It keeps its columns' order and widths and lists none as shown: nobody
+	// hid any, so a property made later shows after them
+	// (databaseTableKeepsItsShownProperties).
+	settings["propertyOrder"], settings["propertyWidths"] = workspaceImportCSVViewOrder(shown, titleName, chosen), widths
 	config, _ := json.Marshal(settings)
 	items = append(items, stagedWorkspaceImportOperation(graphOperation{
 		Kind: graphOperationKindUpsertView,
@@ -276,7 +278,7 @@ func workspaceImportCSVRowIDs(types []string, rows [][]string, reserved []worksp
 	return rows, ids
 }
 
-func workspaceImportCSVValue(valueType, value string, clock *time.Location, dayFirst bool) (json.RawMessage, bool) {
+func workspaceImportCSVValue(valueType, value string, clock *time.Location, order workspaceImportCSVDayOrder) (json.RawMessage, bool) {
 	var parsed any = value
 	switch valueType {
 	// A title or text longer than its cell holds keeps its first characters.
@@ -300,9 +302,8 @@ func workspaceImportCSVValue(valueType, value string, clock *time.Location, dayF
 		// A day with its time when it has one, else the day it names; a
 		// range's end too (workspace_import_csv_dates.go). A time is on the
 		// importer's clock, kept on their time zone by name, unless it names
-		// its own; a day of two numbers in a column read day first is read
-		// day first.
-		start, end, zone, ok := workspaceImportCSVDate(value, clock, dayFirst)
+		// its own; a day of two numbers is read in its column's order.
+		start, end, zone, ok := workspaceImportCSVDate(value, clock, order)
 		if !ok {
 			return nil, false
 		}

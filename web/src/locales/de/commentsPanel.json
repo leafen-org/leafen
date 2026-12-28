@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Diese Diskussion wurde in der Zwischenzeit an anderer Stelle gelöscht. Deine Antwort wurde daher in das Feld „Kommentar hinzufügen“ der Seite verschoben.",
     "resolvedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle gelöst.",
     "reopenedMeanwhile": "Diese Diskussion wurde in der Zwischenzeit bereits an anderer Stelle wieder geöffnet.",
+    "changedMeanwhile": "Dieser Kommentar wurde inzwischen an anderer Stelle geändert und bleibt daher unverändert.",
+    "deletedStays": "Ein gelöschter Kommentar kann nicht wiederhergestellt werden.",
+    "settlingStays": "Die Seite oder diese Diskussion wurde inzwischen geändert, daher konnte dies nicht rückgängig gemacht werden. Die Seite ist unverändert.",
     "failed": "Die Diskussion konnte nicht geändert werden. Versuche es erneut.",
     "suggestFailed": "Der Vorschlag konnte nicht übermittelt werden. Versuche es erneut.",
     "loadFailed": "Die Kommentare konnten nicht geladen werden. Versuche es erneut."

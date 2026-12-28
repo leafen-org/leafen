@@ -5,6 +5,7 @@ import {
   ArchiveIcon, ComposeIcon, EyeSlashIcon, LinkIcon, MoveIcon, MoveToTopIcon, OpenInNew, SidePeekIcon, SmileIcon, Star, StarSlashIcon, Trash,
 } from "@/icons/leafen";
 import { NativeActionMenu, NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
+import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAtPoint, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
@@ -54,7 +55,7 @@ const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
  * (28px).
  */
 export function LibrarySelectionMenu({
-  anchor, count, kind, blocks = false, page, session, favorite, recents, topLabel, canEdit, editable, archive, counts, onAction, onClose,
+  anchor, count, kind, blocks = false, page, session, favorite, recents, topLabel, canEdit, editable, moveTip, trashes, archive, counts, onAction, onClose,
 }: {
   /**
    * Where it opens: at the point, or beside a row's handle — to its left, 5
@@ -79,6 +80,10 @@ export function LibrarySelectionMenu({
   canEdit: boolean;
   /** The pages chosen are the workspace's own, not a database's rows, which these actions don't reach. */
   editable: boolean;
+  /** Why "옮기기" is dimmed, one chosen kept where it is (useLibraryMoveTip); none while they all move. */
+  moveTip?: DimmedRowTip;
+  /** Every page chosen may go to the trash (offersPageTrash). */
+  trashes: boolean;
   /** Its "보관" row, "보관 취소" for one archived; none where the reader archives nothing here. */
   archive?: "archive" | "unarchive";
   /** The pages' titles' words and characters, none where no page is chosen. */
@@ -121,7 +126,7 @@ export function LibrarySelectionMenu({
     { key: "move", icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
     ...(archive ? [{ key: "archive" as const, icon: <ArchiveIcon size="regular" aria-hidden="true" />,
       label: t(archive === "unarchive" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive") }] : []),
-    { key: "trash", icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" },
+    ...(trashes ? [{ key: "trash" as const, icon: <Trash size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveToTrash"), hint: "Del" }] : []),
   ] : [];
   const groups: Entry[][] = single ? [
     [
@@ -163,7 +168,7 @@ export function LibrarySelectionMenu({
             {index > 0 ? <NativeMenuSeparator className={rowMenuStyles.divider} /> : null}
             {group.map((entry) => (
               <NativeActionMenuItem key={entry.key} type="button" className={rowMenuStyles.item} data-menu-item
-                data-library-selection-action={entry.key} role="menuitem"
+                data-library-selection-action={entry.key} role="menuitem" {...(entry.key === "move" && moveTip ? { ...moveTip, disabled: true } : {})}
                 onClick={() => onAction(entry.key, menuRef.current?.getBoundingClientRect() ?? null)}>
                 {entry.icon}
                 <span>{entry.label}</span>

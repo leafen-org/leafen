@@ -112,6 +112,9 @@ parent's sharing until its own is changed
 - **Duplicate** — copies the page, with its sub-pages, next to it, named
   with "(1)" after the title, and opens the copy. A database page's copy
   goes into its database beside it, and the page you are on stays open.
+  Where you can't edit the page above it, or the teamspace it is at the top
+  of, the menu says **Duplicate to Private** instead: the copy goes to
+  the top of your private pages and keeps the title.
 - **Lock page** — stops accidental edits: the top bar shows **Locked**, and
   choosing it offers **Unlock for me** (for you, until **Re-lock**) or
   **Unlock for everyone**. An inline database on a locked page still takes
@@ -131,9 +134,14 @@ one in the same teamspace, and a database's row likewise takes its full access
 to leave its database or go into another. A page shared with you under someone else's page
 you can't edit has **Move to** and **Move to Trash** dimmed, their tips saying
 why, and goes into no database as its row either, dragged there from the
-sidebar or moved by an agent; whoever edits the page above moves it. A guest's page at the top of what
+sidebar or moved by an agent; whoever edits the page above moves it. A page at
+the top of a teamspace takes edit access in that teamspace the same way:
+shared with you there while you only read the teamspace, or aren't in it, it
+stays — **Move to** is dimmed, and no menu has **Move to Trash**. A guest's page at the top of what
 is shared with them has no page above they edit, so it stays where it is,
-whether a guest or their agent asks. Offline, while the server hasn't yet said
+whether a guest or their agent asks. Where **Move to** is dimmed its shortcut opens
+nothing. Several pages chosen in the Library move together or not at all: one
+that has to stay dims **Move to** for them all, and its tip names it. Offline, while the server hasn't yet said
 what you may do with a page, **Move to** and dragging its row follow whether
 you edit it, and the move goes to the server once it answers again.
 

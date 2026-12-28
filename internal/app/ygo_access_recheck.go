@@ -144,7 +144,9 @@ func (a *ygoRoomAuthorization) evaluateRoomAccessAs(userID, sessionID, room stri
 	// Someone who can only view or comment on the page reads it through a
 	// socket that takes no edits.
 	viewOnly := false
-	authorization, err := authorizePage(a.app, userID, room, permissionWorkspaceWrite)
+	authorization, err := decidedBesideHeldDatabase(a.app, room, func(app core.App) (pageAuthorization, error) {
+		return authorizePage(app, userID, room, permissionWorkspaceWrite)
+	})
 	if isPermissionDenied(err) {
 		viewOnly = true
 		authorization, err = authorizePage(a.app, userID, room, permissionWorkspaceRead)
@@ -241,7 +243,7 @@ func (a *ygoRoomAuthorization) writeGate(request *http.Request) func() bool {
 		if _, moved := workspaceMovedTo(a.app, workspaceID); moved {
 			return false
 		}
-		fenced, fenceErr := blockMovePageFenceActive(a.app, room)
+		fenced, fenceErr := roomWritesHeld(a.app, room)
 		// dropped read: unread, the writes are held back as under a fence and stay in the writer's copy, the safe side
 		if fenceErr != nil || fenced {
 			// What a fence drops stays in the writer's copy, so the socket

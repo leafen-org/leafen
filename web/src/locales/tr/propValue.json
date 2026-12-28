@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} öğesini aç",
   "openOrDownloadFile": "{{name}} öğesini aç veya indir",
+  "computing": "Hesaplanıyor",
   "noAccess": "Erişim yok",
   "formulaError": "Hata"
 }

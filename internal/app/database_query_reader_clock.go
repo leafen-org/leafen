@@ -106,30 +106,39 @@ func databaseQueryFloatingMoment(value any, clock, days *time.Location) any {
 	return read
 }
 
+// databaseQueryMomentLayout writes a moment in UTC to the millisecond, all three digits of
+// it whether or not they are zeros. Without its last zeros .5 of a second read as 5, before
+// .12 as 12, and a whole second came after all within it: rows made within one second
+// sorted out of the order they were made in.
+const databaseQueryMomentLayout = "2006-01-02T15:04:05.000Z"
+
 // databaseQueryDateSortKey is a date's key in a sort: a time with an offset
 // or Z, one on a zone of its own and one kept on no clock (read on clock) by
 // the moment it names, in UTC, and a day alone by the moment it starts on
 // days, the query's own clock. A nil clock reads a time kept on no clock by
 // its text, and nil days a day by its text, so it sorts at its UTC start.
+// Keys compare as text, so a moment's is written with all its digits
+// (databaseQueryMomentLayout), as the screen writes its own
+// (queryDatePolicy.ts dateSortKey).
 func databaseQueryDateSortKey(value any, clock, days *time.Location) string {
 	raw := strings.TrimSpace(databaseQueryDateString(value))
 	if raw == "" {
 		return ""
 	}
 	if parsed, err := time.Parse(time.RFC3339Nano, raw); err == nil {
-		return parsed.UTC().Format(time.RFC3339Nano)
+		return parsed.UTC().Format(databaseQueryMomentLayout)
 	}
 	if days != nil {
 		if start, err := time.ParseInLocation(time.DateOnly, raw, days); err == nil {
-			return start.UTC().Format(time.RFC3339Nano)
+			return start.UTC().Format(databaseQueryMomentLayout)
 		}
 	}
 	if at, err := databaseQueryZonedMoment(value, raw); err == nil {
-		return at.UTC().Format(time.RFC3339Nano)
+		return at.UTC().Format(databaseQueryMomentLayout)
 	}
 	if clock != nil {
 		if at, ok := databaseQueryWallTime(raw, clock); ok {
-			return at.UTC().Format(time.RFC3339Nano)
+			return at.UTC().Format(databaseQueryMomentLayout)
 		}
 	}
 	return raw

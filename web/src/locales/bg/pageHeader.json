@@ -25,6 +25,7 @@
     "pickDate": "Избор на дата",
     "untilAction": "Проверка до този ден",
     "verified": "Проверено",
+    "expired": "Проверено — изтекло",
     "someone": "някой",
     "verifiedUntil": "До {{date}}",
     "verifiedIndefinitelyTip": "Проверено от <name>{{name}}</name> без крайна дата",

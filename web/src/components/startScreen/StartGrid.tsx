@@ -16,8 +16,8 @@ export type StartGridHandle = {
  * The start screen's grid: the places in the person's order, which a pointer
  * carries to another place among them (gridCarry.ts) and the keys move one
  * at a time (Alt+Shift and an arrow), then what stays after them all — the
- * hidden apps kept together, the app offered the administrator and the place
- * that adds an app; of those, the ones named `standing` open their menus as
+ * services offered the administrator, the hidden apps kept together and the
+ * place that adds an app; of those, the ones named `standing` open their menus as
  * the others do, and none of them moves or is carried. What stands apart
  * (gridSlots.ts APART) has cells of its own the places flow around, and the
  * keys stop at each of its parts. The arrow keys

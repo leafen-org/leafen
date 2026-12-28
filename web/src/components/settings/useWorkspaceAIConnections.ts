@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listAllMCPConnections } from "@/lib/mcpConnectionListTransport";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -12,6 +12,7 @@ import type { Session, Workspace } from "@/types";
 import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
 import { errorField } from "@/lib/errorField";
 import { onKeyDaysChanged } from "@/lib/heldKeyDays";
+import { useShownOnce } from "@/lib/shownOnce";
 
 type ConnectionState = {
   authorityRevision: number;
@@ -23,15 +24,15 @@ type ConnectionState = {
   /** The installed apps the person lets work as them, in every workspace and service. */
   apps: MCPConnectionListApp[];
   contextKey: string;
-  createdConnectionUri: string;
-  /** The connection just made, for choosing its apps at once. */
-  createdConnectionId: string;
   error: string;
   /** A failed read of the list, said where it shows with a way to read again; an action's failure is `error`. */
   readFailed: string;
   loading: boolean;
   notice: string;
 };
+
+/** The key just made, shown until its screen closes, and its connection, for choosing its apps at once. */
+type CreatedConnection = { uri: string; id: string };
 
 function isAbort(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
@@ -40,8 +41,11 @@ function isAbort(error: unknown) {
 export function useWorkspaceAIConnections({
   session,
   workspace,
+  createdKeptAs,
 }: {
   session: Session;
+  /** The name a screen drawn anew keeps the key just made by (lib/shownOnce.ts); without one it is this screen's alone. */
+  createdKeptAs?: string;
   /** Null for someone in no workspace: all their connections, none made by hand, as an MCP token is one workspace's. */
   workspace: Workspace | null;
 }) {
@@ -62,6 +66,8 @@ export function useWorkspaceAIConnections({
     [contextKey],
   );
   const [busyActions, setBusyActions] = useState<Set<string>>(() => new Set());
+  const ownName = useId();
+  const [created, setCreated] = useShownOnce<CreatedConnection>(`made-key:${createdKeptAs ?? ownName}:${contextKey}`);
   const [state, setState] = useState<ConnectionState>({
     authorityRevision: -1,
     connections: [],
@@ -69,8 +75,6 @@ export function useWorkspaceAIConnections({
     keyDays: [],
     apps: [],
     contextKey,
-    createdConnectionUri: "",
-    createdConnectionId: "",
     error: "",
     readFailed: "",
     loading: true,
@@ -132,8 +136,6 @@ export function useWorkspaceAIConnections({
           keyDays: [],
           apps: [],
           contextKey,
-          createdConnectionUri: "",
-          createdConnectionId: "",
           error: "",
           readFailed: "",
           loading: true,
@@ -201,22 +203,13 @@ export function useWorkspaceAIConnections({
     const context = createContext(controller);
     const publication = ++publicationGeneration.current;
     setActionBusy(action, true);
-    setState((current) => ({
-      ...current,
-      createdConnectionUri: "",
-      createdConnectionId: "",
-      error: "",
-      notice: "",
-    }));
+    setCreated(null);
+    setState((current) => ({ ...current, error: "", notice: "" }));
     try {
       const snapshot = await connectionService.createConnection(context, (connection) => {
         if (!context.isCurrent()) return;
-        setState((current) => current.contextKey === contextKey ? {
-          ...current,
-          createdConnectionUri: connection.connectionUri,
-          createdConnectionId: connection.id,
-          notice: t("manualTokenCreated"),
-        } : current);
+        setCreated({ uri: connection.connectionUri, id: connection.id });
+        setState((current) => current.contextKey === contextKey ? { ...current, notice: t("manualTokenCreated") } : current);
       }, { ...options, clientName: options.clientName || t("manualKeyName") });
       if (!context.isCurrent()) return;
       setState((current) => (
@@ -248,7 +241,7 @@ export function useWorkspaceAIConnections({
       finishController(controller);
       if (context.isCurrent()) setActionBusy(action, false);
     }
-  }, [connectionService, contextKey, createContext, finishController, setActionBusy, startController, t]);
+  }, [connectionService, contextKey, createContext, finishController, setActionBusy, setCreated, startController, t]);
 
   // A connection's own actions answer with what failed (or ""), which its row
   // says under it (WorkspaceAIConnections); the section's line is the list's.
@@ -265,14 +258,12 @@ export function useWorkspaceAIConnections({
       announceMcpConnectionsChanged();
       if (!context.isCurrent()) return "";
       // A key just made and disconnected no longer shows as new, to copy.
-      const madeGone = (current: ConnectionState) => current.createdConnectionId === connectionId
-        ? { createdConnectionUri: "", createdConnectionId: "" } : {};
+      if (created?.id === connectionId) setCreated(null);
       setState((current) => (
         current.contextKey === contextKey
         && current.authorityRevision > snapshot.authorityRevision
-      ) ? { ...current, ...madeGone(current) } : {
+      ) ? current : {
           ...current,
-          ...madeGone(current),
           authorityRevision: snapshot.authorityRevision,
           connections: snapshot.connections,
           capacity: { active: snapshot.activeConnections, limit: snapshot.connectionLimit },
@@ -292,7 +283,7 @@ export function useWorkspaceAIConnections({
       finishController(controller);
       if (context.isCurrent()) setActionBusy(action, false);
     }
-  }, [connectionService, contextKey, createContext, finishController, setActionBusy, startController, state.apps, t]);
+  }, [connectionService, contextKey, createContext, finishController, setActionBusy, setCreated, created?.id, startController, state.apps, t]);
 
   const current = state.contextKey === contextKey ? state : {
     authorityRevision: -1,
@@ -301,8 +292,6 @@ export function useWorkspaceAIConnections({
     keyDays: [],
     apps: [],
     contextKey,
-    createdConnectionUri: "",
-    createdConnectionId: "",
     error: "",
     readFailed: "",
     loading: true,
@@ -314,6 +303,8 @@ export function useWorkspaceAIConnections({
   ));
   return {
     ...current,
+    createdConnectionUri: created?.uri ?? "",
+    createdConnectionId: created?.id ?? "",
     connections: workspaceConnections,
     busyActions,
     createManualConnection,

@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -29,7 +30,10 @@ type mcpActionWords struct {
 	Final  bool
 	// Targets are the names of what it is done to, the outermost first.
 	Targets []meant.Value
-	Changes []mcpActionChange
+	// Database says it changes the sharing of one database of the page, not
+	// the page's (mcpActionSharedDatabase).
+	Database bool
+	Changes  []mcpActionChange
 	// How many fields the request sends as they already are: not listed, so
 	// the question shows only what changes (2026-11-13).
 	Unchanged int
@@ -96,7 +100,7 @@ var mcpActionFamilyNames = map[string]mcpWords{
 // Fields a body carries for the request itself, not for what it changes.
 var mcpActionQuietFields = map[string]bool{"action": true, "expectedRevision": true, "requestId": true, "revision": true,
 	"baseRevision": true, "version": true, "expectedPolicyVersion": true, "policyVersion": true, "baseCursor": true, "mutationId": true,
-	"expectedAuthorityRevision": true}
+	"expectedAuthorityRevision": true, "basePermissionCursor": true}
 
 const mcpActionChangesMax = 12
 
@@ -127,20 +131,24 @@ func mcpActionRequestParts(preview string) (string, []byte) {
 // describeMCPAction words a request waiting for the person in the
 // language; current, when there is one, reads a path as the asking token
 // does, for what a change replaces (mcp_action_current_values.go).
-func describeMCPAction(app core.App, current func(path string) map[string]any, personID, operation, preview, language string) mcpActionWords {
+func describeMCPAction(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, preview, language string) mcpActionWords {
+	personID := authority.owner()
 	path, body := mcpActionRequestParts(preview)
 	words := mcpActionWords{Action: mcpActionCalled(operation, body, language), Final: mcpActionFinal(operation, body)}
 	namer := newMCPActionNamer(app, personID, operation, language)
+	namer.connectionID = authority.ConnectionID
 	values := mcpActionPathValues(operation, path)
+	if databaseID := mcpActionSharedDatabase(operation, preview); databaseID != "" {
+		values, words.Database = append(values, [2]string{"sharedDatabaseId", databaseID}), true
+		if mcpActionBodyAction(body) == publicMutationActionGrantPermission {
+			words.Action = meant.PagesSharesDatabase
+		}
+	}
 	// Done to the person themself, the action is what that does.
 	if self, named := mcpActionSelfNames[operation]; named && slices.Contains(values, [2]string{"userId", personID}) {
 		words.Action = self.line(language)
 	}
-	for _, value := range values {
-		if name, found := namer.pathValue(mcpActionPathName(operation, value[0]), value[1], values); found {
-			words.Targets = append(words.Targets, meant.Name(name))
-		}
-	}
+	words.Targets, words.Changes = namer.targets(values), mcpAccessRequestGives(namer, body, values)
 	fields := map[string]any{}
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
@@ -156,6 +164,10 @@ func describeMCPAction(app core.App, current func(path string) map[string]any, p
 	for _, field := range mcpActionBodyFields(body) {
 		key := field.Key
 		if mcpActionQuietFields[key] {
+			continue
+		}
+		if name, found := namer.bodyTarget(key, field.Value, values); found {
+			words.Targets = append(words.Targets, meant.Name(name))
 			continue
 		}
 		if mcpActionAsksNothing(key, field.Value) {
@@ -199,6 +211,8 @@ type mcpActionNamer struct {
 	language, operation string
 	admin               bool
 	names               map[string]string
+	// The key that asks, by which what it was given in an ID's place reads.
+	connectionID string
 }
 
 // Its reads only word an approval and fail closed: a read that failed leaves
@@ -224,22 +238,19 @@ func (namer *mcpActionNamer) remembered(kind, id string, name func() (string, bo
 	return said, said != ""
 }
 
-// mcpActionPathNamed are the path values a question names what they are of.
+// mcpActionPathNamed are the path values a question names what they are of,
+// beside those people hold (mcp_action_held_names.go).
 var mcpActionPathNamed = map[string]bool{"workspaceId": true, "pageId": true, "rowId": true, "dataSourceId": true, "blockId": true, "propertyId": true,
 	"userId": true, "accountId": true, "organizationId": true, "invitationId": true, "fileId": true, "legalHoldId": true, "installId": true, "service": true}
-
-// pathValue names one of the route's path values.
-func (namer *mcpActionNamer) pathValue(name, id string, values [][2]string) (string, bool) {
-	if !mcpActionPathNamed[name] {
-		return "", false
-	}
-	return namer.named(name, id, values)
-}
 
 // named is the name of what a path value or a body field names, when the
 // person reaches it.
 func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string, bool) {
 	app, person := namer.app, namer.personID
+	id = strings.TrimSpace(id)
+	if held := mcpHeldNames[field]; held != nil && id != "" {
+		return namer.remembered(field, id, func() (string, bool) { return held(namer, id, values) })
+	}
 	if id == "" || len(id) > 64 {
 		return "", false
 	}
@@ -297,6 +308,10 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 			}), true
 		})
 	case "propertyId":
+		// A page rule's built-in property, of no database's own.
+		if id == databasePageRuleCreator {
+			return mcpWordsCreatedBy.in(namer.language), true
+		}
 		return namer.remembered("property", id, func() (string, bool) {
 			sourceID, found := namer.column(`SELECT [[data_source_id]] FROM {{leafen_database_properties}} WHERE [[id]] = {:id}`, id)
 			if !found {
@@ -316,6 +331,12 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 				WHERE [[them]].[[user_id]] = {:id} AND [[me]].[[user_id]] = {:person}`).
 				Bind(dbx.Params{"id": id, "person": person}), &shared)
 			if shared == 0 && !namer.admin && !namer.sharesOrganization(id) && !namer.addsMember(values) {
+				// Someone of the server a page is shared with, as the person finds
+				// them; an installed app's call to share with one is refused unasked.
+				if field == "principalId" {
+					said := serverPersonNamed(context.Background(), person, id)
+					return said, said != ""
+				}
 				return "", false
 			}
 			var name, email string
@@ -336,6 +357,8 @@ func (namer *mcpActionNamer) named(field, id string, values [][2]string) (string
 				WHERE [[called]] IS NOT NULL LIMIT 1), '')`).Bind(dbx.Params{"id": id, "person": person}).Row(&name)
 			return name, name != ""
 		})
+	case "ssoConnectionId", "companyGroupId", "domain":
+		return namer.signInNamed(field, id)
 	case "organizationId":
 		return namer.remembered("organization", id, func() (string, bool) {
 			if !namer.memberOfOrganization(id) {

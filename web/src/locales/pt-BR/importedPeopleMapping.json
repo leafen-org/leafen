@@ -15,7 +15,7 @@
   "usageMentions_one": "{{count}} menção",
   "usageMentions_many": "{{count}} menções",
   "usageMentions_other": "{{count}} menções",
-  "usageRecords": "em páginas, comentários ou reações feitos por essa pessoa",
+  "usageRecords": "criou páginas, comentários ou reações",
   "place": "em “{{title}}”",
   "apply": "Aplicar mapeamento",
   "applying": "Aplicando…",

@@ -2,6 +2,7 @@ import { i18next } from "@/i18n";
 import type { GraphRow } from "@/contentGraph";
 import { ROWS_COPIED_EVENT, copyPositions, rowOrderWithCopies, viewKeepsOwnRowOrder, viewOrderIds } from "@/components/database/viewRowOrder";
 import { copiesOnTheirWay, withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
+import { later } from "@/lib/graphRowsMadeHere";
 import { newId } from "@/lib/ids";
 import { graphOperationsAuthorityPageId } from "@/lib/nativeGraphAuthority";
 import { keptViewRows, saveViewShown, viewShown } from "@/lib/nativeRowMoveSteps";
@@ -19,7 +20,7 @@ import { LocalizedError } from "@/lib/settingsErrors";
 export type TableRowCopyOptions = Pick<RowStepOptions, "graph" | "pageId" | "persist" | "rereadGraph" | "session" | "setGraph" | "setMessage"
   | "recordRows">;
 
-/** A table's copies of its rows: ⌘D, the selection bar's and a row's or card's "복제". */
+/** A table's copies of its rows: ⌘D, the selection bar's and a row's or card's "복제", and its rows copied and pasted (rowsPasted.ts). */
 export function createTableRowCopies({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows }:
   TableRowCopyOptions): Pick<TableRowSteps, "duplicateRows"> {
   return {
@@ -39,12 +40,12 @@ export function createTableRowCopies({ graph, pageId, persist, rereadGraph, sess
       const roots = rowIds.flatMap((id) => byId.get(id) ?? []).filter((row) => !underSelected(row));
       if (!roots.length || !session || !pageId || !rereadGraph) return [];
       // The copies go together after the last row, or where `place` puts
-      // them in the order shown: in the view's
+      // them in the order shown, pasted ones after every row: in the view's
       // own order as saved (not a person's own sort or search over it), or,
       // in a view showing the database's one order, by their positions there.
       const saved = inView && (viewShown(graph, inView.id) ?? inView);
       const keepsOrder = Boolean(saved && viewKeepsOwnRowOrder(saved.config));
-      const positions = saved && !keepsOrder && roots.length > 1
+      const positions = saved && !keepsOrder && (roots.length > 1 || place === "last")
         ? copyPositions(graph.rows.filter(({ dataSourceId }) => dataSourceId === roots[0]!.dataSourceId), roots.length, roots.at(-1)!.id, place) : null;
       const requests = roots.map(() => newId());
       const ordered = (copyIds: readonly string[]) => {
@@ -66,8 +67,10 @@ export function createTableRowCopies({ graph, pageId, persist, rereadGraph, sess
         throw new LocalizedError(heldRefusalReason(error) || i18next.t("rowMenu:toast.couldntDuplicatePage"), { cause: error });
       }
       const copies = roots.map((row, index) => targets[index]!.get(row.id)!);
-      const now = new Date().toISOString();
-      const drawn = roots.flatMap((row, index) => rowCopiesHere(graph.rows, targets[index]!, row.id, positions?.[index] || undefined, session.user.id, now));
+      // Each item's copy is made by a request of its own, after those of the ones before it: a view sorted by when its
+      // rows were made shows them so from the press, and none moves as the server's read comes.
+      const now = new Date().toISOString(), drawn: GraphRow[] = [];
+      roots.forEach((row, index) => drawn.push(...rowCopiesHere(graph.rows, targets[index]!, row.id, positions?.[index] || undefined, session.user.id, later(now, drawn.length))));
       const answered = copiesOnTheirWay(drawn);
       // Each copy is kept in the outbox at the press, as a change of the page
       // holding its database (rowCopyKept.ts), behind what this device has

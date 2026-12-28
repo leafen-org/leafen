@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Legg til fil eller bilde",
   "buttonExecutionFailed": "Kunne ikke kjøre knappen",
+  "buttonExecutionPropertyClosed": "Denne knappen bruker en egenskap du ikke kan se eller endre, så den ble ikke kjørt. Be noen med full tilgang til databasen om å gi deg tilgang til egenskapen.",
   "buttonExecutionRefused": "Denne knappegenskapen har en handling som ikke kan kjøres. Sjekk den i Rediger egenskap.",
   "buttonExecutionTargetMissing": "En database eller side som denne knappegenskapens handling peker til, finnes ikke her. Velg den på nytt i Rediger egenskap.",
   "calendarWeekdays": {

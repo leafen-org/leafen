@@ -111,7 +111,7 @@ func (system systemJobSubject) authorizePageBody(
 ) (pageAuthorization, error) {
 	app = withAccessMemo(app)
 	minimum := pageAccessRoleForWorkspaceRequirement(requirement)
-	if fenced, err := blockMovePageFenceActive(app, pageID); err != nil || fenced {
+	if fenced, err := blockMoveHoldsSystem(app, pageID); err != nil || fenced {
 		return pageAuthorization{}, deniedUnless(err)
 	}
 	if requirement != permissionWorkspaceRead {
@@ -119,7 +119,7 @@ func (system systemJobSubject) authorizePageBody(
 			return pageAuthorization{}, err
 		} else if template {
 			// Its database stands on a page, or in another such body.
-			return authorizeDatabaseTemplateBodyBy(app, pageID, minimum, func(containerID string) (pageAuthorization, error) {
+			return authorizeDatabaseTemplateBodyBy(app, pageID, minimum, func(app core.App, containerID string) (pageAuthorization, error) {
 				return system.authorizePageBody(app, containerID, requirement)
 			})
 		}
@@ -147,7 +147,7 @@ func (system systemJobSubject) decidePage(app core.App, pageID string, minimum p
 		return pageAuthorization{}, permissionDenied()
 	}
 	if fences.Moving {
-		if fenced, err := blockMovePageFenceActive(app, pageID); err != nil || fenced {
+		if fenced, err := blockMoveHoldsSystem(app, pageID); err != nil || fenced {
 			return pageAuthorization{}, deniedUnless(err)
 		}
 	}

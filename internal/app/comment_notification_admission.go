@@ -153,10 +153,12 @@ func insertCommentNotificationEvent(
 	// Thread participants and the page's followers get a delivery even when
 	// they are not workspace members, every one of them: materialization
 	// reads them after the fixed recipients (commentNotificationFollowersAfter).
-	// Delivery decides what is personal.
+	// Delivery decides what is personal. The owner the workspace names has no
+	// membership row, so the page's audience, read from those, doesn't hold
+	// them: they are named here, whoever made the workspace.
 	fixedRecipientIDs := commentNotificationRecipients(
 		row.AuthorID,
-		authorization.Page.Workspace.OwnerID,
+		authorization.Page.Workspace.WorkspaceOwnerID,
 		authorization.Page.Page.GetString("created_by"),
 		authorization.Page.Page.GetString("last_edited_by"),
 		parentAuthorID,

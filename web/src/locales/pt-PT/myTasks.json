@@ -8,7 +8,7 @@
   "taskSources": "Fontes de tarefas",
   "newPersonalTaskDatabase": "Nova base de dados de tarefas privada",
   "missingTasks": "Não encontra as suas tarefas?",
-  "missingTasksHelp": "Só as bases de dados de tarefas podem ser fontes. Nas definições da vista de uma base de dados, escolha Estrutura e fonte › Converter em › «Converter em base de dados de tarefas» e defina-se como responsável da tarefa.",
+  "missingTasksHelp": "Só as bases de dados de tarefas podem ser fontes. Nas definições da vista de uma base de dados, escolha Estrutura e fonte → Converter em → «Converter em base de dados de tarefas» e defina-se como responsável da tarefa.",
   "dueDate": "Prazo",
   "status": "Estado",
   "group": {

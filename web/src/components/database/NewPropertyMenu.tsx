@@ -12,6 +12,7 @@ import { propertyTypeFound, propertyTypeLabel, propertyTypeNamed } from "./prope
 import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
 import type { NewPropertySource } from "./tableAddPropertyModel";
 import styles from "./PageLayoutAddMenu.module.css";
+import heldStyles from "./typeSearchHeld.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { IconPickerAnchor } from "../page/AnchoredEmojiPicker";
 import { menuIconButtonProps } from "./menuIconButton";
@@ -23,6 +24,7 @@ import { PropertyTypeInfo, usePropertyTypeTip } from "./PropertyTypeInfo";
 import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
 import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { pointerTakes } from "@/lib/pointerHover";
 
 /**
  * A new property in one column: a "속성 이름" field beside a 28px tile
@@ -46,10 +48,13 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
  * table's new column's does, named "아이콘 바꾸기" ("Change icon"), with no hover
  * tip. Where the keys go is one rule, by when it opens (newPropertyOpening):
  * the first new property since the document loaded leaves the name
- * unfocused, so the tile holds the focus and a key typed opens the types'
- * search with it, the list narrowing and the window placed again at its new
- * height ("d" in "유형 검색 중…" leaving 날짜 …); every later one puts the keys in
- * the name.
+ * unfocused and a key typed opens the types' search with it, the list
+ * narrowing and the window placed again at its new height ("d" in "유형 검색
+ * 중…" leaving 날짜 …); every later one puts the keys in the name. That search
+ * holds the keys from the start, undrawn until something is typed in it: an
+ * input method composes only where a field has the focus already, so with the
+ * focus on the tile and moved at the first key, "날짜" on a Mac came with its
+ * first letter apart. Meanwhile its keys are the tile's.
  */
 export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onClose, data }: {
   anchor: RefObject<HTMLElement | null>;
@@ -74,7 +79,12 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
   const iconRef = useRef<HTMLButtonElement>(null);
   const typeSearchRef = useRef<HTMLInputElement>(null);
   const typesRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (typeKeys) iconRef.current?.focus({ preventScroll: true }); }, [typeKeys]);
+  // On a touch screen, where a field raises the keyboard, the tile holds the keys itself.
+  useEffect(() => {
+    if (typeKeys) (fieldFocusOnOpen() ? typeSearchRef : iconRef).current?.focus({ preventScroll: true });
+  }, [typeKeys]);
+  // The tile keeps its keyboard look where the keys opened the window, the undrawn search holding them for it.
+  const [byKeys] = useState(() => anchor.current?.matches(":focus-visible") ?? false);
   // By its button as the page's property menus are by a property's name (RowPagePropertyMenu): whole up to
   // 80% of the window, scrolling past that; moved up by whole pixels till it stands wholly 10.5 over the
   // window's foot (wholeInside: at a 723px window its 578.4 list from a button whose foot is at 466 stands at 134).
@@ -126,6 +136,22 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
     }
   }
 
+  // The undrawn search's keys, the tile's: Enter and Space press it, Tab goes on from it, the arrows move the mark.
+  function onHeldKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (imeComposing(event) || keys.onNameKeyDown(event)) return;
+    if (fieldEnter(event) || event.key === " ") {
+      event.preventDefault();
+      iconRef.current?.click();
+    } else if (event.key === "Tab") {
+      iconRef.current?.focus({ preventScroll: true });
+    }
+  }
+
+  function toggleSearch() {
+    flushSync(() => setTypeQuery((current) => current === null ? "" : null));
+    if (typeQuery === null && fieldFocusOnOpen()) typeSearchRef.current?.focus({ preventScroll: true });
+  }
+
   // The keys the list holds once the search hands them over (the menu itself
   // focused); the tile's arrows move the mark, the tile keeping the keys; a
   // key typed with no field focused goes to the types' search, opened for it
@@ -153,7 +179,7 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
           {/* The new property's mark, the text type's or the icon picked, drawn
               as by any property's name field (propertyNameButtonClass). */}
           <button ref={iconRef} type="button" className={`${styles.nameType} ${propertyNameButtonClass}`}
-            {...menuIconButtonProps(t("tableView:changePropertyIcon"), iconAnchor !== null)} data-new-property-icon-button
+            {...menuIconButtonProps(t("tableView:changePropertyIcon"), iconAnchor !== null)} data-new-property-icon-button data-by-keys={byKeys || undefined}
             onClick={(event) => {
               setIconAnchor(propertyIconPickerAnchor(event.currentTarget));
             }}>
@@ -165,13 +191,15 @@ export function NewPropertyMenu({ anchor, label, types, idSource, onCreate, onCl
         <div className={styles.typeHead}>
           <span>{t("propertyType")}</span>
           <PropertyTypeSearchToggle label={t("searchTypes")} open={typeQuery !== null}
-            onClick={() => setTypeQuery((current) => current === null ? "" : null)} data={{ "data-layout-type-search-button": "" }} />
+            onClick={toggleSearch} data={{ "data-layout-type-search-button": "" }} />
         </div>
-        {typeQuery === null ? null : (
-          <input ref={typeSearchRef} autoFocus={fieldFocusOnOpen()} className={styles.typeSearch} value={typeQuery} placeholder={t("searchingTypes")} aria-label={t("searchTypes")}
-            onChange={(event) => search(event.target.value)} onKeyDown={(event) => onKeyDown(event, "search")} data-layout-type-search />
+        {typeQuery === null && !typeKeys ? null : (
+          <input ref={typeSearchRef} className={typeQuery === null ? heldStyles.held : styles.typeSearch} value={typeQuery ?? ""}
+            placeholder={t("searchingTypes")} aria-label={t("searchTypes")} tabIndex={typeQuery === null ? -1 : undefined}
+            onChange={(event) => search(event.target.value)} onKeyDown={(event) => typeQuery === null ? onHeldKeyDown(event) : onKeyDown(event, "search")}
+            data-layout-type-search={typeQuery === null ? undefined : ""} data-type-keys-held={typeQuery === null || undefined} />
         )}
-        <div ref={typesRef} className={styles.typeRows} onPointerMove={keys.onPointerMove}>
+        <div ref={typesRef} className={styles.typeRows} {...pointerTakes(keys.onPointerMove)}>
           {parts.map((part) => <Fragment key={part.title ?? ""}>
           {part.title ? <MenuPartTitle name={part.title} line={part !== parts[0]} /> : null}
           {part.rows.map((type) => (

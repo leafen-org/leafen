@@ -123,6 +123,8 @@ export interface Page extends Timestamped {
   copyNaming?: "kept" | "sources";
   /** A page read on its own that is a database's page, not a wiki's: it opens as its row's page (pagesOutsideList.ts). */
   databaseRow?: boolean;
+  /** A database row's place among the rows made, where that isn't the time it was made (createdAt): rows made at once are told apart by it (viewRowOrder.ts). */
+  madeOrder?: string;
   icon?: string;
   iconType: IconType;
   notionIcon?: Record<string, unknown> | null;
@@ -138,6 +140,9 @@ export interface Page extends Timestamped {
   isLocked?: boolean;
   /** A database item shared with the reader to edit on its own in a database they only read: its values take their edits in every view (rowValuesReadOnly). */
   editableForMe?: boolean;
+  /** A database item's values a rule hides from the reader, and those it lets them read alone, by property (propertyAccess.ts). */
+  hiddenValues?: readonly string[];
+  readOnlyValues?: readonly string[];
   /** Who locked the page, for its lock's tip; none for a page locked before it was kept. */
   lockedBy?: string;
   backlinksDisplay?: BacklinksDisplay;
@@ -188,6 +193,8 @@ export interface Page extends Timestamped {
   holdsNothing?: boolean;
   /** In the trash, and its reader may not bring it back: they may only read or comment on it. */
   restoreClosed?: boolean;
+  /** In the trash, and what keeps its reader from deleting it for good: their access to it, short of full, or, theirs in full, where it is — the page it is in, or the teamspace it tops — which they may not edit. */
+  deleteClosed?: "access" | "place";
   blockTreeLifecycleJobId?: string | null;
   commentDeleteLifecycleJobId?: string | null;
   databaseRowMoveGeneration?: string | null;

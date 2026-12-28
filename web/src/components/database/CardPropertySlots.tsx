@@ -1,15 +1,16 @@
 "use client";
 
-import { type MutableRefObject, type ReactNode, useState } from "react";
-import { createPortal } from "react-dom";
+import { type MutableRefObject, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
 import { popoverRectOf, type PopoverRect } from "@/lib/popoverPlacement";
+import { rowValueWritten } from "@/lib/propertyAccess";
 import { PersonValueLookArea } from "./PersonBadge";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { PropertyIcon } from "./PropertyIcon";
 import type { GraphProperty } from "@/contentGraph";
-import { SelectedRowsPropertyEditor, type SelectionValue } from "./TableSelectionProperties";
+import type { SelectionValue } from "./TableSelectionProperties";
+import { CardValueEditorContext } from "./cardValueEditing";
 import { isEmptyRowProperty } from "./rowPropertiesModel";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import styles from "./databaseSheet";
@@ -25,9 +26,9 @@ export const graphPropertyOf = (property: DbProperty) => ({ id: property.id, dat
   type: property.type, config: property.config }) as unknown as GraphProperty;
 const TEXT_TYPES = new Set(["title", "rich_text", "url", "email", "phone"]);
 // What is typed in a slot's field is its row's own.
-export const typed = (page: Page, environment: PropertyCellEnvironment): SelectionValue => (property, value, spans) => {
+export const typed = (page: Page, environment: PropertyCellEnvironment): SelectionValue => (property, value, spans, _typed, typedOn) => {
   const prop = { id: property.id, databaseId: property.dataSourceId, name: property.name, type: property.type, config: property.config, position: 0 } as DbProperty;
-  if (TEXT_TYPES.has(property.type)) void environment.operations.setTextValue(page.id, prop, String(value ?? ""), environment.context, spans);
+  if (TEXT_TYPES.has(property.type)) void environment.operations.setTextValue(page.id, prop, String(value ?? ""), environment.context, spans, typedOn);
   else void environment.operations.setValue(page.id, prop, value, environment.context);
 };
 
@@ -71,14 +72,28 @@ export function CardPropertySlots({ cardProps, context, page, rowId, environment
     holdRef.current = false;
     onClosed();
   }
-  const editingProperty = editing ? cardProps.find(({ id }) => id === editing.propertyId) : undefined;
-  return <>
+  const openEditor = useContext(CardValueEditorContext);
+  const ready = Boolean(editing && page);
+  // Its own picker over the slot, or a field there for what is typed, its corner 1px left of the slot's and 1.5px over it:
+  // over the view, whatever its first pick makes of the card (CardValueEditorHost), once its row is drawn.
+  useLayoutEffect(() => {
+    const property = cardProps.find(({ id }) => id === editing?.propertyId);
+    if (!editing || !property || !page || !environment) return;
+    const { left, right, top, bottom } = editing.anchor;
+    openEditor?.({ press: "editor", property, page, environment, closed: close,
+      box: { left: left - 1, top: top - 0.5, width: right - left, height: bottom - top } });
+    // Opened once for each press of a slot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, ready]);
+  return (
     <div className={className} data-card-property-slots {...rest}>
       <PersonValueLookArea look="card">
       {cardProps.map((property) => {
         const empty = !page || isEmptyRowProperty(page, property);
-        if (empty && SLOTLESS_TYPES.has(property.type)) return null;
-        const pressable = editable && !SLOTLESS_TYPES.has(property.type);
+        // Nor for a value its property's rules let the reader see alone, or not at all: it only shows.
+        const offered = !SLOTLESS_TYPES.has(property.type) && (!page || rowValueWritten(page, property.id));
+        if (empty && !offered) return null;
+        const pressable = editable && offered;
         const slot = (content: ReactNode) => (
           <span key={property.id} className={`${styles.cardLine} ${styles.draftSlot}`} data-draft-slot={property.id}
             data-draft-checkbox={property.type === "checkbox" ? "" : undefined}
@@ -97,12 +112,5 @@ export function CardPropertySlots({ cardProps, context, page, rowId, environment
       })}
       </PersonValueLookArea>
     </div>
-    {/* Its own picker over the slot, or a field there for what is typed. */}
-    {editing && editingProperty && page && environment && typeof document !== "undefined" ? createPortal(
-      // Its corner 1px left of the slot's and 1.5px over it.
-      <SelectedRowsPropertyEditor own at={{ x: editing.anchor.left - 1, y: editing.anchor.top - 1.5 }}
-        size={{ width: editing.anchor.right - editing.anchor.left, height: editing.anchor.bottom - editing.anchor.top }}
-        environment={environment} page={page} property={graphPropertyOf(editingProperty)} onValue={typed(page, environment)} onClose={close} />,
-      document.body) : null}
-  </>;
+  );
 }

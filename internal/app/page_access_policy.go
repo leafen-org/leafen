@@ -90,6 +90,27 @@ func effectiveTeamspaceRoleOnPage(
 	app core.App,
 	principalID, workspaceID, teamspaceID, pageID string,
 ) (workspaceAuthorization, pageAccessRole, error) {
+	return effectiveTeamspaceRole(app, principalID, workspaceID, teamspaceID, pageID, pageID != "")
+}
+
+// effectiveTeamspaceTopRole is the role a teamspace itself gives where its
+// pages stand at its top, whatever the pages' own shares give: none outside
+// it, and in an archived one, where nothing new goes, the role those in it
+// keep on what is there.
+func effectiveTeamspaceTopRole(app core.App, principalID, workspaceID, teamspaceID string) (pageAccessRole, error) {
+	_, role, err := effectiveTeamspaceRole(app, principalID, workspaceID, teamspaceID, "", true)
+	if isPermissionDenied(err) {
+		return pageAccessRoleNone, nil
+	}
+	return role, err
+}
+
+// effectiveTeamspaceRole is effectiveTeamspaceRoleOnPage, asked of what the
+// teamspace already holds (standing) or of something new put in it.
+func effectiveTeamspaceRole(
+	app core.App,
+	principalID, workspaceID, teamspaceID, pageID string, standing bool,
+) (workspaceAuthorization, pageAccessRole, error) {
 	// Read whether or not the person sees the teamspace: one they don't see
 	// gives them nothing below unless it is archived and they are in it.
 	authority, teamspace, decision, err := authorizeTeamspaceInvited(
@@ -105,7 +126,7 @@ func effectiveTeamspaceRoleOnPage(
 		return workspaceAuthorization{}, pageAccessRoleNone, permissionDenied()
 	}
 	if teamspace.ArchivedAt != 0 {
-		if pageID == "" || !archivedTeamspaceKeepsMember(decision) {
+		if !standing || !archivedTeamspaceKeepsMember(decision) {
 			return workspaceAuthorization{}, pageAccessRoleNone, permissionDenied()
 		}
 		memberships, err := loadActorTeamspaceMembers(app, authority, []string{teamspace.ID})

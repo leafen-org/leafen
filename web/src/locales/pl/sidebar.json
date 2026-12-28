@@ -54,6 +54,8 @@
   "logOutNoEmailTitle": "Wylogować się na tym urządzeniu?",
   "logOutNoEmailBody": "Ta przeglądarka to jedyny sposób logowania do tego konta: aby wrócić, potrzebujesz innego zalogowanego urządzenia lub kodu od administratora. Najpierw możesz ustawić hasło lub klucz dostępu w sekcji Ustawienia → Konto.",
   "logOutNoEmailBodyApp": "Ta aplikacja to jedyny sposób na dostęp do tego konta: powrót wymaga innego zalogowanego urządzenia lub kodu od administratora. Najpierw możesz ustawić hasło lub klucz dostępu w sekcji Ustawienia → Konto.",
+  "logOutNoEmailBodyService": "Ta przeglądarka to jedyny sposób wejścia na to konto: aby wrócić, potrzebujesz innego zalogowanego urządzenia albo kodu od administratora. Możesz najpierw ustawić hasło lub klucz dostępu w ustawieniach konta, które otwiera się z menu konta.",
+  "logOutNoEmailBodyServiceApp": "Ta aplikacja to jedyny sposób wejścia na to konto: aby wrócić, potrzebujesz innego zalogowanego urządzenia albo kodu od administratora. Możesz najpierw ustawić hasło lub klucz dostępu w ustawieniach konta, które otwiera się z menu konta.",
   "logOutWayBackUnreadBody": "Nie można połączyć się z serwerem, aby sprawdzić, czy to konto ma inny sposób dostępu niż ta przeglądarka. Jeśli go nie ma, powrót wymaga innego zalogowanego urządzenia lub kodu od administratora.",
   "logOutWayBackUnreadBodyApp": "Nie można połączyć się z serwerem, aby sprawdzić, czy to konto ma inny sposób dostępu niż ta aplikacja. Jeśli go nie ma, powrót wymaga innego zalogowanego urządzenia lub kodu od administratora.",
   "remoteSignOutUnresolved": "Na tym urządzeniu wylogowano Cię, ale sesja na serwerze jest nadal otwarta. Spróbuj ponownie lub skontaktuj się z administratorem.",

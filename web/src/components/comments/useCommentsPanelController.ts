@@ -35,6 +35,7 @@ import {
   discussionsInScope,
   type DiscussionFilter,
 } from "./discussionListModel";
+import { editAsStep, noteDeletedStep, noteReactedStep, noteResolvedStep, settleAsStep } from "./discussionSteps";
 import { suggestionFacts } from "./suggestionModel";
 import { hasQuotePlaces, type CommentQuotePlaces } from "./commentQuotePlaces";
 import { commentBlockElement } from "./commentBlockElement";
@@ -291,11 +292,17 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     }
   }
 
+  const asThread = ({ id }: NativeComment) => ({
+    service, target, id, say: (message: string, tone?: Parameters<NonNullable<typeof input.onStatus>>[1]) => input.onStatus?.(message, tone),
+  });
+
   function toggleResolved(comment: NativeComment) {
     // A page's own thread reopened shows again under the title with its
     // replies and its reply row open (titleThreadReveal).
     if (comment.resolved && !comment.blockId && !commentPropertyId(comment.body)) reopenTitleThread(comment.id);
-    void service.update(target, comment, { resolved: !comment.resolved }).catch((error: unknown) => {
+    const saving = service.update(target, comment, { resolved: !comment.resolved });
+    noteResolvedStep(asThread(comment), !comment.resolved, saving);
+    saving.catch((error: unknown) => {
       // Resolved or reopened elsewhere meanwhile, the thread, read again, is as asked: said so, with nothing to try again.
       const now = service.getSnapshot(target).comments.find(({ id }) => id === comment.id);
       if (now?.resolved !== !comment.resolved) report(error);
@@ -306,33 +313,37 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   function settle(comment: NativeComment, decision: "accept" | "reject") {
     // A suggestion that made blocks, or suggests blocks away, keeps or removes them as it settles.
     const facts = suggestionFacts(comment), madeBlocks = (facts?.blocks ?? 0) > 0 || (facts?.removes ?? 0) > 0;
-    void service.settle(target, comment, decision).then(() => {
+    settleAsStep(asThread(comment), comment, decision, () => {
       if (madeBlocks) announceSettledBlockSuggestion(target);
-    }, report);
+    }).catch(report);
   }
 
   // An edit that changed its files holds the ones kept and those added.
   function edit(comment: NativeComment, spans: readonly TextSpan[], files?: { kept: readonly string[]; added: readonly string[] }) {
     const { attachmentIds, ...body } = editedCommentBody(comment, spans);
     const ids = files ? [...files.kept, ...files.added] : attachmentIds ?? [];
-    void service.update(target, comment, { body: ids.length > 0 ? { ...body, attachmentIds: ids } : body }).catch(report);
+    editAsStep(asThread(comment), comment, ids.length > 0 ? { ...body, attachmentIds: ids } : body).catch(report);
   }
 
   // Deleting a file from a comment keeps the rest of the comment.
   function removeAttachment(comment: NativeComment, fileId: string) {
     const { attachmentIds = [], ...rest } = keptCommentBody(comment.body);
     const ids = attachmentIds.filter((id) => id !== fileId);
-    void service.update(target, comment, { body: ids.length > 0 ? { ...rest, attachmentIds: ids } : rest }).catch(report);
+    editAsStep(asThread(comment), comment, ids.length > 0 ? { ...rest, attachmentIds: ids } : rest).catch(report);
   }
 
   // Taking back the last reaction of a thread begun by a reaction to text,
   // with no replies, removes the thread.
   function react(comment: NativeComment, emoji: string, reacted: boolean) {
-    void service.react(target, comment, emoji, reacted).then((next) => {
-      if (reacted || !isReactionThread(next) || next.reactions.length > 0) return;
-      if ((repliesByParent.get(next.id)?.length ?? 0) > 0) return;
-      remove(next);
-    }, report);
+    const send = async (shown: NativeComment, on: boolean) => {
+      const next = await service.react(target, shown, emoji, on);
+      if (on || !isReactionThread(next) || next.reactions.length > 0) return;
+      if (service.getSnapshot(target).comments.some((one) => one.parentId === next.id)) return;
+      void service.remove(target, next).catch(report);
+    };
+    const saving = send(comment, reacted);
+    noteReactedStep(asThread(comment), userId, emoji, reacted, saving, send);
+    saving.catch(report);
   }
 
   /** Adds or takes back the person's emoji on the page itself. */
@@ -353,7 +364,9 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   }
 
   function remove(comment: NativeComment) {
-    void service.remove(target, comment).catch(report);
+    const saving = service.remove(target, comment);
+    noteDeletedStep(asThread(comment), saving);
+    saving.catch(report);
   }
 
   function reveal(comment: NativeComment) {

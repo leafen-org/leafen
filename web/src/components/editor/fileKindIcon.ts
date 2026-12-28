@@ -1,5 +1,5 @@
 import { CodeIcon, FileRowPage, FileRowUpload, PdfRowIcon, SheetRowIcon, SlidesRowIcon, TableIcon } from "@/icons/leafen";
-import { documentKindOf } from "@/lib/documentKinds";
+import { documentKindOf, fileTypeRead } from "@/lib/documentKinds";
 
 /** A file row's kind: a document's, else a code file's or a table's (fileRowKindOf). */
 export type FileRowKind = NonNullable<ReturnType<typeof documentKindOf>> | "code" | "table";
@@ -16,7 +16,7 @@ const TABLE_TYPES = new Set(["text/csv"]);
 export function fileRowKindOf(name: string, contentType: string): FileRowKind | null {
   const document = documentKindOf(name, contentType);
   if (document) return document;
-  const type = contentType.split(";")[0].trim().toLowerCase();
+  const type = fileTypeRead(name, contentType);
   const typeless = !type || type === "application/octet-stream";
   if (CODE_TYPES.has(type) || typeless && /\.(?:json|html?)$/iu.test(name.trim())) return "code";
   if (TABLE_TYPES.has(type) || typeless && /\.csv$/iu.test(name.trim())) return "table";

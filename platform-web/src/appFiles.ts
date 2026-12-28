@@ -21,7 +21,7 @@ export type AppFile = { file: string; pass: string; name: string; type: string; 
 export type Told = { ok: true; [answer: string]: unknown } | { ok: false; error: string; message: string };
 
 /** What the asks here go by: the app, whose screen it is, and how they read. */
-export type Asker = { slug: string; name: string; session: Session; language: string; roomFor?: () => () => void };
+export type Asker = { slug: string; name: string; session: Session; language: string };
 
 const passShape = /^lfp_[A-Za-z0-9_-]{8,2000}\.[A-Za-z0-9_-]{10,64}$/u;
 

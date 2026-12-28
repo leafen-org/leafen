@@ -30,7 +30,7 @@ import { BlockActionMenu, type BlockPageInAnchor } from "./BlockActionMenu";
 import { BlockMenuFooter } from "./BlockMenuFooter";
 import { menuLettingGo, openViewLettingGo } from "./blockMenuLetGo";
 import { blockCaptionHeld, blockCaptionShown } from "./blockCaptionModel";
-import { applyBlockColor, blockMenuCountedTexts, blockMenuOwnTextReads, blockMenuSelection } from "./blockHandleModel";
+import { applyBlockColor, blockMenuCountedTexts, blocksHaveColor, blockMenuOwnTextReads, blockMenuSelection } from "./blockHandleModel";
 import { blockMenuActions } from "./blockMenuActions";
 import { chosenBlocksTakeColor } from "./blockMenuSeveral";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
@@ -46,6 +46,7 @@ import { caretOnceAnswered, focusBlockControlSettled, focusEditable, focusEditab
 import { focusNativeTiptapLineEnd, nativeTiptapLineAbove } from "./nativeTiptapFocus";
 import { requestSlashLine } from "./slashLineRequest";
 import { rememberUsedEditorColor, storedEditorColor } from "./colorMemory";
+import { colorTakenOff } from "./selectionToolbarModel";
 import { type EditorBlockCommand, type EditorBlockMenuAnchor, requestEditorSelectionCommand, runChosenBlockKey, useEditorBlockCommand } from "./editorCommands";
 import { syncedBlockActions } from "./SyncedBlockContent";
 import { turnBookmarkIntoMention } from "./bookmarkMention";
@@ -223,12 +224,14 @@ export function ActiveBlockHandle({
   }
   // Shortcuts from the block's text or from selected blocks open what this handle owns.
   function runCommand(command: EditorBlockCommand, anchor?: EditorBlockMenuAnchor) {
-    // ⌘⇧H applies the color last used (before any, opens the colors): to the selected
-    // text, else to the selected blocks or the one typed in where their menu has "색" (chosenBlocksTakeColor), else nothing.
+    // ⌘⇧H turns the color last used on and off (before any, opens the colors): of the selected
+    // text, else of the selected blocks where their menu has "색" (chosenBlocksTakeColor), else nothing.
     const recent = command === "color" ? storedEditorColor() : null;
     if (command === "color" && !chosenBlocksTakeColor(adapter, selectedIds)) return;
     if (recent) {
-      if (!requestEditorSelectionCommand("color")) applyColor(recent);
+      if (requestEditorSelectionCommand("color")) return;
+      if (blocksHaveColor(adapter.graph, selectedIds, recent)) applyBlockColor(adapter, selectedIds, colorTakenOff(recent));
+      else applyColor(recent);
     } else if (command === "menu" || command === "color" || command === "colorMenu" || command === "turn") {
       // A phone's "작업" sheet leaves no caret behind when it closes.
       caretHeld.current = !(phone && command === "menu") && Boolean(editor?.view.hasFocus());
@@ -550,7 +553,8 @@ export function ActiveBlockHandle({
           code={block.type === "code" && !adapter.readOnly ? codeMenu(adapter, block, () => setActionOpen(false), notify, () => caretHeld.current && editor?.view.focus()) : undefined}
           {...blockOwnMenuRows(adapter, block, () => setActionOpen(false))}
           bookmark={bookmarkUrl && !adapter.readOnly ? {
-            onTurnMention: () => { setActionOpen(false); turnBookmarkIntoMention(adapter, block, bookmarkUrl, editorContext?.controller.run); },
+            // Chosen from its caption's menu too (⌘/), which goes with the card: the caret has no line to go back to.
+            onTurnMention: () => { onSelect?.(); setActionOpen(false); turnBookmarkIntoMention(adapter, block, bookmarkUrl, editorContext?.controller.run); },
             onCopySource: () => {
               setActionOpen(false);
               // Said as "링크 복사 완료", as a link mention's copy says it.

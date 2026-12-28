@@ -9,7 +9,10 @@ import (
 // change the page, how its input and document are prepared and checked — and
 // what preparing the mutation leaves for applying it (content_graph_mutation_owner.go).
 type contentGraphMutationHooks struct {
-	Authorize             func(core.App) (pageAuthorization, error)
+	Authorize func(core.App) (pageAuthorization, error)
+	// BesideHeldDatabase opens the write to a page one of whose databases
+	// alone is stuck being moved back (undo_hold_database_lock.go).
+	BesideHeldDatabase    bool
 	PrepareInput          func(core.App, pageAuthorization, *crdt.Doc, graphMutationInput) (graphMutationInput, error)
 	BeforeApply           func(core.App, pageAuthorization, *crdt.Doc) error
 	BeforeApplyOperations func(core.App, pageAuthorization, *crdt.Doc, []graphOperation) error
@@ -75,9 +78,12 @@ type contentGraphMutationHooks struct {
 	// the page's graph — a row put in the trash or brought back — so a page
 	// behind it reads those alone (content_graph_changed_rows.go).
 	ChangedRows func() []string
-	// LiftedTextBlockIDs are the blocks whose text updates came from their
-	// content (content_graph_block_text_lift.go): text the page already has wins.
-	LiftedTextBlockIDs  map[string]struct{}
+	// LiftedTexts are the words the change's blocks gave in their contents, by
+	// block (content_graph_block_text_lift.go).
+	LiftedTexts map[string]graphLiftedText
+	// SentBlocks are the blocks the change sends with what their writer read,
+	// as sent (content_graph_block_base_names.go).
+	SentBlocks          []graphSentBlock
 	ReplaceExistingText bool
 	// KeepSuggestedText says the texts the change replaces were read as
 	// the page stands, its open suggestions' words left out, so they keep
@@ -215,6 +221,13 @@ type contentGraphMutationHooks struct {
 	// cannot see, a property its access rules keep from them —, so what their
 	// own edit of those rows meets does not stop it.
 	MirrorsRelationPair bool
+	// RowsComeBack marks the write of a page going into a database: the values
+	// it left there when it went come back with it (database_row_kept_values.go),
+	// whoever moves it, which is no change of theirs.
+	RowsComeBack bool
+	// RowsCopied marks the write of rows copied with their pages: each copy
+	// holds what its row does, over a limit set after it too.
+	RowsCopied bool
 	// SettingsAsAsked gives a property whose type the write changes just the
 	// settings asked for, as Notion's API does; the Notion-compatible API's
 	// data source writes ask for it. Made a select or multi-select, it has
@@ -279,6 +292,14 @@ type contentGraphMutationPreparation struct {
 // whose databases stand as they did (settleDatabaseSourceHistory).
 func (hooks *contentGraphMutationHooks) bringsBackStored() bool {
 	return hooks.StoredBlocks || hooks.WorkspaceImportReplaceRollback || hooks.WorkspaceImportReplaceJobID != ""
+}
+
+// keepsValuesAsStored is whether the change's rows come with the values they
+// were stored with, those over a limit their column took later too: what
+// bringsBackStored does, a Leafen file's restore, a page going back into a
+// database, and a copy of a row.
+func (hooks *contentGraphMutationHooks) keepsValuesAsStored() bool {
+	return hooks.bringsBackStored() || hooks.FileRestore || hooks.RelationPairsAsWritten || hooks.RowsComeBack || hooks.RowsCopied
 }
 
 // beforeOperations runs a change's steps just before its operations apply:

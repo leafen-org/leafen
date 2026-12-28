@@ -1,9 +1,10 @@
+import { Fragment, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { ServerAppsIcon } from "@/icons/leafen";
 import { appLineScore } from "@/lib/menuSearch";
-import { NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMenu";
+import { NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { runAppMenuAction } from "./appMenuAction";
 import { runPlatformAppAction } from "./platformAppAction";
@@ -28,25 +29,28 @@ export function appLinesFound<T>(query: string, lines: readonly T[], words: (lin
  * with Leafen's "앱" mark and the app's name beside it so no app passes as
  * Leafen or another, running the app's action on that row or page. The
  * menu's search finds them as it finds its own (appLinesFound), after its
- * own rows and with no divider before them, as its own rows stand. The
- * platform's apps add theirs the same way (usePagesApps).
+ * own rows. The platform's apps add theirs the same way (usePagesApps).
+ *
+ * Null where no app adds one: the menu parts the rows it is given
+ * (menuOrder's "apps"), so a row that draws nothing would still get a
+ * divider, and one of its own would double the menu's.
  */
-export function AppMenuLines({ menu, targetId, query = "", className, dividerClassName, hintClassName, onDone }: {
+export function useAppMenuLines({ menu, targetId, query = "", className, hintClassName, onDone }: {
   menu: "row" | "page";
-  targetId: string;
+  /** The page or row the actions run on; none where the menu takes no app's lines. */
+  targetId: string | undefined;
   /** What the menu's search holds. */
   query?: string;
   className: string;
-  dividerClassName: string;
   hintClassName: string;
   /** Closes the menu once a line is chosen. */
   onDone(): void;
-}) {
+}): ReactElement | null {
   const { t, i18n } = useTranslation("common");
   const pages = useProductPages();
   const toast = useOptionalProductToast();
   const organizationId = pages?.organizationId;
-  const { plugins, platform } = usePagesApps(pages?.session, organizationId, Boolean(organizationId));
+  const { plugins, platform } = usePagesApps(pages?.session, organizationId, Boolean(organizationId && targetId));
   type Line = { key: string; id: string; action: string; label: string; appName: string; usable?: UsableApp; platform?: PlatformPageApp };
   const lines = appLinesFound(query, [
     ...plugins.filter((app) => app.tenancyKey === `org:${organizationId}`)
@@ -56,11 +60,10 @@ export function AppMenuLines({ menu, targetId, query = "", className, dividerCla
     ...platform.flatMap((app) => app.menuActions.filter((line) => line.on.includes(menu)).map((line): Line => ({
       key: `platform:${app.id}:${line.key}`, id: `${app.id}:${line.key}`, action: line.action, platform: app, label: line.name, appName: app.name }))),
   ], (line) => `${line.label} ${line.appName}`);
-  if (lines.length === 0 || !pages?.session) return null;
+  if (lines.length === 0 || !targetId || !pages?.session) return null;
   const session = pages.session;
   return (
-    <>
-      {query.trim() ? null : <NativeMenuSeparator className={dividerClassName} />}
+    <Fragment key="apps">
       {lines.map(({ key, id, action, usable, platform: platformApp, label, appName }) => (
         <NativeActionMenuItem key={key} type="button" className={className} data-menu-item role="menuitem"
           data-app-menu-line={id}
@@ -88,6 +91,6 @@ export function AppMenuLines({ menu, targetId, query = "", className, dividerCla
             {t(platformApp ? "appPlace.platformMarkNamed" : "appPlace.markNamed", { app: appName })}</span>
         </NativeActionMenuItem>
       ))}
-    </>
+    </Fragment>
   );
 }

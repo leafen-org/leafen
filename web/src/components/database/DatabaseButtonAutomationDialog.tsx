@@ -8,7 +8,7 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { DatabaseButtonActionsEditor } from "./DatabaseButtonActionsEditor";
 import styles from "./DatabaseAutomationDialog.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
-import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
+import { buttonConfigNamed, databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneButtonAutomationScreen } from "./PhoneButtonAutomationScreen";
 
@@ -52,7 +52,7 @@ export function DatabaseButtonAutomationDialog({ property, current, properties, 
     const live = current() ?? property;
     const next = draftName.trim();
     if (!next || readOnly) { setDraftName(databaseButtonLabel(live)); return; }
-    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: { ...live.config, buttonLabel: next } });
+    if (next !== databaseButtonLabel(live)) onSave({ ...live, config: buttonConfigNamed(live.config, next) });
   };
   if (typeof document === "undefined") return null;
   if (phone) return <PhoneButtonAutomationScreen property={property} current={current} readOnly={readOnly} actions={actions} onSave={onSave} onDone={onClose} />;

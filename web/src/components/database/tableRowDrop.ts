@@ -21,8 +21,8 @@ type Lines = { to?: string; groupOf(rowId: string): string | undefined };
  * that saves rows alone.
  */
 export function tableRowsDropped(view: GraphView, shown: readonly GraphRow[], sourceIds: readonly string[],
-  target: { id: string; side: "before" | "after" }, grouped?: { property: GraphProperty; groups: Groups; lines?: Lines }) {
-  const values = groupValues(view, shown, sourceIds, target.id, grouped);
+  target: { id: string; side: "before" | "after" } | null, grouped?: { property: GraphProperty; groups: Groups; lines?: Lines }) {
+  const values = groupValues(view, shown, sourceIds, target?.id ?? "", grouped);
   return { ...shownRowsPlaced(view, shown, sourceIds, target, values), values };
 }
 

@@ -66,6 +66,10 @@
     "exportsOff": "Uhamishaji nje umezimwa na shirika lako au nafasi ya timu ya ukurasa huu.",
     "move": "Kuhamisha ukurasa huu kunahitaji ufikiaji kamili.",
     "moveAbove": "Kuhamisha ukurasa huu kunahitaji ufikiaji wa kuhariri kwenye ukurasa ulio juu yake.",
+    "moveTeamspace": "Kuhamisha ukurasa huu kunahitaji ruhusa ya kuhariri nafasi yake ya timu.",
+    "moveSome": "Baadhi ya hizi zinahitaji ufikiaji wa juu zaidi ili kuhamishwa: {{names}}",
+    "moveSomeMore_one": "Baadhi ya hizi zinahitaji ufikiaji wa juu zaidi ili kuhamishwa: {{names}} na {{count}} zaidi",
+    "moveSomeMore_other": "Baadhi ya hizi zinahitaji ufikiaji wa juu zaidi ili kuhamishwa: {{names}} na {{count}} zaidi",
     "trash": "Kuhamisha ukurasa huu kwenye Tupio kunahitaji ruhusa ya kuhariri ukurasa ulio juu yake."
   },
   "customize": {

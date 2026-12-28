@@ -11,21 +11,31 @@ import (
 
 // markAccountEmailUnproven keeps an account's address as not proven.
 func markAccountEmailUnproven(app core.App, userID, email string) error {
-	return holdAccountEmailUnproven(app, userID, email, false)
+	return holdAccountEmailUnproven(app, userID, email, false, false)
 }
 
 // markSignupEmailUnproven keeps the address an account signed up with, where
 // the server asked no confirmation, as not proven: its password reset link
 // still goes there (passwordResetReaches).
 func markSignupEmailUnproven(app core.App, userID, email string) error {
-	return holdAccountEmailUnproven(app, userID, email, true)
+	return holdAccountEmailUnproven(app, userID, email, true, false)
 }
 
-func holdAccountEmailUnproven(app core.App, userID, email string, signup bool) error {
+// markGivenEmailUnproven keeps the address a copied invitation link gave an
+// account as not proven, but the company's word all the same
+// (account_email_vouched.go).
+func markGivenEmailUnproven(app core.App, userID, email string) error {
+	return holdAccountEmailUnproven(app, userID, email, false, true)
+}
+
+// holdAccountEmailUnproven keeps it; one another's word gave the account
+// before stays given.
+func holdAccountEmailUnproven(app core.App, userID, email string, signup, given bool) error {
 	_, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_unproven_account_emails}} ([[email]], [[user_id]], [[signup]]) VALUES ({:email}, {:userId}, {:signup})
-		ON CONFLICT ([[email]]) DO UPDATE SET [[user_id]] = excluded.[[user_id]], [[signup]] = excluded.[[signup]]
-	`).Bind(dbx.Params{"email": normalizePageShareEmail(email), "userId": userID, "signup": signup}).Execute()
+		INSERT INTO {{leafen_unproven_account_emails}} ([[email]], [[user_id]], [[signup]], [[given]]) VALUES ({:email}, {:userId}, {:signup}, {:given})
+		ON CONFLICT ([[email]]) DO UPDATE SET [[user_id]] = excluded.[[user_id]], [[signup]] = excluded.[[signup]],
+			[[given]] = CASE WHEN [[user_id]] = excluded.[[user_id]] THEN max([[given]], excluded.[[given]]) ELSE excluded.[[given]] END
+	`).Bind(dbx.Params{"email": normalizePageShareEmail(email), "userId": userID, "signup": signup, "given": given}).Execute()
 	return err
 }
 

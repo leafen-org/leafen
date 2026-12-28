@@ -25,6 +25,7 @@
     "pickDate": "Välj datum",
     "untilAction": "Verifiera till detta datum",
     "verified": "Verifierad",
+    "expired": "Verifierad har gått ut",
     "someone": "någon",
     "verifiedUntil": "Till {{date}}",
     "verifiedIndefinitelyTip": "Verifierad av <name>{{name}}</name> utan slutdatum",

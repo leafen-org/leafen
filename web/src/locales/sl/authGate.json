@@ -22,7 +22,8 @@
     "wiki": "Stran, ki jo deli ta povezava za povabilo gosta, se pretvarja v wiki ali iz njega, zato do nje trenutno ne morete dostopati. Povezava ni bila uporabljena: ko bo to končano, jo znova odprite.",
     "other": "Stran, ki jo deli ta povezava za povabilo gosta, ima v teku drugo spremembo, zato do nje trenutno ne morete dostopati. Povezava ni bila uporabljena: ko bo to končano, jo znova odprite.",
     "movingBack": "Bloki, premaknjeni med stranjo iz te povezave za goste in drugo stranjo, so obtičali na poti nazaj, zato zdaj ne morete vstopiti. Povezava ni bila porabljena. Strežnik poskusi znova vsakih 5 minut, zato jo odprite pozneje; če se to ne uredi, obvestite osebo, ki jo je poslala.",
-    "workspaceMovingBack": "Stran iz te povezave za goste je obtičala na poti nazaj iz drugega delovnega prostora, zato zdaj ne morete vstopiti. Povezava ni bila porabljena. Strežnik poskusi znova vsakih 5 minut, zato jo odprite pozneje; če se to ne uredi, obvestite osebo, ki jo je poslala."
+    "workspaceMovingBack": "Stran iz te povezave za goste je obtičala na poti nazaj iz drugega delovnega prostora, zato zdaj ne morete vstopiti. Povezava ni bila porabljena. Strežnik poskusi znova vsakih 5 minut, zato jo odprite pozneje; če se to ne uredi, obvestite osebo, ki jo je poslala.",
+    "databaseMovingBack": "Zbirka podatkov, ki se je premikala med stranjo, ki jo deli ta povezava za goste, in drugo stranjo, se je zataknila pri vračanju, zato trenutno ne morete vstopiti. Povezava ni bila uporabljena. Strežnik poskuša znova vsakih 5 minut, zato jo odprite pozneje; če se to ne uredi, povejte osebi, ki vam jo je poslala."
   },
   "nameInvitationUsed": "To povabilo je bilo že uporabljeno. Za novo povabilo prosite osebo, ki vas je povabila.",
   "nameInvitationWithdrawn": "To povabilo je bilo preklicano. Za novo povabilo prosite osebo, ki vas je povabila.",
@@ -335,6 +336,7 @@
   "invitationTitle": "Povabljeni ste",
   "invitationLeadBy": "{{inviter}} vas vabi v {{place}}.",
   "invitationLeadPageBy": "{{inviter}} vas vabi na stran {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} je delil/-a {{place}} z vami v storitvi {{service}}.",
   "invitationLeadTo": "Povabilo iz {{place}}.",
   "invitationBody": "Izberite ime in že lahko začnete.",
   "invitationBodyAsks": "Izberite ime in nato zaprosite za pridružitev temu delovnemu prostoru.",
@@ -409,6 +411,7 @@
   "phoneDeviceBody": "Strežnik ima javni naslov, zato ga lahko odpre tudi telefon.",
   "signedInLink": {
     "invitationTitle": "To povabilo ustvari nov račun",
+    "invitationOverTitle": "Tega povabila ni mogoče uporabiti",
     "guestLinkTitle": "To je povezava za povabilo gosta",
     "guestLinkNotTaken": "Račun {{account}} te povezave za povabilo gosta ni mogel uporabiti. Odprite jo znova in, če še vedno ne deluje, obvestite pošiljatelja.",
     "invitationBodyFor": "To je povabilo za osebo {{invited}}, da ustvari račun in se pridruži. Ta brskalnik je prijavljen kot {{account}}, zato povabilo tukaj ni bilo uporabljeno. Odprite ga v napravi povabljene osebe ali v drugem brskalniku oziroma zasebnem oknu.",

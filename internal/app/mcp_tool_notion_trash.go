@@ -134,6 +134,9 @@ func trashMCPNotionItems(ctx context.Context, app core.App, raw []string, confir
 			continue
 		}
 		item, err := mcpFindTrashItem(app, authority, id, databases, false)
+		if err == nil {
+			err = mcpTrashRefusal(app, authority.PrincipalID, item)
+		}
 		if err != nil {
 			return nil, notionMCPTrashOutput{}, err
 		}

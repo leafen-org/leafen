@@ -7,7 +7,7 @@ import { embedBoxFrameWidth, embedBoxWidth, fileBlockAlignment } from "./blockFi
 import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
 import { keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
 import { BlockEmptyLinkPane, BlockEmptyPopover, BlockEmptyUploadPane, BlockEmptyRow } from "./BlockEmptyPopover";
-import { embedDefaultHeight, embedServiceForLink, embedServiceFrame, embedServiceOf, ownBlockService, serviceWindowText } from "./embedServices";
+import { EMBED_DEFAULT_HEIGHT, embedDefaultHeight, embedServiceFrame, embedServiceOf, embedServiceTaking, ownBlockService, serviceWindowText } from "./embedServices";
 import { EmbedReaderOriginal } from "./EmbedReaderOriginal";
 import { EmbedUnknownLink } from "./EmbedUnknownLink";
 import { embedBecomesBookmark } from "./embedMadeBookmark";
@@ -44,18 +44,20 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
   const service = embedServiceOf(block);
   // The link stays as given; it draws in its service's frame.
   const player = streamingVideoEmbed(storedUrl);
-  // A service's embed draws only its service's links; another stays its row with
-  // "알 수 없는 URL" (a design tool's community file).
+  // A service's embed draws only its service's links; another it holds — a link preview's window's, one the block
+  // API gave — stays its row with "알 수 없는 URL" (a design tool's community file).
   const unknownLink = Boolean(service && storedUrl && !player && !embedServiceFrame(storedUrl, service.id));
   // A Google Maps short link draws the Maps page it leads to, and no frame while the server follows it.
   const mapsPage = useGoogleMapsShortLink(adapter, block);
   const following = mapsPage === "";
   const given = mapsPage || storedUrl;
+  // The height its frame opens at: a map's area goes by it, and sizing the frame leaves the map as it is.
+  const [openedHeight] = useState(() => typeof block.content.height === "number" && block.content.height > 0 ? block.content.height : EMBED_DEFAULT_HEIGHT);
   // Its frame opens a web address, one without its scheme over https, never a
   // page of this app (blockWebAddress); words that are no address, which
   // the block API keeps, open as one and fail ("not a url" framed as
   // https://not%20a%20url/).
-  const source = player ?? embedServiceFrame(given, service?.id) ?? providerEmbedUrl(given) ?? given;
+  const source = player ?? embedServiceFrame(given, service?.id) ?? providerEmbedUrl(given, openedHeight) ?? given;
   const url = unknownLink ? "" : blockWebAddress(source) || unopenedFrameAddress(storedUrl);
   // One whose scheme no frame here loads shows a card instead (embedAddressRefused).
   const refused = Boolean(url) && embedAddressRefused(source);
@@ -103,8 +105,8 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
   function commitEmbed(value: string) {
     const normalized = givenWebLink(value);
     if (!normalized) return blockItemText("embed.invalidLink");
-    // The service it was made for, or the one the link is.
-    const target = service ?? embedServiceForLink(normalized);
+    // The service the link is, or the one it was made for where that takes its own links alone.
+    const target = embedServiceTaking(service, normalized);
     if (embedBecomesBookmark(normalized, target?.id)) {
       adapter.replaceBlocks([{ ...block, type: "bookmark", content: { url: normalized } }]);
       return "";
@@ -121,7 +123,7 @@ export function EmbedBlock({ adapter, block, nested = false, linkRead: readAtMak
       adapter.replaceBlocks([{ ...block, type: fileKind, content: { url: normalized } }]);
       return "";
     }
-    adapter.updateBlock(block, { url: normalized });
+    adapter.updateBlock(block, service && target !== service ? { url: normalized, service: undefined } : { url: normalized });
     // An address with no file ending is read as the picture's window reads it: an SVG
     // becomes a picture, another picture keeps an embed of its own size (readLinkedPicture).
     if (!target && !blockTypeForPastedAssetUrl(normalized) && !providerEmbedUrl(normalized)) void readLinkedPicture(adapter, block.id, normalized);

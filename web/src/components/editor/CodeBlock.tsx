@@ -1,4 +1,5 @@
-import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { heldByPageLock } from "./heldControlPress";
+import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import type { GraphBlock } from "@/contentGraph";
 import { MenuSelect } from "@/components/database/MenuSelect";
@@ -10,6 +11,7 @@ import { usePointedByMove } from "@/lib/pointerHover";
 import { rememberCodeBlockLanguage } from "@/lib/blockDefaults";
 import { CodeWrapIcon, Copy, DotsHorizontal } from "@/icons/leafen";
 import { blockItemText } from "./blockItemLabels";
+import { codeBoxPress } from "./codeBoxPress";
 import { codeLanguageOptions, codeLanguageSearchRank, PLAIN_TEXT_CODE_LANGUAGE } from "./codeLanguages";
 import { openBlockToolMenu, requestEditorBlockSelection } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -72,7 +74,7 @@ function shownCode(text: string) {
   return text.endsWith("\n") ? `${text}\u200b` : text;
 }
 
-/** How many characters of the colored copy come before a press on it, or its end. */
+/** How many characters of the code, or of its colored copy, come before a press on it, or its end. */
 function pressedOffset(copy: HTMLElement, x: number, y: number): number | "end" {
   const doc = copy.ownerDocument as Document & { caretPositionFromPoint?(x: number, y: number): { offsetNode: Node; offset: number } | null };
   const at = doc.caretPositionFromPoint?.(x, y) ?? null;
@@ -106,6 +108,7 @@ export function CodeBlock({
   /** The way its code reads, by its first letter (NativeTiptapTextView). */
   reads?: "ltr" | "rtl";
 }) {
+  const underLock = heldByPageLock(adapter);
   const notice = useCopyNotice();
   const stored = typeof block.content.language === "string" ? block.content.language.trim() : "";
   const language = stored === PLAIN_TEXT_CODE_LANGUAGE ? "" : stored;
@@ -161,6 +164,35 @@ export function CodeBlock({
     return notice(codeText, blockItemText("code.copied"));
   }
 
+  const pressOf = (event: MouseEvent<HTMLElement>) => {
+    const lines = highlightRef.current ?? codeRef.current;
+    return lines ? codeBoxPress(event, lines, reads, engineFocused) : "block";
+  };
+  // A press on the colored copy, or in the box's room past the lines' ends
+  // and under them, resumes editing the code where it was pressed, the caret
+  // at the press, linked words too, which code doesn't draw as links
+  // (codeHighlightPrismHtml.ts). Its bar only scrolls, the caret and the
+  // chosen blocks as they were: a press there put the caret at the code's end
+  // and the code jumped to it. The room its lines start from chooses the
+  // block (BlockFrame).
+  function pressBox(event: MouseEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest('[data-rt-editable="true"]')) return;
+    const press = pressOf(event);
+    if (press === "block") return;
+    // BlockFrame would choose the block after this.
+    event.stopPropagation();
+    // The bar scrolls all the same; let be, its press gave the page's text the focus.
+    if (press === "bar") event.preventDefault();
+    if (press === "bar" || adapter.readOnly && !showHighlight) return;
+    // With the caret already in the code, Shift takes its words up to the press, and two or three presses the word or
+    // line there, as the browser does beside any text.
+    if (engineFocused && (event.shiftKey || event.detail > 1)) return;
+    event.preventDefault();
+    const lines = highlightRef.current ?? codeRef.current;
+    const placed = lines && focusEditable(block.id, pressedOffset(lines, press.x, press.y));
+    if (placed && event.button === 0 && engine) followKeptDrag(engine.controller.editor.view);
+  }
+
   return (
     <div
       ref={blockRef}
@@ -174,7 +206,7 @@ export function CodeBlock({
     >
       {/* Its language, copy, wrap and "⋯" read left to right in every block,
           at its top end: the top left of one whose code reads from the right. */}
-      <div className={styles.codeToolbar} contentEditable={false} role="toolbar" aria-label={blockItemText("code.toolbar")} dir="ltr"
+      <div className={styles.codeToolbar} data-held-by-lock={underLock ? "" : undefined} contentEditable={false} role="toolbar" aria-label={blockItemText("code.toolbar")} dir="ltr"
         data-code-reads={reads}>
         <span className={styles.codeLanguageHold} onPointerDownCapture={rememberCaret}>
         <MenuSelect
@@ -231,7 +263,8 @@ export function CodeBlock({
         >
           <CodeWrapIcon size="small" aria-hidden="true" />
         </button>
-        {adapter.readOnly ? null : (
+        {/* On a locked page it opens the block's short menu (ReadOnlyBlockHandle) for someone who could unlock it. */}
+        {adapter.readOnly && !underLock ? null : (
           <button type="button" className={styles.codeOption} aria-label={blockItemText("code.blockMenu")}
             data-icon-tip={blockItemText("code.tips.more")} data-tip-side="top"
             onClick={(event) => openBlockToolMenu(block.id, event)}>
@@ -245,10 +278,13 @@ export function CodeBlock({
         className={styles.codeBody}
         data-hidden={format === "preview" ? "true" : undefined}
         spellCheck={false}
-        onMouseDown={(event) => {
-          if (adapter.readOnly || (event.target as HTMLElement).closest('[data-rt-editable="true"]')) return;
-          event.preventDefault();
-          focusEditable(block.id, "end");
+        onMouseDown={pressBox}
+        // Past its lines' ends and under them the browser's own menu opens, as on its words.
+        onContextMenu={(event) => { if (event.target === event.currentTarget && pressOf(event) !== "block") event.stopPropagation(); }}
+        // A drag over the colored words, or from the room beside them, chooses the code's: it doesn't start the page's
+        // selection of blocks. A page only read starts none, and lets go of its chosen blocks by a press here as anywhere.
+        onPointerDown={(event) => {
+          if (!adapter.readOnly && event.button === 0 && !(event.target as HTMLElement).closest('[data-rt-editable="true"]') && pressOf(event) !== "block") event.stopPropagation();
         }}
       >
         <div className={styles.codeStack}>
@@ -260,19 +296,6 @@ export function CodeBlock({
               className={`${styles.codeHighlighted} ${styles.richMarks}`}
               aria-hidden="true"
               data-code-highlight
-              // A drag over the colored words chooses the code's: it doesn't
-              // start the page's selection of blocks.
-              onPointerDown={(event) => { if (event.button === 0) event.stopPropagation(); }}
-              onMouseDown={(event) => {
-                // Clicking the highlighted text resumes editing the block where it was
-                // pressed, the caret at the press, linked words too, which code
-                // doesn't draw as links (codeHighlightPrismHtml.ts).
-                event.preventDefault();
-                // The body around would put the caret at the end after this.
-                event.stopPropagation();
-                const placed = focusEditable(block.id, pressedOffset(event.currentTarget, event.clientX, event.clientY));
-                if (placed && event.button === 0 && engine) followKeptDrag(engine.controller.editor.view);
-              }}
             >
               <Suspense fallback={<code className="code-highlight">{shownCode(codeText)}</code>}>
                 <CodeHighlight code={shownCode(codeText)} spans={spans} language={language} />

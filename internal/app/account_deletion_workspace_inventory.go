@@ -137,6 +137,7 @@ var accountDeletionWorkspaceInventory = []accountDeletionPersonTable{
 	{Table: "leafen_page_permissions", Key: "principal_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_rule_closings", Key: "person_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_workspace_left_members", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: workspaceLetInTable, Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_reactions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_page_share_access_pending", Key: "principal_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_page_share_access_receipts", Key: "principal_id", Disposition: accountDeletionCleared},

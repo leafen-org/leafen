@@ -116,11 +116,15 @@ export const taskRow = (task: DatabaseMyTask, sourceId: string, position: string
   ...(task.created ? { createdAt: new Date(task.created).toISOString() } : {}), ...(task.createdBy ? { createdBy: task.createdBy } : {}),
   ...(task.updated ? { updatedAt: new Date(task.updated).toISOString() } : {}), ...(task.lastEditedBy ? { lastEditedBy: task.lastEditedBy } : {}),
   ...(task.icon && task.iconType !== "none" ? { icon: task.icon, iconType: task.iconType } : {}),
+  hasContent: task.hasContent,
   // A task in a database the reader may only view takes no check or edit there.
   ...(task.canEdit ? {} : { readOnlyForMe: true }),
   // Its source is its database, no value of the task's: it only shows, a table's cell taking no typing, paste or fill
   // in it, drawn as a link to that database in every layout (MyTasksDatabaseView's own value).
   readOnlyValues: [SOURCE],
+  // A status the reader may not see says no group, not even To-do: the task may be done. The filters alone take it as
+  // To-do (computedCellValue), as the server counts it: one's task isn't lost among the finished while it isn't known.
+  ...(task.statusHidden ? { hiddenValues: [STATUS] } : {}),
   values: {
     [TITLE]: { type: "title", value: task.title },
     [STATUS]: { type: "status", value: statusOptionOf(task) },

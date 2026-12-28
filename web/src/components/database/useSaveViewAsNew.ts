@@ -16,13 +16,13 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
  * 저장되었습니다. · 실행 취소"; undoing goes back to that view, with the
  * viewer's own filters and sorts, and deletes the new one.
  */
-export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, resetOwnQuery, setOwnQuery, openSettings, keepSheetUnder }: {
+export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, resetOwnQuery, openSettings, keepSheetUnder }: {
   snapshot: DatabaseViewSnapshot;
   operations: DatabaseViewOperations;
   signal: AbortSignal;
   effectiveView(view: GraphView): GraphView;
-  resetOwnQuery(viewId: string): void;
-  setOwnQuery(view: GraphView): void;
+  /** Takes the viewer's own away; what it answers gives them back. */
+  resetOwnQuery(viewId: string): () => void;
   openSettings(): void;
   /** Keeps the sheet it was saved from under the settings, a phone's (DatabaseToolbarCommands.keepUnderSettings). */
   keepSheetUnder?(): void;
@@ -30,8 +30,8 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
   const { t } = useTranslation("databaseView");
   const { notify } = useProductToast();
   // Each step asks as of the database it then shows: making the view changes it.
-  const latest = useRef({ snapshot, setOwnQuery });
-  latest.current = { snapshot, setOwnQuery };
+  const latest = useRef({ snapshot });
+  latest.current = { snapshot };
   const dataSources = useContext(DatabaseDataSourcesContext);
   return useCallback(async (view: GraphView) => {
     const context = (requestKey: string): DatabaseViewOperationContext => ({
@@ -63,11 +63,11 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
       const configured = context(`view:save-as-new-config:${created.id}`);
       void operations.updateViews([saved], configured).catch((error) => operations.onError(error, configured));
       void operations.selectView(created, context(`view:select:${created.id}`));
-      resetOwnQuery(view.id);
+      const giveBack = resetOwnQuery(view.id);
       notify(t("toast.savedFiltersForEveryone"), "success", { label: t("undo"), onClick: async () => {
         try {
           await operations.selectView(view, context(`view:select:${view.id}`));
-          latest.current.setOwnQuery(seen);
+          giveBack();
           await operations.deleteView(saved, context(`view:delete:${saved.id}`));
         } catch (error) {
           operations.onError(error, context(`view:save-as-new-undo:${saved.id}`));

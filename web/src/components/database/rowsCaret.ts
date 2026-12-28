@@ -16,7 +16,8 @@ const TEXT_FIELD = 'textarea, input:not([type="checkbox"]):not([type="radio"]):n
  * app) tells the caret of a focused <input> or <textarea> as standing in the
  * field's parent, beside it, and letting that go took the field's caret
  * away, so a number cell's editor opened by a press took no keys until it
- * was pressed again (the desktop app).
+ * was pressed again (the desktop app). So does a chosen cell taking the text
+ * typed on it, whose own unseen place holds the caret (chosenCellText.ts).
  * Stopping it drops a look still to come. Returns what stops it.
  */
 export function dropCaretsLeftInRows(list: HTMLElement): () => void {
@@ -27,7 +28,7 @@ export function dropCaretsLeftInRows(list: HTMLElement): () => void {
     const anchor = selection?.anchorNode;
     if (!selection || !selection.isCollapsed || !anchor || !list.contains(anchor)) return;
     const active = document.activeElement;
-    if (active && active !== document.body && (active.contains(anchor) || active.matches(TEXT_FIELD))) return;
+    if (active && active !== document.body && (active.contains(anchor) || active.matches(`${TEXT_FIELD}, [data-cell-takes-text]`))) return;
     selection.removeAllRanges();
   };
   // Once the focus has moved and the frame after it is painted: the next field may still take it,

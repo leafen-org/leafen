@@ -22,7 +22,8 @@
     "wiki": "Tämän vieraskutsulinkin jakamaa sivua muunnetaan parhaillaan wikiksi tai pois wikistä, joten et pääse sisään juuri nyt. Linkkiä ei käytetty: avaa se uudelleen, kun muunnos on valmis.",
     "other": "Tämän vieraskutsulinkin jakamalla sivulla on meneillään toinen muutos, joten et pääse sisään juuri nyt. Linkkiä ei käytetty: avaa se uudelleen, kun muutos on valmis.",
     "movingBack": "Lohkot, joita siirrettiin tämän vieraskutsulinkin jakaman sivun ja toisen sivun välillä, ovat jääneet jumiin palautuksessa, joten et pääse sisään juuri nyt. Linkkiä ei käytetty. Palvelin yrittää uudelleen 5 minuutin välein, joten avaa linkki myöhemmin uudelleen. Jos tilanne ei korjaannu, kerro siitä linkin lähettäjälle.",
-    "workspaceMovingBack": "Tämän vieraskutsulinkin jakama sivu on jäänyt jumiin, kun sitä palautettiin toisesta työtilasta, joten et pääse sisään juuri nyt. Linkkiä ei käytetty. Palvelin yrittää uudelleen 5 minuutin välein, joten avaa linkki myöhemmin uudelleen. Jos tilanne ei korjaannu, kerro siitä linkin lähettäjälle."
+    "workspaceMovingBack": "Tämän vieraskutsulinkin jakama sivu on jäänyt jumiin, kun sitä palautettiin toisesta työtilasta, joten et pääse sisään juuri nyt. Linkkiä ei käytetty. Palvelin yrittää uudelleen 5 minuutin välein, joten avaa linkki myöhemmin uudelleen. Jos tilanne ei korjaannu, kerro siitä linkin lähettäjälle.",
+    "databaseMovingBack": "Tämän vieraskutsulinkin jakaman sivun ja toisen sivun välillä siirretty tietokanta on jäänyt jumiin palautuksessa, joten et pääse juuri nyt sisään. Linkkiä ei käytetty. Palvelin yrittää uudelleen 5 minuutin välein, joten avaa linkki myöhemmin uudelleen. Jos tilanne ei muutu, kerro siitä linkin lähettäjälle."
   },
   "nameInvitationUsed": "Tämä kutsu on jo käytetty. Pyydä kutsujalta uusi kutsu.",
   "nameInvitationWithdrawn": "Tämä kutsu on peruttu. Pyydä kutsujalta uusi kutsu.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Sinut on kutsuttu",
   "invitationLeadBy": "{{inviter}} pyysi sinua liittymään kohteeseen {{place}}.",
   "invitationLeadPageBy": "{{inviter}} kutsui sinut sivulle {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} jakoi kanssasi kohteen {{place}} palvelussa {{service}}.",
   "invitationLeadTo": "Kutsu kohteesta {{place}}.",
   "invitationBody": "Valitse nimi, niin pääset sisään.",
   "invitationBodyAsks": "Valitse nimi ja pyydä sitten lupaa liittyä tähän työtilaan.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Palvelimella on julkinen osoite, joten myös puhelimesi voi avata sen.",
   "signedInLink": {
     "invitationTitle": "Tämä kutsu luo uuden käyttäjätilin",
+    "invitationOverTitle": "Tätä kutsua ei voi käyttää",
     "guestLinkTitle": "Tämä on vieraskutsulinkki",
     "guestLinkNotTaken": "Käyttäjätili {{account}} ei voinut käyttää tätä vieraskutsulinkkiä. Avaa linkki uudelleen, ja jos se ei vieläkään toimi, kerro siitä linkin lähettäjälle.",
     "invitationBodyFor": "Tämä on kutsu, jolla {{invited}} voi luoda käyttäjätilin ja liittyä. Tämä selain on kirjautuneena tilillä {{account}}, joten kutsua ei käytetty tässä. Avaa se kutsutun henkilön laitteella tai toisessa selaimessa tai yksityisessä ikkunassa.",

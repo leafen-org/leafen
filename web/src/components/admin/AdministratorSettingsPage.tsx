@@ -36,6 +36,7 @@ import { AdministratorEmailSettings, type SmtpFieldError } from "./Administrator
 import { AdministratorSignInSettings, type EarlierOIDC, type ProviderField } from "./AdministratorSignInSettings";
 import { AdministratorUpdateSettings } from "./AdministratorUpdateSettings";
 import { AdministratorTunnel } from "./AdministratorTunnel";
+import { AdministratorAccountBelongings } from "./AdministratorAccountBelongings";
 import { AdministratorUserManagement } from "./AdministratorUserManagement";
 import { PersonSteps } from "./PersonSteps";
 import { mapDraft, placeSearchDraft, relayKept, settingsDraft } from "./administratorSettingsDraft";
@@ -70,6 +71,8 @@ export function AdministratorSettingsContent({
   apps,
   onAppsPlace,
   heldMove,
+  askedBelongings,
+  askedAccount,
   onSelectSection,
   onOpenConnections,
   onOpenOrganizationAudit,
@@ -85,6 +88,10 @@ export function AdministratorSettingsContent({
   onAppsPlace?: (place: ManageAppsPlace) => void;
   /** The move a notice opened the data section for ("" where it names none), said there when it no longer is stuck. */
   heldMove?: string;
+  /** The address asks for the accounts to choose for, as their notice's does (AdministratorAccountBelongings.tsx). */
+  askedBelongings?: boolean;
+  /** The account the address asks the users' list for, as a service that took its person out leads here. */
+  askedAccount?: string;
   /** Goes to another of the server's pages: backups, its standby, restoring. */
   onSelectSection?: (section: AdministratorSettingsSection) => void;
   /** Opens the server's SSO connections, where the page shows them. */
@@ -235,7 +242,10 @@ export function AdministratorSettingsContent({
       {section === "data" || section === "standby" || section === "restore" ? (
         <AdministratorDataManagement key={`${session.user.id}:${stepsDone}`} session={session} part={section} heldMove={heldMove} onSelectSection={onSelectSection} />
       ) : section === "users" ? (
-        <AdministratorUserManagement key={`${session.user.id}:${stepsDone}`} session={session} />
+        <>
+          <AdministratorAccountBelongings key={`belongings-${session.user.id}`} session={session} asked={askedBelongings} />
+          <AdministratorUserManagement key={`${session.user.id}:${stepsDone}:${askedAccount ?? ""}`} session={session} asked={askedAccount} />
+        </>
       ) : section === "managed" ? (
         managed ?? null
       ) : section === "apps" ? (
@@ -323,7 +333,7 @@ export function AdministratorSettingsContent({
             <span aria-live="polite" data-settings-unsaved={dirty && !error ? "true" : undefined} {...writeUncertainMark(error)}>
               {error || (busy && waitingNote ? waitingNote : dirty ? tc("shell.unsaved") : notice)}</span>
             {error ? <button type="button" className={styles.secondaryButton} onClick={() => void refresh()} disabled={busy}>{tc("shell.reload")}</button> : null}
-            {dirty ? <button type="submit" className={styles.primaryButton} disabled={busy}>{busy ? tc("shell.saving") : tc("shell.saveChanges")}</button> : null}
+            {dirty ? <button type="submit" className={styles.primaryButton} disabled={busy || Number.isNaN(draft.smtp.port)}>{busy ? tc("shell.saving") : tc("shell.saveChanges")}</button> : null}
           </SettingsSaveBar>
         ) : null}
       </form>

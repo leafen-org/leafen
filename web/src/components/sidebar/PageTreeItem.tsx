@@ -448,6 +448,7 @@ function PageTreeItemComponent({
               className={styles.iconBtn}
               title={t("pageTreeItem:addInsideTitle")}
               aria-label={t("pageTreeItem:addInside", { title: pageTitle })}
+              data-types-next=""
               onClick={addSubpage}
             ><Plus size="small" /></button>
           ) : null}

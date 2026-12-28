@@ -12,7 +12,7 @@ import sheet from "./databaseSheet";
 import type { RowPageUnread } from "./useRowPageRead";
 import { storedRowPeekWidth } from "./sidePeekWidth";
 import { useMainContentRect } from "./useMainContentRect";
-import { Backdrop } from "@/lib/overlayLayer";
+import { PeekBackdrop } from "./PeekBackdrop";
 import { fadesWhileTyping } from "@/lib/typingFade";
 
 /**
@@ -41,7 +41,7 @@ export function RowPageUnavailable({ mode, title, unread, onClose }: {
   const page = (
     <>
       {mode === "center" ? (
-        <Backdrop className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state="open" onClick={onClose} />
+        <PeekBackdrop data-motion-state="open" onClick={onClose} />
       ) : null}
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-motion-state="open" data-row-peek-panel data-row-page-unavailable
         style={style} role={mode === "full" ? "region" : "dialog"} aria-label={mode === "full" ? name : t("databaseView:rowPreviewFor", { title: name })}

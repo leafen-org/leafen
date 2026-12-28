@@ -101,8 +101,9 @@
     "workspaceMoved": "Bu sahifaning ish maydoni boshqa serverga ko‘chirildi, shuning uchun uni bu yerda tahrirlab bo‘lmaydi.",
     "workspaceSending": "Bu sahifaning ish maydoni boshqa serverga ko‘chirilmoqda, shuning uchun uni bu yerda tahrirlab bo‘lmaydi.",
     "workspaceMoving": "Bu sahifa boshqa ish maydoniga ko‘chirilmoqda, shuning uchun uni bir zumga ochib bo‘lmaydi. U yetib borgach yana ochiladi.",
-    "movingBack": "Bu sahifani hozircha faqat o‘qish mumkin, chunki u bilan boshqa sahifa o‘rtasida ko‘chirilgan bloklar orqaga qaytishda qotib qolgan. Hech narsa yo‘qolmagan. Ular qaytgach, yana tahrirlashingiz mumkin; taxminan bir kun qotib tursa, server administratori sahifani Server boshqaruvi → Zaxira nusxalar bo‘limida bo‘shatishi mumkin.",
-    "workspaceMovingBack": "Bu sahifani hozircha faqat o‘qish mumkin, chunki u boshqa ish maydonidan qaytishda qotib qolgan. Hech narsa yo‘qolmagan. U qaytgach, yana tahrirlashingiz mumkin; taxminan bir kun qotib tursa, server administratori uni Server boshqaruvi → Zaxira nusxalar bo‘limida bo‘shatishi mumkin."
+    "movingBack": "Buni hozircha faqat o‘qish mumkin, chunki boshqa sahifaga ko‘chirilgan bloklar yoki ma’lumotlar bazasi orqaga qaytishda qotib qolgan. Hech narsa yo‘qolmagan. Ular qaytgach, yana tahrirlashingiz mumkin; taxminan bir kun qotib tursa, server administratori ularni Server boshqaruvi → Zaxira nusxalar bo‘limida bo‘shatishi mumkin.",
+    "workspaceMovingBack": "Bu sahifani hozircha faqat o‘qish mumkin, chunki u boshqa ish maydonidan qaytishda qotib qolgan. Hech narsa yo‘qolmagan. U qaytgach, yana tahrirlashingiz mumkin; taxminan bir kun qotib tursa, server administratori uni Server boshqaruvi → Zaxira nusxalar bo‘limida bo‘shatishi mumkin.",
+    "databaseMovingBack": "Ko‘chirilayotgan ma’lumotlar bazasi orqaga qaytishda qotib qolgan, shuning uchun hozircha uni o‘zgartirib bo‘lmaydi, bu sahifani esa butunligicha ko‘chirib, nusxalab, ulashib yoki o‘chirib bo‘lmaydi. Hech narsa yo‘qolmagan, matn va boshqa ma’lumotlar bazalarini tahrirlashingiz mumkin. Taxminan bir kun qotib tursa, server administratori uni Server boshqaruvi → Zaxira nusxalar bo‘limida bo‘shatishi mumkin."
   },
   "offlinePill": {
     "label": "Oflayn",
@@ -113,6 +114,13 @@
     "retryHint": "Hozir ulanishga urinish uchun bosing",
     "heldLabel": "Saqlanmadi",
     "heldHint": "Xabarni yana ko‘rish uchun bosing"
+  },
+  "liveLost": {
+    "label": "Jonli ulanish yo‘q",
+    "tip": "Siz serverga ulangansiz, lekin jonli ulanishlar ochilmaydi. Bu sahifada yozganingiz ushbu qurilmada saqlanadi va ulanish ochilgach yuboriladi. Tarmog‘ingiz yoki server oldidagi proksi ularni bloklayotgan bo‘lishi mumkin.",
+    "tipReadOnly": "Siz serverga ulangansiz, lekin jonli ulanishlar ochilmaydi, shuning uchun boshqalar o‘zgartirgan narsa darhol ko‘rinmaydi. Tarmog‘ingiz yoki server oldidagi proksi ularni bloklayotgan bo‘lishi mumkin.",
+    "notice": "Jonli ulanish yo‘q · Bu sahifada yozganingiz ushbu qurilmada saqlanadi va ulanish paydo bo‘lgach yuboriladi",
+    "noticeReadOnly": "Jonli ulanish yo‘q · Boshqalar o‘zgartirgan narsa darhol ko‘rinmaydi"
   },
   "unsavedMark": {
     "saving": "Saqlanmoqda…",

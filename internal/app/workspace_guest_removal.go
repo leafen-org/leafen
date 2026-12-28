@@ -14,10 +14,11 @@ import (
 // A workspace's owner takes guests out of it, from 설정 → 사람 → 게스트
 // "워크스페이스에서 제거", and a guest
 // themselves (authorizeWorkspaceGuestRemoval): every page of the
-// workspace shared with them stops being shared — by their account, by an
-// address they proved, or by the address itself, pages in the trash too, so
-// a restored page doesn't bring them back — and the visits of theirs waiting
-// to be announced go with them. They stay in the organization as a guest and
+// workspace shared with them stops being shared, and every database shared
+// on its own — by their account, by an address of theirs, an invitation
+// waiting at it among them (share_person_taken_off.go), or by the address
+// itself, pages in the trash too, so a restored page doesn't bring them back
+// — and the visits of theirs waiting to be announced go with them. They stay in the organization as a guest and
 // open a page again only once it is shared with them afresh. The shares go
 // at once, as a share removed from a page's share window does: the access
 // revision the deletes raise closes what they have open.
@@ -153,8 +154,10 @@ func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorizatio
 		targetType, targetID := "user", ""
 		if guest.AccountID != nil {
 			params["account"], targetID = *guest.AccountID, *guest.AccountID
+			if err := takeSharesFromAccount(txApp, `+[[workspace_id]] = {:workspaceId}`, params, targetID == actorID); err != nil {
+				return 0, err
+			}
 			statements = append(statements,
-				`DELETE FROM {{leafen_page_permissions}} WHERE +[[workspace_id]] = {:workspaceId} AND `+pageShareNamesAccountSQL("account"),
 				`DELETE FROM {{leafen_page_share_access_pending}} WHERE [[workspace_id]] = {:workspaceId} AND [[principal_id]] = {:account}`)
 		} else {
 			address, isEmail := strings.CutPrefix(guest.Key, "email:")
@@ -162,8 +165,10 @@ func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorizatio
 				return 0, errWorkspaceGuestRemoveInvalid
 			}
 			params["address"], targetType, targetID = address, "email", address
-			statements = append(statements, `DELETE FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId}
+			for _, holder := range []shareHolder{pageShareHolder, databaseShareHolder} {
+				statements = append(statements, `DELETE FROM {{`+holder.table+`}} WHERE [[workspace_id]] = {:workspaceId}
 				AND [[principal_type]] = 'email' AND lower(trim([[principal_id]])) = {:address}`)
+			}
 		}
 		for _, statement := range statements {
 			if _, err := txApp.DB().NewQuery(statement).Bind(params).Execute(); err != nil {

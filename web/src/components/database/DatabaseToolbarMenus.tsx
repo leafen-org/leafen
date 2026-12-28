@@ -41,11 +41,12 @@ import { DatabaseViewSettingsPanel, type DatabaseViewSettingsScreen } from "./Da
 import type { DatabaseTemplateMenuActions } from "./DatabaseTemplateMenu";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { dashboardFilterProperties, useDashboardFilterSources } from "./dashboardFilterSources";
+import { dimmedRowTip } from "@/lib/dimmedRowTips";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { defaultOpenPageIn, effectiveOpenPageIn, renamedView, viewOwnName, ViewTypeIcon } from "./databaseViewShared";
 import { MenuSelect } from "./MenuSelect";
 import { offersInitialLoad, shownInitialLoadLimit, TABLE_INITIAL_LOAD_OPTIONS } from "./queryProjection";
-import { LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu } from "./databaseToolbarModel";
+import { LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu, type ViewSettingsStartScreen } from "./databaseToolbarModel";
 import { DatabaseTouchFilterMenu } from "./DatabaseTouchFilterMenu";
 import styles from "./databaseSheet";
 import { PhoneSheet } from "../shell/PhoneSheet";
@@ -69,6 +70,8 @@ type ViewSettingsSurface = {
   sourceLocked?: boolean;
   /** A signed-in reader's: as locked, but its sub-items read. */
   reader?: boolean;
+  /** A dashboard holding widgets, which would go with its layout: it takes no other. */
+  layoutKept?: boolean;
   shownCount: number;
   filterCount: number;
   /** Each filter that filters, by its property's name. */
@@ -84,7 +87,7 @@ type ViewSettingsSurface = {
    * Opens at this property's settings, as a cell's "속성 편집", or at the
    * layout or properties, as a card's menu; each request opens anew.
    */
-  startProperty?: { id?: string; screen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number };
+  startProperty?: { id?: string; screen?: ViewSettingsStartScreen; choosePagesIn?: boolean; request: number };
   /** The source a new view just turned to, whose views it may take after (kept across the panel's redraws). */
   sourceViews?: DatabaseContainerSource;
   onSourceViews?(candidate: DatabaseContainerSource | null): void;
@@ -95,6 +98,8 @@ type AutomationSurface = {
   readOnly?: boolean;
   /** The database its automations belong to, whose properties and views they name. */
   databaseId: string;
+  /** The page holding it. */
+  pageId?: string;
   /** How many it has, as the page's read said: its list tells the toolbar what it holds after. */
   automationCount?: number;
   editorPages: Page[];
@@ -166,8 +171,6 @@ type MenusProps = {
   onUpdateView(view: GraphView): void;
   /** Turns the view into a dashboard, the view as it was its first widget; the layout grid offers it then. */
   onTurnIntoDashboard?(): void;
-  /** Turns a dashboard into another layout, its widgets gone. */
-  onLeaveDashboard?(next: GraphView): void;
   searchRelationDatabases?: (query: string, signal: AbortSignal) => Promise<RelationDatabaseOption[]>;
   deletedProperties?: DatabaseDeletedPropertiesSurface;
   /** The database's row pages, for a formula's preview in the properties menu. */
@@ -246,7 +249,6 @@ export function DatabaseToolbarMenus({
   onCreateProperty,
   onUpdateView,
   onTurnIntoDashboard,
-  onLeaveDashboard,
   searchRelationDatabases,
   deletedProperties,
   pagesById,
@@ -311,12 +313,11 @@ export function DatabaseToolbarMenus({
     filterSnapshot.propertiesByDatabase);
   // A map, calendar or timeline without the property it places pages by makes one ("위치", "날짜"), and places by it. Each layout
   // keeps its own cards and preview; the view keeps where its pages open (switchedLayoutConfig) and what it has chosen
-  // (carryViewChoice). A view turns into a dashboard with itself as its first widget — a new view only takes the layout — and
-  // a dashboard turned into another layout loses its widgets.
+  // (carryViewChoice). A view turns into a dashboard with itself as its first widget — a new view only takes the layout —
+  // and a dashboard holding widgets turns into no other (layoutKept).
   async function switchLayout(type: GraphViewType) {
     if (type === "dashboard" && openMenu !== "newView" && onTurnIntoDashboard) { onTurnIntoDashboard(); return; }
     carryViewChoice(activeView.id);
-    const switched = (next: GraphView) => activeView.type === "dashboard" && onLeaveDashboard ? onLeaveDashboard(next) : onUpdateView(next);
     const config = switchedLayoutConfig(activeView.config, activeView.type, type, properties);
     // A view still called its layout's name has none of its own: it takes the new
     // layout's.
@@ -324,17 +325,17 @@ export function DatabaseToolbarMenus({
     const placing = viewPlacingProperty(type);
     if (placing && !properties.some((property) => property.type === placing.type) && onCreateProperty) {
       const made = await onCreateProperty(placing.type, placing.name());
-      switched({ ...activeView, type, name, config: made ? { ...config, [placing.configKey]: made.id } : config });
+      onUpdateView({ ...activeView, type, name, config: made ? { ...config, [placing.configKey]: made.id } : config });
       return;
     }
     // A board with nothing to group by makes its status and groups by it, as a new board does.
     const grouping = boardGroupingProperty(type, properties);
     if (grouping && onCreateProperty) {
       const made = await onCreateProperty(grouping.type, grouping.name, grouping.config);
-      switched({ ...activeView, type, name, config: made ? regroupedViewConfig(config, made.id, [...properties, made], "board", true) : config });
+      onUpdateView({ ...activeView, type, name, config: made ? regroupedViewConfig(config, made.id, [...properties, made], "board", true) : config });
       return;
     }
-    switched({ ...activeView, type, name, config });
+    onUpdateView({ ...activeView, type, name, config });
   }
   const quickFilters = Array.isArray(activeView.config.quickFilters) ? activeView.config.quickFilters as Array<ViewFilter | FilterGroup> : [];
   // The view's advanced filter: a group of rules and groups, applied with
@@ -347,6 +348,7 @@ export function DatabaseToolbarMenus({
   // view's layout lists ten tiles, the dashboard last.
   const layoutTypes = layoutViewTypes(activeView, Boolean(onTurnIntoDashboard) && activeView.type !== "form" && !layoutTab
     && !isDashboardWidget(activeView));
+  const layoutWritable = writable && !viewSettings?.layoutKept;
   const contentFor = (
     menu: Screen, inPanel = false, back: () => void = onClose, start?: DatabaseSettingsStart, propertyId?: string,
   ) => menu === "dataSources" ? (
@@ -363,11 +365,12 @@ export function DatabaseToolbarMenus({
       onDeleteProperty={onDeleteProperty} mode="edit" initialDetailId={propertyId} onDone={phone ? undefined : (restoreFocus = false) => onClose(restoreFocus)}
       phoneBack={inPanel && phone ? back : undefined} />
   ) : menu === "layout" ? (
-    // A locked database shows its layout without changing it.
-    <fieldset className={styles.layoutFieldset} disabled={!writable} data-layout-locked={!writable ? "true" : undefined}>
+    // A locked database shows its layout without changing it, and a new dashboard holding widgets its own, saying why.
+    <fieldset className={styles.layoutFieldset} disabled={!layoutWritable} data-layout-locked={!layoutWritable ? "true" : undefined}
+      {...dimmedRowTip(viewSettings?.layoutKept ? labels.layoutKept : undefined)}>
       {!inPanel && <div className={styles.toolbarMenuLabel}>{labels.layout}</div>}
       <NativeChoiceGrid {...viewTypeTiles(openMenu === "newView" ? newViewLayoutTypes : layoutTypes)} keyOf={type => type} textOf={type => labels.viewTypes[type]}
-        checkedKey={activeView.type} disabledKeys={writable ? [activeView.type] : layoutTypes}
+        checkedKey={activeView.type} disabledKeys={layoutWritable ? [activeView.type] : layoutTypes}
         onAction={type => void switchLayout(type)} listRef={layoutGridRef} autoFocus={false}
         label={labels.databaseViewType}
         className={`${styles.layoutTypeGrid} `

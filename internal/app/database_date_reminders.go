@@ -112,6 +112,17 @@ func databaseDateReminderKey(rowID, propertyID string, date map[string]any) stri
 	return databaseDateReminderKeyPrefix + rowID + ":" + propertyID + "|" + start + "|" + zone + "|" + reminder
 }
 
+// databaseDateReminderProperty is the property a database page's reminder's key
+// names; none for a reminder of anything else.
+func databaseDateReminderProperty(key, rowID string) string {
+	rest, found := strings.CutPrefix(key, databaseDateReminderKeyPrefix+rowID+":")
+	if !found {
+		return ""
+	}
+	property, _, _ := strings.Cut(rest, "|")
+	return property
+}
+
 // databaseValueReminderDates are the dates a cell's value reminds of: a date
 // value's own, or those of the date mentions in a title or text value.
 func databaseValueReminderDates(value graphRowValue) []map[string]any {

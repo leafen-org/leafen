@@ -106,20 +106,20 @@ func createMyTask(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 	}
 	hash := myTaskRequestHash(user.Id, input.RequestID, input.DataSourceID, input.Title)
 	rowID := databaseMyTaskRowID(user.Id, input.RequestID)
-	assignee, _ := json.Marshal([]string{user.Id})
 	_, err = applyMyTaskChange(event, ygo, user.Id, source, "my-task-create:"+hash[:32], hash,
 		func(txApp core.App, titleID string, status myTaskStatus) ([]graphOperation, error) {
 			position, err := databaseRowPositionAtEnd(txApp, workspace.OwnerID, source.database.PageID, source.database.DataSourceID)
 			if err != nil {
 				return nil, err
 			}
-			title, _ := json.Marshal(input.Title)
-			values := map[string]graphRowValue{
-				titleID:                         {Type: graphValueTypeTitle, Value: title},
-				source.roles.AssigneePropertyID: {Type: graphValueTypePerson, Value: assignee},
+			// It starts with no status where the person may not set it; one they
+			// may not assign would be no task of theirs.
+			values := myTaskMadeValues(user.Id, titleID, input.Title, source.roles, status)
+			if err := withoutUneditableValues(txApp, user.Id, input.DataSourceID, map[string]map[string]graphRowValue{rowID: values}); err != nil {
+				return nil, err
 			}
-			if value, ok := myTaskStatusValue(status, false); ok && source.roles.StatusPropertyID != "" {
-				values[source.roles.StatusPropertyID] = value
+			if _, assigned := values[source.roles.AssigneePropertyID]; !assigned {
+				return nil, propertyAccessDeniedError()
 			}
 			return []graphOperation{{Kind: graphOperationKindUpsertRow, Row: &graphDatabaseRow{
 				ID: rowID, DataSourceID: source.database.DataSourceID, Position: position, Values: values,
@@ -226,6 +226,22 @@ func databaseMyTaskRowID(principalID, requestID string) string {
 	return derivedPageID("my-task", principalID, requestID)
 }
 
+// myTaskMadeValues are the values a task made in a source starts with: its
+// title, the person as its assignee, and its status's first To-do option or
+// unchecked checkbox.
+func myTaskMadeValues(principalID, titleID, title string, roles databaseTaskRoles, status myTaskStatus) map[string]graphRowValue {
+	named, _ := json.Marshal(title)
+	assignee, _ := json.Marshal([]string{principalID})
+	values := map[string]graphRowValue{
+		titleID:                  {Type: graphValueTypeTitle, Value: named},
+		roles.AssigneePropertyID: {Type: graphValueTypePerson, Value: assignee},
+	}
+	if value, ok := myTaskStatusValue(status, false); ok && roles.StatusPropertyID != "" {
+		values[roles.StatusPropertyID] = value
+	}
+	return values
+}
+
 // myTaskStatusValue is the status a task done, or not, takes: its
 // checkbox, or the first option of the Complete or To-do group.
 func myTaskStatusValue(status myTaskStatus, done bool) (graphRowValue, bool) {
@@ -256,6 +272,7 @@ func applyMyTaskChange(
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
 			PersonChange:       true,
+			BesideHeldDatabase: true,
 			ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return hash, nil },
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				titleID, status, err := loadMyTaskProperties(txApp, source.database.DataSourceID, source.roles.StatusPropertyID)

@@ -78,7 +78,6 @@ func (owner *LocalOwner) await(request mcpOAuthAuthorizationRequest, sealed, cli
 	ticket := base64.RawURLEncoding.EncodeToString(secret)
 	now := time.Now().UnixMilli()
 	owner.agents.mu.Lock()
-	defer owner.agents.mu.Unlock()
 	if owner.agents.items == nil {
 		owner.agents.items = map[string]*localOwnerAgentRequest{}
 	}
@@ -87,7 +86,43 @@ func (owner *LocalOwner) await(request mcpOAuthAuthorizationRequest, sealed, cli
 		requestID: request.ID, sealed: sealed, ticket: ticket, client: client, here: here,
 		created: now, expires: request.ExpiresAt, outcome: localOwnerAgentWaiting,
 	}
+	owner.agents.mu.Unlock()
+	if hear := owner.hears.Load(); hear != nil {
+		(*hear)(WaitingAgent{Request: sealed, Client: client, Here: here, Consent: mcpConsentPlace(sealed),
+			Waits: func() bool { return owner.waits(request.ID) }})
+	}
 	return ticket, nil
+}
+
+// mcpConsentPlace is where on this server a signed-in person answers a
+// request to connect (web/src/lib/standaloneConsent.ts).
+func mcpConsentPlace(sealed string) string {
+	return "/?" + url.Values{"mcpAuthorization": []string{sealed}}.Encode()
+}
+
+// WaitingAgent is a request to connect that waits for the owner's answer, as
+// the app's shell hears of it: the request as the pages have it, the agent's
+// own name for itself, whether it is on this computer, and where on this
+// server its consent screen is. Waits says whether it waits still: neither
+// answered nor run out.
+type WaitingAgent struct {
+	Request, Client, Consent string
+	Here                     bool
+	Waits                    func() bool
+}
+
+// HearsAgents tells the app's shell of each request as it comes, for the
+// screens of its window that can't show one by themselves; hear answers at
+// once.
+func (owner *LocalOwner) HearsAgents(hear func(agent WaitingAgent)) {
+	owner.hears.Store(&hear)
+}
+
+func (owner *LocalOwner) waits(requestID string) bool {
+	owner.agents.mu.Lock()
+	defer owner.agents.mu.Unlock()
+	item := owner.agents.items[requestID]
+	return item != nil && item.outcome == localOwnerAgentWaiting && item.expires > time.Now().UnixMilli()
 }
 
 // answer keeps the owner's answer to a request that came through the tunnel,

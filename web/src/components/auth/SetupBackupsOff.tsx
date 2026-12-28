@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { heldParens } from "@/lib/heldParens";
 import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 
 /**
@@ -13,5 +14,5 @@ import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
  */
 export function SetupBackupsOff() {
   const { t } = useTranslation("authGate");
-  return useSeenSetupStatus()?.backupsOff === true ? <p data-setup-backups-off>{t("setupBackupsOff")}</p> : null;
+  return useSeenSetupStatus()?.backupsOff === true ? <p data-setup-backups-off>{heldParens(t("setupBackupsOff"))}</p> : null;
 }

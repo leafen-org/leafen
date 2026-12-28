@@ -13,7 +13,7 @@
   "usageValues_other": "{{count}} værdier",
   "usageMentions_one": "{{count}} omtale",
   "usageMentions_other": "{{count}} omtaler",
-  "usageRecords": "som den, der har lavet sider, kommentarer eller reaktioner",
+  "usageRecords": "har oprettet sider, kommentarer eller reaktioner",
   "place": "i ”{{title}}”",
   "apply": "Anvend tilknytning",
   "applying": "Anvender …",

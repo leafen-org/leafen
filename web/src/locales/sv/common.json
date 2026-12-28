@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · endast visning",
       "shared": "Delade data",
-      "kept": "Data som tillägget sparar",
+      "kept": "Data som tillägget behåller",
       "mine": "{{name}} · mina data"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Försök igen",
     "openLink": "Tillägget vill öppna {{host}}, en webbplats utanför Leafen. Vill du öppna den?",
     "openLinkAction": "Öppna",
+    "openSignIn": "Tillägget vill öppna ett inloggningsfönster för att ansluta ett konto. Vill du öppna det?",
+    "openTab": "Tillägget vill öppna en sida i en ny flik. Vill du öppna den?",
     "by": "Av {{developer}}",
     "openWorkspace": "Öppna tilläggets arbetsyta",
     "more": "Visa fler",

@@ -1,3 +1,4 @@
+import { heldParens } from "@/lib/heldParens";
 import { useTranslation } from "react-i18next";
 import styles from "../AuthGate.module.css";
 import type { AdministratorSetupPlatform } from "@/administratorWire.generated";
@@ -30,7 +31,7 @@ export function SetupCodePlace({ id }: { id?: string }) {
   const { platform } = useSetupStart();
   return (
     <p id={id} className={styles.fieldHelp} data-setup-code-place={platform || "any"}>
-      {t(platform === "railway" ? "setupCodePlaceRailway" : "setupCodePlaceAny")}
+      {heldParens(t(platform === "railway" ? "setupCodePlaceRailway" : "setupCodePlaceAny"))}
     </p>
   );
 }

@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { compareGraphOrder, type ContentGraph, type GraphRow } from "@/contentGraph";
 import { galleryPresentationPage } from "@/components/database/galleryViewModel";
 import { graphViewRowsRead, projectRows } from "@/components/database/viewRowProjection";
+import { usePeopleNamesRead } from "@/components/database/viewPeopleNames";
 import { markFreshRow, useFreshRowsLeaving } from "@/components/database/freshRows";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PageRenamePopover, renamePopoverAt, renamePopoverAtPoint } from "@/components/page/PageRenamePopover";
-import { graphNameKept } from "@/lib/typedGraphChanges";
+import { rowTitleKept } from "@/lib/typedDraftSender";
+import type { TitleValue } from "@/lib/titleMerge";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { presentationBefore, type PagePresentationChange } from "@/components/page/pagePresentation";
 import { DotsHorizontal, OpenInNew, Plus, SidebarChevronDown } from "@/icons/leafen";
@@ -155,7 +157,8 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   const untitledName = shownSource ? sourceUntitledRowName(shownSource) : undefined;
   // A row made here and left untouched leaves as its page closes (freshRows.ts).
   const leaving = useFreshRowsLeaving();
-  // Worked out as the rows or the view change, not as the section's menus open and close.
+  // Worked out as the rows, the view or the people it orders them by change, not as the section's menus open and close.
+  const peopleNamed = usePeopleNamesRead(...properties);
   const rows = useMemo(() => {
     if (!graph || !shownView) return [];
     const held = new Set(graph.rows.map(({ id }) => id));
@@ -169,7 +172,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
       // Its filters and sorts read through relations as the view's do, over every row and database the page read.
       related: graphViewRowsRead(graph, workspaceId, currentUserId),
     });
-  }, [currentUserId, graph, leaving, made, properties, shownView, view.dataSourceId, view.pageId, workspaceId]);
+  }, [currentUserId, graph, leaving, made, peopleNamed, properties, shownView, view.dataSourceId, view.pageId, workspaceId]);
   const listed = rows.slice(0, limit);
   const titles = new Map(rows.map((row, index) => [
     row.id, pageNames.title({ ...galleryPresentationPage({ row, titleProperty, workspaceId, position: index }), untitledName }),
@@ -200,9 +203,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
     },
     onRename: (rowId, pressedAt) => {
       const before = graph ? sidebarViewRowName(view, graph, rowId) : null;
-      renamed.current = before === null ? null : { rowId, step: renameStep(view.pageId, before, sameSidebarViewRowName, async (name) => {
+      renamed.current = before === null ? null : { rowId, step: renameStep(view.pageId, before, sameSidebarViewRowName, async (name, over) => {
         const now = latestServed.current;
-        if (!now || await writeRowName(rowId, now, name, true) === null) return false;
+        if (!now || await writeRowName(rowId, now, name, true, undefined, over) === null) return false;
         setRevision((value) => value + 1);
         return true;
       }) };
@@ -255,9 +258,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
     if (change) openShowing(rowId)?.show([change.operation]);
   }
   // A name or ⌘Z's step written, shown from the press until the server answers.
-  function writeRowName(rowId: string, now: ContentGraph, name: SidebarViewRowName, again = false, by = showingOf(rowId)) {
+  function writeRowName(rowId: string, now: ContentGraph, name: SidebarViewRowName, again = false, by = showingOf(rowId), typedOn?: TitleValue) {
     const change = sidebarViewRowNameChange(view, now, rowId, name);
-    const saving = renameSidebarViewRow(session, view, now, rowId, name, again);
+    const saving = renameSidebarViewRow(session, view, now, rowId, name, again, typedOn);
     if (change) {
       if (by !== openShowing(rowId)) by.show([change.operation]);
       by.saving([change.operation], saving);
@@ -265,9 +268,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
     return saving;
   }
   // The name saves as it is typed and when the popover closes; the row keeps its focus after.
-  async function saveRowTitle(rowId: string, title: string, spans?: TextSpan[]) {
+  async function saveRowTitle(rowId: string, title: string, spans: TextSpan[] | undefined, typedOn: TitleValue) {
     if (!served) return;
-    const saving = writeRowName(rowId, served, { title, ...(spans ? { spans } : {}) }, false, openShowing(rowId));
+    const saving = writeRowName(rowId, served, { title, ...(spans ? { spans } : {}) }, false, openShowing(rowId), typedOn);
     if (renamed.current?.rowId === rowId) renamed.current.step.saved({ title, ...(spans ? { spans } : {}) }, saving);
     try {
       if (await saving === null) return;
@@ -325,7 +328,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
             <OpenInNew size="small" aria-hidden="true" />
           </a>
           <button type="button" className={`${styles.sectionAction} ${styles.sectionAdd}`} aria-label={t("newPage")} title={t("newPage")}
-            data-sidebar-view-new-row disabled={!graph || !shownView || creating || !edits} onClick={() => void addRow()}>
+            data-sidebar-view-new-row data-types-next="" disabled={!graph || !shownView || creating || !edits} onClick={() => void addRow()}>
             <Plus size="small" aria-hidden="true" />
           </button>
           {menu(graph)}
@@ -339,7 +342,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
           {/* A view with no row to show says so where its first row goes, rather
               than leaving a bare heading that reads as rows not come yet. */}
           {graph && shownView && rows.length === 0 ? (
-            <p className={styles.viewSectionEmpty} data-sidebar-view-empty>{t("templateEmpty")}</p>
+            <p className={styles.viewSectionEmpty} data-sidebar-view-empty>{t("noPagesInside")}</p>
           ) : null}
           {listed.map((row, index) => {
             const page = galleryPresentationPage({ row, titleProperty, workspaceId, position: index });
@@ -364,12 +367,9 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
                   <PageRenamePopover page={{ ...page, icon: page.icon ?? "", iconType: page.iconType ?? "none" }}
                     title={page.title} titleSpans={page.titleSpans}
                     untitled={pageNames.title({ ...page, title: "", untitledName })} at={renaming.at}
-                    // Kept on the device at each key as the change saving it writes (lib/typedGraphChanges.ts).
-                    kept={graphNameKept(`row:${row.id}/title`, view.pageId, (typed) => {
-                      const change = served && sidebarViewRowNameChange(view, served, row.id, { title: typed.title, ...(typed.spans ? { spans: typed.spans } : {}) });
-                      return change ? [change.operation] : null;
-                    })}
-                    onTitleChange={(next, spans) => void saveRowTitle(row.id, next, spans)} onTitleShown={(next, spans) => showRowTitle(row.id, next, spans)} onClose={endRename}
+                    // Kept on the device at each key as the change saving it writes (lib/typedDraftSender.ts).
+                    kept={titleProperty ? rowTitleKept(row.id, titleProperty.id, view.pageId) : undefined}
+                    onTitleChange={(next, spans, typedOn) => void saveRowTitle(row.id, next, spans, typedOn)} onTitleShown={(next, spans) => showRowTitle(row.id, next, spans)} onClose={endRename}
                     onPresentationChange={edits ?
                       (change) => void saveRowIcon(row.id, change,
                         presentationBefore({ icon: page.icon ?? "", iconType: page.iconType ?? "none" }, change)) :

@@ -13,7 +13,8 @@ import (
 // wants. The server keeps what others changed meanwhile: each field and
 // each config key the writer changed takes the writer's value, the rest
 // keep their stored value, and a key both changed differently is a
-// conflict. Settings are compared as the screens read them, so one kept in
+// conflict, but for the view's own order of rows, which merges row by row
+// (rebaseViewRowOrder). Settings are compared as the screens read them, so one kept in
 // another shape of the same meaning (a filter group without its empty list
 // of groups) is no change. A replayed update finds its own values and
 // changes nothing. A dashboard's layout merged out of shape is a conflict
@@ -42,7 +43,11 @@ func resolveGraphViewUpdates(app core.App, pageID string, operations []graphOper
 		if !exists {
 			return nil, errGraphViewConflict
 		}
-		merged, err := mergeGraphView(update.Base, update.View, current)
+		rebased, err := rebaseViewRowOrder(app, *update, current)
+		if err != nil {
+			return nil, err
+		}
+		merged, err := mergeGraphView(rebased.Base, rebased.View, current)
 		if err != nil {
 			return nil, err
 		}

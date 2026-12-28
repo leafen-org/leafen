@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "이 워크스페이스는 앱이 관리합니다. 이 페이지는 앱을 사용할 수 있는 사람이 보며, 사용할 사람은 조직의 소유자나 IT 관리자가 정합니다.",
   "noAccessOpenApp": "플러그인 열기",
   "noAccessOpenPlatform": "앱 열기",
+  "noAccessUnproven": "<name>{{account}}</name> 주소는 아직 확인되지 않아, 이 주소로 온 초대로는 페이지가 열리지 않습니다. 받은 초대 링크로 들어오거나, 나눈 사람에게 이름으로 다시 공유해 달라고 하세요.",
   "noAccessAccount": "<name>{{account}}</name> 계정으로 로그인됨",
   "noAccessAddAccount": "내 다른 계정 추가",
   "requestAccess": "액세스 요청",

@@ -28,6 +28,7 @@ import type { Session } from "@/types";
 import { AuthGateScreen, type AuthGateStep } from "./AuthGateScreen";
 import { useSignupInvitation } from "./useSignupInvitation";
 import { useInvitationJoin } from "./useInvitationJoin";
+import { useInvitationReadAgain } from "./useInvitationReadAgain";
 import { useSignupAddress } from "./signupAddress";
 import { usePasskeyAuthentication } from "./usePasskeyAuthentication";
 import { browserPasskeysAvailable } from "@/lib/passkeys";
@@ -99,6 +100,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   // The address's invitation, until the server says it can't be used (useSignupInvitation.ts).
   const invitation = useSignupInvitation({ setStep, setError, setNotice, setSuggestedName });
   const signupInvitation = invitation.token;
+  useInvitationReadAgain(invitation, step === "invitation" && !busy);
   const [signupPolicy, setSignupPolicy] = useState({ closed: false, contact: "", mail: false });
   useSignupAddress(step, () => switchStep("signup"), !inWindow && !addingAccount && !signedInAs);
   const loginRequestId = useRef("");

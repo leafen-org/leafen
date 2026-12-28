@@ -8,6 +8,7 @@
   },
   "openRelation": "Buka {{title}}",
   "openOrDownloadFile": "Buka atau unduh {{name}}",
+  "computing": "Menghitung",
   "noAccess": "Tidak ada akses",
   "formulaError": "Kesalahan"
 }

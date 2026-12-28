@@ -1,7 +1,8 @@
 import type { HTMLAttributes } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { usePageNames } from "@/lib/pageNames";
 import type { Page } from "@/lib/types";
+import { wordsInParts } from "@/lib/wordsInParts";
 import { PageIconGlyph } from "../page/PageIcon";
 import styles from "./databaseSheet";
 
@@ -12,10 +13,16 @@ import styles from "./databaseSheet";
  */
 export function RelationCreateWords({ title, database, labelProps, phone }: { title: string; database?: Page; labelProps?: HTMLAttributes<HTMLElement>; phone?: boolean }) {
   const { t } = useTranslation("propertyCell");
+  // The words to be are the name's own part, not the translation's: a title may hold anything.
+  const parts = wordsInParts(t("propertyCell:newRelationParts", { title: "" }));
   return <span {...labelProps} className={styles.relationCreateText}>
-    <Trans t={t} i18nKey="propertyCell:newRelationParts" values={{ title }} components={{
-      m: <span className={styles.relationCreateQuiet} />, name: <span className={styles.relationCreateName} />,
-      db: <RelationCreateDatabase page={database} phone={phone} /> }} />
+    {parts.map(({ tag, text, spaced }, index) => {
+      if (tag === "name") return <span key={index} className={styles.relationCreateName}>{title}</span>;
+      if (tag === "db") return <RelationCreateDatabase key={index} page={database} phone={phone} />;
+      // The name's own 4 parts what comes after it.
+      const gap = spaced && index > 0 && parts[index - 1].tag !== "name";
+      return <span key={index} className={tag === "m" ? styles.relationCreateQuiet : undefined} data-spaced={gap || undefined}>{text}</span>;
+    })}
   </span>;
 }
 

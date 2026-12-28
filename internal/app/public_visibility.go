@@ -32,6 +32,8 @@ type publicVisibilityAuthorization struct {
 	// page links and mentions name are those that person may read, not the
 	// published ones (view_links.go).
 	ViewerID string
+	// Expires is when the link stops showing it, zero for never.
+	Expires time.Time
 }
 
 type storedPublicShareAuthority struct {
@@ -79,7 +81,9 @@ func authorizePublicSharePages(
 	if len(rows) != 1 || publicVisibilityExpired(rows[0].ExpiresAt, now) {
 		return publicVisibilityAuthorization{}, errPublicVisibilityNotFound
 	}
-	return authorizePublicVisibilityPages(app, rows[0], pageIDs)
+	authorization, err := authorizePublicVisibilityPages(app, rows[0], pageIDs)
+	authorization.Expires, _ = time.Parse(time.RFC3339Nano, rows[0].ExpiresAt)
+	return authorization, err
 }
 
 // publicSitePageIDPart is the page id a site's first address ends with

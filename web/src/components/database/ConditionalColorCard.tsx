@@ -8,9 +8,9 @@ import type { DragReorder } from "@/lib/useDragReorder";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { DbProperty, FilterOperator, ViewFilter } from "@/lib/types";
 import { chipStyle, COLOR_NAMES } from "./colors";
-import { conditionalColorHasOptionColors, type ConditionalColor, type ConditionalColorSetting } from "./conditionalColorModel";
+import { conditionalColorHasOptionColors, conditionalColorOperators, type ConditionalColor, type ConditionalColorSetting } from "./conditionalColorModel";
 import { NO_VALUE_FILTERS } from "./databaseFilterLabels";
-import { effectiveFilterOperator, filterOperatorLabel, filterOperatorsFor, filterPropertyForComparison } from "./databaseFilterPolicy";
+import { effectiveFilterOperator, filterOperatorLabel, filterPropertyForComparison } from "./databaseFilterPolicy";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { filterValueText } from "./databaseFilterValueText";
 import { databaseViewLabels } from "./databaseViewLabels";
@@ -219,7 +219,7 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
             {/* Its conditions as a filter's: a list 190 wide right under it, the chosen one lit and unticked. */}
             <MenuSelect ariaLabel={labels.filterCondition} className={styles.operator} buttonClassName={styles.operatorButton}
               caret={OPERATOR_CARET} value={operator} plain menuMinWidth={190}
-              options={filterOperatorsFor(property).map((candidate) => ({ value: candidate, label: filterOperatorLabel(candidate, property) }))}
+              options={conditionalColorOperators(property).map((candidate) => ({ value: candidate, label: filterOperatorLabel(candidate, property) }))}
               onChange={(next) => setOperator(next as FilterOperator)} />
           </span>
         ) : null}

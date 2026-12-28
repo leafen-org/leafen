@@ -25,6 +25,7 @@
   "phone": {
     "previousDay": "前日へ移動",
     "nextDay": "翌日へ移動",
+    "noItems": "アイテムなし",
     "newItem": "新しいアイテム"
   }
 }

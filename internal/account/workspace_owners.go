@@ -53,7 +53,18 @@ type HeirsAsked struct {
 // Heir is someone who may be made a workspace's primary owner: a full member
 // of it whose account may act, no guest, nobody only invited. ID is the
 // service's own for them.
-type Heir struct{ ID, Name, Role string }
+type Heir struct {
+	ID, Name, Role string
+	// FullName and Joined tell apart those of a workspace who go by one name:
+	// their name in full where they go by another, and when they came to it (in
+	// Unix seconds). "" and 0 for one whose name is theirs alone.
+	FullName string
+	Joined   int64
+	// Apart is what tells one from another when even those are the same: their
+	// account's address, or their ID here where it has none. "" for one the
+	// rest tells apart.
+	Apart string
+}
 
 // Heirs are who may be made a workspace's primary owner. Whoever asks isn't
 // among them while anyone else may be: as its primary owner they would reach

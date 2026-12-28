@@ -35,8 +35,8 @@ function rewriter(tool, labels) {
       .replace(/^(\s*)-\s+\[( |x)\]\s/gmu, "$1- [$2] ")
       .replace(/\^\^(?=\S)([^\n]+?\S)\^\^/gu, "==$1==")
       .replace(/(^|[^_])__(?=\S)([^_\n]+?\S)__(?!_)/gu, "$1*$2*")
-      .replace(/\(\(([\w-]{9})\)\)/gu, () => {
-        lose(labels.lossBlockRef, labels.lossRoamRefWhy);
+      .replace(/\(\(([\w-]{9})\)\)/gu, (reference) => {
+        lose(labels.lossBlockRef, labels.lossRoamRefWhy, 1, reference);
         return "";
       });
   }

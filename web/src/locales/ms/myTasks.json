@@ -8,7 +8,7 @@
   "taskSources": "Sumber tugasan",
   "newPersonalTaskDatabase": "Pangkalan data tugasan peribadi baharu",
   "missingTasks": "Tidak nampak tugasan anda?",
-  "missingTasksHelp": "Hanya pangkalan data tugasan boleh menjadi sumber. Dalam Tetapan paparan pangkalan data, pilih Struktur dan sumber › Tukar kepada › “Jadikan pangkalan data tugasan”, dan tetapkan diri anda sebagai penerima tugasan.",
+  "missingTasksHelp": "Hanya pangkalan data tugasan boleh menjadi sumber. Dalam Tetapan paparan pangkalan data, pilih Struktur dan sumber → Tukar kepada → “Jadikan pangkalan data tugasan”, dan tetapkan diri anda sebagai penerima tugasan.",
   "dueDate": "Tarikh akhir",
   "status": "Status",
   "group": {

@@ -49,7 +49,7 @@ func (manifest Manifest) ends() []string {
 // endsWords are those as an administrator is asked of them, by language,
 // with the line that lists them.
 var endsWords = map[string]map[string]string{
-	"en": {"line": "These go, and are set up again if it’s installed again: %s", endsAllowed: "what people let it do", endsLogins: "outside logins",
+	"en": {"line": "These go, and are set up again if it’s installed again: %s", endsAllowed: "what people let it do", endsLogins: "external logins",
 		endsSecrets: "secrets and credentials", endsWebhooks: "webhooks", endsSchedules: "set times", endsGuests: "invite links", endsLinks: "connections with other apps"},
 	"ko": {"line": "사라져서 다시 설치하면 새로 해야 하는 것: %s", endsAllowed: "사람들이 준 허용", endsLogins: "외부 서비스 로그인",
 		endsSecrets: "넣어 둔 비밀과 계정 정보", endsWebhooks: "웹훅", endsSchedules: "정해 둔 실행 시각", endsGuests: "초대 링크", endsLinks: "다른 앱과의 연결"},

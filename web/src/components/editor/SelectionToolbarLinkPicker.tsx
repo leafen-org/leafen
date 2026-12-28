@@ -7,12 +7,13 @@ import { PageIconGlyph } from "@/components/page/PageIcon";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { GlobeIcon } from "@/icons/leafen";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { offeredFor, type FoundFor } from "../../../../shared-web/src/foundFor";
 import { databasePagePlace, pagePlace } from "@/lib/pagePath";
 import { pathLeavesOwnPages } from "@/lib/pagePathPieces";
 import { PlaceLine } from "../PlaceLine";
 import { usePageNames } from "@/lib/pageNames";
 import { searchWorkspacePages, type PageSearchWindowResult } from "@/lib/workspacePageSearch";
-import { pageSearchRank } from "@/lib/pageSearchRank";
+import { nameHoldsSearch, pageSearchRank } from "@/lib/pageSearchRank";
 import { foldSearchText } from "@/lib/textMatch";
 import type { Page, Session } from "@/types";
 import styles from "./editorStyles.generated.module.css";
@@ -124,7 +125,9 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
   const listRef = useRef<HTMLDivElement>(null);
   const pages = useProductPages()?.pages;
   const query = value.trim();
-  const [found, setFound] = useState<readonly Page[]>([]);
+  const [found, setFound] = useState<FoundFor<Page> | null>(null);
+  // The words last looked up, found or not.
+  const [searchedWords, setSearchedWords] = useState("");
   // The database pages found, by page: where each sits, for its path.
   const [foundDatabasePages, setFoundDatabasePages] = useState<NonNullable<PageSearchWindowResult["databasePages"]>>({});
 
@@ -135,12 +138,12 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
       void searchWorkspacePages(source.session, query, FOUND, source.workspaceId, { signal: controller.signal, titles: true })
         .then((result) => {
           if (controller.signal.aborted) return;
-          setFound(result.pages);
+          setFound({ words: query, all: result.pages });
           setFoundDatabasePages(result.databasePages ?? {});
         })
-        .catch(() => {
-          // The pages already known still answer the search.
-        });
+        // The pages already known still answer the search.
+        .catch(() => undefined)
+        .finally(() => { if (!controller.signal.aborted) setSearchedWords(query); });
     }, SEARCH_DELAY_MS);
     return () => {
       window.clearTimeout(timer);
@@ -161,10 +164,13 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
     const outOfTrash = outOfTrashIn(pages), listed = (page: Page) => outOfTrash(page) && page.workspaceId === source.workspaceId;
     if (!query) return [];
     const folded = foldSearchText(query);
-    const known = pages.filter((page) => listed(page) && pageSearchRank(foldSearchText(pageNames.title(page)), folded) < Number.POSITIVE_INFINITY);
+    const rank = (page: Page) => pageSearchRank(foldSearchText(pageNames.title(page)), folded);
+    const known = pages.filter((page) => listed(page) && rank(page) < Number.POSITIVE_INFINITY);
     const seen = new Set(known.map((page) => page.id));
-    const more = found.filter((page) => listed(page) && !seen.has(page.id));
-    return [...[...known, ...more].slice(0, FOUND).map((page) => ({ key: page.id, page, label: pageNames.title(page) })),
+    const more = (offeredFor(found, query, (page) => [pageNames.title(page)]) ?? []).filter((page) => listed(page) && !seen.has(page.id));
+    // Those holding every word before those holding some, as the "@" menu lists them.
+    const ranked = [...known, ...more].map((page) => ({ page, rank: rank(page) })).sort((left, right) => left.rank - right.rank).map(({ page }) => page);
+    return [...ranked.slice(0, FOUND).map((page) => ({ key: page.id, page, label: pageNames.title(page) })),
       { key: "address", label: query }];
   }, [found, pages, query, source, pageNames]);
   const recent = useMemo<Choice[]>(() => {
@@ -192,6 +198,8 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
     // Past either end the arrows rest on the field, no row lit, where Enter
     // does nothing.
     wrap: "throughNone", onEnterNone: (event) => event.preventDefault(),
+    finding: { going: Boolean(query && source && pages) && !normalizePastedLink(query) && searchedWords !== query,
+      answers: (row) => Boolean(row.page) && nameHoldsSearch(row.label, query) },
     onPick: (row) => (row.page ? onPage(row.page) : onAddress()), onClose });
 
   // A page link's empty field shows its page while the focus is elsewhere; a

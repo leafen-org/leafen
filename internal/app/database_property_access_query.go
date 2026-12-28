@@ -2,53 +2,86 @@ package app
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A database query under the source's property access rules
-// (database_property_access.go), as views keep them: a view that
-// filters or sorts by a property whose values the person may not see
-// doesn't open for them, a search reads only the values they may see in
-// each row, and the rows it answers leave out what they may not see.
+// (database_property_access.go), as views keep them: a view that filters,
+// sorts or groups by a property that shows the person nothing doesn't open for
+// them; a filter or sort by one that shows its name alone reads every row as
+// having no value there, as its cells read to them, and so does a value a rule
+// shows them in some rows only, in the others. A search reads only the values
+// they may see in each row, and the rows it answers leave out what they may not
+// see.
 
 // refuseHiddenQueryProperties refuses a query that filters or sorts by a
-// property whose values the person may not see.
-func (context databaseQueryContext) refuseHiddenQueryProperties(plan databaseQueryPlan) error {
-	if context.Access == nil {
-		return nil
-	}
-	properties := []string{}
-	for _, sort := range plan.Sorts {
-		properties = append(properties, sort.PropertyID)
-	}
-	var walk func(group *databaseQueryFilterGroup)
-	walk = func(group *databaseQueryFilterGroup) {
-		if group == nil {
-			return
-		}
-		for _, filter := range group.Filters {
-			properties = append(properties, filter.PropertyID)
-		}
-		for index := range group.Groups {
-			walk(&group.Groups[index])
-		}
-	}
-	walk(plan.FilterGroup)
-	for _, propertyID := range properties {
-		if !context.Access.restricted(context.DataSourceID, propertyID) {
-			continue
-		}
-		level, err := context.Access.level(context.DataSourceID, propertyID, nil)
+// property that shows the person nothing.
+func (context databaseQueryContext) refuseHiddenQueryProperties(sorts []databaseQuerySort, filters *databaseQueryFilterGroup) error {
+	for _, propertyID := range context.restrictedQueryProperties(sorts, filters) {
+		shown, err := context.Access.propertyShown(context.DataSourceID, propertyID)
 		if err != nil {
 			return err
 		}
-		if !propertyAccessShowsValues(level) {
+		if !shown {
 			return errors.New(errorCodeDatabaseQueryPropertyHidden)
 		}
 	}
 	return nil
+}
+
+// databaseQueryFilterProperties are the properties a filter group compares.
+func databaseQueryFilterProperties(group *databaseQueryFilterGroup) []string {
+	properties := []string{}
+	if group == nil {
+		return properties
+	}
+	for _, filter := range group.Filters {
+		properties = append(properties, filter.PropertyID)
+	}
+	for index := range group.Groups {
+		properties = append(properties, databaseQueryFilterProperties(&group.Groups[index])...)
+	}
+	return properties
+}
+
+// restrictedQueryProperties are those of the properties a query filters and
+// sorts by that have a rule.
+func (context databaseQueryContext) restrictedQueryProperties(sorts []databaseQuerySort, filters *databaseQueryFilterGroup) []string {
+	if context.Access == nil {
+		return nil
+	}
+	properties := databaseQueryFilterProperties(filters)
+	for _, sort := range sorts {
+		properties = append(properties, sort.PropertyID)
+	}
+	return slices.DeleteFunc(properties, func(propertyID string) bool {
+		return !context.Access.restricted(context.DataSourceID, propertyID)
+	})
+}
+
+// rowAsCompared is a row as the query's filters and sorts read it: the values
+// the person may not see of the properties they name read as none, never as
+// a default the row would read without one (databaseValueAsRead).
+func (context databaseQueryContext) rowAsCompared(row databaseQueryRow, plan databaseQueryPlan) databaseQueryRow {
+	read, cloned := row, false
+	for _, propertyID := range plan.Restricted {
+		if !context.hidesQueryValue(row, propertyID) {
+			continue
+		}
+		if !cloned {
+			read.Values, read.Computed, cloned = maps.Clone(row.Values), maps.Clone(row.Computed), true
+			if read.Computed == nil {
+				read.Computed = map[string]databaseComputedValue{}
+			}
+		}
+		delete(read.Values, propertyID)
+		read.Computed[propertyID] = databaseComputedValue{}
+	}
+	return read
 }
 
 // hidesQueryValue is whether the person may not see the row's value.

@@ -55,11 +55,12 @@ import { pagesOver, presentedPagesById, rowPagesInOrder } from "./presentedPages
 import { listGroups } from "./listGroups";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { groupLine, viewLinesDrag } from "./viewGroupLines";
+import { groupLine, groupPlace, linePlace, placeInGroup, viewLinesDrag } from "./viewGroupLines";
 import { ViewGroupOptions, type ViewGroupMenuAt } from "./ViewGroupOptions";
 import { groupOptionNames } from "./TableGroupAddRow";
 import { ViewGroupAdd } from "./ViewGroupAdd";
 import { useViewAddsGroups, viewGroupAddedKey, viewGroupAddKind } from "./viewGroupAddKind";
+import { usePeopleNamesRead } from "./viewPeopleNames";
 import { tableConfigAfterGroupKept } from "./tableGroupSettingsModel";
 import { popoverAnchorOf } from "@/lib/popoverPlacement";
 import { Plus } from "../icons";
@@ -114,6 +115,7 @@ export interface GalleryViewOperationContext {
 
 export interface GalleryViewOperations extends ViewNoResultsCommands, ViewRowsWrite<GalleryViewOperationContext> {
   /** Moves rows before or after another in the view, with the values they take there by row. */
+  /** Beside `targetId`; "", in their group with no card to go beside (placeInGroup). */
   moveRows?(rowIds: readonly string[], targetId: string, side: "before" | "after", context: GalleryViewOperationContext, values?: Readonly<Record<string, Readonly<Record<string, unknown>>>>): Promise<void>;
   /** A new card, last or beside another, starting with the values given (a group's); `alongside` runs as it shows, drawn with it. */
   createRow(context: GalleryViewOperationContext, seeds?: Readonly<Record<string, unknown>>,
@@ -247,19 +249,26 @@ export function GalleryView({
   // "+ 새 페이지" card.
   const groupBy = snapshot.view.config?.groupBy;
   const groupProperty = typeof groupBy === "string" ? snapshot.properties.find((property) => property.id === groupBy) : undefined;
-  const viewConfig = snapshot.view.config as Record<string, unknown>;
+  const viewConfig = snapshot.view.config as Record<string, unknown>, groupsNamed = usePeopleNamesRead(groupProperty);
   const galleryGroups = useMemo(() => groupProperty ? listGroups({ property: groupProperty, properties: snapshot.properties,
     config: viewConfig, currentUserId: snapshot.currentUserId, rows: cardRows, graphRows: snapshot.pagesById,
     pagesById: snapshot.propertyValueContext.pagesById, propsByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId }) : null,
-  [cardRows, groupProperty, snapshot.currentUserId, snapshot.pagesById, snapshot.properties, snapshot.propertyValueContext, viewConfig]);
+  [cardRows, groupProperty, groupsNamed, snapshot.currentUserId, snapshot.pagesById, snapshot.properties, snapshot.propertyValueContext, viewConfig]);
   // A card moves by dragging it; into another group it takes that group's value.
   const moves = !readOnly && !viewingArchived && Boolean(operations.moveRows);
   // The cards dropped are chosen, a chosen one carrying the other chosen ones; into another group they take its value in the move's one step of ⌘Z (moveShownRows, groupMoveValues), a card under several groups by its line there (viewLinesDrag).
   const cardReorder = useDragReorder(`gallery-card:${view.id}`, (_sourceId, targetId, side, carried) => { const moved = drag.moved(carried, targetId); selection.chooseMany(moved.landed);
-    void operations.moveRows?.(moved.rowIds, moved.targetId, side, context,
-      groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, viewConfig, snapshot.rows)).catch((error) =>
+    const place = placeInGroup(galleryGroups?.find(({ key }) => key === moved.to)?.rows, moved.rowIds, moved.targetId, side);
+    void operations.moveRows?.(moved.rowIds, place?.id ?? "", place?.side ?? side, context, takenThere(moved)).catch((error) =>
       operations.onError(error, context));
-  }, { axis: "horizontal", gaps: true, carry: (sourceId) => drag.carry(sourceId) });
+  }, { axis: "horizontal", gaps: true, carry: (sourceId) => drag.carry(sourceId), placeOf: galleryGroups ? linePlace : undefined,
+    within: (card) => card.closest<HTMLElement>("[data-gallery-groups], [data-gallery-windowed]") ?? card.closest<HTMLElement>("[data-gallery-grid]") });
+  const takenThere = (moved: ReturnType<typeof drag.moved>) => groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, viewConfig, snapshot.rows);
+  // A group's head and its "+ 새 페이지", on which a card lands in the group with none of its cards drawn (landingOnBareGroup); `landing`, on it.
+  const groupZone = (key: string, group: string) => ({ ref: cardReorder.zoneElementRef(key), landing: cardReorder.zone(key, groupPlace(group), (sourceId) => {
+    const into = drag.into(sourceId, group);
+    return moves && Boolean(into && takenThere(into));
+  }) });
   // "+ 신규 그룹" after the last group adds what its grouping takes (viewGroupAddKind), as a list's.
   const addKind = !useViewAddsGroups("gallery") || readOnly || !operations.commitProperty || !operations.updateViewConfig ? undefined : viewGroupAddKind(groupProperty, viewConfig);
   const keepGroup = useKeepNewGroup((key) => void operations.updateViewConfig?.(tableConfigAfterGroupKept(viewConfig, key), context));
@@ -405,8 +414,9 @@ export function GalleryView({
       {rowContextMenu}
     </div>;
     const adds = !readOnly && offersNewRows;
-    const head = (group: (typeof galleryGroups)[number], collapsed: boolean) => (
-      <div className={`${styles.listGroupHead} ${styles.galleryGroupHead}`} data-gallery-group-head>
+    const head = (group: (typeof galleryGroups)[number], collapsed: boolean) => {
+      const { ref, landing } = groupZone(`head:${group.key}`, group.key);
+      return <div ref={ref} className={`${styles.listGroupHead} ${styles.galleryGroupHead}`} data-gallery-group-head data-group-drop={landing && (collapsed || !adds) ? "after" : undefined}>
         <GroupHeadContent group={group} collapsed={collapsed}
           onToggle={() => setCollapsedGroups((current) => {
             const next = new Set(current);
@@ -417,14 +427,14 @@ export function GalleryView({
           onMenu={readOnly || !operations.updateViewConfig ? undefined : (element, naming) => setGroupMenu({
             group: { ...group, rows: group.rows.map((row) => ({ row })) }, position: popoverAnchorOf(element), returnTo: element, naming })}
           onAdd={adds ? () => void createRow(group.key, { beforeRowId: group.rows[0]?.id }) : undefined} />
-      </div>
-    );
-    const tile = (group: (typeof galleryGroups)[number]) => !adds ? undefined : withExtra(
-      <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel}
-        onClick={() => void createRow(group.key, { afterRowId: group.rows.at(-1)?.id })} data-gallery-group-add={group.key}>
+      </div>;
+    };
+    const tile = (group: (typeof galleryGroups)[number]) => { if (!adds) return undefined;
+      const { ref, landing } = groupZone(`add:${group.key}`, group.key);
+      return withExtra(<button ref={ref} type="button" className={styles.galleryNew} data-group-drop={landing ? "into" : undefined} title={newPageLabel} aria-label={newPageLabel}
+        onClick={() => void createRow(group.key, { afterRowId: group.rows.at(-1)?.id })} data-gallery-group-add={group.key} data-types-next="">
         <Plus size="small" aria-hidden="true" /> {newItemText}
-      </button>,
-    );
+      </button>); };
     const shown = (group: (typeof galleryGroups)[number]) => groupLoads.cut(group.key, group.rows),
       tiles = (group: (typeof galleryGroups)[number]) =>
         shown(group).more ? <>
@@ -486,7 +496,7 @@ export function GalleryView({
   // With no card, from no page or a search or filter, only its "+ 새 페이지" tile shows; with none to one who may not add, "결과 없음" (viewNothingToAdd).
   const tile = readOnly || !offersNewRows ? viewNothingToAdd(cardRows.length, viewQuery(view, props, snapshot.queryBounds).queried, readOnly) : withExtra(
     <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel} data-edit-control
-      onClick={() => void createRow()}>
+      data-types-next="" onClick={() => void createRow()}>
       <Plus size="small" aria-hidden="true" /> {newItemText}
     </button>,
   );

@@ -11,8 +11,8 @@ An app with a `data/` folder has its migrations there, a file a step in the
 order of their numbers; `pack.sh` puts them in the manifest. A step that went
 out never changes: a later one is added.
 
-`worker/host.go` and `ui/leafen.js` are the same in each app: the app
-platform's SDK (`sdk/platform/worker/host.go.txt`, `sdk/platform/ui/leafen.js`),
+`worker/host.go`, the `worker/host_*.go` beside it and `ui/leafen.js` are the same in
+each app: the app platform's SDK (`sdk/platform/worker/*.go.txt`, `sdk/platform/ui/leafen.js`),
 how a worker reaches the platform's host functions and how a screen talks to
 its page. `sh platform-apps/check-sdk.sh` says which copy isn't the SDK's, and
 `pack.sh` packs an app only while its copies are; a new SDK is copied into

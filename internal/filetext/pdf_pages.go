@@ -113,12 +113,13 @@ func pdfStreamReader(stream pdf.Value) (reader io.Reader, ok bool) {
 
 // pdfContentReader reads a page's content streams as one, a space between
 // each, as a viewer reads them; a stream it can't decode is left out, the
-// file read in part.
+// file read in part, and missed says so of the page.
 type pdfContentReader struct {
 	contents  pdf.Value
 	next      int
 	current   io.Reader
 	between   bool
+	missed    bool
 	collected *textCollector
 }
 
@@ -138,7 +139,7 @@ func (content *pdfContentReader) Read(buffer []byte) (int, error) {
 				continue
 			}
 			if err != io.EOF {
-				content.collected.cut = true
+				content.collected.cut, content.missed = true, true
 			}
 			content.current, content.between = nil, true
 			continue
@@ -149,7 +150,7 @@ func (content *pdfContentReader) Read(buffer []byte) (int, error) {
 				return 0, io.EOF
 			}
 			if content.next >= pdfMaxContentStreams {
-				content.collected.cut = true
+				content.collected.cut, content.missed = true, true
 				return 0, io.EOF
 			}
 			stream = content.contents.Index(content.next)
@@ -159,7 +160,7 @@ func (content *pdfContentReader) Read(buffer []byte) (int, error) {
 		content.next++
 		reader, ok := pdfStreamReader(stream)
 		if !ok {
-			content.collected.cut = true
+			content.collected.cut, content.missed = true, true
 			continue
 		}
 		content.current = reader

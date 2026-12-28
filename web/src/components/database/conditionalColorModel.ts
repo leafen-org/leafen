@@ -1,9 +1,9 @@
-import type { DbProperty, FilterGroup, Page } from "@/lib/types";
+import type { DbProperty, FilterGroup, FilterOperator, Page } from "@/lib/types";
 import { withoutAwaitingFilters } from "@/shared/database/queryFilterGroups";
 import { isNoValueRelativeDateFilterOperator } from "@/shared/database/queryRelativeDate.mjs";
 import type { QueryFilterGroup } from "@/shared/database/queryTypes";
 import { COLOR_NAMES, type ColorName } from "./colors";
-import { effectiveFilterOperator, filterPropertyForComparison } from "./databaseFilterPolicy";
+import { effectiveFilterOperator, filterOperatorsFor, filterPropertyForComparison } from "./databaseFilterPolicy";
 import { cellValue, optionIds, matchesFilterGroup, type QueryBounds } from "./query";
 
 /**
@@ -79,6 +79,11 @@ export function newConditionalColorSetting(property: DbProperty, id: string, pro
     filterGroup: { conjunction: "and", filters: [{ propertyId: property.id, operator }] },
     color: OPTION_TYPES.has(property.type) ? "auto" : "green",
   };
+}
+
+/** The conditions a setting offers on the property it colors by: a filter's, but a place's alone is that there is one. */
+export function conditionalColorOperators(property: DbProperty): FilterOperator[] {
+  return property.type === "place" ? ["is_not_empty"] : filterOperatorsFor(property);
 }
 
 /** Whether a setting has one condition, on the property it colors by: its card and phone sheet show it in place. */

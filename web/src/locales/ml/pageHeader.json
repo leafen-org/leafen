@@ -25,6 +25,7 @@
     "pickDate": "തീയതി തിരഞ്ഞെടുക്കുക",
     "untilAction": "ഈ ദിവസം വരെ സ്ഥിരീകരിക്കുക",
     "verified": "സ്ഥിരീകരിച്ചു",
+    "expired": "സ്ഥിരീകരിച്ചത് കാലഹരണപ്പെട്ടു",
     "someone": "ഒരാൾ",
     "verifiedUntil": "{{date}} വരെ",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> കാലപരിധിയില്ലാതെ സ്ഥിരീകരിച്ചു",

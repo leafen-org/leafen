@@ -263,10 +263,15 @@ func eventWebhookBody(subscription storedEventWebhookSubscription, event storedE
 }
 
 // eventWebhookSubscriptionMaySee reports whether a subscription may learn
-// of a change to a page: its person can read the page (while an operation holds it too, page_access_hold.go)
+// of a change to a page: its person's account may act — turned off or
+// suspended, it hears nothing, and again from when it is turned on — they can
+// read the page (while an operation holds it too, page_access_hold.go)
 // and, when a key made it, the key is still good, covers the workspace and its organization
 // still allows it.
 func eventWebhookSubscriptionMaySee(app core.App, subscription storedEventWebhookSubscription, pageID string) bool {
+	if acts, err := accountMayAct(app, subscription.OwnerID); err != nil || !acts { // dropped read: unread, the subscription isn't sent this event
+		return false
+	}
 	if pageID != "" {
 		if _, err := pageAccessDespiteHold(authorizePage(app, subscription.OwnerID, pageID, permissionWorkspaceRead)); err != nil {
 			return false

@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
+import { scrollbarRoom } from "@/lib/scrollbarRoom";
 
 /**
  * A page's top simple table whose columns don't fit the room it has scrolls
@@ -38,7 +39,7 @@ export function usePageWideSimpleTable(ref: RefObject<HTMLElement | null>) {
       const rtl = getComputedStyle(scroller).direction === "rtl";
       // From the page's edge to the text's column, on the side lines start,
       // less half the scrollbar a page that doesn't scroll leaves out.
-      const unshown = page.offsetWidth - page.clientWidth - page.clientLeft * 2 > 0 ? 0 : scrollbarWidth() / 2;
+      const unshown = page.offsetWidth - page.clientWidth - page.clientLeft * 2 > 0 ? 0 : scrollbarRoom() / 2;
       const gap = (rtl ? end - box.right : box.left - start) - unshown;
       // The room it has in the text: its box and 46px past it, less its inset.
       const inset = parseFloat(getComputedStyle(scroller).paddingInlineStart) - reach;
@@ -66,14 +67,4 @@ export function usePageWideSimpleTable(ref: RefObject<HTMLElement | null>) {
       clear();
     };
   }, [ref]);
-}
-
-/** The width a page's scrollbar takes when it shows: 0 where they overlay. */
-function scrollbarWidth() {
-  const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;visibility:hidden;inset-block-start:0;inset-inline-start:0;width:100px;height:100px;overflow:scroll";
-  document.body.appendChild(probe);
-  const width = probe.offsetWidth - probe.clientWidth;
-  probe.remove();
-  return width;
 }

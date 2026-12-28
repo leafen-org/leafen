@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "このワークスペースはアプリで管理されています。このページはそのアプリを使用できる人が閲覧でき、誰が使用できるかは組織のオーナーまたはIT管理者が選びます。",
   "noAccessOpenApp": "プラグインを開く",
   "noAccessOpenPlatform": "アプリを開く",
+  "noAccessUnproven": "<name>{{account}}</name>が自分のアドレスであることがまだ確認されていないため、このアドレス宛ての招待ではページを開けません。受け取った招待リンクから入るか、ページを共有した人に、名前を指定して共有するよう依頼してください。",
   "noAccessAccount": "<name>{{account}}</name>としてログイン中",
   "noAccessAddAccount": "別のアカウントを追加",
   "requestAccess": "アクセスをリクエスト",

@@ -10,6 +10,7 @@ import styles from "./AutomationEditProperty.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useLitLineScroll } from "@/lib/menuKeyScroll";
+import { optionIsNamed, optionsFound } from "@/components/database/optionSearch";
 
 export type AutomationOption = { id: string; name: string; color?: string };
 
@@ -74,12 +75,15 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
     else input.current?.focus({ preventScroll: true });
   };
   const words = query.trim().toLocaleLowerCase();
-  const shown = options.filter((option) => option.name.toLocaleLowerCase().includes(words));
   useEffect(() => { setLit(0); }, [words]);
-  // A status's options under its groups' names as they are named, each its dotted pill.
+  // A status's options under its groups' names as they are named, each its dotted pill; one named as typed first, its
+  // group with it (optionSearch.ts).
   const status = property.type === "status";
   const columns = status && !phone ? statusGroupColumns(property.config) : [];
-  const groups = columns.length ? columns : null;
+  const groupOf = (option: AutomationOption) => columns.find((group) => group.optionIds.includes(option.id))?.id;
+  const shown = optionsFound(options, query, columns.length ? groupOf : undefined);
+  const lead = shown[0] && optionIsNamed(shown[0], query) ? groupOf(shown[0]) : undefined;
+  const groups = columns.length ? [...columns.filter((group) => group.id === lead), ...columns.filter((group) => group.id !== lead)] : null;
   const ordered = groups ? [...groups.flatMap((group) => shown.filter((option) => group.optionIds.includes(option.id))),
     ...shown.filter((option) => !groups.some((group) => group.optionIds.includes(option.id)))] : shown;
   const shownLit = Math.min(lit, Math.max(0, ordered.length - 1));

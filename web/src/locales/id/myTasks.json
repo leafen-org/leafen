@@ -8,7 +8,7 @@
   "taskSources": "Sumber tugas",
   "newPersonalTaskDatabase": "Database tugas privat baru",
   "missingTasks": "Tugas Anda tidak muncul?",
-  "missingTasksHelp": "Hanya database tugas yang dapat menjadi sumber. Di Pengaturan tampilan database, pilih Struktur dan sumber › Ubah menjadi › “Jadikan database tugas”, lalu tetapkan diri Anda sebagai penerima tugas.",
+  "missingTasksHelp": "Hanya database tugas yang dapat menjadi sumber. Di Pengaturan tampilan database, pilih Struktur dan sumber → Ubah menjadi → “Jadikan database tugas”, lalu tetapkan diri Anda sebagai penerima tugas.",
   "dueDate": "Tenggat",
   "status": "Status",
   "group": {

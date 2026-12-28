@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/drive"
-	v3 "leafen.org/leafen/internal/drive/v3"
 	"leafen.org/leafen/internal/platformmount"
 	"leafen.org/leafen/internal/storedfiles"
+	"leafen.org/leafen/leafen-drive/drive"
+	v3 "leafen.org/leafen/leafen-drive/drive/v3"
 )
 
 // The installed apps' own files, which the drive keeps (its app_places.go) and

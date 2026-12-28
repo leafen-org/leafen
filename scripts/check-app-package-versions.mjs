@@ -12,12 +12,11 @@
 //
 // The packages: each built-in app's folder in internal/app/builtinapps, with
 // the app SDK's screen module the executable adds to its ui/
-// (internal/app/app_platform_builtin_sdk.go); the office's Hangul engine's
-// folder in builtin-apps, which holds its package itself; each catalog app's
-// folder in catalog-apps, the office's Word, Excel and PowerPoint engine's
-// (office-editor) with the file preview's light view it takes from
-// internal/app/documentpreview (its build-package.mjs,
-// internal/drive/engine_packages.go). A package holds its manifest
+// (internal/app/app_platform_builtin_sdk.go); each catalog app's folder in
+// catalog-apps; and the office's engines' folders, in the office's repository,
+// the Word, Excel and PowerPoint one's (office-editor) with the file preview's
+// light view it takes from internal/app/documentpreview (its build-package.mjs,
+// leafen-drive/drive/engine_packages.go). A package holds its manifest
 // and its ui/, workers/, data/, templates/ and site/ folders, no hidden file,
 // and no signature, which a release adds.
 //
@@ -26,6 +25,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines } from './app-repositories.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const recordFile = join(product, 'scripts/app-package-versions.json')
@@ -79,17 +79,15 @@ function packages() {
     }
     found.push({ folder, held })
   }
-  const sources = join(product, 'builtin-apps')
-  for (const entry of readdirSync(sources, { withFileTypes: true })) {
-    const folder = join(sources, entry.name)
-    if (entry.isDirectory() && existsSync(join(folder, 'leafen-app.json'))) found.push({ folder, held: files(folder) })
-  }
   const catalog = join(product, 'catalog-apps')
   for (const entry of readdirSync(catalog, { withFileTypes: true })) {
     const folder = join(catalog, entry.name)
-    if (!entry.isDirectory() || !existsSync(join(folder, 'leafen-app.json'))) continue
+    if (entry.isDirectory() && existsSync(join(folder, 'leafen-app.json'))) found.push({ folder, held: files(folder) })
+  }
+  for (const engine of appEngines) {
+    const folder = join(product, engine)
     const held = files(folder)
-    if (entry.name === 'office-editor') lightView(held)
+    if (engine.endsWith('/office-editor')) lightView(held)
     found.push({ folder, held })
   }
   return found.map(({ folder, held }) => {

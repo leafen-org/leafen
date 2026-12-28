@@ -7,6 +7,9 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import { databaseSourcesRefusalReason } from "@/lib/databaseSourcesRefusal";
 import { propertyWriteRefusalReason } from "@/lib/propertyWriteRefusal";
 import { errorField } from "@/lib/errorField";
+import { i18next } from "@/i18n";
+import { joinSentences } from "@/lib/sentenceGap";
+import { sayWithWrittenWords, wordsTypedIn } from "@/lib/writtenWordsCopy";
 
 // Pages whose block change was refused for the text written with it, and
 // when: a change made on top of it (a line split from the refused one) is
@@ -25,7 +28,10 @@ const FOLLOWING_REFUSAL_MS = 10_000;
  * (onDLPRefusedEdits), and so are the changes refused after it for what they
  * built on it — said here too, one refusal showed two notices (2026-11-15).
  * A property change says why (propertyWriteRefusal.ts), and so does a source
- * a database doesn't take (databaseSourcesRefusal.ts).
+ * a database doesn't take (databaseSourcesRefusal.ts). A value typed in one
+ * cell, and what a paste or a fill wrote in several rows, is offered to copy
+ * with the reason: the screen shows the rows as the server holds them next.
+ * So are the words of a simple table's cells and a caption's.
  */
 export function sayGraphChangeRefusal(say: ProductStatusSink, error: unknown, operations?: readonly GraphOperation[], wordsRode = false, pageId = "") {
   const code = errorField(error, "code");
@@ -37,5 +43,13 @@ export function sayGraphChangeRefusal(say: ProductStatusSink, error: unknown, op
   const refusedAt = code === graphWireErrorCodes.referenceInvalid ? textRefusedAt.get(pageId)
     : code === databaseMutationErrorCodes.conflict ? filledRefusedAt.get(pageId) : undefined;
   if (refusedAt !== undefined && performance.now() - refusedAt < FOLLOWING_REFUSAL_MS) return;
-  say(propertyWriteRefusalReason(error, operations) || databaseSourcesRefusalReason(error) || authenticatedProductErrorMessage(error, "contentGraphUpdate"), "error");
+  const reason = propertyWriteRefusalReason(error, operations) || databaseSourcesRefusalReason(error) || authenticatedProductErrorMessage(error, "contentGraphUpdate");
+  const typed = typedInCells(operations);
+  if (typed.size) sayWithWrittenWords(joinSentences([reason, i18next.t("syncStatusBadge:lockRefusedKept")]), typed);
+  else say(reason, "error");
+}
+
+// What the cells sent, typed or pasted there.
+function typedInCells(operations: readonly GraphOperation[] = []): ReadonlyMap<string, string> {
+  return operations.every(({ kind }) => kind === "upsertRow" || kind === "upsertBlock") ? wordsTypedIn({ kind: "content_graph_mutation", operations }) : new Map();
 }

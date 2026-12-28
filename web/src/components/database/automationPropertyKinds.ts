@@ -26,9 +26,9 @@ export function isDatabaseAutomationEditableProperty(property: DbProperty) {
 }
 
 /**
- * What a condition or "속성 편집" offers: the editable kinds but a place. A
+ * What a condition or "속성 편집" offers: the editable kinds but a place, and none whose values are closed to who makes it. A
  * condition or edit already made on another kind still shows and runs.
  */
 export function isDatabaseAutomationListedProperty(property: DbProperty) {
-  return EDITABLE_TYPES.has(property.type) && property.type !== "place";
+  return EDITABLE_TYPES.has(property.type) && property.type !== "place" && !property.valuesClosed;
 }

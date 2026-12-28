@@ -133,9 +133,9 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []strin
 	if len(asked) > 0 {
 		return askedTrashedPagesKeptByLegalHold(app, workspaceID, asked, organizationPolicy.PermanentDeleteHold == nil)
 	}
-	// The pages in the trash with the pages under them — the database pages
-	// that go with them too (page_permanent_delete_database_pages.go), and a
-	// database page with the one whose trash it went with — each with the one
+	// The pages in the trash, deleted templates among them, with the pages
+	// under them — the database pages and templates that go with them too
+	// (page_permanent_delete_database_pages.go), and a database page with the one whose trash it went with — each with the one
 	// above it there; then the held ones and every trashed page above them.
 	err := app.DB().NewQuery(`
 		WITH RECURSIVE [[trashed]] ([[id]], [[above]]) AS (
@@ -146,11 +146,17 @@ func trashedPagesKeptByLegalHold(app core.App, workspaceID string, asked []strin
 				THEN [[row_trash]].[[root_row_id]] ELSE '' END FROM {{leafen_database_row_trash}} AS [[row_trash]]
 			WHERE [[row_trash]].[[workspace_id]] = {:workspaceId} AND [[row_trash]].[[deleting]] = 0
 			UNION
+			SELECT [[template_trash]].[[template_id]], '' FROM {{leafen_database_toolbar_template_state}} AS [[template_trash]]
+			WHERE [[template_trash]].[[workspace_id]] = {:workspaceId} AND [[template_trash]].[[deleted_at]] != ''
+			UNION
 			SELECT [[child]].[[id]], [[trashed]].[[id]] FROM [[trashed]]
 			JOIN {{leafen_pages}} AS [[child]] ON [[child]].[[parent_id]] = [[trashed]].[[id]]
 			UNION
 			SELECT [[row]].[[id]], [[trashed]].[[id]] FROM [[trashed]]
 			JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] = [[trashed]].[[id]]
+			UNION
+			SELECT [[template]].[[id]], [[trashed]].[[id]] FROM [[trashed]]
+			JOIN {{leafen_database_templates}} AS [[template]] ON [[template]].[[page_id]] = [[trashed]].[[id]]
 		),
 		[[kept]] ([[id]], [[above]]) AS (
 			SELECT [[trashed]].[[id]], [[trashed]].[[above]] FROM [[trashed]] WHERE ` + held("[[trashed]].[[id]]") + `

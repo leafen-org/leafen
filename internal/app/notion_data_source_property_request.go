@@ -30,7 +30,7 @@ func notionRequestPropertyName(key string, raw json.RawMessage) string {
 			_ = json.Unmarshal(encoded, &name)
 		}
 	}
-	return strings.TrimSpace(name)
+	return writtenPropertyName(name)
 }
 
 func notionRequestPropertyIsTitle(raw json.RawMessage) bool {
@@ -59,9 +59,6 @@ func notionNamedPropertyKeys(properties map[string]json.RawMessage) []string {
 			return -1
 		case aTitle != bTitle:
 			return 1
-		}
-		if order := strings.Compare(strings.TrimSpace(a), strings.TrimSpace(b)); order != 0 {
-			return order
 		}
 		return strings.Compare(a, b)
 	})
@@ -182,7 +179,7 @@ func planNotionDataSourceProperty(
 	}
 	// A new source's title may be unnamed, as Notion's (graphPropertyNamed);
 	// a rename to no name Notion refuses.
-	name = strings.TrimSpace(name)
+	name = writtenPropertyName(name)
 	if name == "" && !(making && nativeType == graphValueTypeTitle) || utf8.RuneCountInString(name) > maxGraphIdentifierLength {
 		return storedNotionDataSourceProperty{}, notionDatabaseRowPageRequestInvalid(
 			"database property %q name is invalid", key,
@@ -355,7 +352,9 @@ func notionDataSourceRequestConfig(
 		// request's properties are known (checkNotionFormulaTypes).
 		expression := ""
 		_ = json.Unmarshal(object["expression"], &expression)
-		if fault := notionFormulaParseFault(expression); fault != "" {
+		// One the property holds already is no change, though it doesn't read
+		// (keepUnchangedNotionFormulas): it is refused there where it is one.
+		if fault := notionFormulaParseFault(expression); fault != "" && storedFormulaText(current) == "" {
 			return nil, notionDatabaseRowPageRequestInvalid("Parse error in formula \"%s\": %s", label, fault)
 		}
 		result["formula"] = expression

@@ -54,6 +54,8 @@
   "logOutNoEmailTitle": "Se želite odjaviti iz te naprave?",
   "logOutNoEmailBody": "Ta brskalnik je edini način za dostop do tega računa: za ponovno prijavo potrebujete drugo prijavljeno napravo ali kodo skrbnika. Najprej lahko pod Nastavitve → Račun nastavite geslo ali ključ za dostop.",
   "logOutNoEmailBodyApp": "Ta aplikacija je edini način za dostop do tega računa: za vrnitev potrebujete drugo prijavljeno napravo ali kodo skrbnika. Geslo ali ključ za dostop lahko najprej nastavite pod Nastavitve → Račun.",
+  "logOutNoEmailBodyService": "Ta brskalnik je edina pot do tega računa: za vrnitev potrebujete drugo prijavljeno napravo ali kodo skrbnika. Najprej lahko nastavite geslo ali ključ za dostop v nastavitvah računa, ki jih odprete iz menija računa.",
+  "logOutNoEmailBodyServiceApp": "Ta aplikacija je edina pot do tega računa: za vrnitev potrebujete drugo prijavljeno napravo ali kodo skrbnika. Najprej lahko nastavite geslo ali ključ za dostop v nastavitvah računa, ki jih odprete iz menija računa.",
   "logOutWayBackUnreadBody": "Strežnika ni mogoče doseči, da bi preverili, ali ima ta račun poleg tega brskalnika še kakšno drugo pot nazaj. Če je nima, za vrnitev potrebujete drugo prijavljeno napravo ali kodo skrbnika.",
   "logOutWayBackUnreadBodyApp": "Strežnika ni mogoče doseči, da bi preverili, ali ima ta račun poleg te aplikacije še kakšno drugo pot nazaj. Če je nima, za vrnitev potrebujete drugo prijavljeno napravo ali kodo skrbnika.",
   "remoteSignOutUnresolved": "V tej napravi ste odjavljeni, vendar je seja na strežniku še vedno odprta. Poskusite znova ali se obrnite na skrbnika.",

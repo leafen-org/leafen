@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "ይህ የስራ ቦታ በአንድ መተግበሪያ ይተዳደራል። መተግበሪያውን መጠቀም የሚችሉ ሰዎች ይህን ገጽ ያያሉ፣ እነማን እንደሚጠቀሙት ደግሞ የድርጅቱ ባለቤት ወይም የIT አስተዳዳሪ ይወስናል።",
   "noAccessOpenApp": "ፕላጊኑን ክፈት",
   "noAccessOpenPlatform": "መተግበሪያውን ክፈት",
+  "noAccessUnproven": "<name>{{account}}</name> የእርስዎ መሆኑ ገና አልተረጋገጠም፣ ስለዚህ ወደዚያ አድራሻ የተላከ ግብዣ ገጾችን አይከፍትልዎትም። በተሰጠዎት የግብዣ አገናኝ ይግቡ፣ ወይም ገጹን ያጋራውን ሰው በስምዎ እንዲያጋራዎ ይጠይቁ።",
   "noAccessAccount": "በ<name>{{account}}</name> ገብተዋል",
   "noAccessAddAccount": "ሌላ መለያ አክል",
   "requestAccess": "መዳረሻ ጠይቅ",

@@ -54,21 +54,25 @@ export function useInlineDatabaseRequests(blockId: string, onRequest: Answer, co
 export type InlineDatabaseTitleJoin = {
   title: string;
   set(title: string, caretAt?: number, undo?: () => void): void;
+  /** Writes a page's title as typing in it does, a step of its own, its caret going to its end. */
+  typed?(title: string): void;
   /** Undoes what was typed in a page's title, its caret going there; false when there is nothing. */
   undoTyped?(): boolean;
   /** The caret at its end, when the line under it goes. */
   caretAtEnd?(): void;
-  /** The caret at its start, when a page's only block comes back (nativeTiptapController caretInDatabaseBack). */
+  /** The caret at its start: from the line above it (caretAcrossEditors), or when a page's only block comes back (nativeTiptapController caretInDatabaseBack). */
   caretAtStart?(): void;
+  /** Whether it is the one drawn inside an element: a block and its synced copies each draw their own. */
+  within?(place: Element): boolean;
 };
 
 const titleJoins = new Map<string, Set<{ current: () => InlineDatabaseTitleJoin | null }>>();
 
-/** The title join of this block's shown inline database; null when its title can't take part (linked, locked, hidden). */
-export function inlineDatabaseTitleJoin(blockId: string) {
+/** The title join of this block's shown inline database, the one drawn inside `place` when given; null when its title can't take part (linked, locked, hidden). */
+export function inlineDatabaseTitleJoin(blockId: string, place?: Element) {
   for (const join of titleJoins.get(blockId) ?? []) {
     const answer = join.current();
-    if (answer) return answer;
+    if (answer && (!place || answer.within?.(place))) return answer;
   }
   return null;
 }

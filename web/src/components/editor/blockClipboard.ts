@@ -16,9 +16,10 @@ import { tidyColumns } from "./columnLayoutModel";
 import { editorBlockChildren, removeEditorBlocks } from "./editorGraphModel";
 import { normalizePastedLink } from "./editorInputModel";
 import { bareNameLinks, writtenBare } from "./autoLinkRule";
-import type { EditorBlockSpot, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import type { CopiedLines } from "./nativeTiptapCopiedWords";
 import { pastedLineBlocks } from "./pastedLine";
-import { cutRowsPasted } from "./cutPagePaste";
+import { COPIED_DATABASE, COPIED_PAGE, copiedDatabase, CUT_PAGE, pastesServerBlocks } from "./serverPastedBlocks";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
 import { withFilesBroughtTo } from "./pastedFileCopies";
 import { planPastedBlocks } from "./pastedBlocksPlan";
@@ -150,8 +151,8 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
     const children = editorBlockChildren(graph, block.id)
       .filter((child) => !chosen || block.type === "table" || chosen.has(child.id)).map(pasted);
     if (block.type === "inline_database" && !block.content.linkedDatabaseSource) {
-      // Cut, it names its workspace's trash: pasted, the same database comes back from it (moveCutDatabaseBlock).
-      const cutOf = cut ? { cut: true, workspaceId: from.workspaceId } : {};
+      // Cut, it names its workspace's trash: pasted, the same database comes back from it (moveCutDatabaseBlock), once a cut (cutPastes.ts).
+      const cutOf = cut ? { cut: true, cutId: newId(), workspaceId: from.workspaceId } : {};
       return { type: "inline_database", content: { [COPIED_DATABASE]: { blockId: block.id, pageId: from.pageId, ...cutOf } } as Block["content"],
         ...(source ? { plainText: source.title } : {}) };
     }
@@ -187,16 +188,23 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
     const copyId = newId();
     const html = blocksClipboardHtml(blocksTreeHtml(roots.map((root) => rootsById.get(root.id)!), modelBlocks, MARKDOWN_BOUNDS),
       MARKDOWN_BOUNDS, copyId);
-    // Words copied over lines carry no blocks: a page takes them back as words (nativeTiptapCopiedWords).
-    if (chosen) return { markdown, html, data: "" };
+    // Words copied over lines carry no blocks: a page takes them back as words (nativeTiptapCopiedWords) — but for
+    // lines among which the server makes one, a sub-page or a database, which words can't bring: as words, a sub-page
+    // pasted on another page was a link to the first one, and cut, a link to a page in the trash.
+    if (chosen && !pastesServerBlocks(blocks)) return { markdown, html, data: "" };
     // Where the blocks came from, for a paste in another page to sync with or link to them — its
     // workspace's own pages alone sync with them — and in which workspace and on which server, whose
     // pages and files they name (internalBlockPaste.ts). A cut says so: its blocks move, with nothing
     // left where they were to sync with or link to.
-    const source = { pageId: from.pageId, workspaceId: from.workspaceId, blockIds: roots.map((root) => root.id), ...cut ? { cut: true } : {} };
+    // Words over lines say so too: the blocks hold more than was chosen of them.
+    const source = { pageId: from.pageId, workspaceId: from.workspaceId, blockIds: roots.map((root) => root.id),
+      ...cut ? { cut: true } : {}, ...chosen ? { words: true } : {} };
     // A line's words copied whole say so, for a field of words to take them as words (richTextCellLines.ts).
     const words = line ? { line: true } : {};
-    return { markdown, html, data: JSON.stringify({ version: 2, copyId, text: markdown, blocks, source, server: clipboardServer(), ...words }) };
+    // A page's title chosen with its lines is their first heading (titleBodyChoice.ts), in the text the copy goes with.
+    const carried = (text: string, heading: readonly PastedBlock[] = []) =>
+      JSON.stringify({ version: 2, copyId, text, blocks: [...heading, ...blocks], source, server: clipboardServer(), ...words });
+    return { markdown, html, data: carried(markdown), carried };
   } catch {
     return null;
   }
@@ -209,11 +217,17 @@ function blockClipboard(from: BlockCopySource, blockIds: readonly string[], cut 
  * (`words`); a block holding the line they start in is left out, its lines
  * among them taken out of it; a table is whole (its HTML is its block
  * copy's, `<h2>`, `<ul><li>`). Null when the page has none of the lines.
+ * With a sub-page or a database among them they carry the lines as blocks
+ * too, each of only the words chosen of it, for a page here to paste: the
+ * copied page comes as a copy, and a `cut` one itself, back from the trash.
  */
-export function copiedLines(adapter: NativeEditorGraphAdapter, lines: readonly { id: string; words: TextSpan[] | null }[]) {
+export function copiedLines(adapter: NativeEditorGraphAdapter, lines: readonly { id: string; words: TextSpan[] | null }[], cut = false): CopiedLines | null {
   const chosen = new Map(lines.map((line) => [line.id, line.words]));
-  const copied = editorBlockClipboard(adapter, [...chosen.keys()], false, false, chosen);
-  return copied ? { markdown: copied.markdown, html: copied.html } : null;
+  const copied = editorBlockClipboard(adapter, [...chosen.keys()], cut, false, chosen);
+  if (!copied) return null;
+  const { markdown, html, carried } = copied;
+  return { markdown, html, ...(carried ? { blocks: (text, title) => carried(text, title === undefined ? []
+    : [{ type: "heading_1", content: { rich: title ? [{ text: title }] : [] } as Block["content"], plainText: title }]) } : {}) };
 }
 
 export async function copyEditorBlocks(adapter: NativeEditorGraphAdapter, blockIds: readonly string[], cut = false) {
@@ -258,32 +272,6 @@ export function writeEditorBlockClipboard(target: DataTransfer, adapter: NativeE
   return value ? writeTextWithBlocks(target, value.markdown, value.data, value.html, CLIPBOARD_BOUNDS) : false;
 }
 
-const COPIED_DATABASE = "copiedDatabase";
-/** A copied database block pastes as a copy made on the server, its rows with it. */
-function copiedDatabase(block: PastedBlock) {
-  const source = (block.content as Record<string, unknown> | undefined)?.[COPIED_DATABASE] as
-    { blockId?: unknown; pageId?: unknown; cut?: unknown; workspaceId?: unknown } | undefined;
-  if (typeof source?.blockId !== "string" || typeof source.pageId !== "string") return null;
-  return { blockId: source.blockId, pageId: source.pageId,
-    ...(source.cut === true && typeof source.workspaceId === "string" ? { cutFrom: source.workspaceId } : {}) };
-}
-const CUT_PAGE = "cutPage";
-/** A sub-page's block cut names its page, which a paste brings back rather than links to. */
-function cutPage(block: PastedBlock) {
-  const pageId = (block.content as Record<string, unknown> | undefined)?.[CUT_PAGE];
-  return block.type === "child_page" && typeof pageId === "string" ? pageId : null;
-}
-const COPIED_PAGE = "copiedPage";
-/** A sub-page's block copied names its page, which a paste copies rather than links to. */
-function copiedPage(block: PastedBlock) {
-  const pageId = (block.content as Record<string, unknown> | undefined)?.[COPIED_PAGE];
-  return block.type === "child_page" && typeof pageId === "string" ? pageId : null;
-}
-/** Whether a paste brings cut databases or pages, which move rather than come from somewhere still there. */
-export const pastesCut = (pasted: readonly PastedBlock[]) =>
-  pasted.some((block) => copiedDatabase(block)?.cutFrom !== undefined || cutPage(block) !== null);
-/** Whether a paste brings blocks the server makes or moves: copied databases and pages, or cut ones. */
-export const pastesServerBlocks = (pasted: readonly PastedBlock[]) => pasted.some((block) => madeOnServer(block));
 /** Whether a paste brings copied databases and nothing else, which no line of text can take. */
 export function holdsOnlyCopiedDatabases(data: DataTransfer) {
   try {
@@ -292,95 +280,6 @@ export function holdsOnlyCopiedDatabases(data: DataTransfer) {
   } catch {
     return false;
   }
-}
-
-/** Whether a pasted block is one the server makes or brings back: a copied or cut database or page. */
-function madeOnServer(block: PastedBlock) {
-  return copiedDatabase(block) !== null || cutPage(block) !== null || copiedPage(block) !== null;
-}
-
-/** Where a paste goes: after `afterId`, or in place of the empty line `replacing`, which `lead` is before. */
-export type PastePlace = EditorBlockSpot & { replacing: string | null; lead: string | null };
-
-export function pastePlace(adapter: NativeEditorGraphAdapter, afterId: string | null, replacing: boolean): PastePlace {
-  const parentId = afterId ? adapter.graph.blocks.find((block) => block.id === afterId)?.parentId ?? null : null;
-  const siblings = editorBlockChildren(adapter.graph, parentId);
-  const index = siblings.findIndex((block) => block.id === afterId);
-  return { parentId, afterId, replacing: replacing ? afterId : null, lead: replacing && index > 0 ? siblings[index - 1].id : null };
-}
-
-/**
- * Puts in at once, in their order, the pasted blocks the page makes itself,
- * leaving out the server's, which come later in their places between them
- * (pastedSpot). Returns by pasted block the block put in for it.
- */
-export function placePastedLines(adapter: NativeEditorGraphAdapter, place: PastePlace, pasted: readonly PastedBlock[]) {
-  const placed: (string | null)[] = pasted.map(() => null);
-  let last = place.afterId, from = 0;
-  const putIn = (to: number) => {
-    const ids = to > from ? pasteBlocksAfter(adapter, last, pasted.slice(from, to)) : [];
-    ids.forEach((id, offset) => { placed[from + offset] = id; });
-    last = ids.at(-1) ?? last;
-  };
-  pasted.forEach((block, index) => {
-    if (!madeOnServer(block)) return;
-    putIn(index);
-    from = index + 1;
-  });
-  putIn(pasted.length);
-  return placed;
-}
-
-/** Where a pasted block the server makes goes: after the nearest pasted block before it still there, else where the paste went. */
-export function pastedSpot(adapter: NativeEditorGraphAdapter, place: PastePlace, placed: readonly (string | null)[], index: number): EditorBlockSpot {
-  const blocks = new Map(adapter.graph.blocks.map((block) => [block.id, block]));
-  for (let before = index - 1; before >= 0; before--) {
-    const block = blocks.get(placed[before] ?? "");
-    if (block) return { parentId: block.parentId, afterId: block.id };
-  }
-  if (place.afterId && blocks.has(place.afterId)) return { parentId: place.parentId, afterId: place.afterId };
-  return { parentId: place.parentId, afterId: place.lead && blocks.has(place.lead) ? place.lead : null };
-}
-
-/** Whether a block stands in its spot. */
-export function standsAt(graph: ContentGraph, blockId: string, spot: EditorBlockSpot) {
-  const siblings = editorBlockChildren(graph, spot.parentId);
-  const index = siblings.findIndex((block) => block.id === blockId);
-  return index >= 0 && (spot.afterId === null ? index === 0 : siblings[index - 1]?.id === spot.afterId);
-}
-
-/**
- * Has the server copy the copied databases and sub-pages among pasted
- * blocks, and bring back the cut ones, one at a time in their order. Each
- * goes where `spot` says before the page reads it, so it first shows there,
- * and `arrived` hears of it once the page has it: null for a page that can't
- * be copied or come back, which pastes as a link to it. Starts none once
- * `wanted` says the paste is gone. Cut database items it brought here are a
- * step of the page's history of their own once they all came (cutRowsPasted).
- */
-export async function copyPastedDatabases(adapter: () => NativeEditorGraphAdapter, pasted: readonly PastedBlock[],
-  spot: (index: number, blockId: string | null) => EditorBlockSpot | null, arrived: (index: number, blockId: string | null) => void, wanted: () => boolean) {
-  const cutRows = cutRowsPasted(adapter);
-  try { await copyEach(); } finally { cutRows.settle(); }
-  async function copyEach() { for (const [index, block] of pasted.entries()) {
-    if (!madeOnServer(block) || !wanted()) continue;
-    const where = (blockId: string | null) => spot(index, blockId);
-    const page = cutPage(block), copied = copiedPage(block), source = copiedDatabase(block);
-    // A page that can't be copied, or come back, pastes as a link to it.
-    let made = page ? await adapter().moveCutPageBlock(page, where).catch(() => null)
-      : copied ? await adapter().copyPageBlock(copied, where).catch(() => null) : null;
-    // A database cut comes back itself, once; pasted again, or gone from the trash, it is copied.
-    if (source) {
-      const moved = source.cutFrom ? await adapter().moveCutDatabaseBlock({ blockId: source.blockId, pageId: source.pageId, workspaceId: source.cutFrom }, where).catch(() => null) : null;
-      made = moved ?? await adapter().copyDatabaseBlock(source, where);
-    }
-    // The page takes in what the server made a moment after it is read.
-    for (let waited = 0; made && waited < 300 && !adapter().graph.blocks.some((candidate) => candidate.id === made); waited++) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    arrived(index, made);
-    cutRows.arrived(page ? made : null);
-  } }
 }
 
 /** What a paste onto selected blocks brings: blocks — `copied` ones, this page's or Notion's, not text or another app's HTML read as blocks —, or a lone link. */
@@ -416,20 +315,6 @@ export function readSelectionPaste(data: DataTransfer): SelectionPaste | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Puts pasted blocks after a block, or last on the page without one, as one
- * change, their words written as one (planPastedBlocks). Returns the blocks
- * put in.
- */
-export function pasteBlocksAfter(adapter: NativeEditorGraphAdapter, afterId: string | null, pasted: readonly PastedBlock[]) {
-  const document = adapter.collaborationDocument;
-  if (!document || pasted.length === 0) return [];
-  const plan = planPastedBlocks(adapter.graph, afterId, withFilesBroughtTo(pasted, adapter.workspaceId));
-  if (!adapter.changeLayout(() => ({ graph: plan.graph, operations: plan.operations }))) return [];
-  setBlockRichTexts(document, plan.texts);
-  return plan.ids;
 }
 
 /**

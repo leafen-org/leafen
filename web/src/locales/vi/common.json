@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · chỉ xem",
       "shared": "Dữ liệu được chia sẻ",
-      "kept": "Dữ liệu ứng dụng lưu giữ",
+      "kept": "Dữ liệu plugin lưu giữ",
       "mine": "{{name}} · dữ liệu của tôi"
     },
     "wikiNames": {
@@ -163,6 +163,8 @@
     "retry": "Thử lại",
     "openLink": "Plugin muốn mở {{host}}, một trang web ngoài Leafen. Mở không?",
     "openLinkAction": "Mở",
+    "openSignIn": "Plugin muốn mở một cửa sổ đăng nhập để kết nối tài khoản. Mở cửa sổ đó?",
+    "openTab": "Plugin muốn mở một trang trong tab mới. Mở trang đó?",
     "by": "Bởi {{developer}}",
     "openWorkspace": "Mở không gian làm việc của plugin",
     "more": "Xem thêm",

@@ -210,6 +210,7 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 	}
 	receipt := replicaRestoreReceipt{restoreReceipt: restoreReceipt{Status: "restored", Path: dataRoot, Bytes: bytes}, Replica: replica,
 		Databases: projectReplicaReaches(lacks.asOf)}
+	note += " " + lacks.upTo()
 	if lacks.gap {
 		note += " " + replicaListGapNote
 	}

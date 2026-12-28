@@ -2,14 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { placeAtPoint, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { giveFocusBack } from "@/lib/focusGiveBack";
 import type { PropertyType } from "@/lib/types";
 import type { NewPropertySource } from "./tableAddPropertyModel";
 import { DotsHorizontal, Plus } from "../icons";
-import {
-  TABLE_PROPERTY_TYPE_MENU_MAX_HEIGHT,
-  TablePropertyTypeList,
-  useTablePropertyTypeChoice,
-} from "./TablePropertyTypeChoices";
+import { TablePropertyTypeList, useTablePropertyTypeChoice } from "./TablePropertyTypeChoices";
 import styles from "./TableAddProperty.module.css";
 import { PropertyIcon } from "./PropertyIcon";
 import { inlineSign, inlineStartX, readsRightToLeft, scrollToInlineEnd } from "@/lib/readingDirection";
@@ -69,7 +66,7 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   // or by "+" moving out from under the pointer.
   const revealAfterAdd = useRef<number | null>(null);
   const focusAfterAdd = useRef(0), revealWait = useRef(0);
-  const giveFocusBack = () => {
+  const takeFocusBack = () => {
     window.clearTimeout(focusAfterAdd.current);
     focusAfterAdd.current = 0;
     // Not from wherever a press has put it meanwhile, or a window opened.
@@ -91,7 +88,7 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
     toEnd();
     window.requestAnimationFrame(() => {
       toEnd();
-      if (focusAfterAdd.current) window.requestAnimationFrame(giveFocusBack);
+      if (focusAfterAdd.current) window.requestAnimationFrame(takeFocusBack);
     });
   };
   useLayoutEffect(() => {
@@ -102,7 +99,7 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   function finish(chosen: TableNewPropertyChoice | null) {
     setOpen(false);
     if (!chosen) {
-      window.requestAnimationFrame(() => buttonRef.current?.focus());
+      giveFocusBack({ to: buttonRef.current });
       return;
     }
     revealAfterAdd.current = cellRef.current?.offsetLeft ?? null;
@@ -111,7 +108,7 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
     // Where no column comes (a relation's database still to choose, the
     // change refused), "+" takes it back all the same.
     window.clearTimeout(focusAfterAdd.current);
-    focusAfterAdd.current = window.setTimeout(giveFocusBack, 400);
+    focusAfterAdd.current = window.setTimeout(takeFocusBack, 400);
   }
 
   // "+ ⋯" draw their small marks, 16 across in their 28 boxes, as the head's
@@ -145,12 +142,16 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   );
 }
 
+// The name's box and the 4 under it, over the types' list.
+const NAME_BOX_HEIGHT = 32;
+
 export type TableNewPropertyChoice = { type: PropertyType; name: string; icon?: string };
 
 /**
  * A new column's box (at 1280px): over the new column's head from its
  * start, 4px into the header line, the icon button and the name field,
- * which takes focus, and the types 4px under it from 11px before it; held
+ * which takes focus, and the types 4px under it from 11px before it, at
+ * most half the window high, whatever its height; held
  * 12px in from the window's end, which moves both back over the column
  * before it (a box at 1024 for a column at 1043), and moved up where the
  * window ends. The header's "+" opens it over its cell, a column's "왼쪽에
@@ -179,7 +180,7 @@ export function TableNewPropertyBox({ at, element, omit, idSource, marker, onFin
   const nameRef = useRef<HTMLInputElement>(null);
   const place = usePopoverPlacement(menuRef, (size, viewport) => {
     const edge = at() ?? { left: 0, right: 0, top: 0 };
-    return placeAtPoint({ x: inlineStartX(edge, -11, element()), y: edge.top + 4 }, size, viewport, { cap: TABLE_PROPERTY_TYPE_MENU_MAX_HEIGHT + 32 });
+    return placeAtPoint({ x: inlineStartX(edge, -11, element()), y: edge.top + 4 }, size, viewport, { cap: viewport.height / 2 + NAME_BOX_HEIGHT });
   }, [], undefined, { kind: "picker", restoreFocus: false, onEscape: () => finish(null), onOutsidePress: () => finish(null),
     inside: () => [element(), document.querySelector<HTMLElement>("[data-new-property-icon-picker]")] });
 

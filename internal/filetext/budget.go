@@ -22,6 +22,8 @@ const (
 	// maxLineBytes is the most of a line kept before it is taken as a line
 	// of its own, so a line that never ends is read in pieces.
 	maxLineBytes = 1 << 16
+	// unreadPagesMost is how many of a PDF's pages not read whole are named.
+	unreadPagesMost = 1000
 )
 
 // textCollector gathers text lines up to the limit, notes words it had no
@@ -44,6 +46,8 @@ type textCollector struct {
 	// kept, until one is seen; partStopped, that a part was read only up to
 	// its limit, so what follows in it wasn't looked at.
 	suggested, seeking, partStopped bool
+	// unreadPages are the PDF's pages not read whole (Reading.UnreadPages).
+	unreadPages []int
 	// err is the first failure a reader met.
 	err error
 }
@@ -73,6 +77,13 @@ func (collector *textCollector) add(text string) {
 		}
 		collector.builder.WriteString(line)
 		collector.runes += utf8.RuneCountInString(line)
+	}
+}
+
+// unreadPage notes a page of a PDF that wasn't read whole.
+func (collector *textCollector) unreadPage(number int) {
+	if len(collector.unreadPages) < unreadPagesMost {
+		collector.unreadPages = append(collector.unreadPages, number)
 	}
 }
 

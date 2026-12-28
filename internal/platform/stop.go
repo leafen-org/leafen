@@ -53,6 +53,13 @@ func (stop *runStop) renewed() {
 	stop.again = false
 }
 
+// renews says the run renew told is still to end.
+func (stop *runStop) renews() bool {
+	stop.mu.Lock()
+	defer stop.mu.Unlock()
+	return stop.again
+}
+
 // takeBack takes back a stop told.
 func (stop *runStop) takeBack() {
 	stop.mu.Lock()

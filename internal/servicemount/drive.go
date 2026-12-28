@@ -2,19 +2,21 @@ package servicemount
 
 import (
 	"context"
+	"net/http"
+	"strings"
 	"sync"
 
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/datafiles"
 	"leafen.org/leafen/internal/directory"
-	"leafen.org/leafen/internal/drive"
-	"leafen.org/leafen/internal/drive/store"
-	v3 "leafen.org/leafen/internal/drive/v3"
-	"leafen.org/leafen/internal/drive/wopi"
-	"leafen.org/leafen/internal/messenger"
 	"leafen.org/leafen/internal/platformmount"
 	"leafen.org/leafen/internal/servicelinks"
 	"leafen.org/leafen/internal/storedfiles"
+	"leafen.org/leafen/leafen-drive/drive"
+	"leafen.org/leafen/leafen-drive/drive/store"
+	v3 "leafen.org/leafen/leafen-drive/drive/v3"
+	"leafen.org/leafen/leafen-drive/drive/wopi"
+	"leafen.org/leafen/leafen-messenger/messenger"
 )
 
 // driveOn says whether Leafen Drive and its office editors answer: while
@@ -120,6 +122,7 @@ var driveReads = []string{
 // area of the server's stored files, which go with them; its notices go by the
 // server's mail and push.
 func mountDrive() {
+	useOffice()
 	// The organization's file opens before the drive's (familyDirectory).
 	service := drive.New(drive.Config{Enabled: driveOn, Office: officeOn, Directory: familyDirectory(), Outside: app.ServiceOutsideClient(), Within: app.ServeCallWithin,
 		InstalledApps: driveInstalledApps, AppPeople: drivePeople, Screens: driveScreens, Secrets: store.Keys{Seal: app.SealForService, Unseal: app.UnsealForService}})
@@ -140,7 +143,7 @@ func mountDrive() {
 		JSONReads: []string{v3.Root},
 		// The drive's stop, for its and the office's writing requests (drive.Service's Shutdown); once for the service.
 		Shutdown:    service.Shutdown,
-		Invitations: service.Invitations(), Standings: service.Standings(), Departure: service.Departure(), Takeover: service.Takeover(),
+		Invitations: service.Invitations(), Standings: service.Standings(), Departure: service.Departure(), Takeover: service.Takeover(), Uses: service.Uses,
 		AccountChanged: service.AccountChanged,
 		ToolGroups:     drive.ToolGroups(),
 		Lines:          driveLines(service),
@@ -162,8 +165,12 @@ func mountDrive() {
 	app.RegisterService(app.Service{Name: officeName, Title: "Office", Needs: drive.Name,
 		Prefix: "/office/", Routes: service.OfficeRoutes, BuildFiles: "/office/",
 		FileOpeners: officeFileOpeners(service), ServerLanguage: service.ReadFontsAhead, FrameRoutes: []string{drive.EngineFrameRoute},
-		// Its line among the server's services, as the drive's and the messenger's.
-		Lines: officeLines(service),
+		// Off, a file's address in it opens the drive's page of the file.
+		WhenOff: drive.OfficePlaceWhenOff,
+		// Its line among the server's services, as the drive's and the messenger's; its people are the drive's.
+		Lines: officeLines(service), Uses: service.Uses,
+		// An outside editor saves to the address its file was opened at, whatever the server's is since.
+		CalledFromOutside: func(request *http.Request) bool { return strings.HasPrefix(request.URL.Path, wopi.Root) },
 		BodyLimits: []app.BodyLimit{
 			{Route: "POST " + wopi.Root + "files/{fileId}/contents", Bytes: officeSaveMost},
 			{Route: "POST " + wopi.Root + "files/{fileId}", Bytes: officeSaveMost},

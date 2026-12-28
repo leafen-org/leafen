@@ -39,6 +39,9 @@ func normalizeURLMetadataURL(raw string) (string, error) {
 // for, or why it isn't one.
 func normalizeOutsideURL(raw string, maxChars int) (string, error) {
 	normalized, err := normalizeOutboundPublicURL(raw, maxChars, true)
+	if err == nil && readersAddress(normalized) {
+		return "", refuse(errURLMetadataInvalidURL, "it carries someone's own right to a file, which no other site is to be told")
+	}
 	if err == nil {
 		return normalized, nil
 	}
@@ -46,6 +49,17 @@ func normalizeOutsideURL(raw string, maxChars int) (string, error) {
 		return "", refuse(errURLMetadataUnsafeDestination, "%s", refusalReason(err))
 	}
 	return "", refuse(errURLMetadataInvalidURL, "%s", refusalReason(err))
+}
+
+// readersAddress says whether an address is one a service gave someone for a
+// file (the messenger's: whose it is, until when and the signature of both),
+// which opens the file as them: nothing outside is asked for it, whoever wrote
+// it and however it came to stand where a picture or a link does.
+func readersAddress(address string) bool {
+	_, said, _ := strings.Cut(address, "?")
+	said, _, _ = strings.Cut(said, "#")
+	query, _ := url.ParseQuery(said)
+	return query.Has("as") && query.Has("exp") && query.Has("sig")
 }
 
 func newURLMetadataFetcher() *urlMetadataFetcher {
@@ -73,7 +87,7 @@ func newURLMetadataHTTPClient() *http.Client {
 		)
 	}
 	return &http.Client{
-		Transport: transport,
+		Transport: givenAddresses(transport),
 		Timeout:   time.Duration(urlMetadataRequestTimeoutMilliseconds) * time.Millisecond,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -283,6 +297,9 @@ func classifyURLMetadataFetchError(ctx context.Context, err error) error {
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
 		return fmt.Errorf("%w: %v", errURLMetadataTimeout, err)
+	}
+	if errors.Is(err, errOutboundNowhere) {
+		return fmt.Errorf("%w: %w", errURLMetadataNotFound, err)
 	}
 	if errors.Is(err, errOutboundUnsafeDestination) {
 		return &requestRefusal{kind: fmt.Errorf("%w: %v", errURLMetadataUnsafeDestination, err),

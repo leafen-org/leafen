@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import type { AccountEmailState } from "@/authWire.generated";
 import type { Session } from "@/types";
+import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 import { accountEmailErrorMessage, accountEmailsShownBehind } from "@/components/account/accountEmailErrorMessage";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import table from "@/components/settings/DeveloperSettings.module.css";
@@ -21,6 +22,8 @@ export function ManagedUserEmails({ session, userId, primaryEmail, onPrimary }: 
   onPrimary: (email: string) => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  // A server that sends no mail sends no notices to the address, so it doesn't say it does.
+  const mail = useRuntimeConfig()?.emailRecoveryAvailable === true;
   const [state, setState] = useState<AccountEmailState | null>(null);
   const [email, setEmail] = useState("");
   const [adding, setAdding] = useState(false);
@@ -90,7 +93,7 @@ export function ManagedUserEmails({ session, userId, primaryEmail, onPrimary }: 
     <div className={settingsStyles.securityRow}>
       <div className={settingsStyles.securityInstruction}>
         <strong>{t("emailManagementTitle")}</strong>
-        <span>{t("emailPrimaryDescription")}</span>
+        {mail ? <span>{t("emailPrimaryDescription")}</span> : null}
       </div>
       {state?.canAdd && !adding ? (
         <button type="button" className={local.addLink} disabled={busy} data-managed-user-email-add onClick={() => setAdding(true)}>

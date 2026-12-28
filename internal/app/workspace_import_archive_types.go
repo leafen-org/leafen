@@ -331,6 +331,8 @@ type archivePropertyValue struct {
 	Position     string          `json:"position"`
 	Config       json.RawMessage `json:"config"`
 	DeletedAt    *string         `json:"deletedAt,omitempty"`
+	// Undone says its making was undone, so Deleted properties doesn't list it.
+	Undone bool `json:"undone,omitempty"`
 }
 
 type archiveRowValue struct {

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { displayDateTime } from "@/lib/displayDate";
+import { displayDateTime, displayDateTimeRange } from "@/lib/displayDate";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { ownWords } from "@/lib/textDirection";
 import type { Session } from "@/types";
@@ -9,11 +9,17 @@ import { confirmAction } from "../ConfirmActionDialog";
 import { ReadFailed } from "../ReadFailed";
 import { SettingSwitch } from "./AdministratorSettingRows";
 import {
-  makePlatformHookSecret, readPlatformRelay, setPlatformAccount, setPlatformCredentials, setPlatformEndpointOpen, setPlatformSecret,
-  reaches, setPlatformSetting, startPlatformLogin,
+  endPlatformLogins, setPlatformLoginReturn, makePlatformHookSecret, readPlatformRelay, setPlatformAccount, setPlatformCredentials, setPlatformSecret,
+  reaches, setPlatformCertificate, setPlatformSetting, startPlatformLogin,
   type PlatformApp, type PlatformConnections, type PlatformHook, type PlatformRelayCalls,
 } from "./platformAppsApi";
 import { PlatformAppAccount } from "./PlatformAppAccount";
+import { PlatformAppAddresses } from "./PlatformAppAddresses";
+import { PlatformAppCertificate } from "./PlatformAppCertificate";
+import { PlatformAppHookAddresses } from "./PlatformAppHookAddresses";
+import { PlatformAppEndpoints } from "./PlatformAppEndpoints";
+import { PlatformAppLogins } from "./PlatformAppLogins";
+import { outsideAddress, outsideHost } from "./outsideAddress";
 import { overText } from "./PlatformAppAsks";
 import { platformRefusalText } from "./platformRefusals";
 import { appEventLabel } from "./appPermissionWords";
@@ -22,25 +28,6 @@ import styles from "./AdministratorApps.module.css";
 import own from "./PlatformAppRows.module.css";
 import hookStyles from "./AppHookOrganizations.module.css";
 import { joinSentences, listed } from "@/lib/sentenceGap";
-
-/** A host and path for a line, its scheme and port as given when they aren't https's. */
-function where(address: string) {
-  try {
-    const parsed = new URL(address);
-    return parsed.protocol === "https:" ? `${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}` : address;
-  } catch {
-    return address;
-  }
-}
-
-/** An address's host and port, as a secret's line names where it goes. */
-function hostOf(address: string) {
-  try {
-    return new URL(address).host;
-  } catch {
-    return address;
-  }
-}
 
 /**
  * An app on the app platform's outside addresses (docs/platform-apps.md
@@ -68,8 +55,10 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   const [settings, setSettings] = useState(app.settings ?? []);
   const [credentials, setCredentials] = useState(app.credentials);
   const [accounts, setAccounts] = useState(app.accounts ?? []);
+  const [logins, setLogins] = useState(app.logins);
+  const [hookAddresses, setHookAddresses] = useState(app.hookAddresses);
   // The address before let go of what was given for it: it is asked for again.
-  const [dropped, setDropped] = useState(false);
+  const [dropped, setDropped] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [addresses, setAddresses] = useState<Record<string, string>>(() => Object.fromEntries((app.settings ?? []).map((each) => [each.key, each.value])));
   const [busy, setBusy] = useState(false);
@@ -95,11 +84,11 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   }, [app.id, outside, session, t, turn]);
 
   // Each secret once, with the hosts whose addresses carry it.
-  const secrets = new Map<string, { set: boolean; last4?: string; unread?: boolean; hosts: string[] }>();
+  const secrets = new Map<string, { set: boolean; last4?: string; unread?: boolean; spare?: boolean; hosts: string[] }>();
   for (const relay of network) {
     for (const secret of relay.secrets ?? []) {
       const kept = secrets.get(secret.name) ?? { ...secret, hosts: [] };
-      const host = relay.setting && relay.url.startsWith("{{") ? relay.setting : hostOf(relay.url);
+      const host = relay.setting && relay.url.startsWith("{{") ? relay.setting : outsideHost(relay.url);
       if (!kept.hosts.includes(host)) kept.hosts.push(host);
       secrets.set(secret.name, kept);
     }
@@ -111,7 +100,8 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
     try {
       const after = await setPlatformSecret(session, app.id, name, value);
       setNetwork(after.network ?? []);
-      onChanged({ network: after.network ?? [] });
+      if (after.logins) setLogins(after.logins);
+      onChanged({ network: after.network ?? [], ...(after.logins ? { logins: after.logins } : {}) });
       setValues((current) => ({ ...current, [name]: "" }));
     } catch (failure) {
       setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")));
@@ -121,10 +111,10 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   }
 
   // An address the administrator sets, an account of the app's own, or whether people may give it theirs: what stands after it shows.
-  async function setConnection(save: () => Promise<PlatformConnections>) {
+  async function setConnection(save: () => Promise<PlatformConnections>, line = "apps.platform.secretFailed", refused: (why: string) => void = setFailed) {
     setBusy(true);
     setFailed("");
-    setDropped(false);
+    setDropped([]);
     try {
       const after = await save();
       setSettings(after.settings);
@@ -132,12 +122,18 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
       // A server from before these answers neither: what is shown stands.
       if (after.accounts) setAccounts(after.accounts);
       if (after.network) setNetwork(after.network);
-      setDropped(after.dropped === true);
+      if (after.logins) setLogins(after.logins);
+      if (after.hookAddresses) setHookAddresses(after.hookAddresses);
+      setDropped([...(after.dropped ? ["apps.platform.settingDropped"] : []), ...(after.certificateDropped ? ["apps.platform.certificate.dropped"] : [])]);
       setAddresses(Object.fromEntries(after.settings.map((each) => [each.key, each.value])));
-      onChanged({ settings: after.settings, credentials: after.credentials, ...(after.accounts ? { accounts: after.accounts } : {}), ...(after.network ? { network: after.network } : {}) });
+      onChanged({
+        settings: after.settings, credentials: after.credentials, ...(after.accounts ? { accounts: after.accounts } : {}),
+        ...(after.network ? { network: after.network } : {}), ...(after.logins ? { logins: after.logins } : {}),
+        ...(after.hookAddresses ? { hookAddresses: after.hookAddresses } : {}),
+      });
       return true;
     } catch (failure) {
-      setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")));
+      refused(platformRefusalText(failure, t, t(line)));
       return false;
     } finally {
       setBusy(false);
@@ -160,7 +156,6 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
   // A webhook's secret, made anew: shown here this once, the old one refused from now on.
   const [made, setMade] = useState<{ key: string; secret: string; address: string } | null>(null);
   const [hooks, setHooks] = useState(app.hooks ?? []);
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
   async function makeHook(hook: PlatformHook) {
     if (hook.made && !(await confirmAction({ message: t("apps.hooks.remakeConfirm", { key: hook.key }), detail: t("apps.hooks.remakeConfirmDetail"),
       confirmLabel: t("apps.hooks.remake"), danger: true }))) return;
@@ -177,6 +172,13 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
     } finally {
       setBusy(false);
     }
+  }
+
+  // The same for what says beside itself why it wasn't done: "" once it was.
+  async function changed(save: () => Promise<PlatformConnections>, line: string) {
+    let why = "";
+    await setConnection(save, line, (said) => { why = said; });
+    return why;
   }
 
   async function takeBack() {
@@ -204,14 +206,15 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
         <h2 id={titleId} className={styles.dialogTitle}>{t(outside ? "apps.platform.networkTitle" : "apps.jobs.title", { name: app.name })}</h2>
         <ul className={styles.permissions}>
           {app.web ? <li data-platform-app-web>{t("apps.platform.reviewWeb")}</li> : null}
+          {app.webHttp ? <li data-platform-app-web-http>{t("apps.platform.reviewWebHttp")}</li> : null}
           {app.outsidePages?.length ? (
             <li data-platform-app-outside-pages>
-              {app.outsidePages[0] === "*" ? t("apps.platform.reviewOutsideAnywhere") : t("apps.platform.reviewOutsidePages", { names: listed(app.outsidePages.map(where)) })}
+              {app.outsidePages[0] === "*" ? t("apps.platform.reviewOutsideAnywhere") : t("apps.platform.reviewOutsidePages", { names: listed(app.outsidePages.map(outsideAddress)) })}
             </li>
           ) : null}
           {network.map((relay) => (
             <li key={relay.url} data-platform-app-relay={relay.url}>
-              <span {...ownWords()}>{relay.setting && relay.url.startsWith("{{") ? t("apps.platform.relayAtSetting", { name: relay.setting }) : where(relay.url)}</span>
+              <span {...ownWords()}>{relay.setting && relay.url.startsWith("{{") ? t("apps.platform.relayAtSetting", { name: relay.setting }) : outsideAddress(relay.url)}</span>
               {relay.privateNetwork ? ` · ${t("apps.platform.privateNetwork")}` : ""}
             </li>
           ))}
@@ -222,9 +225,9 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
             </li>
           ))}
         </ul>
-        {dropped ? <p className={styles.note} role="status" data-platform-app-dropped>{t("apps.platform.settingDropped")}</p> : null}
+        {dropped.length ? <p className={styles.note} role="status" data-platform-app-dropped>{joinSentences(dropped.map((each) => t(each)))}</p> : null}
         {/* Sites' addresses, then sockets', each kind under its own line. */}
-        {[...settings].sort((a, b) => Number(b.type === "url") - Number(a.type === "url")).map((setting, index, sorted) => {
+        {settings.filter((each) => each.type !== "addresses").sort((a, b) => Number(b.type === "url") - Number(a.type === "url")).map((setting, index, sorted) => {
           const value = addresses[setting.key] ?? "";
           return (
             <Fragment key={setting.key}>
@@ -234,7 +237,7 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
               onSubmit={(event) => { event.preventDefault(); void setConnection(() => setPlatformSetting(session, app.id, setting.key, value)); }}>
               <span className={styles.secretName}>
                 <strong {...ownWords()}>{setting.name}</strong>
-                <span>{setting.value ? t("apps.settings.set") : t("apps.settings.empty")}</span>
+                <span>{setting.value ? t("apps.settings.set") : t(setting.idle ? "apps.platform.givenIdle" : "apps.settings.empty")}</span>
                 {setting.help ? <span>{setting.help}</span> : null}
               </span>
               <input type="text" autoComplete="off" spellCheck={false} disabled={busy} value={value} aria-label={setting.name}
@@ -245,9 +248,17 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
                 aria-hidden={!setting.value || undefined} tabIndex={setting.value ? undefined : -1} style={setting.value ? undefined : { visibility: "hidden" }}
                 onClick={() => void setConnection(() => setPlatformSetting(session, app.id, setting.key, ""))}>{t("apps.secrets.clear")}</button>
             </form>
+            {setting.certified ? (
+              <PlatformAppCertificate setting={setting} busy={busy}
+                onSave={(certificate) => changed(() => setPlatformCertificate(session, app.id, setting.key, certificate), "apps.platform.certificate.failed")} />
+            ) : null}
             </Fragment>
           );
         })}
+        {settings.filter((each) => each.type === "addresses").map((setting) => (
+          <PlatformAppAddresses key={setting.key} session={session} appId={app.id} setting={setting} busy={busy} onChange={changed} />
+        ))}
+        {hookAddresses ? <PlatformAppHookAddresses session={session} appId={app.id} hooks={hookAddresses} busy={busy} onChange={changed} /> : null}
         {theirs && (accounts.length || secrets.size) ? <p className={styles.note} data-platform-app-secrets-theirs>{t("apps.platform.managers.secretsTheirs")}</p> : null}
         {accounts.length && !theirs ? <p className={styles.note}>{t("apps.platform.accountNote")}</p> : null}
         {(theirs ? [] : accounts).map((account) => (
@@ -269,22 +280,9 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
           </div>
         ) : null}
         {app.logins ? (
-          <div data-platform-app-logins>
-            <p className={styles.note}>
-              {t("apps.secrets.callback")} <code className={styles.callback}>{app.logins.callback}</code>
-            </p>
-            <ul className={styles.permissions}>
-              {app.logins.logins.map((login) => (
-                <li key={login.key} data-platform-app-login={login.key}>
-                  <span {...ownWords()}>{login.key}</span>
-                  {" · "}
-                  {login.forApp ? (login.connected ? t("apps.platform.loginAppConnected") : (
-                    <button type="button" className={styles.inlineLink} disabled={busy} onClick={() => void connectApp(login.key)}>{t("apps.platform.loginConnect")}</button>
-                  )) : t("apps.platform.loginPeople", { count: login.people ?? 0 })}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <PlatformAppLogins slug={app.slug} logins={logins ?? app.logins} busy={busy} onConnect={(key) => void connectApp(key)}
+            onAgain={(key) => void setConnection(() => endPlatformLogins(session, app.id, key))}
+            onReturn={(key, added) => void setConnection(() => setPlatformLoginReturn(session, app.id, key, added))} />
         ) : null}
         {secrets.size && !theirs ? <p className={styles.note}>{t("apps.secrets.meta")}</p> : null}
         {(theirs ? [] : [...secrets]).map(([name, secret]) => (
@@ -292,7 +290,7 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
             onSubmit={(event) => { event.preventDefault(); if (values[name]) void change(name, values[name]); }}>
             <span className={styles.secretName}>
               <strong {...ownWords()}>{name}</strong>
-              <span>{[secret.set ? t("apps.secrets.set", { last4: secret.last4 ?? "" }) : t("apps.secrets.empty"),
+              <span>{[secret.set ? t("apps.secrets.set", { last4: secret.last4 ?? "" }) : t(secret.spare ? "apps.platform.secretSpare" : "apps.secrets.empty"),
                 t("apps.secrets.usedBy", { hosts: listed(secret.hosts) })].join(" · ")}</span>
               {secret.unread ? <span className={styles.unreadable}>{t("apps.secrets.needsEntry")}</span> : null}
             </span>
@@ -307,30 +305,7 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
               onClick={() => void change(name, "")}>{t("apps.secrets.clear")}</button>
           </form>
         ))}
-        {app.endpoints?.length ? (
-          <div data-platform-app-endpoints>
-            <h3 className={styles.permissionsTitle}>{t("apps.platform.endpointsTitle")}</h3>
-            <p className={styles.note}>{t("apps.platform.endpointsNote")}</p>
-            {app.endpoints.map((endpoint) => (
-              <div key={endpoint.key} className={own.endpoint} data-platform-app-endpoint={endpoint.key}>
-                <p className={styles.note}>
-                  <strong {...ownWords()}>{endpoint.name}</strong> <code className={styles.callback}>{endpoint.address}</code>
-                </p>
-                {endpoint.public ? (
-                  <SettingSwitch title={t("apps.platform.endpointOpenTitle", { name: endpoint.name })}
-                    description={t("apps.platform.endpointOpenNote")} on={opened[endpoint.key] ?? endpoint.open === true} disabled={busy}
-                    control={{ "data-platform-app-endpoint-open": endpoint.key }} onChange={(open) => {
-                      setBusy(true);
-                      void setPlatformEndpointOpen(session, app.id, endpoint.key, open).then(() => {
-                        setOpened((before) => ({ ...before, [endpoint.key]: open }));
-                        onChanged({ endpoints: app.endpoints?.map((each) => (each.key === endpoint.key ? { ...each, open } : each)) });
-                      }, (failure: unknown) => setFailed(platformRefusalText(failure, t, t("apps.platform.secretFailed")))).finally(() => setBusy(false));
-                    }} />
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : null}
+        <PlatformAppEndpoints session={session} app={app} busy={busy} onBusy={setBusy} onFailed={setFailed} onChanged={onChanged} />
         {hooks.length ? <h3 className={styles.permissionsTitle}>{t("apps.hooks.title")}</h3> : null}
         {hooks.map((hook) => (
           <div key={hook.key} className={styles.hookRow} data-platform-app-hook={hook.key}>
@@ -378,7 +353,10 @@ export function PlatformAppNetworkDialog({ session, app, onClose, onChanged }: {
                   <tbody>
                     {record.calls.map((call) => (
                       <tr key={call.id}>
-                        <td>{displayDateTime(call.at)}</td>
+                        <td>
+                          {call.lastAt ? displayDateTimeRange(call.at, call.lastAt) : displayDateTime(call.at)}
+                          {call.times && call.times > 1 ? <span className={own.callTimes}>{t("apps.platform.callTimes", { count: call.times })}</span> : null}
+                        </td>
                         <td {...ownWords()}>{call.userName || "—"}</td>
                         <td {...ownWords()}>{`${call.method} ${call.host}${call.path}`}</td>
                         <td>{call.outcome === "ok" && call.status ? String(call.status) : t(`apps.platform.relayOutcome.${call.outcome}`, { defaultValue: call.outcome })}</td>

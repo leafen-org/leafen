@@ -25,6 +25,7 @@
   "phone": {
     "previousDay": "Ke hari sebelumnya",
     "nextDay": "Ke hari berikutnya",
+    "noItems": "Tidak ada item",
     "newItem": "Item baru"
   }
 }

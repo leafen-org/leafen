@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines, appServers, serviceScreens } from './app-repositories.mjs'
 import { relativeSlashPath } from './source-paths.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -87,9 +88,8 @@ for (const language of ['ko', 'en']) {
 }
 
 // The services' catalogs: their Korean words' spelling.
-for (const service of ['messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web']) {
+for (const service of [...serviceScreens, 'shared-web']) {
   const directory = join(root, service, 'src', 'locales', 'ko')
-  if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) continue
   for (const file of readdirSync(directory).filter((name) => name.endsWith('.json') && !name.startsWith('_')).sort()) {
     for (const [key, words] of Object.entries(JSON.parse(readFileSync(join(directory, file), 'utf8')))) {
       for (const item of spelled) if (typeof words === 'string' && found(item, words)) failures.push(`${service} ${key}: write “${item.use}”, not ${item.text}: ${words.slice(0, 90)}`)
@@ -100,7 +100,7 @@ for (const service of ['messenger-web', 'drive-web', 'office-web', 'platform-web
 // What the server writes, the web code holds and the apps show: string
 // literals in source and strings in shipped JSON. Korean words are checked where Korean is written,
 // English ones in text with a space in it (a sentence or a label, not a key).
-const sources = ['internal', 'desktop', 'organization', 'cmd', 'builtin-apps', 'catalog-apps', 'web/src']
+const sources = ['internal', 'desktop', 'organization', 'cmd', 'builtin-apps', 'catalog-apps', 'web/src', ...appServers, ...appEngines]
 const skippedDirectories = new Set(['node_modules', 'vendor', 'dist', 'testdata', '.git', 'locales'])
 const content = /(?:\.generated\.json|(?:^|\/)(?:blueprints\/[^/]+\.json|emojiNames\/[^/]+\.json|recommended_structure[^/]*\.json|database_starter_templates\.json|business_calendars\.json|(?:builtinapps|catalog-apps)\/[^/]+\/data\/[^/]+\.json))$/u
 
@@ -183,7 +183,7 @@ for (const source of sources) {
 // holds an object whose `ko` is Korean words, nor, of a service's, three rows or more of an English and a Korean one side
 // by side. Not so are words a person types, found by any language's; day names no catalog has, kept for every language
 // that has them; and fonts by their own names.
-const heldInCode = new Set(['web/src/lib/pageMenuSearchWords.ts', 'office-web/src/menus/searchIndex.ts', 'web/src/lib/dateWords.ts', 'office-web/src/menus/fontLibrary.ts'])
+const heldInCode = new Set(['web/src/lib/pageMenuSearchWords.ts', 'leafen-office/office-web/src/menus/searchIndex.ts', 'web/src/lib/dateWords.ts', 'leafen-office/office-web/src/menus/fontLibrary.ts'])
 function wordsInCode(directory) {
   for (const name of readdirSync(directory)) {
     const path = join(directory, name)
@@ -208,10 +208,7 @@ function wordsInCode(directory) {
     if (rows.length > 2 && !where.startsWith('web/')) failures.push(`${where}:${rows[0]}: ${rows.length} rows of an English and a Korean word: screen words belong in the catalogs (locales/<language>)`)
   }
 }
-for (const screens of ['web', 'messenger-web', 'drive-web', 'office-web', 'platform-web', 'shared-web']) {
-  const directory = join(root, screens, 'src')
-  if (statSync(directory, { throwIfNoEntry: false })?.isDirectory()) wordsInCode(directory)
-}
+for (const screens of ['web', ...serviceScreens, 'shared-web']) wordsInCode(join(root, screens, 'src'))
 
 if (failures.length > 0) {
   console.error(`Screen words (docs/screen-words.md) failed:\n${failures.join('\n')}`)

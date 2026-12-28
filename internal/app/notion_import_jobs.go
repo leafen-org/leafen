@@ -317,7 +317,7 @@ func notionImportResponseFor(ctx context.Context, app core.App, id, owner, works
 			return notionImportJob{}, err
 		}
 	}
-	blockIssues, propertyIssues, viewIssues := notionImportNotWholeCounts(notWhole)
+	notGivenIssues, blockIssues, propertyIssues, viewIssues := notionImportNotWholeCounts(notWhole)
 	status := job.Status
 	if status == durableJobStatusQueued && job.ChunkCount > 0 {
 		status = notionImportStatusRunning
@@ -344,7 +344,7 @@ func notionImportResponseFor(ctx context.Context, app core.App, id, owner, works
 		CommentPagesDone: payload.CommentPagesDone, CommentPagesTotal: payload.CommentPagesTotal,
 		Report: notionImportReport{
 			Pages: stored.Pages, Blocks: stored.Blocks, Databases: stored.Databases, Rows: stored.Rows,
-			FilesCopied: stored.FilesCopied, FilesOmitted: stored.FilesOmitted, BlockIssues: blockIssues,
+			FilesCopied: stored.FilesCopied, FilesOmitted: stored.FilesOmitted, NotGivenIssues: notGivenIssues, BlockIssues: blockIssues,
 			PropertyIssues: propertyIssues, ViewIssues: viewIssues, NotWhole: notWhole,
 		},
 		Progress: progress,

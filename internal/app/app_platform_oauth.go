@@ -66,7 +66,7 @@ func appOAuthHolder(provider appManifestOAuth, personID string) string {
 }
 
 // startAppOAuth makes a one-time state for the person and returns the
-// provider's sign-in address.
+// provider's sign-in address, which sends them back to origin.
 func startAppOAuth(app core.App, install storedAppInstall, manifest appManifest, key, personID, origin string) (string, error) {
 	provider, ok := appOAuthProvider(manifest, key)
 	if !ok {
@@ -156,7 +156,7 @@ func completeAppOAuth(ctx context.Context, app core.App, state, code string) (st
 	}
 	holder := appOAuthHolder(provider, row.PersonID)
 	was := pluginHas(app, appOAuthTokensTable, dbx.HashExp{"install_id": install.ID, "provider": provider.Key, "person_id": holder})
-	if err := saveAppOAuthTokens(app, install.ID, provider, holder, answer, true); err != nil {
+	if err := saveAppOAuthTokens(app, install.ID, provider, holder, answer); err != nil {
 		return install, row.Provider, err
 	}
 	notePluginLogin(app, install, provider, was, true, row.PersonID)
@@ -189,84 +189,6 @@ func appOAuthTokenRequest(ctx context.Context, app core.App, install storedAppIn
 		return outbound.Tokens{}, errAppOAuthNotReady
 	}
 	return outbound.TokenRequest(ctx, entries, provider, secrets[idName], secrets[secretName], form, appOAuthTokenErrors)
-}
-
-func saveAppOAuthTokens(app core.App, installID string, provider appManifestOAuth, holder string, answer outbound.Tokens, connecting bool) error {
-	access, err := encryptAdministratorSetting(app, cipherAppOAuthToken, answer.AccessToken)
-	if err != nil {
-		return err
-	}
-	refresh := ""
-	if answer.RefreshToken != "" {
-		if refresh, err = encryptAdministratorSetting(app, cipherAppOAuthToken, answer.RefreshToken); err != nil {
-			return err
-		}
-	}
-	now, expiresAt := time.Now(), int64(0)
-	if expires := answer.Expires(now); !expires.IsZero() {
-		expiresAt = expires.UnixMilli()
-	}
-	// A renewal without a new refresh token keeps the old one.
-	_, err = app.DB().NewQuery(`INSERT INTO {{leafen_app_oauth_tokens}}
-		([[install_id]], [[provider]], [[person_id]], [[access]], [[refresh]], [[expires_at]], [[scope]], [[connected_at]], [[updated_at]])
-		VALUES ({:install}, {:provider}, {:person}, {:access}, {:refresh}, {:expires}, {:scope}, {:now}, {:now})
-		ON CONFLICT ([[install_id]], [[provider]], [[person_id]]) DO UPDATE SET [[access]] = excluded.[[access]],
-			[[refresh]] = CASE WHEN excluded.[[refresh]] <> '' THEN excluded.[[refresh]] ELSE [[refresh]] END,
-			[[expires_at]] = excluded.[[expires_at]], [[scope]] = excluded.[[scope]], [[updated_at]] = excluded.[[updated_at]],
-			[[connected_at]] = CASE WHEN {:connecting} THEN excluded.[[connected_at]] ELSE [[connected_at]] END`).Bind(dbx.Params{
-		"install": installID, "provider": provider.Key, "person": holder, "access": access, "refresh": refresh,
-		"expires": expiresAt, "scope": answer.Scope, "now": now.UnixMilli(), "connecting": connecting,
-	}).Execute()
-	return err
-}
-
-// appOAuthAccessToken is the person's (or the app's) token for a sign-in,
-// renewed first when it has run out or nearly.
-func appOAuthAccessToken(ctx context.Context, app core.App, install storedAppInstall, manifest appManifest, key, personID string) (string, error) {
-	provider, ok := appOAuthProvider(manifest, key)
-	if !ok {
-		return "", fmt.Errorf("%w: the app has no login %s", errAppRelayDenied, key)
-	}
-	holder := appOAuthHolder(provider, personID)
-	row := struct {
-		Access    string `db:"access"`
-		Refresh   string `db:"refresh"`
-		ExpiresAt int64  `db:"expires_at"`
-	}{}
-	err := app.DB().NewQuery(`SELECT [[access]], [[refresh]], [[expires_at]] FROM {{leafen_app_oauth_tokens}}
-		WHERE [[install_id]] = {:install} AND [[provider]] = {:provider} AND [[person_id]] = {:person}`).Bind(dbx.Params{
-		"install": install.ID, "provider": key, "person": holder,
-	}).One(&row)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("%w: log in to %s first", errAppRelayDenied, key)
-	}
-	if err != nil {
-		return "", err
-	}
-	if row.ExpiresAt == 0 || row.ExpiresAt > time.Now().Add(time.Minute).UnixMilli() {
-		access, err := decryptAdministratorSetting(app, row.Access)
-		if err != nil {
-			return "", fmt.Errorf("%w: the %s login can't be read here; log in again", errAppRelayDenied, key)
-		}
-		return access, nil
-	}
-	if row.Refresh == "" {
-		return "", fmt.Errorf("%w: the %s login ran out; log in again", errAppRelayDenied, key)
-	}
-	refresh, err := decryptAdministratorSetting(app, row.Refresh)
-	if err != nil {
-		return "", fmt.Errorf("%w: the %s login can't be read here; log in again", errAppRelayDenied, key)
-	}
-	answer, err := appOAuthTokenRequest(ctx, app, install, manifest, provider, url.Values{
-		"grant_type": {"refresh_token"}, "refresh_token": {refresh},
-	})
-	if err != nil {
-		return "", err
-	}
-	if err := saveAppOAuthTokens(app, install.ID, provider, holder, answer, false); err != nil {
-		return "", err
-	}
-	return answer.AccessToken, nil
 }
 
 func listAppOAuthAccounts(app core.App, install storedAppInstall, manifest appManifest, personID string) ([]appOAuthAccountWire, error) {

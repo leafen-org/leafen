@@ -1,9 +1,9 @@
 import { type HTMLAttributes, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject,
   useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useMenu, useMenuItem, useSubmenuTrigger, type AriaMenuItemProps, type AriaMenuOptions } from "react-aria";
+import { setInteractionModality, useMenu, useMenuItem, useSubmenuTrigger, type AriaMenuItemProps, type AriaMenuOptions } from "react-aria";
 import { type Collection, Item, type Node, type TreeState, useTreeState, useMenuTriggerState, useSubmenuTriggerState } from "react-stately";
 import { isTextField, nativeMenuKeyboardDelegate } from "./menuKeyboard";
-import { pointerStill, watchPointerMoves } from "./pointerHover";
+import { pointerStill, watchPointerMoves, wheeledOnto } from "./pointerHover";
 import { useOpenedFromKeyboard } from "./openedFromKeyboard";
 import { keysLeadNow, keysLeadRows, lastLeadingKeyAt, lastPointerMoveAt, pointerKeptLead, useMenuInputLead } from "./menuInputLead";
 import { ariaScrollsNothing } from "./menuKeyScroll";
@@ -266,7 +266,11 @@ export function NativeMenuItem<T>({ state, itemKey, buttonRef, itemOptions, chil
     const manager = state.selectionManager, focused = manager.isFocused, key = manager.focusedKey;
     // Nor the row the pointer first comes onto in a list beside a row that came up lit elsewhere (arrivalHoldsLight),
     // nor any row of a menu the pointer only shades, its light kept where its opening or the keys put it (`data-pointer-shades`).
-    const still = pointerStill(event) || arrivalHoldsLight(ref.current) || Boolean(ref.current?.closest("[data-pointer-shades]"));
+    // A row the wheel brought under the pointer takes the light at once, as the pointer's own coming: Aria lights a row
+    // only while the pointer leads, and the last key had ended that (wheeledOnto).
+    const arrived = arrivalHoldsLight(ref.current), wheeled = wheeledOnto(event);
+    const still = !wheeled && (arrived || pointerStill(event)) || Boolean(ref.current?.closest("[data-pointer-shades]"));
+    if (wheeled && !still) setInteractionModality("pointer");
     ariaEnter?.(event);
     if (!still || manager.focusedKey === key && manager.isFocused === focused) return;
     manager.setFocused(focused); manager.setFocusedKey(key);

@@ -56,7 +56,7 @@ func mcpSourceProperties(app core.App, dataSourceID string) (map[string]string, 
 		}
 		if pair := databaseRelationPairOf(row.ID, dataSourceID, row.Type, config); pair != nil && !pair.selfPaired(row.ID) {
 			asked, _ := config["reciprocalName"].(string)
-			sides[row.ID] = mcpTwoWaySide{Target: pair.TargetDataSourceID, PairID: pair.PairPropertyID, Asked: strings.TrimSpace(asked)}
+			sides[row.ID] = mcpTwoWaySide{Target: pair.TargetDataSourceID, PairID: pair.PairPropertyID, Asked: writtenPropertyName(asked)}
 		}
 	}
 	return names, sides, nil
@@ -68,17 +68,25 @@ func mcpSourceProperties(app core.App, dataSourceID string) (map[string]string, 
 // relations as the call found them, none for one it made; renamed the names
 // asked, by property.
 func mcpPropertyNameNotes(
-	_ context.Context, app core.App, dataSourceID string,
-	beforeSides map[string]mcpTwoWaySide, renamed map[string]string,
+	ctx context.Context, app core.App, dataSourceID string,
+	beforeSides map[string]mcpTwoWaySide, renamed map[string]mcpAskedName,
 ) []string {
 	names, sides, err := mcpSourceProperties(app, dataSourceID)
 	// dropped read: notes for the agent only; unread, none are added
 	if err != nil {
 		return nil
 	}
+	authority, err := mcpAuthorityFromContext(ctx)
+	// dropped read: notes for the agent only; with no agent, none are added
+	if err != nil {
+		return nil
+	}
 	notes := []string{}
 	for _, id := range mcpByName(names, renamed) {
-		if name, asked := names[id], renamed[id]; name != asked {
+		if name, asked := names[id], renamed[id].Name; name != asked && renamed[id].Closed {
+			// What has the name isn't told: it is closed to the agent.
+			notes = append(notes, fmt.Sprintf("The property asked for as %q is %q on this data source: name it so from here on.", asked, name))
+		} else if name != asked {
 			notes = append(notes, fmt.Sprintf("The property renamed %q is %q: %q is another property's name on this data source, so it took the first free number.", asked, name, asked))
 		}
 	}
@@ -113,7 +121,11 @@ func mcpPropertyNameNotes(
 			verb = "will be"
 		}
 		note := fmt.Sprintf("%q relates both ways: its other side, on %s, %s %q", names[id], mcpDataSourceURL(app, side.Target), verb, name)
+		// dropped read: notes for the agent only; unread, the name asked is left untold as a closed one's is
+		closed, err := propertyNameClosedTo(app, authority.PrincipalID, side.Target, asked, map[string]bool{asked: true})
 		switch {
+		case name != asked && (closed || err != nil):
+			note += "."
 		case side.Asked != "" && name != asked:
 			note += fmt.Sprintf(", as %q is another property's name there: a name taken gets the first free number.", asked)
 		case name != asked:
@@ -154,7 +166,7 @@ func updateMCPDataSourceSayingNames(
 	_, beforeSides, _ := mcpSourceProperties(app, dataSourceID) // dropped read: the answer's notes only; unread, every side reads as new
 	// The change says the name each property it renamed was last asked for,
 	// one it adds and renames too.
-	renamed := map[string]string{}
+	renamed := map[string]mcpAskedName{}
 	result, answer, err := updateMCPDataSource(context.WithValue(ctx, mcpAskedRenamesKey{}, renamed), request, app, input)
 	if err != nil || result != nil {
 		return result, answer, err
@@ -167,9 +179,16 @@ func updateMCPDataSourceSayingNames(
 // property, the name each it renamed was last asked for.
 type mcpAskedRenamesKey struct{}
 
+// mcpAskedName is the name asked for a property, and whether one closed to
+// the agent has it (database_property_names_written.go).
+type mcpAskedName struct {
+	Name   string
+	Closed bool
+}
+
 // mcpAskedRenamesIn is that map in ctx, or nil.
-func mcpAskedRenamesIn(ctx context.Context) map[string]string {
-	renamed, _ := ctx.Value(mcpAskedRenamesKey{}).(map[string]string)
+func mcpAskedRenamesIn(ctx context.Context) map[string]mcpAskedName {
+	renamed, _ := ctx.Value(mcpAskedRenamesKey{}).(map[string]mcpAskedName)
 	return renamed
 }
 

@@ -136,10 +136,15 @@ func mcpDatabasePageLayout(
 			output.Layout = *current.Layout
 		}
 		output.Properties = []leafenMCPDatabasePageLayoutProperty{}
-		return txApp.DB().NewQuery(`SELECT [[id]], [[name]], [[type]] FROM {{leafen_database_properties}}
+		if err := txApp.DB().NewQuery(`SELECT [[id]], [[name]], [[type]] FROM {{leafen_database_properties}}
 			WHERE [[data_source_id]] = {:source} AND [[page_id]] = {:page} AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
 			ORDER BY [[position]], [[id]]`).
-			Bind(dbx.Params{"source": location.ID, "page": location.PageID}).All(&output.Properties)
+			Bind(dbx.Params{"source": location.ID, "page": location.PageID}).All(&output.Properties); err != nil {
+			return err
+		}
+		output.Properties, err = shownProperties(txApp, authority.PrincipalID, output.Properties,
+			func(property leafenMCPDatabasePageLayoutProperty) string { return property.ID })
+		return err
 	})
 	switch {
 	case errors.Is(err, errDatabasePageLayoutInvalid):

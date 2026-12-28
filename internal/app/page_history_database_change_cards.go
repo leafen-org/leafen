@@ -47,9 +47,9 @@ func pageHistoryDatabaseChangeCards(
 				Kind: pageHistoryChangePropertyChanged, ItemID: property.ID, FromName: previous.Name, ToName: property.Name,
 			})
 			other = other || previous.Type != property.Type ||
-				!pageHistorySamePropertyConfig(string(previous.Config), string(property.Config))
+				!pageHistorySamePropertyConfig(previous, property)
 		case previous.Type != property.Type || previous.Position != property.Position ||
-			!pageHistorySamePropertyConfig(string(previous.Config), string(property.Config)):
+			!pageHistorySamePropertyConfig(previous, property):
 			other = true
 		}
 	}

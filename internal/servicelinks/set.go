@@ -65,11 +65,42 @@ func (set *Set) UseOn(on func(service string) bool) {
 // links people copy name it — its public address, its tunnel's —, each a
 // scheme and a host with no path: a link at another origin is none of the
 // server's, however its path reads. Until it is told, only links written as
-// a path from the server's root are its own.
+// a path from the server's root are its own, and those at the address the
+// request that asks came in at (CameAt).
 func (set *Set) UseOrigins(origins func(ctx context.Context) []string) {
 	set.mu.Lock()
 	defer set.mu.Unlock()
 	set.origins = origins
+}
+
+// cameAtKey carries the address a request came in at.
+type cameAtKey struct{}
+
+// CameAt has what is done with ctx read links as the request it is done for
+// does: one at the address that request came in at — a scheme and a host — is
+// the server's own too, whether or not the server was told of the address
+// (UseOrigins). It holds for that request alone: whoever has the server open
+// there is led back to it by such a link, which says nothing of where it leads
+// anyone else.
+func CameAt(ctx context.Context, origin string) context.Context {
+	if origin == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, cameAtKey{}, origin)
+}
+
+// CarryCameAt has what goes on after a request, with a context of its own, read
+// links as the request did.
+func CarryCameAt(ctx, request context.Context) context.Context {
+	origin, _ := request.Value(cameAtKey{}).(string)
+	return CameAt(ctx, origin)
+}
+
+// Here is an address as a path of the server's, when it is one of the server's
+// own: written from its root, or at an address it answers at.
+func (set *Set) Here(ctx context.Context, address string) (path string, ours bool) {
+	_, here := set.read(ctx)
+	return here(address)
 }
 
 // UseAsking tells the set whether the server asks an agent's person about
@@ -299,8 +330,14 @@ func (set *Set) read(ctx context.Context) ([]Provider, func(string) (string, boo
 	read := false
 	return providers, func(address string) (string, bool) {
 		return localPath(address, func() []string {
-			if !read && origins != nil {
-				known, read = origins(ctx), true
+			if !read {
+				if origins != nil {
+					known = origins(ctx)
+				}
+				if at, _ := ctx.Value(cameAtKey{}).(string); at != "" {
+					known = append(slices.Clone(known), at)
+				}
+				read = true
 			}
 			return known
 		})

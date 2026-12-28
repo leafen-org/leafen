@@ -42,7 +42,7 @@ func leafenMCPNotionImportIssues(
 			}
 			issue.Pages = append(issue.Pages, leafenMCPNotionImportIssuePage{
 				PageID: page.PageID, PageTitle: notionImportIssuePlaceTitle(text, page.PageTitle, page.Template), Link: link,
-				What: notionImportIssueWhat(language, text, item, page.Subject), Count: page.Count,
+				What: notionImportIssueWhat(language, text, item, page.Subject), NotionURL: page.Address, Count: page.Count,
 			})
 		}
 		issues = append(issues, issue)

@@ -9,6 +9,8 @@ the desktop app on macOS, Windows and Linux, and its server alone
 - Go 1.27
 - Node.js 22.12 or later
 - npm
+- git, which brings in the messenger, the drive and the office
+  ([below](#the-messenger-the-drive-and-the-office))
 - the window's C toolchain: Xcode command line tools on macOS; on Linux gcc,
   pkg-config, GTK 4.14 or later and WebKitGTK 6.0 (on Ubuntu 24.04 or later
   `gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`); none on Windows, nor
@@ -20,12 +22,20 @@ the desktop app on macOS, Windows and Linux, and its server alone
 Run from the repository root:
 
 ```sh
+sh scripts/apps.sh
 npm --prefix web ci --ignore-scripts
 npm --prefix web run build
 go build -trimpath -buildvcs=false -o dist/leafen ./desktop
 ```
 
-On Windows, in Command Prompt or PowerShell:
+The first line is for a new clone, once: it fetches
+[the messenger, the drive and the office](#the-messenger-the-drive-and-the-office),
+without which neither the Web build nor Go builds Leafen. A release's source file
+(`leafen-<version>-source.tar.gz`) has the three in it already, and the line
+fetches nothing there.
+
+On Windows, run `sh scripts/apps.sh` in Git Bash, which comes with Git for
+Windows, and the rest in Command Prompt or PowerShell:
 
 ```bat
 npm.cmd --prefix web ci --ignore-scripts
@@ -59,6 +69,11 @@ go build -trimpath -buildvcs=false -tags leafen_core -o dist/leafen-core ./deskt
 The core never imports the module; `node scripts/check-organization-boundary.mjs`
 checks that.
 
+The Web build above makes the documents' screens alone; the messenger's, the
+drive's, the office's and the app platform's frame are built each on its own
+([below](#ui-source-ownership)). The program is built without them too, and
+their pages then say so.
+
 An app that carries only some of the screens' parts builds the Web with two
 more values (`web/scripts/carried-parts.mjs`): `LEAFEN_LOCALE_BUNDLES`, the
 language bundles to keep (`locales/<language>/<bundle>.json`, their names
@@ -68,6 +83,57 @@ and the monospace) out. Unset, the build carries everything, as the server
 and the desktop app take it. The phone apps run no Leafen server: the
 desktop package's server and the files that call it are built for computers
 alone, and a phone build lays its own files on the package in their place.
+
+## The messenger, the drive and the office
+
+They are repositories of their own, and Leafen is one program built with all
+three. Each lies in the folder of its name at the top of this repository, which
+keeps those folders out of its own files (`.gitignore`):
+
+| Folder and repository | What is in it |
+| --- | --- |
+| `leafen-messenger/` ([leafen-messenger](https://github.com/leafen-org/leafen-messenger)) | `messenger/`, the server's part in Go; `messenger-web/`, the screens; `contracts/`; `bench/messenger/` |
+| `leafen-drive/` ([leafen-drive](https://github.com/leafen-org/leafen-drive)) | `drive/`, the server's part in Go, the office's files too; `drive-web/`, the screens; `contracts/` |
+| `leafen-office/` ([leafen-office](https://github.com/leafen-org/leafen-office)) | `office-web/`, the screens; `office-editor/`, the engines for Word, Excel and PowerPoint files; `hwp-viewer/`, the engine for Hangul files; `contracts/` |
+
+What they share is here: `shared-web/` for the screens, `internal/` for the
+server, and the scripts that check and generate their files. None of them
+builds alone, outside a Leafen.
+
+`APP_COMMITS` names the commit of each that goes with this Leafen, and it is
+the only place that does. `scripts/apps.sh` reads it:
+
+- `sh scripts/apps.sh` fetches the ones that aren't here, each at that commit
+  alone; run it again if a fetch stops midway. One that is here stays as it is.
+- `sh scripts/apps.sh --history` fetches their history with them, which a
+  release's build stamp lists.
+- `sh scripts/apps.sh --update`, after a pull that changed `APP_COMMITS`, checks
+  out the commits it names. A repository with changes that aren't committed is
+  left as it is.
+- `sh scripts/apps.sh --check` changes nothing and says whether the three are
+  the ones `APP_COMMITS` names.
+
+To change one, work in its folder and commit there. The script leaves it at a
+commit, on no branch, so make one first:
+
+```sh
+git -C leafen-drive switch -c my-change
+git -C leafen-drive commit -a -m "What changes, in a line"
+```
+
+git at the top of this repository doesn't see inside them: ask each for its
+own status, log and `git grep` (`git -C leafen-drive status`). A change that
+touches Leafen and an app is a commit in each. The maintainer moves
+`APP_COMMITS` as the change is merged, so leave it out of yours.
+
+In Go each is a module of its own under Leafen's name, and Leafen's `go.mod`
+points at the folders. `./...` doesn't reach into them, so call their packages
+by name, from the top of this repository:
+
+```sh
+go vet leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/... leafen.org/leafen/leafen-office/...
+go test leafen.org/leafen/leafen-messenger/messenger/...
+```
 
 ## Run the frontend development loop
 
@@ -96,13 +162,15 @@ bundle.
 ```sh
 npm --prefix web run typecheck
 npm --prefix web run build
-go vet ./...
-go vet -tags leafen_noapps ./...
+go vet ./... leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/... leafen.org/leafen/leafen-office/...
+go vet -tags leafen_noapps ./... leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/... leafen.org/leafen/leafen-office/...
 go test ./...
+go test leafen.org/leafen/leafen-messenger/... leafen.org/leafen/leafen-drive/...
 ```
 
-`go test ./...` runs the smoke tests (`internal/smoke`, all of them listed in
-[CONTRIBUTING.md](../CONTRIBUTING.md#checks)), among them one walk along the
+The last line runs the messenger's and the drive's own tests; the office has
+none in Go. `go test ./...` runs the smoke tests (`internal/smoke`, all of them
+listed in [CONTRIBUTING.md](../CONTRIBUTING.md#checks)), among them one walk along the
 core path with the server program built from the checkout, which needs the
 web build first — a server on an empty folder, its first run by commands, a
 page and a database through the API, an agent's MCP connection, a backup
@@ -128,7 +196,8 @@ fixed version yet, is kept in `scripts/vulnerability-exceptions.json` with
 the reason, and is listed without failing.
 
 The repository contains product source and build-time contract generators.
-Only files inside this repository participate in the product build.
+Only files inside this repository, and inside the messenger's, the drive's and
+the office's in their folders here, participate in the product build.
 
 ## Wire contracts
 
@@ -138,19 +207,20 @@ a generated file or change only one language's view of a payload.
 
 The messenger, the drive and the office editors speak their originals' APIs
 (Slack's Web API, Google Drive's) to their screens. A resource's calls are
-written once, with the original's own names, in
-`contracts/<service>-<resource>-wire.json`, and one generator,
+written once, with the original's own names, in the service's repository
+(`leafen-<service>/contracts/<service>-<resource>-wire.json`), and one generator,
 `scripts/generate-service-wire.mjs`, writes every such contract's Go records
 into the service's package and its `*Wire.generated.ts` into the service's
-screens (`messenger-web/src`, `drive-web/src`, `office-web/src`, and
-`shared-web/src` for what the drive's and the office's screens read through
-the code they share): the methods' names, what each answers, its live events
+screens (`leafen-messenger/messenger-web/src`, `leafen-drive/drive-web/src`,
+`leafen-office/office-web/src`, and `shared-web/src` for what the drive's and
+the office's screens read through the code they share — a change to such a
+contract is then a commit in Leafen too): the methods' names, what each answers, its live events
 and the records they are made of. A record may hold another contract's of the same service (a
 conversation its newest message, a file its permissions, a shared drive its
 creator): the Go shares one package and the TypeScript imports it from that
 contract's file. A contract may write its Go into a package inside the
 service's server code (`goPackage`), as the messenger's live line tells
-from `internal/messenger/realtime`, and give code beside the service that
+from `leafen-messenger/messenger/realtime`, and give code beside the service that
 reads its answers as a client, through its API, the records it reads, or
 those it asks with, as the drive's agent tools change the directory
 (`readers`), with the routes it asks at (`methods`), whose paths it puts
@@ -160,15 +230,15 @@ with the routes it answers at too. A reader's record may hold another contract's
 into the same package too, as a trust rule holds the data protection
 contract's scope. The drive's agent tools send what they ask the drive's API
 with as such records, their keys in order as a map's
-(`internal/drive/tools_requests.go`), what the drive gives itself left out
+(`leafen-drive/drive/tools_requests.go`), what the drive gives itself left out
 of them, and an agent's own arguments that a tool passes on read into the
 record first and written with the fields given alone. The messenger's screens read a contracted method's answer as
-its contract types it (`callMethod` in `messenger-web/src/api.ts`), and its
+its contract types it (`callMethod` in `leafen-messenger/messenger-web/src/api.ts`), and its
 server answers with the generated records (`slackapi.Answer`); what it passes
 on inside itself as a JSON object (a message on the live line, in an app's
 event) is made from the record too (`slackapi.Fields`). The drive's server
 answers with its records as well, a request's `fields` keeping some of a
-record's fields at any depth (`internal/drive/v3/wire.go`), and the drive's
+record's fields at any depth (`leafen-drive/drive/v3/wire.go`), and the drive's
 and the office's screens read a file, who has it, the requests for access to
 it, a shared drive, what the drive tells of the person and of itself
 (`about.get`), the person's settings, what asks their attention (the
@@ -195,16 +265,17 @@ domains it allowlists, its custom directories and target audiences, and its
 settings — that the admin console reads as Google's Directory API and Cloud
 Identity's policies is served by `internal/directory/v1`, which the drive
 mounts where its contracts say, from `contracts/directory-<resource>-wire.json`
-the same way; its administrators' log and its refusals answer in the
+in Leafen's own repository the same way; its administrators' log and its refusals answer in the
 drive's log's and refusal's records. The office's own routes, which the
-drive's package serves (`internal/drive`), are written so too: where the
+drive's package serves (`leafen-drive/drive`), are written so too: where the
 editors' packages are for a person and their files
-(`contracts/office-engine-wire.json`), and what the WOPI host its editors
+(`leafen-office/contracts/office-engine-wire.json`), and what the WOPI host its editors
 save through answers, with WOPI's own names
-(`contracts/office-wopi-wire.json`, in `internal/drive/wopi`). A
+(`leafen-office/contracts/office-wopi-wire.json`, its Go in
+`leafen-drive/drive/wopi`). A
 record whose Go is another package's own type, which writes itself in that
 shape (a data protection rule's condition, the expression package's; a
-messenger list's columns, views, items and cells, `internal/messenger/listdoc`'s;
+messenger list's columns, views, items and cells, `leafen-messenger/messenger/listdoc`'s;
 a workflow form's questions, `workflowdoc`'s; an app trigger's schedule,
 event and filter, `appdoc`'s),
 names it in `goType`, and only its TypeScript is written; a number Google's
@@ -293,7 +364,9 @@ every restore refuse it with that reason and leave it as it is
 ## App SDK
 
 `sdk/app/` is the app SDK, licensed under Apache-2.0 (its own `LICENSE`), as
-are `contracts/`, `examples/` and `bench/` (each with its `LICENSE`); the rest
+are `contracts/`, `examples/` and `bench/` (each with its `LICENSE`; the
+messenger's, the drive's and the office's `contracts/` and the messenger's
+`bench/` too); the rest
 of Leafen is AGPL-3.0-only (`LICENSE`, `NOTICE`). The SDK's
 built files are generated and committed: after changing `sdk/app/src/index.ts`
 run `node scripts/generate-app-sdk.mjs` (the Web build checks it), and after
@@ -307,8 +380,8 @@ The built-in apps' package files are in `internal/app/builtinapps/` and their
 workers' sources in `builtin-apps/<app>/worker/` (each its own Go module); a
 catalog app's folder, `catalog-apps/<app>/`, holds both, its worker's source
 in `worker-source/` (`leafen app build` packs the folder as it is; the Office
-Editor, which takes files from elsewhere in the source, packs with its
-`build-package.mjs`). After changing a worker, or the Go helper `sdk/app/go`
+Editor, `leafen-office/office-editor/`, which takes files from elsewhere in the
+source, packs with its `build-package.mjs`). After changing a worker, or the Go helper `sdk/app/go`
 the workers build on, run `node scripts/build-builtin-apps.mjs` and raise each
 changed app's `version`
 (`--check` fails when the committed `workers/main.wasm` differs; the web
@@ -334,8 +407,9 @@ adapters.
 A change to an established surface belongs in `web/src/` and must keep its
 direct style, asset, locale, focus, and error-state dependencies coherent.
 
-The documents' screens (`web/`), a service's own screens (`messenger-web/`,
-`drive-web/`, `office-web/`) and the frame an installed app's screen opens in
+The documents' screens (`web/`), a service's own screens
+(`leafen-messenger/messenger-web/`, `leafen-drive/drive-web/`,
+`leafen-office/office-web/`) and the frame an installed app's screen opens in
 (`platform-web/`) are web apps of their own, each with its own design, and none imports
 another's code. What they truly share lives in `shared-web/src/`: TypeScript
 and CSS that each app builds with its own packages, so they import none but
@@ -355,7 +429,8 @@ a service's name when it wants its own pushes alone (`desktopPush.ts`); the gene
 wire types (`authWire.generated.ts`, from `contracts/auth-wire.json`); the
 languages and which one a person reads (`languages.ts`) — each app loads its
 own words for it; how a screen reads a text file it draws or brings in, whose
-letters may be in UTF-8, UTF-16 or Korean CP949 (`readText.ts`); what a
+letters may be in UTF-8, UTF-16, Korean CP949, Japanese Shift_JIS or Chinese GBK
+(`readText.ts`, and by the same rule the server's `internal/filetext`); what a
 service keeps on the person's device for when the server doesn't answer, and
 whose it is (`keptByServices.ts`: a service that keeps something is a line of
 its list, and a logout, an account's deletion and a login the server ended
@@ -396,20 +471,24 @@ what it copies of a page (`web/src/lib/clipboard.ts`). It fails too when any
 of them calls `crypto.randomUUID` or `crypto.subtle` itself: a browser has
 neither on a page opened over plain http on the network, so IDs and hashes
 come from `shared-web/src/browserCrypto.ts`, which does without. Every
-`<service>-web` folder with a `package.json` is held to all of this, one added
-later too, as every app's `npm run check` (the documents' `npm run build`)
+`<service>-web` folder with a `package.json`, here or at the top of the
+messenger's, the drive's or the office's repository, is held to all of this, one
+added later too, as every app's `npm run check` (the documents' `npm run build`)
 runs it.
 
 A service's screens are built with the service's own packages, never the
-documents': `npm --prefix messenger-web ci` and then
-`npm --prefix messenger-web run build` make `messenger-web/dist`, which the
+documents': `npm --prefix leafen-messenger/messenger-web ci` and then
+`npm --prefix leafen-messenger/messenger-web run build` make
+`leafen-messenger/messenger-web/dist`, which the
 server embeds and serves under `/messenger/`;
-`npm --prefix drive-web ci` and `npm --prefix drive-web run build` make
-`drive-web/dist`, served under `/drive/`, and
-`npm --prefix office-web ci` and `npm --prefix office-web run build` make
-`office-web/dist`, the office's pages — each kind's home and the editors
-around the engines the program carries (`catalog-apps/office-editor` and
-`builtin-apps/hwp-viewer`, served by `internal/drive/engine_packages.go`) —
+`npm --prefix leafen-drive/drive-web ci` and
+`npm --prefix leafen-drive/drive-web run build` make
+`leafen-drive/drive-web/dist`, served under `/drive/`, and
+`npm --prefix leafen-office/office-web ci` and
+`npm --prefix leafen-office/office-web run build` make
+`leafen-office/office-web/dist`, the office's pages — each kind's home and the editors
+around the engines the program carries (`leafen-office/office-editor` and
+`leafen-office/hwp-viewer`, served by `leafen-drive/drive/engine_packages.go`) —
 served under `/office/` beside it. `npm --prefix platform-web ci` and
 `npm --prefix platform-web run build` make `platform-web/dist`, the frame the
 app platform draws each installed app's screen in, served under `/a/` when the
@@ -436,7 +515,8 @@ container image copies it to `/usr/share/licenses/leafen/` and the packaged
 executables carry it beside `LICENSE` and `NOTICE`. After changing a
 dependency, run `node scripts/generate-third-party-notices.mjs` (it needs the
 web build, `web/node_modules`, another web app's `node_modules` —
-`messenger-web/`, `drive-web/`, `office-web/` — when it bundles a package the documents'
+`leafen-messenger/messenger-web/`, `leafen-drive/drive-web/`,
+`leafen-office/office-web/` — when it bundles a package the documents'
 screens don't, and the Go module cache); `--check` fails when a committed
 file is stale, and the script stops on a license it can't name, for review.
 
@@ -505,7 +585,9 @@ updates](architecture.md#dependencies-and-pocketbase-updates)).
 
 A release is one commit of this repository's `main` whose files are exactly
 the ones checked before it: the commit's tree is compared with the checked
-tree before the push and again at the tag. In this order:
+tree before the push and again at the tag. The messenger, the drive and the
+office in it are the commits its `APP_COMMITS` names (`sh scripts/apps.sh
+--check` holds the folders to them). In this order:
 
 1. The maintainer builds the desktop packages from that commit on their Mac
    and signs them there ([Desktop packages](#desktop-packages)); the commit
@@ -537,8 +619,9 @@ To check a downloaded file, in the folder that holds it and `SHA256SUMS`:
 
 ### Desktop packages
 
-After the web builds — the documents' and each service's (`messenger-web`,
-`drive-web`, `office-web`, `platform-web`), which the app's own server
+After the web builds — the documents' and each service's
+(`leafen-messenger/messenger-web`, `leafen-drive/drive-web`,
+`leafen-office/office-web`, `platform-web`), which the app's own server
 serves — `node scripts/package-desktop.mjs --target <os>-<arch>`
 writes the system's files to `dist/desktop` and prints each one's kind,
 SHA-256 and size for the [desktop update list](release-lists.md#the-desktop-update-list).
@@ -550,7 +633,7 @@ updates. Linux gets a `.deb` and an AppImage
 ([Linux packages](#linux-packages)), which the update list doesn't name. The
 package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.10.4-dev`) instead, which starts without the
+development build (version `1.0.0-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -562,12 +645,19 @@ with the other release scripts (`scripts/check-release-scripts.mjs`), so a
 mistake in them stops the build rather than a release.
 
 The server inside says which commit it was built from and what changed since
-the build before it. A release names the public repository's commit it is
-published as: from a checkout of the public repository that is HEAD; from
-another checkout, `--commit <rev>` names it — a commit whose files are this
-checkout's (its tree is HEAD's), which may be made before it is pushed. A
-release from a checkout that has the public repository as a remote, with HEAD
-not on it and no `--commit`, is refused.
+the build before it, in the messenger, the drive and the office too. A release
+names the public repository's commit it is published as: from a checkout of the
+public repository that is HEAD; from another checkout, `--commit <rev>` names it
+— a commit whose files are this checkout's (its tree is HEAD's), which may be
+made before it is pushed. A release from a checkout that has the public repository as a remote, with HEAD
+not on it and no `--commit`, is refused, and so is one whose messenger, drive or
+office isn't, unchanged, the commit `APP_COMMITS` names. Those three commits
+must be public as well, or the program would list commits nobody can fetch:
+`sh scripts/apps.sh --history` fetches the public mains they are held to, and
+one it can't be told of is refused. Before they are pushed, `--app-commits
+<file>`, written as `APP_COMMITS` is, names them as `--commit` does Leafen's. A
+development package may name any commit. `scripts/release-commits.mjs` has the
+rule, which the release image's build stamp keeps to too.
 
 On macOS the app is signed with the hardened runtime and
 `desktop/build/darwin/entitlements.plist`, whose one entitlement lets the app
@@ -718,9 +808,11 @@ The release image is built on GitHub Actions by this repository's
 pushed tag `v<major>.<minor>.<patch>` starts:
 
 1. It refuses a tag whose version isn't web/package.json's or whose commit
-   isn't on `main`. It checks out that commit with its history and writes the
-   server's build stamp (`scripts/stamp-build.mjs`): the commit and the
-   commits before it.
+   isn't on `main`. It checks out that commit with its history, fetches the
+   messenger, the drive and the office at the commits it names, with theirs
+   (`scripts/apps.sh --history`), and writes the server's build stamp
+   (`scripts/stamp-build.mjs`): the commit and the commits before it, the
+   three's among them.
 2. It builds the Dockerfile at that commit for `linux/amd64` and
    `linux/arm64`, with `leafen_release` and the tag's version, and without a
    build cache. BuildKit attaches each platform's SBOM, which lists the
@@ -758,14 +850,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.10.4 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.10.4 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:1.0.0 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v1.0.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.10.4` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:1.0.0` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.10.4
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:1.0.0
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -796,10 +888,11 @@ scripts/publish-image.sh
 
 The script fetches the tag from the public repository (`--source` names
 another) and builds in a fresh checkout of the commit it names, whose origin
-is the public repository: the image's provenance attestation, its source and
+is the public repository, with the messenger, the drive and the office fetched
+into it as anyone's are: the image's provenance attestation, its source and
 revision labels and the server's build stamp all name that repository and
-commit, and the image holds that commit's files alone, whatever the checkout
-the script runs from holds. The image's source label links the package to
+commit, and the image holds that commit's files and the three's alone, whatever
+the checkout the script runs from holds. The image's source label links the package to
 the repository. After the first push, make the package public in its
 settings on GitHub (the organization's **Packages**), so `docker compose up
 -d` pulls it without logging in.
@@ -811,5 +904,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.10.4-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:1.0.0-dev docker compose up -d
 ```

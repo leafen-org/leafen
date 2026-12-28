@@ -118,10 +118,14 @@ func hearKeys(controller *comObject, offered *tabKeyOffer) bool {
 			case !pressed.pageFirst:
 				args.call(acceleratorArgsPutHandled, 1)
 				if !again {
-					go tabKeyPressed(pressed.does)
+					go keyOfTableDoes(pressed.does)
 				}
 			case !again:
-				*offered = tabKeyOffer{does: pressed.does, at: time.Now()}
+				offer := tabKeyOffer{does: pressed.does, at: time.Now()}
+				*offered = offer
+				if offer.does == reloadKey {
+					reloadsUnanswered(offered, offer)
+				}
 			}
 			return
 		}
@@ -129,6 +133,20 @@ func hearKeys(controller *comObject, offered *tabKeyOffer) bool {
 			args.call(acceleratorArgsPutHandled, 1)
 			go onMain(do)
 		}
+	})
+}
+
+// reloadsUnanswered loads the page again where it says nothing of the key it
+// was given to (reloadKey): one that failed to load, or that hangs, is what
+// the key is pressed for.
+func reloadsUnanswered(offered *tabKeyOffer, offer tabKeyOffer) {
+	time.AfterFunc(tabKeyOffered, func() {
+		onMain(func() {
+			if *offered == offer {
+				*offered = tabKeyOffer{}
+				keyOfTableDoes(reloadKey)
+			}
+		})
 	})
 }
 
@@ -143,8 +161,9 @@ const (
 )
 
 // tabKeysScript has a page say, of the keys of the tabs' it hears first,
-// each one it let by: nothing in it stopped what the key does by itself; and
-// end the text being composed as it is told (composingEnds).
+// each one it let by: nothing in it stopped what the key does by itself; ""
+// for one it took; and end the text being composed as it is told
+// (composingEnds).
 func tabKeysScript(post string) string {
 	type pressed struct {
 		Key   uint32 `json:"key"`
@@ -180,7 +199,7 @@ func tabKeysScript(post string) string {
   window.addEventListener("keydown", (event) => {
     const key = event.isTrusted && keys.find((one) =>
       one.key === event.keyCode && one.ctrl === event.ctrlKey && one.alt === event.altKey && one.shift === event.shiftKey);
-    if (key) after(() => event.defaultPrevented || post('` + letByMark + `' + JSON.stringify(key.does) + "}"));
+    if (key) after(() => post('` + letByMark + `' + JSON.stringify(event.defaultPrevented ? "" : key.does) + "}"));
   }, true);
 })();`
 }
@@ -194,7 +213,7 @@ func tookKeyLetBy(offered *tabKeyOffer, text string) bool {
 	offer, said := *offered, struct{ LetBy string }{}
 	*offered = tabKeyOffer{}
 	if json.Unmarshal([]byte(text), &said) == nil && offer.does != "" && offer.does == said.LetBy && time.Since(offer.at) < tabKeyOffered {
-		go tabKeyPressed(offer.does)
+		go keyOfTableDoes(offer.does)
 	}
 	return true
 }

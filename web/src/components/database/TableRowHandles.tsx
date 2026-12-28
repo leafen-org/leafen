@@ -29,7 +29,8 @@ export function TableRowHandles({ rowId, reorder, neighbours, outside = false, o
   const offersNewRows = useViewOffersNewRows();
   return <>
     {/* Its "+" adds a row under it, or over it with Option held, where the view makes rows. */}
-    {offersNewRows ? <IconTipButton className={styles.rowGutterButton} data-table-row-add label={t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })} tip={<AddHereTip />} placement="bottom" wait="handle"
+    {offersNewRows ? <IconTipButton className={styles.rowGutterButton} data-table-row-add data-types-next=""
+      label={t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })} tip={<AddHereTip />} placement="bottom" wait="handle"
       onClick={(event) => onAdd(event.altKey)}><Plus size="regular" aria-hidden="true" /></IconTipButton> : null}
     {/* Pressed, the handle chooses its row alone and opens the row's menu on its left. */}
     <IconTipButton tabIndex={-1} wait="handle" className={styles.rowDragHandle} label={t("blockHandle:buttons.dragHint")} tip={<HandleTip drag />}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,6 +30,15 @@ const (
 	addressFixCut = "cut"
 )
 
+// Each change of the address is told as a new notice (addressTold): an
+// address the server had before and goes back to keeps one notice, and that
+// one taken over as it was left would stay read, with no mail and no push.
+
+// addressTold marks when a change of the address was told, for the IDs of its
+// notices: the notice under the address's key gives its place to this one
+// (productNotificationProjection.Anew).
+func addressTold(now int64) string { return strconv.FormatInt(now, 10) }
+
 // tellAddressChange tells, behind the change and stopped with the server
 // (server_background.go), whoever the change of address concerns: the
 // agents that came through the old one when it doesn't forward, every
@@ -44,7 +54,7 @@ func tellAddressChange(app core.App, previous, address string) {
 		cut := known && !reaches
 		notifyAddressChanged(app, previous, address, cut)
 		if cut {
-			notifyAdministratorsOfAddress(app, addressCutActivityPrefix, address, "", "/server/users")
+			notifyAdministratorsOfAddress(app, addressCutActivityPrefix, address, "", "/server/users", true)
 		}
 	})
 	background.behind("login redirect URIs", func() { keepAuthProviderReturnsBefore(app, previous, address) })
@@ -67,16 +77,16 @@ func notifyAddressChanged(app core.App, previous, address string, cut bool) {
 			(EXISTS (SELECT 1 FROM {{leafen_app_passwords}} [[password]] WHERE [[password]].[[user_id]] = [[user]].[[id]])
 				OR EXISTS (SELECT 1 FROM {{leafen_service_app_passwords}} [[servicePassword]] WHERE [[servicePassword]].[[user_id]] = [[user]].[[id]])) AS [[sync]],
 			EXISTS (SELECT 1 FROM {{leafen_administrators}} [[administrator]] WHERE [[administrator]].[[user_id]] = [[user]].[[id]])
-				AND EXISTS (SELECT 1 FROM {{leafen_app_hook_secrets}}) AS [[webhooks]]
+				AND ({:serviceWebhooks} OR EXISTS (SELECT 1 FROM {{leafen_app_hook_secrets}})) AS [[webhooks]]
 		FROM {{users}} [[user]]
 		JOIN {{leafen_administrator_account_states}} [[account]] ON [[account]].[[user_id]] = [[user]].[[id]] AND [[account]].[[status]] = 'active'
 		ORDER BY [[user]].[[id]]
-	`).Bind(dbx.Params{"previousHost": hostOf(previous)}).All(&people); err != nil {
+	`).Bind(dbx.Params{"previousHost": hostOf(previous), "serviceWebhooks": servicesHaveWebhooks(app)}).All(&people); err != nil {
 		app.Logger().Warn("leafen address change notice failed", "error", err)
 		return
 	}
 	now := time.Now().UnixMilli()
-	key := "address-changed:" + appNoticeID("address-changed", address)
+	key, told := "address-changed:"+appNoticeID("address-changed", address), addressTold(now)
 	projections := []productNotificationProjection{}
 	for _, person := range people {
 		workspaceID, err := personNoticeInbox(app, person.ID, "")
@@ -97,7 +107,7 @@ func notifyAddressChanged(app core.App, previous, address string, cut bool) {
 			}
 		}
 		projections = append(projections, productNotificationProjection{
-			ID: appNoticeID("address-changed", address, person.ID), EventID: appNoticeID("address-changed-event", address),
+			ID: appNoticeID("address-changed", address, person.ID, told), EventID: appNoticeID("address-changed-event", address, told), Anew: true,
 			WorkspaceID: workspaceID, UserID: person.ID, ActivityKey: key, Kind: "system", Personal: missedInOwnInbox(workspaceID),
 			PageID: agentNoticePagePrefix + "address", Title: address, Preview: strings.Join(fixes, ","),
 			Target: "/settings?section=account", OccurredAt: now,

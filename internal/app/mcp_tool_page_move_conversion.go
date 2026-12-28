@@ -229,6 +229,8 @@ func mcpRowAuthorityRefusal(app core.App, principalID, rowID string, refusal err
 	return refusal
 }
 
+var errMCPMoveParentInTrash = mcpInvalid("the new parent is in the trash, or under a page that is: restore it first (notion-restore-pages), then move the page")
+
 func mcpPageConversionError(err error) error {
 	// A move refused for its reason says it, in the words Leafen's routes
 	// give it (page_row_conversion_refusals.go, destination_refusals.go),
@@ -253,7 +255,7 @@ func mcpPageConversionError(err error) error {
 	case errors.Is(err, errPageRowConversionShared):
 		return mcpInvalid("that page is published to the web: unpublish it before it goes into a database")
 	case errors.As(err, &requestError) && requestError.code == errorCodePageInTrash:
-		return mcpInvalid("the new parent is in the trash, or under a page that is: restore it first (notion-restore-pages), then move the page")
+		return errMCPMoveParentInTrash
 	// What is left is a change met meanwhile.
 	case errors.Is(err, errDatabaseRowPageConflict), errors.Is(err, errPageRowConversionConflict):
 		return mcpInvalid("that page or item, or where it goes, changed while this call ran or is being converted: fetch them and try again")

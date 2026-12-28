@@ -63,6 +63,23 @@ func copyProductFileToDrive(event *core.RequestEvent) error {
 	}
 	defer read.Filesystem.Close()
 	record := read.Record
+	copyID, readable := driveCopyRequested(event, user.Id, record.Id)
+	if !readable {
+		return apiError(event, http.StatusBadRequest, errorCodeFileUploadInvalid, "Check the copy's request.")
+	}
+	if copyID != "" {
+		made, there, taken, answered, err := driveCopyThere(event, copyID)
+		switch {
+		case !answered:
+			return driveCopyUnavailable(event)
+		case err != nil:
+			return writeDriveCopyRefusal(event, err)
+		case there:
+			return event.JSON(http.StatusOK, made)
+		case taken:
+			copyID = ""
+		}
+	}
 	size := int64(record.GetFloat("size"))
 	// The server's disk takes the copy's bytes above its floor, or refuses now.
 	if err := requireStoredFilesDiskRoom(event.App, size); err != nil {
@@ -83,7 +100,13 @@ func copyProductFileToDrive(event *core.RequestEvent) error {
 		return writeProductFileReadError(event, err, false)
 	}
 	defer content.Close()
-	made, answered, err := sendDriveCopy(event, record.GetString("original_name"), record.GetString("content_type"), content)
+	made, answered, err := sendDriveCopy(event, copyID, record.GetString("original_name"), record.GetString("content_type"), content)
+	// The same request sent again while the first was still being made.
+	if refusal := (driveCopyRefusal{}); answered && copyID != "" && errors.As(err, &refusal) && refusal.reason == "duplicate" {
+		if first, there, _, _, lookErr := driveCopyThere(event, copyID); lookErr == nil && there {
+			made, err = first, nil
+		}
+	}
 	switch {
 	case !answered:
 		return driveCopyUnavailable(event)
@@ -133,10 +156,15 @@ func driveCopyRoom(event *core.RequestEvent, size int64) (room, answered bool, e
 }
 
 // sendDriveCopy sends the file's name and bytes into the person's My Drive
-// as one upload, the bytes read from the store as the drive takes them in.
-func sendDriveCopy(event *core.RequestEvent, name, contentType string, content io.Reader) (fileDriveCopy, bool, error) {
+// as one upload, the bytes read from the store as the drive takes them in, by
+// the ID it is to have or, "", one of the drive's.
+func sendDriveCopy(event *core.RequestEvent, copyID, name, contentType string, content io.Reader) (fileDriveCopy, bool, error) {
 	identity, _ := accountIdentity(event)
-	resource, err := json.Marshal(map[string]any{"name": name, "parents": []string{"root"}})
+	about := map[string]any{"name": name, "parents": []string{"root"}}
+	if copyID != "" {
+		about["id"] = copyID
+	}
+	resource, err := json.Marshal(about)
 	if err != nil {
 		return fileDriveCopy{}, true, err
 	}

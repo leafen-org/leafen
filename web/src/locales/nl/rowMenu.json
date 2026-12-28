@@ -66,6 +66,10 @@
     "exportsOff": "Exporteren is uitgeschakeld door je organisatie of de teamspace van deze pagina.",
     "move": "Voor het verplaatsen van deze pagina is volledige toegang nodig.",
     "moveAbove": "Om deze pagina te verplaatsen, heb je bewerktoegang tot de bovenliggende pagina nodig.",
+    "moveTeamspace": "Voor het verplaatsen van deze pagina is bewerkingstoegang tot de teamspace nodig.",
+    "moveSome": "Voor sommige is meer toegang nodig om ze te verplaatsen: {{names}}",
+    "moveSomeMore_one": "Voor sommige is meer toegang nodig om ze te verplaatsen: {{names}} en nog {{count}}",
+    "moveSomeMore_other": "Voor sommige is meer toegang nodig om ze te verplaatsen: {{names}} en nog {{count}}",
     "trash": "Om deze pagina naar de prullenbak te verplaatsen, heb je bewerktoegang tot de bovenliggende pagina nodig."
   },
   "customize": {

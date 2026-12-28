@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { NumberBox } from "../../../../shared-web/src/numberBox";
 import type { AdministratorSettings, AdministratorSettingsInput } from "../../administratorWire.generated";
 import { AppSelect } from "@/components/AppSelect";
 import type { Session } from "../../types";
@@ -24,7 +25,7 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
   saved: boolean;
   about: string;
 }) {
-  const { t } = useTranslation("serverConsole");
+  const { t, i18n } = useTranslation("serverConsole");
   // The failure a test mail that went has ended since the settings were read.
   const [ended, setEnded] = useState("");
   // A server of an earlier release tells no failure (lib/earlierServer.ts).
@@ -36,7 +37,7 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
         <div id="administrator-email-title" className={styles.sectionTitle}>{t("email.smtpSection")}</div>
         <div className={styles.settingRows}>
           <SettingSwitch title={t("email.useSmtp")} description={t("email.useSmtpBody")} on={smtp.enabled} disabled={busy}
-            onChange={(enabled) => onChange({ enabled })} data-administrator-smtp-on={smtp.enabled ? "true" : "false"} />
+            onChange={(enabled) => onChange({ enabled, ...(Number.isNaN(smtp.port) ? { port: settings.smtp.port } : {}) })} data-administrator-smtp-on={smtp.enabled ? "true" : "false"} />
           {smtp.enabled && failure ? <AdministratorMailFailure failure={failure} /> : null}
           {/* Verification needs mail: while it is on, its switch stays to turn
               off with SMTP turned off, as the refusal says to (2026-11-06: it
@@ -51,7 +52,7 @@ export function AdministratorEmailSettings({ session, settings, smtp, busy, fiel
                 <input value={smtp.host} placeholder="smtp.example.com" onChange={(event) => onChange({ host: event.target.value })} disabled={busy} />
               </SettingField>
               <SettingField title={t("email.port")}>
-                <input className={own.short} type="number" min="1" max="65535" value={smtp.port} onChange={(event) => onChange({ port: Number(event.target.value) })} disabled={busy} />
+                <NumberBox whole className={own.short} least={1} most={65535} language={i18n.language} value={smtp.port} onNumber={(port) => onChange({ port: port ?? NaN })} disabled={busy} />
               </SettingField>
               <SettingField title={t("email.username")} description={t("email.noSignInHint", { context: serverComputerContext() })}>
                 <input value={smtp.username} autoComplete="username" onChange={(event) => onChange({ username: event.target.value })} disabled={busy} />

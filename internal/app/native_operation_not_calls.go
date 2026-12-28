@@ -49,9 +49,13 @@ func init() {
 			"the page, and GET /collaboration-status/{room} reads whether it saves",
 		"GET /workspaces/{workspaceId}/change-socket": "the socket a logged-in screen keeps open for a workspace's changes as they " +
 			"come; a webhook (POST /workspaces/{workspaceId}/webhooks) hears them for a program",
+		"GET /public-content/changes": "the socket a visitor's open tab at a public page keeps for the page's changes as they come; " +
+			"POST /public-content reads the page",
 		"GET /app-rooms/{room}": "an app's live room, a socket its pages open with a ticket the app gives them",
 		"GET /account/open-socket": "the socket a logged-in screen holds while in view, by which the server counts its person " +
 			"as having it open; nothing a program does needs it",
+		"GET POST /live-line": "what a screen's live connections say and hear by plain requests where a proxy before the server stops " +
+			"WebSockets; nothing a program does needs it",
 		// What a person's browser opens or sends.
 		"POST /notion-migration-formats":           formats,
 		"GET /notion-migration-formats/reading":    formats,
@@ -68,6 +72,8 @@ func init() {
 		"GET /auth/saml/{providerId}/start":            personSignIn,
 		"POST /auth/saml/acs":                          personSignIn,
 		"GET /provider-frame":                          "the page Leafen's Mac and iPhone apps frame a video player in",
+		"GET POST /opened-tabs/{tab}": "a browser tab one of Leafen's screens opened, waiting for that screen to say where it goes; " +
+			"it goes on in that browser alone",
 		// What another program sends with a credential of its own.
 		"GET /workspace-move/in/{id}/accounts":             workspaceMove,
 		"GET /workspace-move/in/{id}/status":               workspaceMove,

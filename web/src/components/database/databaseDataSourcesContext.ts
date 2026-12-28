@@ -18,6 +18,8 @@ export type DatabaseDataSourcesSurface = {
   session?: Session | null;
   /** A locked database lists its sources without changing them. */
   readOnly?: boolean;
+  /** Whether its sources may go to the trash or into another database (NativeDataSourceManager.sourcesLeave). */
+  sourcesLeave: boolean;
   /** Its own sources, each one it keeps in the trash where it stands marked `sourceInTrash`. */
   own: readonly GraphDataSource[];
   /**
@@ -33,7 +35,7 @@ export type DatabaseDataSourcesSurface = {
    * Sources other databases own, each with where it opens (useLinkedSourceHref),
    * the database holding it and that database's page.
    */
-  linked: readonly { dataSourceId: string; title: string; titleSpans?: readonly unknown[]; href?: string; sourceContainerId?: string; pageId?: string }[];
+  linked: readonly { dataSourceId: string; title: string; titleSpans?: readonly unknown[]; icon?: string; iconType?: GraphDataSource["iconType"]; href?: string; sourceContainerId?: string; pageId?: string }[];
   add(): Promise<boolean>;
   link(candidate: DatabaseContainerSource): Promise<boolean>;
   /**
@@ -86,6 +88,23 @@ export const DatabaseDataSourcesContext = createContext<DatabaseDataSourcesSurfa
  */
 export function surfaceDataSourceName(surface: DatabaseDataSourcesSurface | null, source: { id: string; title?: string; titleSpans?: readonly unknown[] }) {
   return dataSourceDisplayTitle(source, surface?.own.some(({ id }) => id === source.id) ? surface.naming : 1);
+}
+
+/** The source a view shows, as its database names it: its name and its icon. */
+export type NamedViewSource = { name: string; icon?: string; iconType?: string };
+
+/**
+ * The source `view` shows, given the one `shown` now, among those the
+ * database holds or links; none for a dashboard, which draws from its
+ * widgets' sources, naming none of its own, nor for one its reader can't
+ * open, which comes with no page: unnamed, it read as a new database.
+ */
+export function viewSourceNamed(surface: DatabaseDataSourcesSurface | null, view: { type: string; dataSourceId: string }, shown: GraphDataSource): NamedViewSource | null {
+  if (view.type === "dashboard") return null;
+  const source = view.dataSourceId === shown.id ? shown : surface?.own.find(({ id }) => id === view.dataSourceId)
+    ?? surface?.linked.find(({ dataSourceId }) => dataSourceId === view.dataSourceId);
+  if (!source || (source !== shown && !source.pageId)) return null;
+  return { name: surfaceDataSourceName(surface, { ...source, id: view.dataSourceId }), icon: source.icon, iconType: source.iconType };
 }
 
 /** A source the database links, as a source to link is listed. */

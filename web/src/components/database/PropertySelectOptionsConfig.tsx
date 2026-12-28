@@ -18,9 +18,11 @@ import { PropertySelectOptionEditor } from "./PropertySelectCellView";
 import { dropOptionNameCommas, optionNameTaken, optionRenameChange } from "./optionNameText";
 import { OPTION_SORTS, optionSortOf, sortedOptions, type OptionSort } from "./selectOptionSort";
 import {
+  optionsAfterDrop,
   statusGroupColumns,
   statusGroupForOption,
   statusGroupLabelKey,
+  statusHeadId,
   statusOptionsInGroupOrder,
   synchronizeStatusGroupMembership,
 } from "./propertyStatusPolicy";
@@ -169,21 +171,8 @@ export function PropertySelectOptionsConfig({
 
   // Dragging an option orders the list by hand from then on.
   function reorderOption(sourceId: string, targetId: string, side: "before" | "after") {
-    if (!sourceId || !targetId || sourceId === targetId) return;
-    const source = options.find((option) => option.id === sourceId);
-    if (!source) return;
-    const next = options.filter((option) => option.id !== sourceId);
-    const targetIndex = next.findIndex((option) => option.id === targetId);
-    if (targetIndex < 0) return;
-    const target = next[targetIndex];
-    const targetGroup = target ? statusGroupForOption(prop.config, target) : undefined;
-    next.splice(
-      targetIndex + (side === "after" ? 1 : 0),
-      0,
-      // One with no color chosen takes its new group's.
-      targetGroup ? { ...source, group: targetGroup.name, ...(source.colorFromGroup ? { color: targetGroup.color } : {}) } : source,
-    );
-    updateOptions(next, { optionSort: undefined });
+    const next = optionsAfterDrop(prop.config, options, sourceId, targetId, side);
+    if (next) updateOptions(next, { optionSort: undefined });
   }
   // Options drag within this list only.
   const listId = useId();
@@ -193,9 +182,9 @@ export function PropertySelectOptionsConfig({
   const status = prop.type === "status";
   const phone = usePhonePropertySettings();
 
-  function optionHead(label: string, place: string, plus = true) {
+  function optionHead(label: string, place: string, plus = true, status = false) {
     return (
-      <div className={styles.propertyOptionHead}>
+      <div className={styles.propertyOptionHead} {...(status ? optionReorder.head(statusHeadId(place)) : {})}>
         <span>{label}</span>
         {plus && <button type="button" className={styles.propertyOptionPlus} aria-label={t("propertyTypeConfig:addOption")}
           title={t("propertyTypeConfig:addOption")} data-option-add={place}
@@ -278,7 +267,7 @@ export function PropertySelectOptionsConfig({
     return key ? t(`propertyCell:${key}`) : group.name;
   };
   const phoneLists = phone ? (statusGroups.length > 0 ? statusGroups.map((group) => (
-    <PhonePropertySection key={group.id} label={groupLabel(group)} add={phoneAdd(group.id)} data={{ "data-status-group": group.id }}>
+    <PhonePropertySection key={group.id} label={groupLabel(group)} add={phoneAdd(group.id)} head={optionReorder.head(statusHeadId(group.id))} data={{ "data-status-group": group.id }}>
       {adding === group.id && newOptionField}
       {options.filter((option) => statusGroupForOption(prop.config, option)?.id === group.id).map(optionRow)}
     </PhonePropertySection>
@@ -298,7 +287,7 @@ export function PropertySelectOptionsConfig({
         <Fragment key={group.id}>
           {/* A standard group reads in the reader's language. */}
           {/* Its "+" hides, every group's, while a new option is named. */}
-          {optionHead(groupLabel(group), group.id, adding === null)}
+          {optionHead(groupLabel(group), group.id, adding === null, true)}
           <div className={styles.propertyOptionList} data-status-group={group.id}>
             {adding === group.id && newOptionField}
             {options.filter((option) => statusGroupForOption(prop.config, option)?.id === group.id).map(optionRow)}

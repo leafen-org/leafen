@@ -103,6 +103,15 @@ type Checks struct {
 	SignInWays func(ctx context.Context, userIDs []string) (map[string]SignInWay, error)
 	// Administrator is true for the server's administrator.
 	Administrator func(ctx context.Context, userID string) (bool, error)
+	// StillUsed is what is still open to an account that by, who looks after
+	// the asking service's people, just took out of it: the server's other
+	// services the account uses, by name alone. There are none for an account
+	// that may not act (MayAct), and a service that is off, or doesn't answer,
+	// isn't named; nor is the messenger, the one that asks today. A service
+	// asks it once it has checked that by may take the account out, and only of
+	// one its own people know has come: an answer for an address invited would
+	// say that it has an account here. An installed app is told nothing.
+	StillUsed func(ctx context.Context, by Identity, userID string) (StillUsed, error)
 	// AccountByEmail is the account an address names, found as the server's
 	// sign-in finds one: the address read as a sign-in reads it, whatever
 	// its case and the spaces around it, among the addresses the server has
@@ -153,11 +162,10 @@ type Checks struct {
 	// servers send, pictures being drawn) is a share of it too, so a small
 	// server holds less and a large one what it always had.
 	Memory func() int64
-	// Window marks a piece of the service's background work as under way, and
-	// WindowAnew lets go of one held (Checks.Begin, BeginAnew): the server
+	// Window marks a piece of the service's background work as under way
+	// (Checks.Begin), asked for one someone asked for (BeginAsked): the server
 	// gives every service its own.
-	Window     func(work, item string, size int64) (over func(), err error)
-	WindowAnew func(work, item string)
+	Window func(work, item string, size int64, asked bool) (over func(), err error)
 	// WorkHeld says whether the server holds the work it does on its own time:
 	// its data moved to another server, it follows one as its standby, or its
 	// standby may have taken over. That server does the work, or may, so a
@@ -178,6 +186,11 @@ type Checks struct {
 	// forwarding header it reads itself, which behind a proxy that ends https
 	// said http. An error is a request whose Host names no address.
 	PublicOrigin func(request *http.Request) (string, error)
+	// OutwardOrigin is the server's address as someone writes it elsewhere — a
+	// webhook's at an outside service, the return address of an outside login
+	// —, wherever they opened the server to read it: the chosen or written one,
+	// else PublicOrigin's.
+	OutwardOrigin func(request *http.Request) (string, error)
 	// HandOnOrigin is the address of a link someone makes to hand on to
 	// others, as they ask for it with a request: the server's public one, as
 	// its mails' links carry it, else the one the request was made to — a
@@ -185,6 +198,11 @@ type Checks struct {
 	// own computer alone opens it, and a link would open nothing for whoever
 	// it is sent to.
 	HandOnOrigin func(request *http.Request) string
+	// RootNameHeld says whether a name right under the server's address, as
+	// "tv" in /tv, is Leafen's own — a screen's, a route's, a service's, a word
+	// kept for one, or one that reads as Leafen asking someone to log in —, so
+	// none of an installed app's (internal/app/root_names.go).
+	RootNameHeld func(name string) bool
 	// FrameOrigins are the server's addresses a page it answers with, kept in
 	// a frame with no origin, finds its own files at: PublicOrigin's and the
 	// one the request came in on, which differ where the server is opened at
@@ -204,10 +222,10 @@ type Checks struct {
 	AccountsVersion func(ctx context.Context) (string, error)
 	// Language is the language a person reads Leafen in, by its code ("ko",
 	// "en", "ja", "zh-Hans" …), by the server's one rule for it: the language
-	// they chose; for one who follows their device or chose none, the one
-	// their own request names first, when ctx is that request's (a service
-	// passes its request's context, and its mail and pushes, written with no
-	// request, pass none); then the one they last read Leafen in on a screen;
+	// they chose; for one who follows their device or chose none, the first
+	// their own request names that Leafen speaks, when ctx is that request's (a
+	// service passes its request's context, and its mail and pushes, written with
+	// no request, pass none); then the one they last read Leafen in on a screen;
 	// then the server's, its administrator's choice as they set it up; then
 	// English. What a service writes in Korean and English alone — its mail,
 	// its pushes — is in delivery.WrittenLanguage of it, as the documents'
@@ -217,9 +235,9 @@ type Checks struct {
 	// question however many they are.
 	Languages func(ctx context.Context, userIDs []string) (map[string]string, error)
 	// LanguageAsked is Language for a request of someone with no account: the
-	// language it names first, as the one of Leafen's it is ("ko" for ko-KR,
-	// "zh-Hant" for zh-TW, "en" for one Leafen doesn't speak); for one that
-	// names none the server's, then English.
+	// first it names that Leafen speaks ("ko" for ko-KR, "zh-Hant" for zh-TW),
+	// "en" where it speaks none of them; for one that names none the
+	// server's, then English.
 	LanguageAsked func(request *http.Request) string
 	// EmailNotices is what a person chose of activity emails in Settings ›
 	// Notifications, for every service that mails them its activity: whether
@@ -249,6 +267,12 @@ type Checks struct {
 	// over it). The next page asks before the last one's Last. Only sign-ins that went through are there,
 	// an app password's too; none named reads none.
 	SignIns func(ctx context.Context, by Identity, userIDs []string, before time.Time, limit int) ([]SignIn, error)
+	// SignInDays are the same sign-ins by the day, as days are in zone: one
+	// for each device on each day it signed in on, and on the day it was last
+	// used (SignIn.Used), whose Count is 0 where it signed in on another. The
+	// newest first by SignIn.Latest, those whose Latest came before before; the
+	// next page asks before the last one's Latest.
+	SignInDays func(ctx context.Context, by Identity, userIDs []string, zone *time.Location, before time.Time, limit int) ([]SignIn, error)
 	// Sessions are the sign-ins that keep a person signed in now, as by may
 	// read them, most lately used first.
 	Sessions func(ctx context.Context, by Identity, userID string) ([]Session, error)
@@ -282,8 +306,9 @@ type Checks struct {
 	// AppTables are installed apps' own places in the pages (app_tables.go).
 	AppTables AppTables
 	// CompanyGroups are all of the company's groups — lists of people its
-	// directory sends over SCIM or its administrators keep under its sign-in
-	// connections, not permissions — which each service uses its own way.
+	// directory sends over SCIM or its administrators keep, under its sign-in
+	// connections or the server's own, not permissions — which each service
+	// uses its own way.
 	// They are the server's, as its sign-in connections are, and a server may
 	// hold several companies: this is for what only the server's
 	// administrator reads (who may use an app), for checking or naming a
@@ -314,6 +339,10 @@ type Checks struct {
 	// each of the people named, as TellAdministrators does the
 	// administrators': what came of something they asked of them.
 	TellPeople func(ctx context.Context, userIDs []string, notice AppNotice) error
+	// TellAdded tells each of the people named that they were put in a
+	// workspace of the service's (AddedNotice): in their inbox, and in their
+	// mail and push as their settings say.
+	TellAdded func(ctx context.Context, userIDs []string, notice AddedNotice) error
 	// Seal locks a secret a service keeps in its own file — an app's secret
 	// an administrator gave, an outside sign-in's token, a credential a
 	// person gave — with the server's administrator settings key, as the
@@ -322,6 +351,9 @@ type Checks struct {
 	// another server), which the service asks for again.
 	Seal   func(value string) (string, error)
 	Unseal func(sealed string) (string, error)
+	// Returns are the return addresses the services of the outside logins have
+	// for this server (SignInReturns).
+	Returns SignInReturns
 	// ServerName is what the server is called — one name every service
 	// calls the whole server by where it names it, as the documents' start
 	// screen and Server admin do: the messenger's organization, the drive's
@@ -349,6 +381,13 @@ type Checks struct {
 	// to an installed app (Administered), naming the agent it came through
 	// where ctx is that request's.
 	NoteAdministered func(ctx context.Context, line Administered) error
+	// ServiceStanding is how a service of the server's stands, by its name,
+	// and TurnOnService turns one that is off on for everyone, for the
+	// administrator by, naming the agent it came through where ctx is that
+	// request's: nil once it answers, ErrServiceComing while it is still
+	// coming, else why it stays off (ServiceStaysOff).
+	ServiceStanding func(name string) ServiceStanding
+	TurnOnService   func(ctx context.Context, name, by string) error
 	// AppsDiskLow says the apps are to keep nothing new: the disk the
 	// server's data is on, or with files the one stored files are on, is
 	// nearer to full than the line drawn for them, which is before the one
@@ -360,10 +399,20 @@ type Checks struct {
 	// organizations it may be from: those the person userID is in, or for the
 	// app's own ("") every one on the server.
 	MayLeave func(ctx context.Context, userID string, what Leaving) (bool, error)
+	// AppPictures says why an installed app, acting as someone (Identity.App),
+	// may not write what shows pictures from these addresses outside, "" where
+	// it may: whoever looks has them read from there, so it is a way out for
+	// what the app sees, and goes only where the administrator lets the app
+	// go. Nil where no app is installed on the server.
+	AppPictures func(ctx context.Context, person Identity, addresses []string) (string, error)
 	// PublicCaller is whom a request to an endpoint open to anyone counts as
 	// (Caller), as the server decides it behind the proxies it trusts: one
 	// rule for every public endpoint, a page plugin's and any service's.
 	PublicCaller func(request *http.Request) Caller
+	// AddressHidden says whether an address a request was written down with
+	// (AddressOf) is one everyone behind the same port mapping has — a
+	// container network's gateway — and so says nothing of who came.
+	AddressHidden func(address string) bool
 	// Revocations are what the trusted catalogs revoked of the platform's
 	// apps, as last read (AppRevocations).
 	Revocations func(ctx context.Context) (AppRevocations, error)

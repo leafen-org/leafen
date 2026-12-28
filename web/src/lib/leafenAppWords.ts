@@ -63,6 +63,9 @@ const LIGHT_WORDS = {
   pickCell: "blockItem:file.previewPickCell", sheetsLeft: "blockItem:file.previewSheetsLeft", sheetsRight: "blockItem:file.previewSheetsRight",
   unreadable: "blockItem:file.previewSheetUnreadable", unreadableWhy: "blockItem:file.previewSheetUnreadableWhy",
   noSlides: "blockItem:file.previewNoSlides",
+  unseenHere: "blockItem:file.previewUnseenHere", unseenCharts: "blockItem:file.previewUnseenCharts", unseenPictures: "blockItem:file.previewUnseenPictures",
+  unseenShapes: "blockItem:file.previewUnseenShapes", unseenSlicers: "blockItem:file.previewUnseenSlicers", unseenControls: "blockItem:file.previewUnseenControls",
+  unseenObjects: "blockItem:file.previewUnseenObjects", unseenRules: "blockItem:file.previewUnseenRules", chartSeries: "blockItem:file.previewChartSeries",
 } as const;
 
 /**
@@ -79,7 +82,7 @@ export function leafenAppScreenWords(slug: string): { app: Words; shared: Words 
   const own = (language === "en" ? {} : i18next.getResourceBundle?.(language, SCREENS) ?? {}) as Words;
   const of = (name: string) => over(english[name], own[name]);
   const light = Object.fromEntries(Object.entries(LIGHT_WORDS).map(([name, key]) => [name, String(i18next.t(key, { lng: language }))]));
-  return { app: of(slug), shared: { outsideAddress: of("outsideAddress"), unopened: of("unopened"), appFailure: of("appFailure"), light } };
+  return { app: of(slug), shared: { outsideAddress: of("outsideAddress"), unopened: of("unopened"), typedAhead: of("typedAhead"), appFailure: of("appFailure"), light } };
 }
 
 /**

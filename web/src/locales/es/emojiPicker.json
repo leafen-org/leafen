@@ -102,6 +102,8 @@
       "hint": "Todos en el espacio de trabajo pueden usar el emoji que agregues",
       "upload": "Subir una imagen",
       "name": "Nombre del emoji",
+      "nameForm": "No se pueden usar mayúsculas ni símbolos, excepto - y _.",
+      "nameTaken": "Otro emoji ya usa este nombre.",
       "namePlaceholder": "hojita-feliz",
       "cancel": "Cancelar",
       "save": "Guardar",

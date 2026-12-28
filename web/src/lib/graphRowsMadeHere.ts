@@ -1,5 +1,17 @@
-import type { ContentGraph } from "@/contentGraph";
+import type { ContentGraph, GraphRow } from "@/contentGraph";
 import { itemsReplacedFrom, itemsSplicedFrom, spliceItems } from "@/lib/rowsReplaced";
+
+/** An ISO time some milliseconds on. */
+export const later = (time: string, milliseconds: number) => new Date(Date.parse(time) + milliseconds).toISOString();
+
+/**
+ * When a row made here was made, as the server keeps it (internal/app/database_row_made_order.go): its createdAt is its
+ * place among the rows made, each of those made at once a millisecond after the one before it, and its madeAt when they
+ * all were. Of one time alone, they went by their IDs in a view showing the newest first until the server's read came.
+ */
+export function rowMadeTimes(now: string, index = 0): Pick<GraphRow, "createdAt" | "madeAt" | "updatedAt"> {
+  return index === 0 ? { createdAt: now, updatedAt: now } : { createdAt: later(now, index), madeAt: now, updatedAt: now };
+}
 
 /**
  * A row made on this page enters the graph before the server's reread gives
@@ -18,8 +30,8 @@ export function stampRowsMadeHere(before: ContentGraph, after: ContentGraph, use
   const stamped: number[] = [];
   const rows = after.rows.map((row, index) => {
     if (known.has(row.id) || row.createdAt) return row;
-    stamped.push(index);
-    return { ...row, createdAt: now, createdBy: row.createdBy || userId, updatedAt: now, lastEditedBy: row.lastEditedBy || userId };
+    const times = rowMadeTimes(now, stamped.push(index) - 1);
+    return { ...row, ...times, createdBy: row.createdBy || userId, lastEditedBy: row.lastEditedBy || userId };
   });
   if (!stamped.length) return after;
   // Rows put in as a splice of the rows shown stay one, stamped (lib/rowsReplaced.ts):

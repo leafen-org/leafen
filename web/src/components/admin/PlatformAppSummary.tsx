@@ -37,9 +37,10 @@ export function PlatformAppSummary({ asks, update, guestsBelow, onDetails }: {
     const of = lines.filter((line) => headOf(line) === head);
     const allowed = of.filter((line) => ALLOWED.includes(line.kind));
     // What only a box below opens is told there, one by one; of its links with other apps, the way out they are is.
+    // Reading addresses of http has the box of reading the web, and is no way of its own.
     const boxed = of.filter((line) => line.kind !== "links" && !allowed.includes(line) && line.items.every((item) => item.stands === "boxed"));
     const said: ReactNode[] = [
-      ...(boxed.length ? [<span key="boxed" data-platform-app-review-ask={boxed.map((line) => line.kind).join(" ")}>{t("apps.platform.askBoxedBelow", { count: boxed.length })}</span>] : []),
+      ...(boxed.length ? [<span key="boxed" data-platform-app-review-ask={boxed.map((line) => line.kind).join(" ")}>{t("apps.platform.askBoxedBelow", { count: boxed.filter((line) => line.kind !== "webHttp").length })}</span>] : []),
       ...(allowed.length ? [<span key="allowed" data-platform-app-review-ask={allowed.map((line) => line.kind).join(" ")}>
         {t(guestsBelow ? "apps.platform.askGuestsBelow" : "apps.platform.askGuestsLater")}</span>] : []),
       ...of.filter((line) => !allowed.includes(line) && !boxed.includes(line)).flatMap((line) =>

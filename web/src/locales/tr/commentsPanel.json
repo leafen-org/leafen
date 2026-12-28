@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Bu tartışma bu arada başka bir yerde silindiği için yazdığınız yanıt sayfanın ‘Yorum ekle’ alanına taşındı.",
     "resolvedMeanwhile": "Bu tartışma bu arada başka bir yerde zaten çözüldü.",
     "reopenedMeanwhile": "Bu tartışma bu arada başka bir yerde zaten yeniden açıldı.",
+    "changedMeanwhile": "Bu yorum bu arada başka bir yerde değiştirildi, bu yüzden olduğu gibi kalıyor.",
+    "deletedStays": "Silinen bir yorum geri yüklenemez.",
+    "settlingStays": "Sayfa veya bu tartışma bu arada değişti, bu yüzden bu geri alınamadı. Sayfa değişmedi.",
     "failed": "Tartışma değiştirilemedi. Tekrar deneyin.",
     "suggestFailed": "Öneri bırakılamadı. Tekrar deneyin.",
     "loadFailed": "Yorumlar yüklenemedi. Tekrar deneyin."

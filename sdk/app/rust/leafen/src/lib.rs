@@ -79,7 +79,10 @@ pub fn tenancies() -> Result<Value, String> {
 /// Reaches an approved outside address through Leafen, which fills in the
 /// `{{secret:NAME}}` and `{{oauth:KEY}}` placeholders: a request
 /// `{method, url, headers?, body?, bodyBase64?}` gives
-/// `{status, headers, body, bodyBase64}`.
+/// `{status, headers, body, bodyBase64, url}`, `url` the address that answered:
+/// the one asked, or the last the call was redirected to. A secret stays with
+/// the host it was meant for, so an answer of 401 at another host is asked for
+/// there again, by an entry of its own. An older Leafen gives no `url`.
 pub fn relay(request: &Value) -> Result<Value, String> {
     let answer = host_json(Host::Relay, request)?;
     match answer.get("error").and_then(Value::as_str) {

@@ -281,6 +281,13 @@
   flex: 0 0 24px;
   text-align: center;
 }
+/* A bullet's marks are the page's own on a computer (EditorText.module.css .bulletDot), its line no higher for them. */
+.historyPreviewBlock[data-type="bulleted_list_item"]:not([data-page-history-touch-preview] *) > .historyPreviewMarker {
+  margin-block: 0.5px -0.5px;
+  font-family: Arial, var(--font-ui);
+  font-size: 1.5em;
+  line-height: 1;
+}
 
 /* A toggle's caret turns down while it is open. A toggle heading's stands
    where a toggle's does, its words 2px after it, on the heading's line, at

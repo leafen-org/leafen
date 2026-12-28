@@ -1,5 +1,6 @@
 import type { Page } from "@/lib/types";
 import { PageIconGlyph } from "../page/PageIcon";
+import mark from "./pageMark.module.css";
 
 /** Whether a view shows its pages' icons: it does unless turned off. */
 export function viewShowsPageIcons(config: { showPageIcons?: unknown }) {
@@ -43,7 +44,7 @@ export function CardTitleIcon({ row, show, size = 16, className, ownOnly = false
 }) {
   if (!show || !(ownOnly ? barShowsPageIcon(row) : cardShowsPageIcon(row))) return null;
   return (
-    <span className={className} aria-hidden="true" data-card-title-icon>
+    <span className={`${mark.card} ${className ?? ""}`} aria-hidden="true" data-card-title-icon>
       <PageIconGlyph page={{
         icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId, kind: row.kind,
         notionIcon: row.notionIcon, hasContent: row.hasContent,

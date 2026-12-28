@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A read of a person's inbox keeps a tab of it: their own notices only or
@@ -32,9 +33,12 @@ func (tab notificationInboxTab) condition() string {
 	return notificationInboxStateCondition(tab.state) + " AND ({:kind} = '' OR [[kind]] = {:kind})"
 }
 
-// params binds a read of the tab's notifications of a person in a workspace.
-func (tab notificationInboxTab) params(workspaceID, userID string) dbx.Params {
-	return dbx.Params{"workspaceId": workspaceID, "userId": userID, "personalOnly": tab.personalOnly, "kind": tab.kind}
+// params binds a read of the tab's notifications of a person in a workspace,
+// without those that tell only of values they don't see (closedInboxNotices).
+func (tab notificationInboxTab) params(app core.App, workspaceID, userID string) (dbx.Params, error) {
+	closed, err := closedInboxNotices(app, userID, workspaceID)
+	return dbx.Params{"workspaceId": workspaceID, "userId": userID, "personalOnly": tab.personalOnly, "kind": tab.kind,
+		"closedNotices": closed}, err
 }
 
 // readNotificationInboxKind reads a tab's kind as asked: one of the kinds,

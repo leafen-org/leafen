@@ -68,6 +68,9 @@ func applyDatabaseGraphMutationWithOptions(
 	if !hasDatabaseGraphOperations(operations) {
 		return nil
 	}
+	if err := refuseHeldDatabaseRecords(app, pageID, operations); err != nil {
+		return err
+	}
 	// A property made in a wiki starts as a wiki's do (wiki_property_visibility.go).
 	operations, err := withWikiNewPropertyVisibility(app, owner, operations)
 	if err != nil {

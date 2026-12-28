@@ -1,16 +1,20 @@
 # Drive
 
 <!-- guide-sources:
-drive-web/src/locales/en/drive.json
-drive-web/src/shell/Chrome.tsx
-drive-web/src/menuOrder.ts
-drive-web/src/files/FileView.tsx
-drive-web/src/files/FileTable.tsx
-drive-web/src/files/actions.tsx
-drive-web/src/files/clipboard.ts
-drive-web/src/files/keeping.tsx
-drive-web/src/dialogs/Shortcuts.tsx
-drive-web/src/views/Settings.tsx
+leafen-drive/drive-web/src/locales/en/drive.json
+leafen-drive/drive-web/src/shell/Chrome.tsx
+leafen-drive/drive-web/src/menuOrder.ts
+leafen-drive/drive-web/src/files/FileView.tsx
+leafen-drive/drive-web/src/files/FileTable.tsx
+leafen-drive/drive-web/src/files/actions.tsx
+leafen-drive/drive-web/src/files/clipboard.ts
+leafen-drive/drive-web/src/files/keeping.tsx
+leafen-drive/drive-web/src/dialogs/Shortcuts.tsx
+leafen-drive/drive-web/src/views/Settings.tsx
+leafen-drive/drive-web/src/admin/LogAddresses.tsx
+leafen-drive/drive-web/src/signing/SignPanel.tsx
+leafen-drive/drive-web/src/signing/SignatureDetails.tsx
+leafen-drive/drive-web/src/signing/RequestDialog.tsx
 -->
 
 This chapter shows Leafen's drive: where your files and folders live, how you
@@ -46,9 +50,14 @@ app](apps.md#who-manages-an-app)). The server's administrator also
 has **Server admin** beside it in **Settings** (the gear), and at the foot of
 the admin console's menu, which opens the server admin page. In a browser,
 your account's menu (your picture) has **Start screen**, back to the server's
-start screen. A server's administrator may turn the drive off for everyone
-([Self-hosting](../self-hosting.md#services)), the office with it: what it
-keeps waits, as it was, until it is turned on again.
+start screen.
+
+A new server starts with the drive off. Its administrator sees a pale
+**Drive** on the start screen, and pressing it says what it is and turns it on
+for everyone, at once; turning the office on, or installing an app that uses
+the drive, turns the drive on too ([Self-hosting](../self-hosting.md#services)).
+A server's administrator may turn the drive off again for everyone, the office
+with it: what it keeps waits, as it was, until it is turned on again.
 
 The drive and the office, like the messenger, call their organization by the
 server's name — the one the start screen and the server admin page show, the
@@ -69,7 +78,8 @@ versions.
 
 ## Making and uploading
 
-Press **New** (top left), or press Ctrl+N:
+Press **New** (top left), right-click an empty part of a folder's list, or press
+Ctrl+N:
 
 - **File upload** (Ctrl+C then U) and **Folder upload** (Ctrl+C then I) send
   files and whole folders from your computer. Dropping files or folders on the
@@ -117,14 +127,17 @@ Press **New** (top left), or press Ctrl+N:
   **Advanced search** (the button at the end of the box) narrows a search by
   type, owner, place, date, label and more; its label field offers the labels
   you used lately first. **Clear filters** lists everything you can find.
-  Typed in the box, `to:` with someone's address finds what you shared with them
+  Typed in the box, `to:` with someone finds what you shared with them
   yourself, and `from:` what they shared with you (`from:me` is all you shared).
   What reaches them through a folder or a shared drive, or by someone else's
-  sharing, `sharedwith:` finds too. **Sort options** put results by how well
+  sharing, `sharedwith:` finds too, and `owner:` what they own. Each takes an
+  address, or a name or the start of an address: everyone so called is meant,
+  and a name nobody here has is said to be nobody's. **Sort options** put results by how well
   they match, or by date, under the days they were changed.
 - **Show details** (the ⓘ button, or Option+V then D) opens the details pane
   of what you picked: its picture, description, who has access and its
-  facts, and its **Activity** and **Approvals**. In the activity, press an item
+  facts, and its **Activity** and **Approvals**. The activity also tells when a
+  folder's access was limited or opened again. In it, press an item
   to open it, or the magnifier at the end of its line (**Show file location**)
   to see it where it is: in its folder, in the trash, or in **Shared with me**.
   The pane comes back on the tab you left it at.
@@ -182,7 +195,8 @@ pictures, video, sound, PDF, text and code, archives and office files.
 Double-clicking a file previews it too, unless an editor or an app you
 chose opens it, or it is a PDF and **Open PDFs** is **New tab**. Its bar has
 **Download**, **Print** and **Full screen**; ← and → (or **Previous** and
-**Next**) go to the file before or after it in the list, and Esc closes it. A
+**Next**) go to the file before or after it in the list, and Esc closes it, as
+does Back in your browser or on your phone, leaving the list where it was. A
 video that has been played keeps ← and → for itself — five seconds back or on
 once you click it — and one you went on to with them waits for you to play it.
 **Open with** at its head, as in an item's menu and under **File** › **Open**,
@@ -209,6 +223,14 @@ copying, its words can't be selected in the preview and agents and programs
 aren't given its text, and where they turned off printing, the preview doesn't
 print it; one saved so as `.hwpx` opens in Hancom Office alone
 ([more](office.md)).
+
+**Comment**, in the preview's bar, is for words you select, a part of a picture
+or a moment of a video. Esc leaves a comment you are writing and keeps its
+words, with the preview closed too, until you add it or press **Cancel**. When a
+new version of the file comes, a comment goes with its words if they are in it
+once. If they aren't, or it was on a part of a picture or a moment, nothing is
+marked for it: its card stays and says **Comment on an earlier version**, with
+the words it was about.
 
 ### Captions, transcript and chapters
 
@@ -272,6 +294,18 @@ access**, as it starts). **Copy link** under it copies its address, and the gear
 window has its settings.
 Items others share with you are in **Shared with me**.
 
+What someone else puts in your folder is theirs. Take them out of the folder and
+they still open it, change it and can put it in the trash, so it keeps the two
+people beside its name; make a copy to have one of your own.
+
+**Notify people**, on as you add someone, tells them, with the message you
+write. Your message is on their **Activity** page under what you shared, a
+folder or a shared drive too, whether the server sends mail or not, and in the
+mail where it does. Where no mail reaches them, a folder or a shared drive
+shared with no message is on their **Activity** page too, and so are the
+comments on their files. Someone new to the server finds a message there as
+they come.
+
 An item is shared directly with up to 600 people and groups, a group counting as
 one however many are in it. People who have it through a folder above it or a
 shared drive don't count. Adding more than it has room for adds no one, and the
@@ -296,8 +330,11 @@ The drive and the office have one organization for the whole server: everyone
 with an account on it, guests aside, is in it, whichever company, SSO
 connection or workspace they come from. So the share window finds all of them
 by name or address, and every company group by name with how many people it
-has. The server's administrator narrows that in the admin console, under
-**Directory**:
+has. The server's administrator makes those groups on the server admin page,
+where the console's **Directory** → **Groups** → **Manage company groups in
+server administration** leads: **Make a group**, then **Choose people** from the group's
+menu. They need no company directory or SSO connection. The administrator
+narrows who finds whom in the admin console, under **Directory**:
 
 - **Groups** → a group → **Other users can find this group**, turned off,
   hides that group. Nobody can then share with it by its name or its ID
@@ -333,6 +370,59 @@ outside it, and they read them in the admin console under **Security** →
 **Reported files**, beside the items people reported with **Block or
 report**.
 
+What was done with files, and what administrators did, is in the admin
+console under **Reporting** → **Drive log events** and **Admin log events**.
+Neither says which IP address something was done from until an administrator
+checks **Keep IP addresses** over either log: from then on both keep it, and
+the page says since when. A line of before it, or of after it is turned off
+again, has none; the addresses already kept stay in the logs. They are shown to
+administrators in the console alone — no agent, access key or app password reads them
+or turns this on. On a server that sees everyone come from one address, as
+some Docker networks make it, the page says so beside the check
+([Self-hosting](../self-hosting.md#first-administrator)).
+
+## Signatures
+
+A PDF can be sent to up to ten people to sign, with an account here or not.
+Open it and choose **Tools** › **Request eSignature**, or pick the same line in
+the file's menu. You need to be able to edit the PDF, it can't be locked or
+protected by a password, and it holds up to 64 MB.
+
+1. In the panel, **Manage signers** names who signs. Choose one under **Put in
+   fields for** and drag their fields onto the page: **Signature**,
+   **Initials**, **Name**, **Text field**, or **Date signed**, which fills in by
+   itself. Every signer needs a **Signature**. **Save changes** keeps the
+   fields in the PDF, to ask with them again.
+2. **Request eSignature** opens the request. Give each signer's address, a
+   message if you like, and the language of the audit trail. **Send reminders**
+   reminds those who haven't signed every 3 days, up to day 9.
+3. **Send request** makes a copy of the PDF beside it, locks it and shares it
+   with the signers. The PDF you started from stays as it was.
+
+A signer opens the PDF from their **Activity** page, the mail or the link you
+copy for them, and presses **Sign**. They check their name, take the signature
+written from it or draw one, fill in their fields and choose **Mark complete**.
+Nobody signs for someone else: no agent, app or app password can.
+
+Once all have signed, the signed PDF takes the place of the copy, with a page at
+its end that tells who signed and when, and each signer with an account gets a
+copy of it in their My Drive. The PDF as it was sent stays among its versions. The
+signatures are drawn on the page, and the audit trail tells of them; the PDF
+carries no certificate of its own.
+
+**View details**, over the PDF, shows who has signed and the **Signature
+activity**. Until all have signed, a signer can **Decline**, which ends the
+request for everyone. You, or whoever owns the file or manages its shared drive,
+end it with **Cancel request** in the ⋮ menu there. You can write the signers
+why: they read it under the canceling in **Signature activity**, as does anyone
+who can open the PDF, and in their mail where the server sends mail. It isn't in
+the file's activity or on the **Activity** page. Signatures given before then
+don't count, and the PDF is unlocked.
+
+An administrator decides who may ask for signatures in the admin console, under
+**Apps** › **Drive and Office** › **eSignature**. Someone who is asked can sign
+either way.
+
 ## Shared drives
 
 **Shared drives** → **New** makes a shared drive that belongs to its members
@@ -367,6 +457,11 @@ with one of its managers alone: what the folder holds becomes the drive's.
 Only its managers move items out of it, to someone's My Drive or to another
 shared drive. **Move** dims the places an item can't go, and pointing at one says
 why.
+
+Where your organization lets editors do it, a file of someone else's that you may
+edit goes into a shared drive too, and nowhere else. Its owner is told on their
+**Activity** page and goes on editing it. A drive that keeps its files to its
+members takes it only while the owner is one of them.
 
 ## App files
 
@@ -449,6 +544,29 @@ on when you leave the page: its end is on your **Activity** page, with how many
 files went back and how many stayed as they were and why, and comes by mail too
 where the server sends mail. One runs at a time.
 
+## Working offline
+
+**Settings › General › Offline** keeps your recent Word, Excel, PowerPoint and
+Hangul files on this device, for the drive and the office at once, so that they
+open and can be edited without a connection. Not on a public or shared
+computer: what is kept can be read by whoever uses it. **Make available
+offline** in a file's menu keeps that one too.
+
+- While you're offline, the drive opens to the files on this device, and those
+  open and download. You can create a new file of the kinds the settings name.
+  Uploading, new folders, sharing and moving wait until you're back online.
+- A file you edit or create is marked **Not saved to Drive yet** in the list,
+  and the **Offline** menu at the top says how many there are. They are saved
+  once you're back online, with the page open.
+- Where someone else changed a file meanwhile, it keeps their version, and your
+  edits go in a copy beside it, or in **My Drive** if you can't add to its
+  folder. A file created offline in a folder you can no longer add to goes to
+  **My Drive** too. A message names them.
+- Turning offline off or logging out removes what is kept. With edits not saved
+  yet, it asks first.
+
+[Office](office.md#settings) says what the editors need offline.
+
 ## Settings
 
 **Settings** (the gear) has these tabs:
@@ -458,8 +576,8 @@ where the server sends mail. One runs at a time.
   **Density** (**Comfortable**, **Cozy**, **Compact**), **Open PDFs**
   (**New tab** or **Preview**), **Hover cards**, **Sounds**, **Sharing** (whether
   the people you share with often come first in the share dialog's list),
-  **Hangul files** and **Language**, which opens your account at the language
-  every Leafen app uses.
+  **Hangul files**, **Offline** ([Working offline](#working-offline)) and
+  **Language**, which opens your account at the language every Leafen app uses.
 - **Notifications**: **Browser** and **Email**.
 - **Manage apps**: the apps that open the drive's files.
 - **Privacy**: **Search history**, **Activity dashboard**, **Blocked people**
@@ -473,7 +591,7 @@ where the server sends mail. One runs at a time.
 | Name | Limit or default | Notes |
 | --- | --- | --- |
 | **Trash** | 30 days | Then an item is deleted forever. |
-| **Manage versions** | 30 days or 100 versions | Older versions may be deleted after either; **Keep forever** keeps one and counts it toward your storage. |
+| **Manage versions** | 30 days or 100 versions | Older versions may be deleted after either; **Keep forever** keeps one and counts it toward your storage. A locked file's versions are only downloaded: unlock it to upload or delete one. While a data protection rule keeps files from people outside the organization, those of them who edit a file any rule was once met in have its current version alone. |
 | Notices | 8 seconds, one at a time | A new notice takes the place of the one before. |
 | **Start page** | **Home** | **My Drive** is the other choice. |
 | **Appearance** | **Device default** | Follows the device's light or dark mode. |
@@ -523,6 +641,12 @@ short, or empty, with a `nextPageToken`, where it passed over items the link
 doesn't open: ask on until there is none, for the same folder in the same
 order. A ZIP file of more than 10,000 items asked for without a key is refused
 as `archiveTooLarge`.
+
+A locked file (`contentRestrictions`) keeps its name, description, content,
+versions and comments: a request to change one, or to comment or reply, is
+refused as `fileLocked`, or as `signaturesAwaited` while it waits for
+signatures. A request that lifts the lock may change the file at once, and one
+that locks it may give it its last content.
 
 Publishing a Word, Excel, PowerPoint or Hangul file to the web goes by its
 version, as in that API: `published`, `publishAuto` (later versions follow) and

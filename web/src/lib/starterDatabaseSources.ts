@@ -36,15 +36,16 @@ export function useStarterDatabaseSources(session: Session | null | undefined, w
  * The sources a new database's start panel lists (DatabaseStartPanel), four
  * at first, twenty-five for a search or a page after them: those to build
  * on for a database just made (SOURCES_TO_BUILD_ON), every source to read
- * for a linked view waiting for its own.
+ * for a linked view waiting for its own, and, as a new database is named in
+ * its search, those to build on that name already is (`byName`).
  */
 export function useDatabaseStartSources(session: Session, workspaceId: string | undefined) {
   return useMemo(() => {
-    const load = (toBuildOn: boolean) => (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number,
+    const load = (toBuildOn: boolean, byName = false) => (query: string, cursor: string | undefined, signal: AbortSignal, limit?: number,
       first?: readonly string[], leadsHeld?: boolean): Promise<DatabaseContainerPickerResponse> => workspaceId
       ? api.databaseContainerSources(session, workspaceId, query, {
-        cursor, limit: limit ?? (cursor || query ? 25 : 4), signal, first, leadsHeld, ...(toBuildOn ? SOURCES_TO_BUILD_ON : {}) })
+        cursor, limit: limit ?? (cursor || query ? 25 : 4), signal, first, leadsHeld, byName, ...(toBuildOn ? SOURCES_TO_BUILD_ON : {}) })
       : Promise.resolve({ items: [] });
-    return { loadDatabaseSources: load(false), loadSourcesToBuildOn: load(true) };
+    return { loadDatabaseSources: load(false), loadSourcesToBuildOn: load(true), loadSourcesNamed: load(true, true) };
   }, [session, workspaceId]);
 }

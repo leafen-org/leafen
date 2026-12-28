@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Pinanatili bilang mga file",
       "lossExcalidraw": "Mga drawing ng Excalidraw",
       "lossExcalidrawWhy": "Pinanatili bilang mga file",
+      "lossCellFiles": "Mga larawan at file sa loob ng mga cell ng table",
+      "lossCellFilesWhy": "Nakalagay kaagad pagkatapos ng table",
+      "lossTitleFiles": "Mga larawan at file sa pamagat ng callout",
+      "lossTitleFilesWhy": "Nakalagay sa taas sa loob ng callout",
       "lossKept": "Mga file na hindi pinapanatili ng Leafen (SVG, HTML, mga walang laman na file)",
       "lossKeptWhy": "Hindi inilipat"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Binubuksan ang dokumento…",
+    "opening": "Binubuksan ang editor… Ang ita-type mo ay papasok kapag bukas na ito.",
     "failed": "Hindi mabuksan ang dokumentong ito.",
     "none": "Pindutin ang isang HWP o HWPX na file sa isang page para buksan ito rito.",
     "page": "Page {{at}} ng {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Hindi ma-save ang file. Subukan muli.",
     "printFailed": "Hindi makapag-print. Subukan muli.",
     "downloadFailed": "Hindi ma-download ang file. Subukan muli.",
+    "linkNowhere": "Hindi naka-link ang link na ito sa isang web page o email address, kaya hindi ito mabubuksan dito.",
     "savedAsHwpx": "Hindi maisulat muli nang buo ang HWP na ito, kaya na-save ito bilang HWPX.",
     "noEditor": "Hindi makapagsimula ang editor dito, kaya ipinapakita ang dokumento para basahin.",
     "touch": "Ipinapakita muna para basahin sa touch screen.",
@@ -403,7 +409,11 @@
       "open": "Buksan",
       "unknown": "Hindi pa mabuksan dito ang mga Hangul file na ganito ang proteksyon. Alisin ang password sa Hancom Office, i-save ang file, at i-attach itong muli.",
       "distribution": "Na-save ang .hwpx file na ito para sa pamamahagi, kaya hindi ito mabubuksan dito. I-download ito at buksan sa Hancom Office.",
-      "short": "Binuksan ang file na ito para basahin lang: hindi na ito mase-save gamit ang password nito, na wala pang limang karakter."
+      "short": "Binuksan ang file na ito para basahin lang: hindi na ito mase-save gamit ang password nito, na wala pang limang karakter.",
+      "leftOff": "Mase-save ito nang walang password",
+      "leftOffWhat": "Hindi puwedeng lagyan ng password ang format na ito, kaya mabubuksan ng sinumang may hawak ng na-save na file ang file na iyon.",
+      "cancel": "Kanselahin",
+      "download": "I-download"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Mga tool sa Markdown — isang Obsidian vault, o ang mga Markdown export ng Bear, Joplin, Craft, Roam at iba pa"
     },
     "markdownPick": "Mag-upload ng Markdown export (.zip)",
-    "markdownLead": "Para sa isang Obsidian vault, i-zip ang vault folder at piliin ito. Mula sa iba pang tool, i-export ang mga note mo bilang Markdown (Bear: Export Notes › Markdown o TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), i-zip ang folder at piliin ito.",
+    "markdownLead": "Para sa isang Obsidian vault, i-zip ang vault folder at piliin ito. Mula sa iba pang tool, i-export ang mga note mo bilang Markdown (Bear: Export Notes → Markdown o TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), i-zip ang folder at piliin ito.",
     "markdownReading": "Binabasa ang mga note… {{done}} sa {{total}}",
     "markdownAgain": "Naipasok na dati ang export na ito: ang mga nabago lang mula noon ang papasok.",
     "obsidianAgain": "Dati nang inilipat ang vault na ito rito: ang mga nabago lang mula noon ang papasok.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Pinanatili bilang teksto, hindi bilang multi-select"
     },
     "siyuanPick": "Mag-upload ng mga SiYuan notebook (.zip)",
-    "siyuanLead": "I-zip ang data folder ng workspace (ipinapakita ng SiYuan › Settings › About kung nasaan ito), o piliin ang .sy.zip ng isang notebook (Export › SiYuan .sy.zip). Ang bawat notebook ay nagiging page na may mga dokumento sa ilalim nito.",
+    "siyuanLead": "I-zip ang data folder ng workspace (ipinapakita ng SiYuan → Settings → About kung nasaan ito), o piliin ang .sy.zip ng isang notebook (Export → SiYuan .sy.zip). Ang bawat notebook ay nagiging page na may mga dokumento sa ilalim nito.",
     "siyuanReading": "Binabasa ang mga dokumento… {{done}} sa {{total}}",
     "siyuanAgain": "Dati nang inilipat ang mga notebook na ito rito: ang mga nabago lang mula noon ang papasok.",
     "noSiyuan": "Walang mga dokumentong SiYuan (.sy) sa ZIP na ito.",
@@ -476,7 +486,7 @@
     "evernotePick": "Mag-upload ng mga Evernote export (.enex)",
     "evernoteChosen_one": "{{count}} file",
     "evernoteChosen_other": "{{count}} na file",
-    "evernoteLead": "Sa Evernote: ⋯ ng isang notebook › Export notebook… › ENEX. Pumili ng mga file ng ilang notebook nang sabay-sabay, o ng ZIP ng mga ito. Bawat notebook ay nagiging isang database.",
+    "evernoteLead": "Sa Evernote: ⋯ ng isang notebook → Export notebook… → ENEX. Pumili ng mga file ng ilang notebook nang sabay-sabay, o ng ZIP ng mga ito. Bawat notebook ay nagiging isang database.",
     "evernoteReading": "Binabasa ang mga note… {{done}}",
     "evernoteAgain": "Dati nang inilipat mula sa Evernote papunta rito: ipinagpapatuloy ng mga notebook na ito ang paglipat na iyon.",
     "noEnex": "Walang ENEX file sa mga iyon.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Binabasa ang mga space ng site…",
     "noSpaces": "Walang mababasang space ang account na ito sa site.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Gumawa ng API token sa id.atlassian.com › Security › API tokens — puwede rin ang scoped token na makakabasa ng Confluence. Kasama sa ililipat ang mga page, ang tree ng mga ito, mga attachment at komento.",
+    "apiLead": "Gumawa ng API token sa id.atlassian.com → Security → API tokens — puwede rin ang scoped token na makakabasa ng Confluence. Kasama sa ililipat ang mga page, ang tree ng mga ito, mga attachment at komento.",
     "siteMissing": "I-type muna ang address ng site.",
     "authFailed": "Hindi tinanggap ng Confluence ang email at API token.",
     "siteFailed": "Hindi maabot ang Confluence site na iyon.",
@@ -512,7 +522,7 @@
     "pick": "Mag-upload ng Confluence export (.zip)",
     "choose": "Pumili ng file",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Sa Confluence: Space settings › Export space › HTML. Wala sa export na iyon ang mga blog post at komento.",
+    "confluenceLead": "Sa Confluence: Space settings → Export space → HTML. Wala sa export na iyon ang mga blog post at komento.",
     "go": "I-import",
     "reading_one": "Binabasa ang export… {{done}} sa {{count}} page",
     "reading_other": "Binabasa ang export… {{done}} sa {{count}} page",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Hindi kasama ang mga ito sa export",
     "lossOutsideImage": "Mga larawan mula sa ibang site",
     "lossOutsideImageWhy": "Pinapanatili bilang bookmark sa address ng mga ito",
-    "lossCellBlocks": "Mga larawan, listahan, at code sa loob ng mga cell ng table",
-    "lossCellBlocksWhy": "Teksto lang ang natitira sa mga cell",
+    "lossCellBlocks": "Mga listahan, code at table sa loob ng mga cell ng table",
+    "lossCellBlocksWhy": "Mga listahan at code na pinanatiling teksto ng cell, mga table na nakalagay kaagad pagkatapos",
+    "lossCellFiles": "Mga larawan at file sa loob ng mga cell ng table",
+    "lossCellFilesWhy": "Nakalagay kaagad pagkatapos ng table",
+    "lossTitleFiles": "Mga larawan at file sa pamagat ng callout",
+    "lossTitleFilesWhy": "Nakalagay sa taas sa loob ng callout",
     "lossOtherPage": "Mga link sa mga page sa labas ng space",
     "lossOtherPageWhy": "Teksto lang",
     "lossResolvedComments": "Mga na-resolve na komento",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Binubuksan ang dokumento…",
-    "opening": "Binubuksan ang editor… Read-only muna hanggang doon.",
+    "opening": "Binubuksan ang editor… Ang ita-type mo ay papasok kapag bukas na ito.",
     "failed": "Hindi mabuksan ang dokumentong ito.",
     "none": "Pindutin ang isang docx, xlsx, o pptx na file sa isang page para buksan ito rito.",
     "reading": "Read-only",
@@ -663,6 +677,7 @@
     "downloadFailed": "Hindi ma-download",
     "undo": "I-undo",
     "redo": "I-redo",
+    "font": "Font",
     "openElsewhere": "Binubuksan ang ibang mga file mula sa kani-kanilang mga page: ang window na ito ang nag-e-edit ng file na binuksan mo rito.",
     "pressWhere": "Hindi mahanap ang pinindot mo. Pindutin ang lugar kung saan gusto mong magsulat.",
     "newElsewhere": "Ginagawa ang mga bagong dokumento sa Library → Mga dokumento ng Leafen, gamit ang “Bagong dokumento”: ang window na ito ay nag-e-edit ng file na binuksan mo rito.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Mali ang password na iyon. Subukan muli.",
     "sealedPassword": "Password",
     "sealedOpen": "Buksan",
-    "sealedUnknown": "Hindi pa mabubuksan dito ang mga file na protektado sa ganitong paraan. Alisin ang password sa Word, Excel o PowerPoint, i-save ang file at i-attach ito muli."
+    "sealedUnknown": "Hindi pa mabubuksan dito ang mga file na protektado sa ganitong paraan. Alisin ang password sa Word, Excel o PowerPoint, i-save ang file at i-attach ito muli.",
+    "sealedLeftOff": "Mase-save ito nang walang password",
+    "sealedLeftOffWhat": "Hindi puwedeng lagyan ng password ang format na ito, kaya mabubuksan ng sinumang may hawak ng na-save na file ang file na iyon.",
+    "sealedCancel": "Kanselahin",
+    "sealedDownload": "I-download",
+    "refuses": {
+      "other": "Hindi ito maaaring gawin dito.",
+      "protected": "Protektado ang sheet na ito, kaya hindi ito mababago.",
+      "workbook": "Protektado ang mga sheet ng file na ito, kaya hindi sila maaaring idagdag, ilipat, o bigyan ng bagong pangalan.",
+      "array": "Hindi mo mababago ang bahagi ng resulta ng isang array formula. Piliin ang buong array para mabago ito.",
+      "arrayInTable": "Hindi maaaring maglaman ang isang table ng array formula na pumupuno ng maraming cell.",
+      "name": "Hindi iyan valid na pangalan o cell address.",
+      "nameTaken": "Ginagamit na ang pangalan na iyan. Maglagay ng ibang pangalan.",
+      "cutSize": "Iba ang laki ng mga cell na na-cut at ng range na paglalagyan mo ng paste. Pumili ng isang cell o range na kapareho ang laki.",
+      "cutHidden": "Hindi mape-paste ang mga cell na na-cut sa mga row na nakatago dahil sa filter.",
+      "cutInside": "Hindi maipapasok ang mga na-cut na row o column sa loob ng sarili nila.",
+      "merged": "Gumagana lang ito kapag magkakapareho ang laki ng lahat ng naka-merge na cell.",
+      "pushedOff": "Itutulak nito ang mga cell na may laman palabas ng sheet.",
+      "tableShift": "Ililipat nito ang mga cell ng isang table sa sheet na ito.",
+      "several": "Hindi ito gumagana kapag maraming range ang naka-select.",
+      "tooLarge": "Masyadong malaki ang range para i-fill.",
+      "longFormula": "Masyadong mahaba ang formula.",
+      "unchecked": "English lang ang may spelling check dito. Hindi na-check ang text sa ibang wika."
+    },
+    "unlike": {
+      "gone": "Hindi isinasama sa pag-save ang hindi sinusuportahan ng editor na ito: {{things}}.",
+      "some": "Gumagamit ang file na ito ng mga feature na hindi sinusuportahan ng editor na ito, kaya maaaring may maiwan sa pag-save.",
+      "kept": "Hindi gumagana ang mga ito sa editor na ito pero nananatili sa file: {{things}}.",
+      "things": {
+        "slicers": "slicers",
+        "timelines": "timelines",
+        "model": "ang data model at mga data connection",
+        "formatting": "ilang conditional formatting",
+        "pivots": "ilang PivotTables (nananatili ang mga value)",
+        "macros": "macros",
+        "controls": "mga form control at naka-embed na object",
+        "headerPictures": "mga larawan sa header at footer",
+        "links": "mga link sa ibang file",
+        "sheets": "ilang sheet",
+        "charts": "ilang chart",
+        "objects": "mga object gaya ng naka-group na shape at SmartArt",
+        "formulas": "ilang formula (nananatili ang mga value)",
+        "values": "mga value ng cell na hindi mabasa",
+        "other": "mga iba pang feature"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "I-on ang Tailscale (libreng pampublikong address) sa ilalim ng Admin ng server → Pag-access mula sa labas: magkakaroon ang Leafen ng https address, at mapapalitan ito ng address na iyon.",
     "member": "Kapag in-on ng administrator ng server ang Admin ng server → Pag-access mula sa labas, magkakaroon ang Leafen ng https address at mapapalitan ito ng address na iyon. Pakiusapan silang gawin ito.",
     "turnOn": "I-on ang access mula sa labas"
+  },
+  "typedAhead": {
+    "notYet": "Binubuksan ang editor… Puwede kang mag-paste kapag bukas na ito.",
+    "where": "Hindi malinaw kung saan papasok ang “{{words}}”. Pindutin kung saan mo ito gusto, at doon ito papasok.",
+    "field": "Ang papasok kapag bukas na ang editor"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "May sira ang file o hindi ito isang PowerPoint presentation.",
       "hangul": "May sira ang file o hindi ito isang dokumentong Hangul."
     },
-    "next": "I-download ito para mabuksan sa ibang app."
+    "next": "I-download ito para mabuksan sa ibang app.",
+    "partly": "May sirang bahagi ang file, kaya Read-only itong ipinapakita. Maaaring hindi lumabas ang sirang bahagi."
   },
   "appFailure": {
     "codes": {

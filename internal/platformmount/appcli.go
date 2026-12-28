@@ -235,7 +235,7 @@ func initFiles(id, slug, name, developer string) (map[string][]byte, error) {
 		"schema": 1, "id": id, "slug": slug, "version": "0.1.0", "name": map[string]string{"en": name, "ko": name},
 		"description": map[string]string{"en": "Notes its people keep together.", "ko": "함께 쓰는 메모."}, "developer": map[string]string{"name": developer},
 		"icon": "ui/icon.svg", "screen": "ui/index.html", "worker": "workers/main.wasm",
-		"actions": []string{"list", "add"}, "reads": []string{"list"},
+		"actions": []string{"list", "add"}, "reads": []string{"list"}, "device": []string{"clipboard-write"},
 		"agent": map[string]any{"about": "Notes the people of this app keep together.", "actions": []map[string]any{
 			{"action": "list", "name": map[string]string{"en": "List notes", "ko": "메모 보기"}, "about": "The newest notes, with who wrote each."}}},
 	}, "", "  ")
@@ -257,11 +257,13 @@ func initFiles(id, slug, name, developer string) (map[string][]byte, error) {
 		files["ui/locales/"+language+".json"] = []byte(words)
 		files["worker/words/"+language+".json"] = []byte(initRefusals[language])
 	}
-	for target, from := range map[string]string{"worker/host.go": "worker/host.go.txt", "ui/leafen.js": "ui/leafen.js", "ui/leafen-doc.js": "ui/leafen-doc.js",
-		"AGENTS.md": "AGENTS.md", "SDK-LICENSE": "LICENSE"} {
+	for target, from := range platformsdk.Paths() {
 		content, err := fs.ReadFile(platformsdk.Files, from)
 		if err != nil {
 			return nil, err
+		}
+		if target == "LICENSE" {
+			target = "SDK-LICENSE"
 		}
 		files[target] = content
 	}
@@ -407,6 +409,9 @@ func buildWorker(source string, stderr io.Writer) ([]byte, error) {
 		// The machine's Go only where it is the cause; else the code, which the compiler's lines above name.
 		if why := appbuild.Explain(absolute, toolchain, err); why != nil {
 			return nil, fmt.Errorf("building the Go worker in %s: %w", source, why)
+		}
+		if why := helperApart(source); why != "" {
+			return nil, fmt.Errorf("building the Go worker in %s failed: %s", source, why)
 		}
 		return nil, fmt.Errorf("building the Go worker in %s failed (%v): the Go compiler's messages above say where", source, err)
 	}

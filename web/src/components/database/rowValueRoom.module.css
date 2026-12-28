@@ -1,0 +1,12 @@
+/* A page's property value opens from its line's room too (rowValueRoom.ts), under the pointer the value's own; its
+   first 4px, beside its name, are no part of it. */
+.room[data-value-room="value"] { cursor: pointer; }
+.room[data-value-room="text"] { cursor: text; }
+.room::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  cursor: auto;
+}

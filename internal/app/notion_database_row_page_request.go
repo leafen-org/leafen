@@ -64,7 +64,7 @@ func planNotionDatabaseRowPageRequestValuesOver(
 		OwnerID: container.OwnerID, WorkspaceID: container.WorkspaceID,
 		ContainerPageID: container.PageID, DataSourceID: container.DataSource,
 	}
-	schema, err := loadStoredNotionDatabaseRowPageProperties(app, authority)
+	schema, err := notionRowPropertiesWritten(app, authorization)
 	if err != nil {
 		return nil, nil, err
 	}

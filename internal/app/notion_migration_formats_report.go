@@ -199,19 +199,20 @@ func notionMigrationFormatsLeftGroupKey(key string) (kind, reason, words string)
 
 // renderNotionMigrationFormatsLeft writes the report's lines on them: how
 // many, and under it a line for each kind left for one reason.
-func renderNotionMigrationFormatsLeft(line func(string, ...any), language string, details notionMigrationReportDetails) {
+func renderNotionMigrationFormatsLeft(line func(string, ...any), language string, details notionMigrationReportDetails) int {
 	text := notionMigrationFormatsReportText[language]
 	if text == nil {
 		text = notionMigrationFormatsReportText[accountLanguageEn]
 	}
 	line("- %s", text["tables"])
 	if len(details.FormatsLeft) == 0 {
-		return
+		return 0
 	}
 	// One tally for the line and its groups: a database's rows count as rows.
 	groups := notionMigrationFormatsLeftGroupsWith(language, details.FormatsLeft, notionMigrationReportWords)
 	line("- "+text["head"], notionMigrationReportGroupsCount(groups))
 	writeNotionMigrationReportGroups(line, language, 1, groups)
+	return notionMigrationReportGroupsCount(groups)
 }
 
 // rewriteNotionMigrationReportAfterReading writes a done run's report again

@@ -8,7 +8,7 @@
   "taskSources": "Görev kaynakları",
   "newPersonalTaskDatabase": "Yeni özel görev veritabanı",
   "missingTasks": "Görevlerinizi göremiyor musunuz?",
-  "missingTasksHelp": "Yalnızca görev veritabanları kaynak olabilir. Bir veritabanının Görünüm ayarları bölümünde Yapı ve kaynak › Şuna dönüştür › “Görev veritabanına dönüştür” seçeneğini seçin ve kendinizi görevin atanan kişisi olarak ayarlayın.",
+  "missingTasksHelp": "Yalnızca görev veritabanları kaynak olabilir. Bir veritabanının Görünüm ayarları bölümünde Yapı ve kaynak → Şuna dönüştür → “Görev veritabanına dönüştür” seçeneğini seçin ve kendinizi görevin atanan kişisi olarak ayarlayın.",
   "dueDate": "Son tarih",
   "status": "Durum",
   "group": {

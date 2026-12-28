@@ -96,7 +96,7 @@ func (r *durableJobRunner) newestKeptWorkspaceExport(app core.App, owner, worksp
 }
 
 // runningWorkspaceExport is the actor's export of the same scope, format,
-// options and content that is still being made (a job stays queued until
+// options, views and content that is still being made (a job stays queued until
 // it ends), looked for through all their queued exports.
 func runningWorkspaceExport(
 	app core.App, input workspaceExportAdmissionInput, scope workspaceExportScope, linkedView *workspaceExportLinkedView,
@@ -128,7 +128,7 @@ func runningWorkspaceExport(
 			}
 			if payload.Format == input.Format &&
 				reflect.DeepEqual(payload.Scope, scope) && reflect.DeepEqual(payload.Options, input.Options) &&
-				reflect.DeepEqual(payload.LinkedView, linkedView) {
+				reflect.DeepEqual(payload.LinkedView, linkedView) && sameWorkspaceExportViews(payload.Views, input.Views) {
 				return row.ID, true, nil
 			}
 		}

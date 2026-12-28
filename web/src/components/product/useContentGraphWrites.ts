@@ -1,14 +1,11 @@
-import { restoreDatabaseProperty, withoutDeletedProperties } from "@/lib/databaseDeletedProperties";
+import { restoreDatabaseProperty } from "@/lib/databaseDeletedProperties";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { i18next } from "@/i18n";
 import { useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { api } from "@/api";
-import type { DatabasePropertyConversion } from "@/databasePropertyConversionWire.generated";
-import { graphViewUpdates, type ContentGraph, type GraphOperation, type GraphProperty, type GraphView } from "@/contentGraph";
-import { viewsShownAgain, viewsShownBy } from "@/lib/viewShownFallback";
+import { graphViewUpdates, type ContentGraph, type GraphOperation } from "@/contentGraph";
 import { changingHere } from "@/lib/rowsChangedHere";
-import { graphViewStepCommand, graphViewStepDeletes, graphViewStepKey, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
-import { propertiesChangedAlongside, propertiesMadeAsSteps, putPropertiesBack, type PropertiesChangedAlongside } from "@/lib/graphPropertySteps";
+import { graphViewStepCommand, graphViewStepKey, graphViewStepOf, graphViewStepPages, typedOnViewStep, type HeldViewStep } from "@/lib/graphViewSteps";
+import { TYPED_VALUE_MS, typingNow, typingRun } from "@/lib/valueSteps";
 import type { GraphOperationChange } from "@/lib/nativeGraphAuthority";
 import { sayGraphChangeRefusal } from "@/lib/graphChangeRefusal";
 import { noteRefusedBlocks } from "@/lib/ygoRecoveryRefusedBlocks";
@@ -19,21 +16,14 @@ import { advanceGraphRevision, readBehindShown, readNotBehind } from "@/lib/grap
 import { keepContentGraphChange, sendContentGraphChange } from "@/lib/contentGraphSend";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { sayKeptChangeRefused } from "@/lib/keptChangeRefusalSaid";
-import type { ToastAction } from "@/lib/toastStackView";
 import type { Session } from "@/types";
+import { databasesAskedBy } from "@/components/database/computedReach";
+import { databasesAsked, databasesAskedOn, databasesCame } from "@/lib/databasesComing";
 import { dependencyShiftNoticesLeave, madeRowShiftStep, sayDependencyShift } from "@/lib/dependencyShiftNotice";
-import { noteRowPropertiesRedone } from "@/components/database/rowPropertyRedo";
-import { relatedChoicesOf, type RelatedChoices } from "@/lib/relatedPropertyDeletion";
 import { withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 import { nothingReadAgain } from "@/lib/readDenial";
 import { advanceContentGraphWriteScope, matchesContentGraphWriteScope, type ContentGraphWriteScope } from "./contentGraphWriteScope";
-
-// After a property type change converts cells, the editor offers to undo
-// it for the recovery period.
-export type PropertyConversionNotice = {
-  notify: (message: string, tone?: "default" | "success" | "error", action?: ToastAction) => void;
-  labels: { changed: string; undo: string; restored: string; restoreFailed: string };
-};
+import { createPropertySteps, type PropertyConversionNotice, type PropertyStepPlace } from "./propertySteps";
 
 export function useContentGraphWrites({
   conversionNotice,
@@ -43,7 +33,9 @@ export function useContentGraphWrites({
   mutationOutbox,
   onAccess,
   onDateCommand,
-  onPropertyConversion,
+  onStep,
+  onStepGone,
+  isLatestStep,
   session,
   setGraph,
   setMessage,
@@ -67,8 +59,11 @@ export function useContentGraphWrites({
   onAccess: (canEdit: boolean, canSuggest: boolean) => void;
   /** A save's date command, with what it wrote: the key of the step it is, where dates shown ahead of it were one already. */
   onDateCommand?: (pageId: string, mutationId: string, operations: readonly GraphOperation[]) => string | void;
-  /** A type change that converted cells, as a step of the page's ⌘Z. */
-  onPropertyConversion?: (key: string, step: (forward: boolean) => Promise<boolean>) => void;
+  /** A change to properties or views, as a step of the page's ⌘Z; and one taken out again, refused by the server or taken back by a notice (`taken`). */
+  onStep?: (key: string, step: (forward: boolean) => Promise<boolean>) => void;
+  onStepGone?: (key: string, taken?: boolean) => void;
+  /** Whether it is the history's last, nothing done or undone since: what is typed on joins it. */
+  isLatestStep?: (key: string) => boolean;
   session: Session;
   setGraph: Dispatch<SetStateAction<ContentGraph>>;
   setMessage: ProductStatusSink;
@@ -96,6 +91,8 @@ export function useContentGraphWrites({
   });
   // The page left for another takes the notices of dates moved on it with it.
   useEffect(() => () => dependencyShiftNoticesLeave(currentPageId), [currentPageId]);
+  // And the databases it waited for.
+  useEffect(() => () => { if (currentPageId) databasesCame(currentPageId); }, [currentPageId]);
   return useMemo(() => {
     const isCurrentPage = (pageId: string, generation: number) => (
       matchesContentGraphWriteScope(scopeRef.current, generation, pageId)
@@ -108,78 +105,11 @@ export function useContentGraphWrites({
       if (isCurrentPage(pageId, generation)) return pageId;
       return shown && isCurrentPage(shown, generation) && graphRef.current.dataSources.some((source) => source.pageId === pageId) ? shown : null;
     };
-    // A type change made again by ⌘⇧Z waits here for the conversions it
-    // makes, which its step takes back next; it is not another step or notice.
-    const remade = new Map<string, (conversions: DatabasePropertyConversion[]) => void>();
-    // Properties a write makes, known before it shows; and whether a step of
-    // making or deleting one is being taken, which is no new step itself.
-    // Each keeps what its write changed beside it, which its step takes back with it.
-    const madeProperties = new Map<string, PropertiesChangedAlongside>();
-    let propertyStepping = 0;
-    const steppingProperties = async (step: () => Promise<boolean>) => {
-      propertyStepping += 1;
-      try { return await step(); } finally { propertyStepping -= 1; }
+    // Where a write to `pageId` stands for its steps (stepPageOf), or null where no page shown takes them.
+    const placeOf = (pageId: string, generation: number): PropertyStepPlace | null => {
+      const shown = stepPageOf(pageId, generation);
+      return shown ? { shown, holder: pageId, isCurrent: () => isCurrentPage(shown, generation) } : null;
     };
-    // A property deleted comes back with ⌘Z as a type change does, and one
-    // made goes with it: a deletion
-    // as it is sent (commit), one made once the write is taken, saved at once
-    // or sent on by the outbox.
-    // Written on the page holding them (`holder`: a linked database's on its source's), shown on `pageId`.
-    const propertySteps = (pageId: string, generation: number) => {
-      // Gone from the screen at once, as a property deleted from its menu is, with the other of a Verification's pair.
-      // A two-way relation goes again as it went, with or without its other side.
-      const deleteProperties = (ids: readonly string[], related: RelatedChoices = {}, holder = pageId) => {
-        if (isCurrentPage(pageId, generation)) {
-          setGraph((current) => ({ ...current, properties: withoutDeletedProperties(current.properties, ids) }));
-        }
-        return coordinator.commit(holder, ids.map((id) => ({
-          kind: "deleteProperty", propertyDeletion: related[id] ? { id, relatedProperty: related[id] } : { id },
-        })));
-      };
-      // A view that took its fallback once shown meanwhile groups or dates
-      // by the property again, one ⌘Z giving back both; `shown` are the views on it before it went.
-      const restoreProperties = async (ids: readonly string[], shown: readonly GraphView[] = [], holder = pageId) => {
-        for (const id of ids) await restoreDatabaseProperty(session, holder, id, true);
-        const now = isCurrentPage(pageId, generation) ? await rereadGraph(pageId) : null;
-        const again = now ? viewsShownAgain(shown, now.views) : [];
-        if (!now || !again.length) return true;
-        setGraph((current) => ({ ...current, views: current.views.map((view) => again.find(({ id }) => id === view.id) ?? view) }));
-        await coordinator.commit(pageId, graphViewUpdates(now, again.map((view) => ({ kind: "upsertView" as const, view }))));
-        return true;
-      };
-      return { deleteProperties, restoreProperties };
-    };
-    // Deletions stepped as they were sent (commit), which their saving doesn't step again.
-    const deletionsStepped = new Set<string>();
-    let stepsSent = 0;
-    const recordPropertySteps = (pageId: string, operations: readonly GraphOperation[], generation: number, stamp: string) => {
-      const deleted = operations.flatMap((operation) => (
-        operation.kind === "deleteProperty" && operation.propertyDeletion ? [operation.propertyDeletion.id] : []
-      )).filter((id) => !deletionsStepped.delete(id));
-      const alongside = operations.flatMap((operation) => operation.kind === "upsertProperty" ? madeProperties.get(operation.property.id) ?? [] : [])[0];
-      const made = operations.flatMap((operation) => (
-        operation.kind === "upsertProperty" && madeProperties.delete(operation.property.id) ? [operation.property.id] : []
-      ));
-      const stepPage = propertyStepping ? null : stepPageOf(pageId, generation);
-      if (!stepPage) return;
-      const { deleteProperties, restoreProperties } = propertySteps(stepPage, generation);
-      if (deleted.length) {
-        const shown = viewsShownBy(graphRef.current.views, deleted);
-        const related = relatedChoicesOf(operations);
-        onPropertyConversion?.(`property-delete/${deleted.join(",")}/${stamp}`, (forward) => steppingProperties(() => (
-          forward ? deleteProperties(deleted, related, pageId) : restoreProperties(deleted, shown, pageId))));
-      }
-      if (made.length) {
-        const putBack = (properties?: readonly GraphProperty[]) => putPropertiesBack(properties, setGraph, (writes) => coordinator.commit(pageId, writes));
-        onPropertyConversion?.(`property-create/${made.join(",")}/${stamp}`, (forward) => steppingProperties(async () => {
-          if (!forward) return await deleteProperties(made, {}, pageId) && putBack(alongside?.before);
-          const restored = await restoreProperties(made, [], pageId);
-          if (restored) noteRowPropertiesRedone(made);
-          return restored && putBack(alongside?.after);
-        }));
-      }
-    };
-    const conversionKey = (pageId: string, propertyIds: readonly string[]) => `${pageId}/${[...propertyIds].sort().join(",")}`;
     const coordinator = createNativeContentGraphWriteCoordinator({
       captureGeneration: () => scopeRef.current.generation,
       onFailure: async (error, failedPageId, operations, generation, wordsRode) => {
@@ -197,12 +127,12 @@ export function useContentGraphWrites({
       onKept: (pageId, operations, generation, outcome, mutationId) => {
         if (!isCurrentGeneration(generation)) return;
         settleToolbarDataSources(operations);
-        recordPropertySteps(pageId, operations, generation, mutationId);
         setMessage(i18next.t(outcome === "kept" ? "syncStatusBadge:status.offlineChangesSaved" : "syncStatusBadge:status.contentSaved"));
         // A date edit kept locally can be undone behind it in the same outbox.
-        // The server supplies the actual inverse when these writes reach it.
-        if (operations.some((operation) => operation.kind === "upsertRow"
-          && graphRef.current.rows.some((row) => row.id === operation.row.id)
+        // The server supplies the actual inverse when these writes reach it —
+        // none for a row they make, whose dates are its making's: taken for a
+        // date edit, it stood over the row's own step and ⌘Z did nothing.
+        if (operations.some((operation) => operation.kind === "upsertRow" && operation.row.existing
           && Object.values(operation.row.values).some((value) => value.type === "date"))) onDateCommand?.(pageId, mutationId, operations);
       },
       ...(mutationOutbox ? { pagesWaiting: mutationOutbox.graphPagesWaiting } : {}),
@@ -244,109 +174,23 @@ export function useContentGraphWrites({
         if (!receipt.dependencyShifts && receipt.dependencyShiftsDenied && isCurrentPage(pageId, generation) && conversionNotice) {
           sayDependencyShift({ notify: conversionNotice.notify, pageId, count: 0, tasks: receipt.dependencyShiftTasks, denied: receipt.dependencyShiftsDenied });
         }
-        recordPropertySteps(pageId, operations, generation, String(receipt.graphRevision));
         // A property type change converted cells on the server; reread them
-        // and offer to undo the change. A relation may target another page's
-        // database, which the page graph shows only once reread.
+        // and offer to undo the change (propertySteps.ts). A relation may target another page's
+        // database, which the page graph shows only once reread, and so may a formula or rollup begin to read one (lib/databasesComing.ts).
         const conversions = receipt.propertyConversions ?? [];
-        const changedProperties = operations.flatMap((operation) => (
-          operation.kind === "upsertProperty" ? [operation.property.id] : []
-        ));
-        const remakeKey = changedProperties.length ? conversionKey(pageId, changedProperties) : "";
-        const remadeWithout = remade.get(remakeKey);
-        if (remadeWithout && !conversions.length) {
-          remade.delete(remakeKey);
-          remadeWithout([]);
-        }
-        const relationTargeted = operations.some((operation) => (
-          operation.kind === "upsertProperty" && operation.property.type === "relation"
-        ));
+        const reachesOut = operations.some((operation) => operation.kind === "upsertProperty" && (operation.property.type === "relation"
+          || (operation.property.type === "formula" || operation.property.type === "rollup")
+            && databasesAskedOn(placeOf(pageId, generation)?.shown ?? "").length > 0));
         // Its cells convert on the page holding it, a linked database's source; the page shown is read again.
-        const stepPage = stepPageOf(pageId, generation);
-        if ((conversions.length || relationTargeted) && stepPage) {
-          // The complete graph, so rows do not blink out while later windows
-          // load, read once the writes made meanwhile are saved (rereadGraph):
-          // read at once, it was the page from before the view's column for a
-          // new relation, which the view then showed, and the next column
-          // added was refused as a view changed elsewhere.
-          const reread = () => rereadGraph(stepPage);
-          // The change is the page's next ⌘Z from now, before its cells are
-          // read: pressed right away it would undo what came before.
-          let stepsReady: (steps: { back(): Promise<boolean>; again(): Promise<boolean> } | null) => void = () => undefined;
-          const steps = new Promise<{ back(): Promise<boolean>; again(): Promise<boolean> } | null>((done) => { stepsReady = done; });
-          if (conversions.length && !remade.has(remakeKey)) {
-            onPropertyConversion?.(`conversion/${conversions.join(",")}/${receipt.graphRevision}`, async (forward) => {
-              const ready = await steps;
-              return ready ? (forward ? ready.again() : ready.back()) : true;
-            });
-          }
-          void reread().then(async () => {
-            if (!conversions.length || !isCurrentPage(stepPage, generation)) return;
-            const latest = await Promise.all(conversions.map((propertyId) => (
-              api.readDatabasePropertyConversion(session, pageId, propertyId)
-            )));
-            const restorable = latest.flatMap(({ conversion }) => (
-              conversion?.status === "completed" ? [conversion] : []
-            ));
-            const waiting = remade.get(remakeKey);
-            if (waiting) {
-              remade.delete(remakeKey);
-              waiting(restorable);
-              return;
-            }
-            if (!restorable.length) return;
-            // ⌘Z puts the cells kept from before the change back, and ⌘⇧Z makes the change again; the notice's
-            // undo is the same step.
-            const changes = operations.flatMap((operation) => (
-              operation.kind === "upsertProperty" && conversions.includes(operation.property.id) ? [operation] : []
-            ));
-            const remakeAs = conversionKey(pageId, changes.map(({ property }) => property.id));
-            let kept = restorable;
-            let changed = true;
-            // The conversions a change made again makes, until they are read.
-            let remaking: Promise<void> | null = null;
-            const back = async () => {
-              if (remaking) await Promise.race([remaking, new Promise((done) => window.setTimeout(done, 60_000))]);
-              if (!changed) return true;
-              for (const conversion of kept) {
-                await api.restoreDatabasePropertyConversion(session, pageId, conversion.propertyId, conversion.id);
-              }
-              await api.drainDatabasePropertyConversions(session, pageId, kept.map(({ propertyId }) => propertyId));
-              changed = false;
-              if (isCurrentPage(stepPage, generation)) await reread();
-              return true;
-            };
-            const again = async () => {
-              if (changed) return true;
-              remaking = new Promise<void>((done) => remade.set(remakeAs, (next) => {
-                kept = next;
-                changed = next.length > 0;
-                remaking = null;
-                done();
-              }));
-              const saved = await coordinator.commit(pageId, graphViewUpdates(graphRef.current, changes));
-              if (!saved) {
-                remade.delete(remakeAs);
-                remaking = null;
-              }
-              return saved;
-            };
-            stepsReady({ back, again });
-            if (!conversionNotice) return;
-            const { labels, notify } = conversionNotice;
-            notify(labels.changed, "default", {
-              label: labels.undo,
-              onClick: async () => {
-                try {
-                  await back();
-                  notify(labels.restored);
-                } catch {
-                  notify(labels.restoreFailed, "error");
-                }
-              },
-            });
-          }).finally(() => stepsReady(null));
-        }
+        const place = conversions.length || reachesOut ? placeOf(pageId, generation) : null;
+        if (!place) return;
+        // The complete graph, so rows do not blink out while later windows
+        // load, read once the writes made meanwhile are saved (rereadGraph):
+        // read at once, it was the page from before the view's column for a
+        // new relation, which the view then showed, and the next column
+        // added was refused as a view changed elsewhere.
+        const read = rereadGraph(place.shown);
+        if (conversions.length) propertySteps.converted(place, conversions, read);
       },
       keep: mutationOutbox ? (pageId, mutationId, operations, text, ahead) => (
         keepContentGraphChange(mutationOutbox, pageId, mutationId, operations, text, ahead).catch(() => undefined)
@@ -354,6 +198,10 @@ export function useContentGraphWrites({
       // A change is kept in the outbox first and goes out after every older one, waiting there for a server out of
       // reach, on screen; refused for naming what the page doesn't hold, it is made again there (blockChangeRemade.ts).
       write: (pageId, mutationId, operations, signal, text) => sendContentGraphChange(session, pageId, operations, { mutationId, signal, ...text }),
+    });
+    const propertySteps = createPropertySteps({
+      session, graph: () => graphRef.current, setGraph: changingHere(setGraph), commit: coordinator.commit, holding: coordinator.holding,
+      reread: (pageId) => rereadGraph(pageId), record: onStep, drop: onStepGone, notice: conversionNotice,
     });
     // A kept change the server refused once it could be reached is said (keptChangeRefusalSaid.ts), and the page shown
     // shows what the server holds.
@@ -373,12 +221,15 @@ export function useContentGraphWrites({
     // Without the server, or with the page gone, it reads nothing, as does `follow` (lib/readDenial.ts): what only starts them holds no refusal unheard.
     const rereadGraph = async (pageId: string) => {
       const generation = scopeRef.current.generation;
-      const refreshed = await readNotBehind(graphRevision, () => coordinator.readSettled(pageId, () => collectGraph(
-        session, pageId, null, () => isCurrentPage(pageId, generation),
-      )).catch(nothingReadAgain));
+      let brought: readonly string[] = [];
+      const refreshed = await readNotBehind(graphRevision, () => coordinator.readSettled(pageId, () => {
+        brought = databasesAskedOn(pageId);
+        return collectGraph(session, pageId, null, () => isCurrentPage(pageId, generation));
+      }).catch(nothingReadAgain));
       if (!refreshed || !isCurrentPage(pageId, generation)) return null;
       // Copies drawn here that the server is still making stay (copiesOnTheirWay.ts).
       setGraph((current) => withSameItemsKept(current, withCopiesOnTheirWay(refreshed.graph)));
+      databasesCame(pageId, brought);
       graphRevision.current = refreshed.snapshotRevision;
       onAccess(refreshed.canEdit !== false, refreshed.canSuggest === true);
       return refreshed.graph;
@@ -407,61 +258,62 @@ export function useContentGraphWrites({
     };
     // A write's run sent after another is read against the graph it was made on (`madeOn`, persistGraphOperationRuns),
     // not the screen, which shows the write by then: its views would go as changes from themselves.
-    const commit = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph) => {
+    // Its properties deleted, made and given another type are steps of ⌘Z as it is sent (propertySteps.ts),
+    // but where it is itself part of a step (`steps`).
+    const send = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph, steps = true) => {
       noteBodyEdit(pageId, operations);
       const made = madeOn ?? graphRef.current;
-      if (!propertyStepping) for (const id of propertiesMadeAsSteps(made, operations)) madeProperties.set(id, propertiesChangedAlongside(made, operations));
+      const shownOn = placeOf(pageId, scopeRef.current.generation)?.shown;
+      if (shownOn) databasesAsked(shownOn, databasesAskedBy(made, operations));
       const written = coordinator.commit(pageId, graphViewUpdates(made, operations));
-      // A property deleted is a step of ⌘Z as it is sent: one pressed at
-      // once waits for the deletion to be taken, then brings it back
-      const generation = scopeRef.current.generation;
-      const deleted = propertyStepping ? [] : operations.flatMap((operation) => (
-        operation.kind === "deleteProperty" && operation.propertyDeletion ? [operation.propertyDeletion.id] : []
-      ));
-      const stepPage = deleted.length ? stepPageOf(pageId, generation) : null;
-      if (stepPage) {
-        for (const id of deleted) deletionsStepped.add(id);
-        void written.then((taken) => { if (!taken) for (const id of deleted) deletionsStepped.delete(id); });
-        const { deleteProperties, restoreProperties } = propertySteps(stepPage, generation);
-        const shown = viewsShownBy(made.views, deleted);
-        const related = relatedChoicesOf(operations);
-        stepsSent += 1;
-        onPropertyConversion?.(`property-delete/${deleted.join(",")}/sent-${stepsSent}`, (forward) => steppingProperties(async () => (
-          forward ? deleteProperties(deleted, related, pageId) : (await written) ? restoreProperties(deleted, shown, pageId) : true)));
-      }
+      const place = steps ? placeOf(pageId, scopeRef.current.generation) : null;
+      if (place) propertySteps.sent(place, operations, made, written);
       return written;
     };
+    const commit = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph) => send(pageId, operations, madeOn);
     // A person's change to a database's views — a view made, with the
     // properties made for it, or a view's settings — is one step of the
-    // page's ⌘Z once taken (lib/graphViewSteps): its properties made are no
+    // page's ⌘Z from its press on (lib/graphViewSteps), as a property's is,
+    // and none once refused: its properties made are no
     // step of their own, and a change a program makes for them (a column
     // placed for a property just made) is sent with commit instead. One sent
-    // page by page is one step once its last run is taken (`change`). A view deleted is a step as it is sent.
-    let viewStepsSent = 0;
+    // page by page is one step (`change`), there with its first run and settled by its last; a setting typed in a field,
+    // as a filter's value, is one step however often it is saved (typingRun).
+    let viewStepsSent = 0, typed: { key: string; held: HeldViewStep; at: number; run: number } | null = null;
+    const runsSent = new WeakMap<readonly GraphOperation[], (taken: boolean) => void>();
     const commitViewStep = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph, change?: GraphOperationChange) => {
       const generation = scopeRef.current.generation;
       const whole = change ?? { graph: madeOn ?? graphRef.current, pageId, operations };
-      const step = propertyStepping || change?.last === false ? null : graphViewStepOf(whole.graph, whole.operations);
-      propertyStepping += 1;
-      let written: Promise<boolean>;
-      try { written = commit(pageId, operations, madeOn); } finally { propertyStepping -= 1; }
+      const run = send(pageId, operations, madeOn, false);
+      let settle = change && runsSent.get(change.operations);
+      const first = !settle;
+      const written = change ? new Promise<boolean>((resolve) => { if (first) runsSent.set(change.operations, settle = resolve); }) : run;
+      if (change) void run.then((taken) => { if (!taken || change.last) settle!(taken); });
+      const step = first ? graphViewStepOf(whole.graph, whole.operations) : null;
       const pages = step && graphViewStepPages(whole.graph, whole.pageId ?? pageId, whole.operations, step);
-      if (!step || !pages || !isCurrentPage(pages.views, generation)) return written;
+      if (!step || !pages || !isCurrentPage(pages.views, generation)) return run;
+      const typing = typingNow() ? typingRun() : null, last = typed;
+      const typedOn = last && last.run === typing && Date.now() - last.at < TYPED_VALUE_MS && isLatestStep?.(last.key) ? typedOnViewStep(last.held, step) : null;
+      if (typedOn) {
+        last!.at = Date.now();
+        void written.then((taken) => { if (!taken) typedOn(); });
+        return run;
+      }
       viewStepsSent += 1;
-      const key = graphViewStepKey(step, viewStepsSent);
-      void (graphViewStepDeletes(step) ? Promise.resolve(true) : written).then((saved) => {
-        if (!saved || !isCurrentPage(pages.views, generation)) return;
-        const { deleteProperties } = propertySteps(pages.views, generation);
-        const taking = graphViewStepCommand(step, whole.operations, pages, {
-          graph: () => graphRef.current, setGraph: changingHere(setGraph),
-          restoreProperty: (holder, id) => restoreDatabaseProperty(session, holder, id, true),
-          commitViews: (writes) => coordinator.commit(pages.views, writes),
-          deleteProperties: (ids, holder) => deleteProperties(ids, {}, holder),
-          reread: async () => { if (isCurrentPage(pages.views, generation)) await rereadGraph(pages.views); },
-        });
-        onPropertyConversion?.(key, (forward) => steppingProperties(() => taking(forward)));
-      });
-      return written;
+      const key = graphViewStepKey(step, viewStepsSent), held: HeldViewStep = { step };
+      typed = typing === null ? null : { key, held, at: Date.now(), run: typing };
+      const placed = (holder: string): PropertyStepPlace => ({ shown: pages.views, holder, isCurrent: () => isCurrentPage(pages.views, generation) });
+      onStep?.(key, graphViewStepCommand(held, whole.operations, pages, {
+        graph: () => graphRef.current, setGraph: changingHere(setGraph),
+        // Its writes go behind the change's own in the order made; only one sent in parts, or making properties, is waited for.
+        ...(change || step.madeProperties.length ? { sent: () => propertySteps.holding(placed(pages.views), () => written) } : {}),
+        restoreProperty: (holder, id) => propertySteps.holding(placed(holder), () => restoreDatabaseProperty(session, holder, id, true)),
+        commitViews: (writes) => coordinator.commit(pages.views, writes),
+        unmakeProperties: (ids, holder) => propertySteps.unmakeProperties(placed(holder), ids),
+        reread: async () => { if (isCurrentPage(pages.views, generation)) await rereadGraph(pages.views); },
+      }));
+      void written.then((taken) => { if (!taken) onStepGone?.(key); });
+      return run;
     };
     return {
       ...coordinator,
@@ -473,7 +325,7 @@ export function useContentGraphWrites({
       commit,
       commitViewStep,
       // The writes of a step being taken back or made again, which make no step of their own (sourceLinkStep.ts).
-      commitStepping: (pageId: string, operations: GraphOperation[]) => steppingProperties(() => commit(pageId, operations)),
+      commitStepping: (pageId: string, operations: GraphOperation[]) => send(pageId, operations, undefined, false),
       queue: (pageId: string, operations: GraphOperation[], soon?: boolean) => {
         noteBodyEdit(pageId, operations);
         return coordinator.queue(pageId, graphViewUpdates(graphRef.current, operations), soon);
@@ -481,5 +333,5 @@ export function useContentGraphWrites({
       reread,
       follow,
     };
-  }, [conversionNotice, graphRevision, mutationOutbox, onAccess, onDateCommand, onPropertyConversion, session, setGraph, setMessage, settleToolbarDataSources]);
+  }, [conversionNotice, graphRevision, mutationOutbox, onAccess, onDateCommand, onStep, onStepGone, session, setGraph, setMessage, settleToolbarDataSources]);
 }

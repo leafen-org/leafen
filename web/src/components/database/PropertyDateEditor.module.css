@@ -206,12 +206,13 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* A row lights under the pointer only: a switch pressed keeps the focus, and
+/* A row lights under the pointer, or while its list is open beside it: a switch pressed keeps the focus, and
    its row goes clear once the pointer leaves. Keyboard focus is ringed where
    it stands: a row tabbed onto lit and ringed (2px #191919, 4px #2383e2), a
    switch tabbed onto ringed on its own track (Switch.module.css) with its row
    clear. */
 .choiceRow:hover,
+.choiceRow[data-list-beside],
 .switchRow:hover,
 .clearRow:hover {
   background: var(--bg-hover);

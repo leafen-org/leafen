@@ -8,6 +8,7 @@
   },
   "openRelation": "فتح {{title}}",
   "openOrDownloadFile": "فتح {{name}} أو تنزيله",
+  "computing": "جارٍ الحساب",
   "noAccess": "لا يوجد وصول",
   "formulaError": "خطأ"
 }

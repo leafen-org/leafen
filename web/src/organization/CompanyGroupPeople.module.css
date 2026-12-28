@@ -1,0 +1,25 @@
+/* Those on a company group who have no email, under the text of those who do. */
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 22px;
+  padding-block: 0;
+  padding-inline: 8px 4px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+  font-size: 13px;
+}
+
+.chip button {
+  display: inline-flex;
+  color: var(--text-secondary);
+}

@@ -123,22 +123,19 @@ func (names buttonStepNames) add(kind, id string) {
 }
 
 // copies are the copies the jobs made of what is named, and, for a
-// sub-page's copy that a copied body carries, those that body's copy made
-// (pageDuplicationMentionTargetMappings).
+// page's copy that a copied body carries or that blocks were copied beside,
+// those that copy made (copyJobsBeside).
 func (names buttonStepNames) copies(app core.App, jobIDs ...string) (buttonStepCopies, error) {
 	copies := buttonStepCopies{}
 	if len(names) == 0 {
 		return copies, nil
 	}
 	for _, jobID := range jobIDs {
-		parent, err := pageDuplicationParentBlockCopyJob(app, jobID)
+		beside, err := copyJobsBeside(app, jobID)
 		if err != nil {
 			return nil, err
 		}
-		for _, job := range []string{jobID, parent} {
-			if job == "" {
-				continue
-			}
+		for _, job := range append([]string{jobID}, beside...) {
 			if err := names.addCopies(app, job, copies); err != nil {
 				return nil, err
 			}
@@ -251,6 +248,9 @@ func (copies buttonStepCopies) rewriteWithin(field string, value any) any {
 // nameCopiedButtonSteps points the steps the records keep — blocks' contents
 // or properties' settings — at the copies a job made of what they name.
 func nameCopiedButtonSteps(app core.App, jobID string, records []map[string]any) error {
+	if err := closeCopiedSteps(app, jobID, records); err != nil {
+		return err
+	}
 	names := buttonStepNames{}
 	for _, record := range records {
 		names.collect(record)

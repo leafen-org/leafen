@@ -4,19 +4,18 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
-	"strconv"
-	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"leafen.org/leafen/internal/appwords"
 	"leafen.org/leafen/internal/delivery"
 )
 
 // The language Leafen writes and names things in for a person goes by one
 // rule, each step taken only where the one before gives nothing:
 //  1. the language the person chose for Leafen;
-//  2. for one who follows their device or has not chosen, the language their
-//     own request names first (personRequest: a key's request — an agent's,
-//     an app's — is its client's, not theirs);
+//  2. for one who follows their device or has not chosen, the first language
+//     their own request names that Leafen speaks (personRequest: a key's
+//     request — an agent's, an app's — is its client's, not theirs);
 //  3. the language they last read Leafen in on a screen of theirs
 //     (person_screen_language.go);
 //  4. the server's language: the one its administrator chose as they set it
@@ -136,41 +135,13 @@ func requestTextLanguageIn(app core.App, request *http.Request) string {
 	return accountLanguageEn
 }
 
-// requestLanguageCode is the language of Leafen's a request names first, by
-// its code: its own where Leafen speaks it (ko-KR is ko, pt-BR pt-BR, zh-TW
-// zh-Hant), English for one Leafen doesn't, "" for a request naming none.
+// requestLanguageCode is the language of Leafen's a request names, by its
+// code: the first of those it asks for that Leafen speaks (ko-KR is ko, pt-BR
+// pt-BR, zh-TW zh-Hant), as the screens read a browser's list, English where
+// it speaks none of them, "" for a request naming none (appwords.LanguageAsked).
 func requestLanguageCode(request *http.Request) string {
 	if request == nil {
 		return ""
 	}
-	preferred := requestPreferredLanguageTag(request)
-	if preferred == "" {
-		return ""
-	}
-	return leafenLanguageOfTag(preferred)
-}
-
-// requestPreferredLanguageTag is the language the request names first by
-// its Accept-Language weights, lowercased, or empty when it names none.
-func requestPreferredLanguageTag(request *http.Request) string {
-	preferred, weight := "", 0.0
-	for _, part := range strings.Split(request.Header.Get("Accept-Language"), ",") {
-		tag, parameters, _ := strings.Cut(strings.TrimSpace(part), ";")
-		tag = strings.ToLower(strings.TrimSpace(tag))
-		if tag == "" || tag == "*" {
-			continue
-		}
-		quality := 1.0
-		if value, ok := strings.CutPrefix(strings.TrimSpace(parameters), "q="); ok {
-			parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-			if err != nil || parsed > 1 {
-				continue
-			}
-			quality = parsed
-		}
-		if quality > weight {
-			preferred, weight = tag, quality
-		}
-	}
-	return preferred
+	return appwords.LanguageAsked(request.Header.Get("Accept-Language"))
 }

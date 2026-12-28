@@ -254,6 +254,13 @@ func authenticateUserKey(event *core.RequestEvent) error {
 	} else if denial != "" {
 		return refuseUserKey(event, http.StatusForbidden, errorCodeUserKeyPolicy, denial)
 	}
+	// A name an app's request got wrong is told before its person is asked
+	// about it (api_misnamed_request.go).
+	if authority.AppInstallID != "" || authority.AppAccount {
+		if misnamed := apiMisnamedFields(event); len(misnamed) > 0 {
+			return refuseUnknownFields(event, misnamed)
+		}
+	}
 	// An app asks a person before such a change (docs/app-platform.md 5); a
 	// repeated request is no person's approval.
 	asks := rule.asksConfirmation(event.App, authority, body) || authority.personApp() && rule.apps == userKeyAppsAsk

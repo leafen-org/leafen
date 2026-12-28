@@ -8,6 +8,7 @@ import { NativeTiptapCaptionView, NativeTiptapChildrenView, NativeTiptapTableCel
 import { keepsOwnDrawing } from "./nativeTiptapDomRead";
 import { marksItsRun } from "./nativeTiptapBlockRuns";
 import { closesWithItsToggle } from "./closedToggleLines";
+import { documentPagesAt } from "./documentWords";
 import { placedFromDocument } from "./nativeTiptapDocumentPlaces";
 
 // What a person presses inside a widget by tag or by role: a database's
@@ -39,6 +40,8 @@ function ownPresses(renderer: NodeViewRenderer): NodeViewRenderer {
       // stands elsewhere then, so nothing done on the player is the engine's:
       // a paste went into the caption the caret had last been in.
       if (event.target instanceof HTMLMediaElement) return true;
+      // The words of a document drawn here are pressed and copied as any document's, not the page's (BlockFrame's select).
+      if (/^(mouse|copy|cut|drag)/.test(event.type) && documentPagesAt(event.target)) return true;
       if (event.type === "mousedown" && event.target instanceof Element && view.dom instanceof Element) {
         // Anywhere in a database is the database's, as no selection starts there either: a press on
         // its header row's empty end chooses nothing (it once painted its title, "속성 추가"

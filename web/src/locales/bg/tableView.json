@@ -10,6 +10,7 @@
   "editProperty": "Редактиране на свойство",
   "verified": "Проверено",
   "verifiedUntil": "До {{date}}",
+  "verificationExpiredAgo": "Изтекло {{ago}}",
   "verifiedForTip": "Проверено от <name>{{name}}</name>, валидно от {{start}} до {{end}} ({{time}})",
   "verifiedOnTip": "Проверено на {{date}} от <name>{{name}}</name>",
   "verificationFilterVerified": "Проверено",

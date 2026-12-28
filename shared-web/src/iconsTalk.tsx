@@ -27,8 +27,11 @@ import {
   PaintBrush,
   PaperPlaneRight,
   Paragraph,
+  PersonSimpleCircle,
   PhoneDisconnect,
+  Plug,
   Quotes,
+  SidebarSimple,
   Smiley,
   SpeakerHigh,
   SpeakerSlash,
@@ -80,6 +83,12 @@ export const SpeakerOffIcon: LeafenIcon = (props) => draw(SpeakerSlash, "speaker
 export const LeaveCallIcon: LeafenIcon = (props) => draw(PhoneDisconnect, "leave-call", props);
 /** How the screens look, a paint brush. */
 export const AppearanceIcon: LeafenIcon = (props) => draw(PaintBrush, "appearance", props);
+/** What helps those who see, hear or press otherwise, a person with their arms spread. */
+export const AccessibilityIcon: LeafenIcon = (props) => draw(PersonSimpleCircle, "accessibility", props);
+/** Other accounts and services one has joined to this, a plug. */
+export const PlugIcon: LeafenIcon = (props) => draw(Plug, "plug", props);
+/** The way about the screens, a window with its bar at the side. */
+export const SidebarIcon: LeafenIcon = (props) => draw(SidebarSimple, "sidebar", props);
 /** The light look, a sun. */
 export const LightIcon: LeafenIcon = (props) => draw(Sun, "light", props);
 /** The computer's own look, or the computer itself. */

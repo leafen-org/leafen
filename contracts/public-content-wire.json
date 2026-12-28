@@ -5,10 +5,13 @@
     { "names": ["GraphReadItem"], "from": "./contentGraphWire.generated" },
     { "names": ["Page"], "from": "./workspaceMembershipWire.generated" },
     { "names": ["CommentActorProfile"], "from": "./commentWire.generated" },
+    { "names": ["DatabaseRowPageBodyBlock"], "from": "./databaseRowPageWire.generated" },
     { "names": ["DatabasePageLayout"], "from": "./lib/databasePageLayout" }
   ],
   "bounds": [
+    { "goName": "maxPublicContentCards", "tsName": "cards", "value": 24 },
     { "goName": "maxPublicContentCursorBytes", "tsName": "cursorBytes", "value": 16384 },
+    { "goName": "maxPublicContentFollowedPages", "tsName": "followedPages", "value": 8 },
     { "goName": "maxPublicContentGraphItems", "tsName": "graphItems", "value": 100 },
     { "goName": "maxPublicContentQueryCharacters", "tsName": "queryCharacters", "value": 200 },
     { "goName": "maxPublicContentRequestBytes", "tsName": "requestBytes", "value": 65536 },
@@ -31,7 +34,8 @@
         { "goName": "publicContentActionSnapshot", "tsName": "snapshot", "value": "snapshot" },
         { "goName": "publicContentActionSearchSite", "tsName": "searchSite", "value": "searchSite" },
         { "goName": "publicContentActionCheck", "tsName": "check", "value": "check" },
-        { "goName": "publicContentActionDiscussions", "tsName": "discussions", "value": "discussions" }
+        { "goName": "publicContentActionDiscussions", "tsName": "discussions", "value": "discussions" },
+        { "goName": "publicContentActionCards", "tsName": "cards", "value": "cards" }
       ]
     },
     {
@@ -166,7 +170,8 @@
         { "goName": "PageLayout", "jsonName": "pageLayout", "goType": "*databasePageLayout", "tsType": "DatabasePageLayout", "optional": true },
         { "goName": "People", "jsonName": "people", "goType": "[]commentActorProfile", "tsType": "CommentActorProfile[]", "optional": true },
         { "goName": "WorkdayCalendar", "jsonName": "workdayCalendar", "goType": "*string", "tsType": "string", "optional": true },
-        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "Mark", "jsonName": "mark", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -248,12 +253,73 @@
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
       ]
+    },
+    {
+      "goName": "publicContentCardsRequest",
+      "tsName": "PublicContentCardsRequest",
+      "fields": [
+        { "goName": "Action", "jsonName": "action", "goType": "string", "tsType": "\"cards\"" },
+        { "goName": "SourceKind", "jsonName": "sourceKind", "goType": "string", "tsType": "PublicContentSourceKind" },
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SiteSlug", "jsonName": "siteSlug", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "PageIDs", "jsonName": "pageIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Body", "jsonName": "body", "goType": "string", "tsType": "\"first\" | \"preview\"" }
+      ]
+    },
+    {
+      "goName": "publicContentCard",
+      "tsName": "PublicContentCard",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "[]databaseRowPageBodyBlockWire", "tsType": "DatabaseRowPageBodyBlock[]" }
+      ]
+    },
+    {
+      "goName": "publicContentCardsResponse",
+      "tsName": "PublicContentCardsResult",
+      "fields": [
+        { "goName": "Cards", "jsonName": "cards", "goType": "[]publicContentCard", "tsType": "PublicContentCard[]" },
+        { "goName": "Pictures", "jsonName": "pictures", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
+      ]
+    },
+    {
+      "goName": "publicContentFollowedPage",
+      "tsName": "PublicContentFollowedPage",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Marks", "jsonName": "marks", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "publicContentFollowWord",
+      "tsName": "PublicContentFollowWord",
+      "fields": [
+        { "goName": "SourceKind", "jsonName": "sourceKind", "goType": "string", "tsType": "PublicContentSourceKind", "optional": true },
+        { "goName": "Token", "jsonName": "token", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "SiteSlug", "jsonName": "siteSlug", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Secret", "jsonName": "secret", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Follow", "jsonName": "follow", "goType": "[]publicContentFollowedPage", "tsType": "PublicContentFollowedPage[]", "optional": true },
+        { "goName": "Leave", "jsonName": "leave", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "publicContentChange",
+      "tsName": "PublicContentChange",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Mark", "jsonName": "mark", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Ended", "jsonName": "ended", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Again", "jsonName": "again", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Whole", "jsonName": "whole", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Gone", "jsonName": "gone", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "Read", "jsonName": "read", "goType": "*publicContentSnapshotResponse", "tsType": "PublicContentSnapshotResult", "optional": true }
+      ]
     }
   ],
   "unions": [
     {
       "tsName": "PublicContentRequest",
-      "members": ["PublicContentSnapshotRequest", "PublicContentSearchRequest", "PublicContentCheckRequest", "PublicContentDiscussionsRequest"]
+      "members": ["PublicContentSnapshotRequest", "PublicContentSearchRequest", "PublicContentCheckRequest", "PublicContentDiscussionsRequest", "PublicContentCardsRequest"]
     }
   ]
 }

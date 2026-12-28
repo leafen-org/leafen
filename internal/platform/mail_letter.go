@@ -16,10 +16,11 @@ import (
 
 // An app's mail as it goes. The app writes its subject and its words, and
 // nothing else of it: Leafen writes whom it is from — the server, by its mail
-// settings —, where an answer goes (the contact its administrator gave), the
-// button, the event for a calendar, and the end, which says which app sent
-// it, that no one asks for a password by mail, and how to have no more of
-// that app's. What Leafen writes is in Korean or English, as all its mail is.
+// settings —, where an answer goes (the contact its administrator gave, or who
+// invites to the date in it: invitations.go), the button, the event for a
+// calendar, and the end, which says which app sent it, that no one asks for a
+// password by mail, and how to have no more of that app's. What Leafen writes
+// is in Korean or English, as all its mail is.
 
 // mailSays are Leafen's own words in an app's mail.
 var mailSays = map[string]map[string]string{
@@ -29,6 +30,7 @@ var mailSays = map[string]map[string]string{
 		"stop":     "이 앱의 메일 그만 받기",
 		"stopAsk":  "이 앱의 메일을 그만 받으려면 {contact}에 알려 주세요.",
 		"question": "궁금한 점은 {contact}에 물어보세요.",
+		"answers":  "초대에 대한 답과 이 메일의 답장은 {name} 님에게 갑니다.",
 	},
 	delivery.English: {
 		"open":     "Open {app}",
@@ -36,6 +38,7 @@ var mailSays = map[string]map[string]string{
 		"stop":     "Stop this app’s mails",
 		"stopAsk":  "To have no more of this app’s mails, tell {contact}.",
 		"question": "Questions go to {contact}.",
+		"answers":  "Your answer to the invitation, and a reply to this mail, go to {name}.",
 	},
 }
 
@@ -44,14 +47,16 @@ func saysIn(words map[string]string, line string, places ...string) string {
 	return strings.NewReplacer(places...).Replace(words[line])
 }
 
-// mailWords is what a mail an app asked for will say, in the language of whom it goes to.
-func (service *Service) mailWords(ctx context.Context, app *installed, asked mailAsked, tag string, guest bool) (keptMail, error) {
+// mailWords is what a mail an app asked for will say, in the language of whom
+// it goes to: texts are those kept that it names, by their IDs.
+func (service *Service) mailWords(ctx context.Context, app *installed, asked mailAsked, texts map[string]keptText, tag string, guest bool) (keptMail, error) {
 	kept := keptMail{Language: tag, Subject: asked.Subject, Text: asked.Text, ICS: asked.ICS}
 	if asked.Say != "" {
 		values, fixed := asked.saidAsked, ""
 		if guest {
 			values.Values, fixed = leadingNowhere(values.Values), "subject"
 		}
+		values.Values = withKept(values.Values, asked.Kept, texts)
 		words, in, err := service.said(ctx, app, tag, values, fixed, "subject", "text")
 		if err != nil {
 			return kept, err
@@ -60,9 +65,14 @@ func (service *Service) mailWords(ctx context.Context, app *installed, asked mai
 	} else if strings.ContainsAny(kept.Subject, "\r\n") {
 		return kept, saysNo(reasonRequest, "a mail's subject is one line")
 	}
-	if guest && kept.ICS != nil {
+	if kept.ICS != nil {
 		date := *kept.ICS
-		date.Title, date.Place = unlinked(date.Title), unlinked(date.Place)
+		if guest {
+			date.Title, date.Place = unlinked(date.Title), unlinked(date.Place)
+		}
+		if date.PlaceKept != "" {
+			date.Place, date.PlaceKept = saidShort(string(texts[date.PlaceKept]), maxMailSubject), ""
+		}
 		kept.ICS = &date
 	}
 	if kept.Subject = oneLine(kept.Subject); kept.Subject == "" {
@@ -180,14 +190,43 @@ func (service *Service) mailLetter(ctx context.Context, userID string, due []del
 	if why != "" {
 		return skip(why)
 	}
+	event, err := service.mailEvent(ctx, app, kept, at)
+	if err != nil {
+		return delivery.Letter{}, err
+	}
 	service.mailTried(app, id, userID, kept.Language)
 	return delivery.Letter{Address: address, Write: func(ctx context.Context) (delivery.Mail, error) {
-		return service.writtenMail(ctx, app, id, digest, kept, files, now)
+		return service.writtenMail(ctx, app, id, address, digest, kept, event, files)
 	}}, nil
 }
 
+// mailEvent is the date in a mail as a calendar gets it, asked for at a
+// moment, and nil for none: its organizer is read as the mail goes, so one who
+// took back what they let the app do is in no mail that still waited.
+func (service *Service) mailEvent(ctx context.Context, app *installed, kept keptMail, at string) (*delivery.MailEvent, error) {
+	date := kept.ICS
+	if date == nil {
+		return nil, nil
+	}
+	key, err := service.mailKey(ctx)
+	if err != nil {
+		return nil, err
+	}
+	asked, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return nil, err
+	}
+	organizer, err := service.organizer(ctx, app, date.Organizer, oneLine(app.manifest.NameIn(kept.Language)))
+	if err != nil {
+		return nil, err
+	}
+	event := delivery.MailEvent{UID: keyed(key, "event", app.manifest.ID, date.ID) + "@leafen", Title: date.Title, Place: date.Place,
+		Start: date.Start, End: date.End, Cancelled: date.Cancelled, Asked: asked, Organizer: organizer}
+	return &event, event.Check()
+}
+
 // writtenMail is a mail as delivery sends it.
-func (service *Service) writtenMail(ctx context.Context, app *installed, id, digest string, kept keptMail, files []delivery.MailFile, now time.Time) (delivery.Mail, error) {
+func (service *Service) writtenMail(ctx context.Context, app *installed, id, address, digest string, kept keptMail, event *delivery.MailEvent, files []delivery.MailFile) (delivery.Mail, error) {
 	language := delivery.WrittenLanguage(kept.Language)
 	words, origin := mailSays[language], service.linkOrigin()
 	name := oneLine(app.manifest.NameIn(kept.Language))
@@ -195,9 +234,13 @@ func (service *Service) writtenMail(ctx context.Context, app *installed, id, dig
 	if err != nil {
 		return delivery.Mail{}, err
 	}
-	written := delivery.Mail{Subject: kept.Subject, Language: language, Origin: origin, Body: delivery.MailWords(kept.Text), Files: files,
+	written := delivery.Mail{Subject: kept.Subject, Language: language, Origin: origin, Body: delivery.MailWords(kept.Text), Files: files, Event: event,
 		// The same for each try, so a mail program that is handed one twice shows one.
 		Headers: []string{"Message-ID: <" + strings.ToLower(id) + "@" + mailHost(origin) + ">"}}
+	invites := event != nil && event.Invites(address)
+	if invites {
+		answers = (&mail.Address{Name: event.Organizer.Name, Address: event.Organizer.Address}).String()
+	}
 	if answers != "" {
 		written.Headers = append(written.Headers, "Reply-To: "+answers)
 	}
@@ -205,22 +248,12 @@ func (service *Service) writtenMail(ctx context.Context, app *installed, id, dig
 	case kept.Link != "":
 		written.Action = delivery.MailAction{Label: saysIn(words, "open", "{app}", name), URL: kept.Link}
 	case kept.Open != "" && origin != "":
-		written.Action = delivery.MailAction{Label: saysIn(words, "open", "{app}", name), URL: origin + appLink(app.manifest.Slug, kept.Open)}
-	}
-	if kept.ICS != nil {
-		key, err := service.mailKey(ctx)
-		if err != nil {
-			return delivery.Mail{}, err
-		}
-		event := delivery.MailEvent{UID: keyed(key, "event", app.manifest.ID, kept.ICS.ID) + "@leafen", Title: kept.ICS.Title, Place: kept.ICS.Place,
-			Start: kept.ICS.Start, End: kept.ICS.End, Cancelled: kept.ICS.Cancelled}
-		file, err := event.File(appNow())
-		if err != nil {
-			return delivery.Mail{}, err
-		}
-		written.Files = append(written.Files, file)
+		written.Action = delivery.MailAction{Label: saysIn(words, "open", "{app}", name), URL: origin + appLink(app, kept.Open)}
 	}
 	notes := []string{saysIn(words, "from", "{app}", name, "{server}", service.serverName(ctx, language))}
+	if invites {
+		notes = append([]string{saysIn(words, "answers", "{name}", event.Organizer.Name)}, notes...)
+	}
 	if contact != "" {
 		notes = append(notes, saysIn(words, "question", "{contact}", contact))
 	}

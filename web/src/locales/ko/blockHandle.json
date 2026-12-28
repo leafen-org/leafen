@@ -218,7 +218,7 @@
     "optionKey": "옵션",
     "above": "위에 추가",
     "drag": "드래그해서 <note>옮기기</note>",
-    "menu": "클릭하거나<kbd>{{key}}</kbd>로 메뉴 열기"
+    "menu": "클릭하거나 <kbd>{{key}}</kbd>로 메뉴 열기"
   },
   "textColors": {
     "default": "기본 텍스트",

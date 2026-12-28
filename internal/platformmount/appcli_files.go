@@ -8,7 +8,8 @@ package platformmount
 const initWorker = `//go:build wasip1
 
 // {{name}}: notes its people keep together. Each action is a function the
-// screen runs by name (the manifest's actions); host.go is the SDK's helper.
+// screen runs by name (the manifest's actions); host.go and the host_*.go beside
+// it are the SDK's helper.
 package main
 
 import (
@@ -113,7 +114,7 @@ const initScreenScript = `// The screen: it runs the app's actions through the p
 // in its person's language — its words are ui/locales/<language>.json, English's
 // where a language or a word is missing. index.html has English's, and names the
 // word of each: data-say its text's, data-say-label a field's name.
-import { context, run, words } from "./leafen.js";
+import { context, copyText, on, run, words } from "./leafen.js";
 
 const list = document.getElementById("notes");
 const problem = document.getElementById("problem");
@@ -128,10 +129,24 @@ async function draw() {
   list.replaceChildren(...notes.map((note) => {
     const line = document.createElement("li");
     const by = document.createElement("small");
-    by.textContent = " — " + note.author;
-    line.append(note.body, by);
+    by.textContent = " — " + note.author + " ";
+    line.append(note.body, by, copying(note.body));
     return line;
   }));
+}
+
+// A button that copies a text, on a server opened by plain http too.
+function copying(text) {
+  const button = document.createElement("button");
+  button.textContent = say("copy");
+  button.addEventListener("click", async () => {
+    try {
+      if (await copyText(text)) button.textContent = say("copied");
+    } catch (error) {
+      problem.textContent = error.message;
+    }
+  });
+  return button;
 }
 
 form.addEventListener("submit", async (event) => {
@@ -146,7 +161,10 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-context.then(({ theme }) => { document.documentElement.dataset.theme = theme ?? "light"; });
+// Light or dark, as Leafen is for the person now, and as they change it.
+const look = ({ theme }) => { document.documentElement.dataset.theme = theme ?? "light"; };
+context.then(look);
+on("context", look);
 draw().catch((error) => { problem.textContent = error.message; });
 `
 
@@ -157,6 +175,8 @@ var initWords = map[string]string{
   "title": "Notes",
   "write": "Write a note",
   "add": "Add",
+  "copy": "Copy",
+  "copied": "Copied",
   "count_one": "{{count}} note",
   "count_other": "{{count}} notes"
 }
@@ -165,6 +185,8 @@ var initWords = map[string]string{
   "title": "메모",
   "write": "메모 쓰기",
   "add": "추가",
+  "copy": "복사",
+  "copied": "복사됨",
   "count_other": "메모 {{count}}개"
 }
 `,
@@ -196,4 +218,4 @@ const initReadme = "# {{name}}\n\nAn app for Leafen's app platform. `leafen-serv
 	"(English's where one is missing), and what the worker refuses with `worker/words/<language>.json`. `AGENTS.md` is the short guide; `docs/platform-apps.md` in Leafen's source the full one.\n\n" +
 	"    leafen app dev          try it on a Leafen of its own on this computer; `leafen app try` asks that one\n" +
 	"    leafen app build        pack it into <slug>-<version>.zip, building the worker\n\n" +
-	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go`, `ui/leafen.js`, `ui/leafen-doc.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"
+	"Install the package in Server admin → Apps → Install from file, or have your agent install it as `AGENTS.md` says. `worker/host.go` and the four `worker/host_*.go`, `ui/leafen.js`, `ui/leafen-doc.js` and `AGENTS.md` are the SDK's (Apache-2.0, `SDK-LICENSE`).\n"

@@ -1,8 +1,10 @@
 import { Extension } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { detectKeyboardShortcutPlatform } from "@/lib/keyboardShortcuts";
+import { visibleText } from "./caretAcrossEditors";
 
 /**
  * Home and End go to the start and end of the caret's line on screen, on
@@ -14,6 +16,10 @@ import { detectKeyboardShortcutPlatform } from "@/lib/keyboardShortcuts";
  * elsewhere to the line's ends.
  * Every text engine (page body, plain fields, table cells, formulas) carries
  * this one rule.
+ *
+ * The whole text's ends are the editor's to say (wholeTextEdge): the
+ * browser's own stop at a field standing apart in the text, a picture's
+ * caption or code, and Shift+End above one chose to its own line's end.
  *
  * Only the browser knows where a line on screen ends, so the caret moves
  * there first and the editor takes that place as its own selection in the
@@ -31,10 +37,17 @@ export const NativeTiptapLineKeys = Extension.create({
       if (!this.editor.isEditable || imeComposing(view) || !view.hasFocus() || !(state.selection instanceof TextSelection)) return false;
       const selection = view.dom.ownerDocument.getSelection();
       if (!selection?.rangeCount || typeof selection.modify !== "function") return false;
-      const whole = extend && detectKeyboardShortcutPlatform() === "mac";
-      selection.modify(extend ? "extend" : "move", forward ? "forward" : "backward", whole ? "documentboundary" : "lineboundary");
+      if (extend && detectKeyboardShortcutPlatform() === "mac") {
+        takeDomSelection(view);
+        const { doc, tr, selection: { anchor } } = view.state, edge = wholeTextEdge(view, forward);
+        if (edge === null) return false;
+        view.dispatch(tr.setSelection(TextSelection.create(doc, anchor, edge)));
+        revealPlace(view, edge);
+        return true;
+      }
+      selection.modify(extend ? "extend" : "move", forward ? "forward" : "backward", "lineboundary");
       takeDomSelection(view);
-      reveal(view.dom, selection);
+      revealCaret(view.dom, selection);
       return true;
     };
     return {
@@ -44,25 +57,42 @@ export const NativeTiptapLineKeys = Extension.create({
   },
 });
 
+/** The first or last place for a caret in a text's lines as they are drawn, a closed toggle's passed over; null with none. */
+function wholeTextEdge(view: EditorView, last: boolean) {
+  const { state } = view;
+  return visibleText(view, state, last ? state.doc.content.size : 0, last ? -1 : 1)?.from ?? null;
+}
+
+/** Scrolls until a place in a view's text shows. */
+export function revealPlace(view: EditorView, pos: number) {
+  reveal(view.dom, view.domAtPos(pos).node, () => view.coordsAtPos(pos));
+}
+
+/** Scrolls until the browser's own caret shows. */
+function revealCaret(root: HTMLElement, selection: Selection) {
+  const focus = selection.focusNode;
+  if (!focus) return;
+  const at = root.ownerDocument.createRange();
+  at.setStart(focus, selection.focusOffset);
+  at.collapse(true);
+  reveal(root, focus, () => at.getClientRects()[0] ?? at.getBoundingClientRect());
+}
+
 /**
  * Scrolls the boxes around the caret, nearest first, until it shows, as
  * the browser does for its own caret moves: selection.modify scrolls
  * nothing, and End on a long line of code with wrapping off left its end
  * out of sight.
  */
-function reveal(root: HTMLElement, selection: Selection) {
-  const focus = selection.focusNode;
-  if (!focus || !root.contains(focus)) return;
-  const at = root.ownerDocument.createRange();
-  at.setStart(focus, selection.focusOffset);
-  at.collapse(true);
+function reveal(root: HTMLElement, focus: Node, place: () => { left: number; right: number; top: number; bottom: number }) {
+  if (!root.contains(focus)) return;
   for (let box = focus instanceof Element ? focus : focus.parentElement; box && box !== root.ownerDocument.body; box = box.parentElement) {
     const style = getComputedStyle(box);
     const across = /auto|scroll/u.test(style.overflowX) && box.scrollWidth > box.clientWidth;
     const down = /auto|scroll/u.test(style.overflowY) && box.scrollHeight > box.clientHeight;
     if (!across && !down) continue;
-    const caret = at.getClientRects()[0] ?? at.getBoundingClientRect(), frame = box.getBoundingClientRect();
-    if (!caret.width && !caret.height && !caret.left && !caret.top) return;
+    const caret = place(), frame = box.getBoundingClientRect();
+    if (!caret.right && !caret.bottom && !caret.left && !caret.top) return;
     // Across, a caret out of sight comes to the middle, as the browser's does (End shows a line's end, Home its start).
     const left = frame.left + box.clientLeft, right = left + box.clientWidth;
     const top = frame.top + box.clientTop, bottom = top + box.clientHeight;

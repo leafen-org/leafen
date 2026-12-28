@@ -41,8 +41,9 @@ func trustAccountEmailIn(app core.App, workspaceID, userID, email string, now ti
 // the server's mail, else unproven there and trusted inside the invitation's
 // workspace — nowhere for a service's own invitation, which has none
 // (workspaceID ""). One the server had proven before the link (wasProven)
-// stays so.
-func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed, wasProven bool, now time.Time) error {
+// stays so. One of the company's people sending the invitation (vouched,
+// invitationVouches) says where the account is from.
+func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed, wasProven, vouched bool, now time.Time) error {
 	email = normalizePageShareEmail(email)
 	if mailed {
 		_, err := app.DB().NewQuery(`DELETE FROM {{leafen_unproven_account_emails}} WHERE [[email]] = {:email} AND [[user_id]] = {:userId}`).
@@ -52,7 +53,11 @@ func keepInvitedAddress(app core.App, userID, email, workspaceID string, mailed,
 	if wasProven {
 		return nil
 	}
-	if err := markAccountEmailUnproven(app, userID, email); err != nil || workspaceID == "" {
+	mark := markAccountEmailUnproven
+	if vouched {
+		mark = markGivenEmailUnproven
+	}
+	if err := mark(app, userID, email); err != nil || workspaceID == "" {
 		return err
 	}
 	return trustAccountEmailIn(app, workspaceID, userID, email, now)

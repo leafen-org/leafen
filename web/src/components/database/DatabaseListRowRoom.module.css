@@ -103,12 +103,6 @@
   :has(> :is(.cardCheckbox, .personChip, [data-number-display]))) {
   display: block;
 }
-/* A files value keeps its files on one line in its room, each narrowing with
-   the others to its 40px least and ending its name in "…". */
-.listField:not(:global([data-phone="true"]) *) .filesChips {
-  flex-wrap: nowrap;
-  min-width: 0;
-}
 /* A files value stands in a slot as wide as all its files (each at most its
    200), and shows its share of the row reckoned on that slot rather than on
    the row, at least 150, the rest of the slot left empty. On a phone it is no

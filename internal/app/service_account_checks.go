@@ -43,6 +43,9 @@ func accountChecks(app core.App) account.Checks {
 			return serviceSignInWays(ctx, app, userIDs)
 		},
 		Administrator: func(_ context.Context, userID string) (bool, error) { return isAdministrator(app, userID) },
+		StillUsed: func(ctx context.Context, by account.Identity, userID string) (account.StillUsed, error) {
+			return serviceStillUsed(ctx, app, by, userID)
+		},
 		AccountByEmail: func(ctx context.Context, email string) (string, bool, error) {
 			return accountNamedByEmail(ctx, app, email)
 		},
@@ -60,8 +63,9 @@ func accountChecks(app core.App) account.Checks {
 		},
 		WorkHeld:     func() bool { return serverWorkHeld(app) },
 		DataHistory:  func(context.Context) (account.DataHistory, error) { return serviceDataHistory(app) },
-		PublicOrigin: publicServerOrigin,
+		PublicOrigin: publicServerOrigin, OutwardOrigin: outwardServerOrigin,
 		HandOnOrigin: handOnOrigin,
+		RootNameHeld: func(name string) bool { return rootNameHeld(app, name) },
 		FrameOrigins: framingOrigins,
 		Language: func(ctx context.Context, userID string) (string, error) {
 			return accountLanguageCodeIn(ctx, app, userID)
@@ -82,6 +86,9 @@ func accountChecks(app core.App) account.Checks {
 		},
 		SignIns: func(_ context.Context, by account.Identity, userIDs []string, before time.Time, limit int) ([]account.SignIn, error) {
 			return serviceSignIns(app, by, userIDs, before, limit)
+		},
+		SignInDays: func(_ context.Context, by account.Identity, userIDs []string, zone *time.Location, before time.Time, limit int) ([]account.SignIn, error) {
+			return serviceSignInDays(app, by, userIDs, zone, before, limit)
 		},
 		Sessions: func(_ context.Context, by account.Identity, userID string) ([]account.Session, error) {
 			return serviceSessions(app, by, userID)
@@ -114,10 +121,14 @@ func accountChecks(app core.App) account.Checks {
 		TellPeople: func(ctx context.Context, userIDs []string, notice account.AppNotice) error {
 			return tellServicePeople(ctx, app, userIDs, notice)
 		},
+		TellAdded: func(ctx context.Context, userIDs []string, notice account.AddedNotice) error {
+			return tellServiceAdded(ctx, app, userIDs, notice)
+		},
 		Seal: func(value string) (string, error) {
 			return encryptAdministratorSetting(app, cipherServiceSecret, value)
 		},
-		Unseal: func(sealed string) (string, error) { return decryptAdministratorSetting(app, sealed) },
+		Unseal:  func(sealed string) (string, error) { return decryptAdministratorSetting(app, sealed) },
+		Returns: serviceSignInReturns(app),
 		ServerName: func(_ context.Context, language string) (string, bool, error) {
 			return serviceServerName(app, language)
 		},
@@ -130,12 +141,16 @@ func accountChecks(app core.App) account.Checks {
 		NoteAdministered: func(ctx context.Context, line account.Administered) error {
 			return noteServiceAdministered(ctx, app, line)
 		},
-		AppsDiskLow: (&appsDisk{app: app, low: map[*dataDiskWatch]bool{}}).lowNow,
+		ServiceStanding: serviceStanding,
+		TurnOnService:   func(ctx context.Context, name, by string) error { return turnOnServiceFor(ctx, app, name, by) },
+		AppsDiskLow:     (&appsDisk{app: app, low: map[*dataDiskWatch]bool{}}).lowNow,
 		MayLeave: func(ctx context.Context, userID string, what account.Leaving) (bool, error) {
 			return serviceMayLeave(ctx, app, userID, what)
 		},
-		PublicCaller: requestPublicCaller,
-		Revocations:  func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
+		AppPictures:   appPicturesOutside,
+		PublicCaller:  requestPublicCaller,
+		AddressHidden: clientAddressHidden,
+		Revocations:   func(context.Context) (account.AppRevocations, error) { return serviceAppRevocations(app) },
 		CatalogPackage: func(ctx context.Context, catalogID, appID string) (account.CatalogPackage, error) {
 			return serviceCatalogPackage(ctx, app, catalogID, appID, true)
 		},
@@ -152,7 +167,7 @@ func accountChecks(app core.App) account.Checks {
 			if err := json.Unmarshal(input, &asked); err != nil {
 				return nil, err
 			}
-			return json.Marshal(draftBugReport(ctx, app, userID, address, asked))
+			return json.Marshal(draftBugReport(ctx, app, bugReportBy{userID: userID, address: address}, asked))
 		},
 	}
 }

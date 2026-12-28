@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Nie udało się utworzyć bazy danych",
   "pasteRefused": "Zawartość schowka jest zbyt duża, zbyt głęboko zagnieżdżona lub nieobsługiwana. Nic nie zostało wklejone. Skopiuj mniejszy fragment i spróbuj ponownie.",
+  "pasteOnDatabasePage": "Tutaj można wkleić tylko elementy skopiowane z tej bazy danych. Aby wkleić cokolwiek innego, otwórz stronę i wklej to do środka.",
   "pasteTooLarge": "Nic nie wklejono: jednorazowo można wkleić maksymalnie {{lines}} linii. Wklej treść w częściach lub zaimportuj ją jako plik.",
   "pasteLimits": "Zobacz limity",
   "starter": {

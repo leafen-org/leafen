@@ -184,6 +184,9 @@ func advancePageDuplication(ctx context.Context, app core.App, jobID string) err
 			}
 		case pageDuplicationPhasePublishing:
 			done, err := publishPageDuplicationTargets(txApp, job)
+			if err == nil && done {
+				done, err = nameCopiesBeside(txApp, job)
+			}
 			if err != nil {
 				return err
 			}

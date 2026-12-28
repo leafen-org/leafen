@@ -1,9 +1,10 @@
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { compareGraphOrder, type ContentGraph, type GraphOperation, type GraphRow, type GraphView } from "@/contentGraph";
-import type { DatabaseRowPagePresentationInput } from "@/databaseRowPageWire.generated";
+import type { DatabaseRowPagePresentationInput, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { createDatabaseToolbarTemplateRow, readDatabaseToolbarConfig } from "@/databaseToolbarConfigApi";
 import { placeCaret } from "@/components/editor/focus";
 import { rowOrderWithNew, rowsInViewOrder } from "@/components/database/viewRowOrder";
+import { heldKeptInPlace } from "@/lib/heldInPlace";
 import { collectAuthenticatedContentGraph, collectContentGraphToFirstRow } from "@/lib/authenticatedContentGraph";
 import type { PagePresentationChange } from "@/components/page/pagePresentation";
 import { sendContentGraphChange } from "@/lib/contentGraphSend";
@@ -12,13 +13,13 @@ import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { newRowStart } from "@/lib/newRowStart";
 import { makeRowHere, rowPageMadeHere, tellRowMadeHere } from "@/lib/rowMadeHere";
 import { rowPlaceAsWritten } from "@/lib/rowPlaceKept";
-import { sendRowPresentation } from "@/lib/rowValuesKept";
+import { rowValueOf, sendRowPresentation, sendRowValues } from "@/lib/rowValuesKept";
 import {
   fillRowFromTemplateAhead, heldRowTemplate, madeFromTemplate, readRowTemplateAhead, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon,
 } from "@/lib/rowTemplateHere";
 import { isNewSprintName } from "@/lib/sprintRows";
 import type { TextSpan } from "@/lib/types";
-import { sameTitle } from "@/lib/titleMerge";
+import { sameTitle, type TitleValue } from "@/lib/titleMerge";
 import { graphEditsDatabase } from "@/lib/databaseEditableAlone";
 import type { Session } from "@/types";
 import type { SidebarLayoutShortcut, SidebarLayoutView } from "@/workspaceMembershipWire.generated";
@@ -276,6 +277,8 @@ export function focusNewRowTitle(rowId: string, tries = 40) {
   );
   if (title) {
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      // What is being typed for it in its place gives it the caret as that rests (heldInPlace.ts).
+      if (heldKeptInPlace()) return;
       if (!isNewSprintName(title.textContent) || !placeCaret(title, "select")) title.focus();
     }));
     return;
@@ -312,19 +315,20 @@ export function sameSidebarViewRowName(a: SidebarViewRowName, b: SidebarViewRowN
 
 /**
  * Renames a view section's row, as a sidebar page's "이름 바꾸기" does: the
- * row's title alone is written through the page holding its database, with
- * the spans its rename box kept — its mentions — or as plain words when the
- * box opened with none; a name it already has only as a step of ⌘Z
- * (`again`). Answers the name written, or null when nothing was.
+ * row's title alone is written over the one it was typed on (`typedOn`),
+ * another's words saved since staying, with the spans its rename box kept —
+ * its mentions — or as plain words when the box opened with none; a name it
+ * already has only as a step of ⌘Z (`again`). Answers the name written, or
+ * null when nothing was.
  */
 export async function renameSidebarViewRow(
-  session: Session, view: SidebarLayoutView, graph: ContentGraph, rowId: string, name: SidebarViewRowName, again = false,
+  session: Session, view: SidebarLayoutView, graph: ContentGraph, rowId: string, name: SidebarViewRowName, again = false, typedOn?: TitleValue,
 ): Promise<SidebarViewRowName | null> {
   const change = sidebarViewRowNameChange(view, graph, rowId, name);
   if (!change) return null;
   const now = sidebarViewRowName(view, graph, rowId);
   if (!again && now && (sameSidebarViewRowName(change.written, now) || !name.spans && change.written.title === now.title)) return null;
-  await sendContentGraphChange(session, view.pageId, [change.operation]);
+  await sendRowValues(session, rowId, { values: change.values, ...(typedOn ? { expected: { [change.propertyId]: rowValueOf("title", typedOn) } } : {}) }, view.pageId);
   return change.written;
 }
 
@@ -341,8 +345,9 @@ export function sidebarViewRowNameChange(view: SidebarLayoutView, graph: Content
   const spans = name.spans && name.spans.map((span) => span.text).join("") === value ? name.spans : undefined;
   const written: SidebarViewRowName = spans ? { title: value, spans } : { title: value };
   // Written as the row it read, where it stands (rowPlaceKept.ts): one deleted for good elsewhere since isn't made again by its name.
-  const operation: GraphOperation = { kind: "upsertRow", row: rowPlaceAsWritten(graph, { ...row, values: { [property.id]: { type: "title", value, ...(name.spans ? { spans: spans ?? [] } : {}) } } }) };
-  return { operation, written };
+  const values: Record<string, DatabaseRowPageValue> = { [property.id]: { type: "title", value, ...(name.spans ? { spans: (spans ?? []) as DatabaseRowPageValue["spans"] } : {}) } };
+  const operation: GraphOperation = { kind: "upsertRow", row: rowPlaceAsWritten(graph, { ...row, values: values as GraphRow["values"] }) };
+  return { operation, propertyId: property.id, values, written };
 }
 
 /**

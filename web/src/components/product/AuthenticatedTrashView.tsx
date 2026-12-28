@@ -12,7 +12,7 @@ import { asPartOfStep } from "@/components/editor/pageUndo";
 import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { drainPagePermanentDelete, sendUntilAnswered } from "@/lib/nativeTrashLifecycle";
 import { databasePagePlace, placeUnder } from "@/lib/pagePath";
-import { pageTrashRoot, restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
+import { deleteClosedFor, pageTrashRoot, restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { pathLeavesOwnPages } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
@@ -105,7 +105,7 @@ export function AuthenticatedTrashView({
       const root = pageTrashRoot(page, (id) => byId.get(id));
       // One the trash holds with a database's page above it (a path piece, pageTrash.ts) lists as it did;
       // one its reader may not bring back isn't theirs to list.
-      if (root && byId.has(root.id) && !restoreClosedFor(page, root)) nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt });
+      if (root && byId.has(root.id) && !restoreClosedFor(page, root)) nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt, deleteClosed: deleteClosedFor(page, root) });
     }
     return nested;
   }, [pages, workspace.id]);

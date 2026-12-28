@@ -8,7 +8,7 @@ import (
 	"leafen.org/leafen/internal/outbound"
 )
 
-// The changes an app was handed (tables.go) whose action failed every time:
+// The changes an app was handed (tables.go, follows.go) whose action failed every time:
 // the pages hand each five times and then let it go, so nothing of it would
 // be left but a line in the server's log. The platform keeps, for as long as
 // a webhook's calls, that one was lost and why, and the administrator reads
@@ -49,7 +49,9 @@ func (service *Service) clearLostEvents(ctx context.Context) {
 
 // eventView is one of the changes an app hears of, as the administrator sees it.
 type eventView struct {
-	Key   string   `json:"key"`
+	Key string `json:"key"`
+	// Types are the changes, as the pages name them, or databaseRowsChanged
+	// for the databases its people chose (perPerson).
 	Types []string `json:"types"`
 	// Table is the key of the app's table whose rows it is about, "" for any change.
 	Table string `json:"table,omitempty"`
@@ -59,11 +61,17 @@ type eventView struct {
 	LastError string `json:"lastError,omitempty"`
 }
 
+// databaseRowsChanged is what a perPerson event hears of, named as the pages name a change.
+const databaseRowsChanged = "database.rows_changed"
+
 // eventsOf is what an app hears of, for the administrator.
 func (service *Service) eventsOf(ctx context.Context, app *installed) []eventView {
 	views := []eventView{}
 	for _, event := range app.manifest.Events {
 		view := eventView{Key: event.Key, Types: event.Types, Table: event.DataSource}
+		if event.PerPerson {
+			view.Types = []string{databaseRowsChanged}
+		}
 		_ = service.records().QueryRowContext(ctx, `SELECT count(*) FROM event_failures WHERE app_id = ? AND event = ?`,
 			app.manifest.ID, event.Key).Scan(&view.Failed)
 		if view.Failed > 0 {

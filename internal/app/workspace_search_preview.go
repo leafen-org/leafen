@@ -116,6 +116,19 @@ func readPagePreview(event *core.RequestEvent) error {
 			errorCodeWorkspaceSearchFailed, "Couldn't read the page.",
 		)
 	}
+	// One closed to the reader is no place of the card's (names_above_as_read.go).
+	if database.DataSourceID != "" {
+		opens, err := databaseNamedTo(event.App, user.Id, database.DataSourceID)
+		if err != nil {
+			return workspaceSearchInternalError(
+				event, err, persistentReadWorkspaceSearch, "preview-database",
+				errorCodeWorkspaceSearchFailed, "Couldn't read the page.",
+			)
+		}
+		if !opens {
+			database.ContainerPageID, database.Title, database.Spans = "", "", ""
+		}
+	}
 	// A database's name as its reader reads it (page_name_mentions.go).
 	named := readerCloser(event.App, user.Id)
 	// Its verification, for the mark after a mention of a page the reader's

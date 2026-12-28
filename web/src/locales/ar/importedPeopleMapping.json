@@ -21,7 +21,7 @@
   "usageMentions_few": "{{count}} إشارات",
   "usageMentions_many": "{{count}} إشارة",
   "usageMentions_other": "{{count}} إشارة",
-  "usageRecords": "في الصفحات أو التعليقات أو التفاعلات التي أنشأها",
+  "usageRecords": "إنشاء صفحات وتعليقات وتفاعلات",
   "place": "في “{{title}}”",
   "apply": "تطبيق المطابقة",
   "applying": "جارٍ التطبيق…",

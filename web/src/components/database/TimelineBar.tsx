@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { DbProperty, Page } from "@/lib/types";
 import type { PropertyValueReadContext } from "./PropValue";
 import { PropValue } from "./PropValue";
@@ -71,6 +71,8 @@ type TimelineBarProps = {
   dateEnd: string;
   /** Too short for its title and values, which run on past its end (timelineBarNarrow). */
   narrow: boolean;
+  /** How much of its name shows, where its sub-items' toggle leaves room for more than a name running out is cut to (timelineToggleNameRoom). */
+  nameRoom: number | undefined;
   /** Moved "whole" with the pointer, or stretched by its start or end (drawn over the days it would take). */
   moving: false | "whole" | "start" | "end";
   tint: ColorName | undefined;
@@ -101,7 +103,7 @@ function sameItem(left: TimelineRenderedRow, right: TimelineRenderedRow) {
  * value. The value context, made anew as any row comes or goes, counts only
  * where a value it shows reads other rows (sameOwnRowValues).
  */
-export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, dateEnd, narrow, moving, tint, parentTitle, editingNew,
+export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, dateEnd, narrow, nameRoom, moving, tint, parentTitle, editingNew,
   dependencyFrom, barRef, frame, context, ways }: TimelineBarProps) {
   const id = item.row.id, line = item.line ?? id;
   const values = (run: readonly DbProperty[]) => run.length ? <span className={styles.timelineBarMeta} data-timeline-bar-values>
@@ -131,7 +133,8 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
       data-moment={item.last < item.first ? "true" : undefined}
       data-conditional-color={tint}
       title={`${title} · ${dateStart}${dateEnd !== dateStart ? ` – ${dateEnd}` : ""}`}
-      style={{ gridColumn: `${item.first + 1} / span ${Math.max(1, item.last - item.first + 1)}`, gridRow: item.lane + 1, ...(tint ? { background: conditionalColorBackground(tint) } : {}) }}
+      style={{ gridColumn: `${item.first + 1} / span ${Math.max(1, item.last - item.first + 1)}`, gridRow: item.lane + 1,
+        ...(tint ? { background: conditionalColorBackground(tint) } : {}), ...(nameRoom ? { "--timeline-name-room": `${nameRoom}px` } as CSSProperties : {}) }}
       onPointerDown={(event) => ways.begin(event, item, "move")}
       onPointerUp={() => ways.pointerUp()}
     >

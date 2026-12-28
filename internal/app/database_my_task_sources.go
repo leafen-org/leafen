@@ -133,8 +133,10 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 		return nil, err
 	}
 	// Every one the person reads is offered, however many come before it;
-	// a page holding several is judged once (access_memo.go).
+	// a page holding several is judged once (access_memo.go). One whose
+	// tasks' assignees they don't see has no task for them (myTaskSight).
 	app = withAccessMemo(app)
+	sight := newDatabaseValueSight(app, principalID)
 	candidates := []databaseMyTaskSourceWire{}
 	for _, database := range databases {
 		roles := databaseTaskRoles{}
@@ -144,6 +146,11 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 		if listed, err := myTaskDatabaseListed(app, principalID, database.PageID); err != nil {
 			return nil, err
 		} else if !listed {
+			continue
+		}
+		if assignee, err := sight.property(roles.AssigneePropertyID); err != nil {
+			return nil, err
+		} else if !assignee.Values {
 			continue
 		}
 		path, err := myTaskSourcePath(app, workspace.PrincipalID, workspace.WorkspaceID, database.PageID)
@@ -156,21 +163,34 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 		}
 		// What a task made in it takes, so the page can make one on its device
 		// first (myTaskMadeHere.ts): its title, the person as its assignee, the
-		// first To-do option of a status (a checkbox starts unchecked), and where
-		// its due date is written.
+		// first To-do option of a status (a checkbox starts unchecked) they may
+		// set in it, and where its due date is written.
 		titleID, status, err := loadMyTaskProperties(app, database.DataSourceID, roles.StatusPropertyID)
 		if err != nil {
 			return nil, err
 		}
 		firstToDo := ""
-		if !status.checkbox {
-			firstToDo = status.first[0]
+		if !status.checkbox && status.first[0] != "" {
+			made := myTaskMadeValues(principalID, titleID, "", roles, status)
+			if err := withoutUneditableValues(app, principalID, database.DataSourceID, map[string]map[string]graphRowValue{"": made}); err != nil {
+				return nil, err
+			}
+			if _, sets := made[roles.StatusPropertyID]; sets {
+				firstToDo = status.first[0]
+			}
+		}
+		// A status the person doesn't see tells nothing of its options.
+		options := status.wire()
+		if shown, err := sight.property(roles.StatusPropertyID); err != nil {
+			return nil, err
+		} else if !shown.Named {
+			options = []databaseMyTaskStatusOptionWire{}
 		}
 		candidates = append(candidates, databaseMyTaskSourceWire{
 			DataSourceID: database.DataSourceID, PageID: database.PageID, Title: database.Title, Icon: database.Icon, IconType: database.IconType,
 			CanEdit: canEdit, Path: path, TitlePropertyID: titleID, AssigneePropertyID: roles.AssigneePropertyID,
 			StatusPropertyID: roles.StatusPropertyID, FirstToDoOptionID: firstToDo, DueDatePropertyID: roles.DueDatePropertyID,
-			StatusOptions: status.wire(), CreatedAt: database.Created,
+			StatusOptions: options, CreatedAt: database.Created,
 		})
 	}
 	return candidates, nil

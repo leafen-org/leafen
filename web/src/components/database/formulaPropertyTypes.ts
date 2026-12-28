@@ -55,26 +55,26 @@ export function formulaPropertyTypes(
     if (done) return done;
     if (reading.has(property.id)) return { type: "unknown" };
     reading.add(property.id);
-    const read = formulaValueTypeOf(String(config.formula ?? config.expression ?? ""), within(among, among === properties && pageFields));
+    const read = formulaValueTypeOf(String(config.formula ?? config.expression ?? ""), within(among));
     const found: FormulaShape = read ? { type: read.type, ...(read.item ? { item: read.item } : {}) } : { type: "unknown" };
     reading.delete(property.id);
     known.set(property.id, found);
     return found;
   };
-  // A page's property, of its database's properties: null where it hasn't it, undefined where they aren't known.
+  // A page's property, of its database's properties, or its own field where none is called so: null where it hasn't
+  // it, undefined where they aren't known.
   const ofPage = (name: string, source: string) => {
     const among = source === own ? properties : related?.[source];
-    if (!among) return undefined;
-    const found = resolveFormulaPropertyReference(among as readonly (TypedProperty & FormulaPropertyReferenceTarget)[], name);
-    return found ? typeOf(found, among) : null;
+    return among && named(among, name);
   };
-  const within = (among: readonly TypedProperty[], fields: boolean): FormulaPropertyType => (name, source) => {
-    if (source !== undefined) return ofPage(name, source);
+  const within = (among: readonly TypedProperty[]): FormulaPropertyType => (name, source) =>
+    source !== undefined ? ofPage(name, source) : named(among, name);
+  const named = (among: readonly TypedProperty[], name: string): FormulaShape | null => {
     const targets = among as readonly (TypedProperty & FormulaPropertyReferenceTarget)[];
-    const field = fields ? formulaPageField(targets, name) : undefined;
+    const field = pageFields ? formulaPageField(targets, name) : undefined;
     const found = field ? undefined : resolveFormulaPropertyReference(targets, name);
     // A name it hasn't: null, as a page's (formulaTypes.ts takes it as not found).
     return field ? formulaPropertyShape(field.type) : found ? typeOf(found, among) : null;
   };
-  return within(properties, pageFields);
+  return within(properties);
 }

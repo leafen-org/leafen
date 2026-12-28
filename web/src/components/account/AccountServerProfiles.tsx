@@ -13,7 +13,7 @@ import { AccountSwitcherKeys } from "./AccountSwitcherKeys";
 import { styles } from "./accountSettingsStyles";
 import nameStyles from "@/components/settings/ServerNameField.module.css";
 import own from "./AccountServerProfiles.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { openOwnSpaceHere, useOwnSpaceOffer } from "@/lib/ownSpaceHere";
 import type { ProfileWorkspace } from "@/lib/profileRegistry";
 import { namedWorkspaces } from "@/lib/profileWorkspaceNames";
@@ -132,7 +132,7 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
                 {renaming === profile.id ? (
                   <input className={`${nameStyles.input} ${nameStyles.stacked}`} defaultValue={profile.label} maxLength={40} placeholder={serverName} autoFocus
                     aria-label={t("serverAccountsLabel")} title={labelHint} data-server-profile-label
-                    onKeyDown={(event) => { if (fieldEnter(event) || event.key === "Escape") event.currentTarget.blur(); }}
+                    onKeyDown={(event) => { if (fieldEnter(event) || fieldEscape(event)) event.currentTarget.blur(); }}
                     onBlur={(event) => {
                       setRenaming("");
                       if (event.currentTarget.value.trim() === profile.label) return;

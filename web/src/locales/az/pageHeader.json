@@ -25,6 +25,7 @@
     "pickDate": "Tarix seç",
     "untilAction": "Bu tarixə qədər təsdiqlə",
     "verified": "Təsdiqlənib",
+    "expired": "Təsdiqin vaxtı bitib",
     "someone": "kimsə",
     "verifiedUntil": "{{date}} tarixinə qədər",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> tərəfindən müddətsiz təsdiqlənib",

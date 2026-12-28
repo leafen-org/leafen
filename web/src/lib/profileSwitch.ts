@@ -21,6 +21,7 @@ import { givenKeysSettling } from "./givenListKeys";
 import { startRemoteSignOut } from "./remoteSignOut";
 import { requestWorkspaceCreate, requestWorkspaceOpen } from "./startAsks";
 import { handOffUrl, refreshServerLists } from "./switcherLists";
+import { goesToPlace } from "./windowTab";
 
 // How long a switch to another server's page waits for this server's keys being given it (givenListKeys.ts).
 const KEYS_WAIT_MS = 800;
@@ -35,7 +36,8 @@ const KEYS_WAIT_MS = 800;
  * `addAccount` opens it at signing in another account there, as its own
  * "내 다른 계정 추가" does (serverAccounts.ts): the tab keeps that across its start
  * over, and another server's page takes it with the hand-over. `account`,
- * one signed in there, is the one another server's page opens in.
+ * one signed in there, is the one another server's page opens in, as the app
+ * does the one used last there.
  * The screens it meets before an account there has a language — its sign-in,
  * an invitation, a setup — read in the language of the account signed in
  * here, not the device's, however it is opened (2026-12-02: another server's
@@ -50,6 +52,7 @@ export function openProfile(profileId: string, workspaceId = "", at = "", create
   const path = at || (workspaceId ? "/" : target?.lastPath || "/");
   if (isPackagedClient()) {
     setActiveProfileId(profileId);
+    goesToPlace({ profile: profileId, user: account, workspace: workspaceId });
     requestWorkspaceOpen(workspaceId);
     if (create) requestWorkspaceCreate();
     if (addAccount) beginAddingAccount();
@@ -116,7 +119,7 @@ export async function openAccountOnServer(profileId: string, userId: string, wor
     return false;
   }
   // The one used last there goes where its server was last; another where it was.
-  openProfile(profileId, workspaceId, at || (workspaceId || change.usedLast ? "" : accountPathOn(profileId, userId)), create);
+  openProfile(profileId, workspaceId, at || (workspaceId || change.usedLast ? "" : accountPathOn(profileId, userId)), create, false, userId);
   return true;
 }
 

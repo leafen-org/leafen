@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "ፋይል ወይም ምስል አክል",
   "buttonExecutionFailed": "አዝራሩን ማስኬድ አልተቻለም",
+  "buttonExecutionPropertyClosed": "ይህ አዝራር ማየት ወይም መቀየር የማይችሉትን ንብረት ስለሚጠቀም አልሰራም። ለዳታቤዙ ሙሉ መዳረሻ ያለውን ሰው ንብረቱን እንዲከፍትልዎ ይጠይቁ።",
   "buttonExecutionRefused": "ይህ የአዝራር ንብረት ሊከናወን የማይችል እርምጃ አለው። “ንብረት አርትዕ” ውስጥ ይፈትሹት።",
   "buttonExecutionTargetMissing": "ይህ የአዝራር ንብረት እርምጃ የሚያመለክተው ዳታቤዝ ወይም ገጽ እዚህ የለም። “ንብረት አርትዕ” ውስጥ እንደገና ይምረጡት።",
   "calendarWeekdays": {

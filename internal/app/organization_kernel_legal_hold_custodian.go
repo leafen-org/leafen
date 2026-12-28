@@ -8,4 +8,7 @@ var (
 	LegalHoldCustodianKeepsPageSQL      = legalHoldCustodianKeepsPageSQL
 	LegalHoldCustodianKeepsWorkspaceSQL = legalHoldCustodianKeepsWorkspaceSQL
 	LegalHoldCustodianPageTermsSQL      = legalHoldCustodianPageTermsSQL
+	LegalHoldPagePathSQL                = legalHoldPagePathSQL
+	LegalHoldPageScopeKeepsSQL          = legalHoldPageScopeKeepsSQL
+	LegalHoldPageTreeSQL                = legalHoldPageTreeSQL
 )

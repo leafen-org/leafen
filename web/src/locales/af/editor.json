@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Kon nie databasis skep nie",
   "pasteRefused": "Hierdie knipbordinhoud is te groot, te diep genes of nie ondersteun nie. Niks is geplak nie. Kopieer ’n kleiner gedeelte en probeer weer.",
+  "pasteOnDatabasePage": "Net items wat uit hierdie databasis gekopieer is, kan hier geplak word. Om iets anders te plak, maak ’n bladsy oop en plak dit daarin.",
   "pasteTooLarge": "Niks is geplak nie: een plak kan tot {{lines}} reëls wees. Plak dit in dele, of voer dit as ’n lêer in.",
   "pasteLimits": "Sien perke",
   "starter": {

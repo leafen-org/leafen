@@ -11,7 +11,7 @@ import type { AutomationAction, AutomationValueExpression, DbProperty, DbView, P
 import { admitAutomationDocument, admitAutomationEditorInputs, type AutomationEditorBounds } from "./automationActionBudget";
 import { addedPageStepDropped } from "./automationStepResults";
 import { automationStepsRead } from "@/lib/automationStepsRead";
-import { automationStepUnset } from "./automationStepUnset";
+import { automationNumberUnread, automationStepUnset } from "./automationStepUnset";
 
 export type AutomationEditorSurface =
   | "database_button"
@@ -268,7 +268,7 @@ export function automationEditorActionsValid(
       continue;
     }
     if (action.type === "edit_property") {
-      if (!action.propertyId || !expressionValid(action.value, knownVariables)) return false;
+      if (!action.propertyId || !expressionValid(action.value, knownVariables) || automationStepUnset(action) || automationNumberUnread(action, properties)) return false;
       if (automationValueTypeWrong(action.value, properties.find((property) => property.id === action.propertyId), properties)) return false;
     } else if (action.type === "insert_blocks") {
       if (!action.blocks?.length && !action.sourceBlockId) return false;
@@ -307,7 +307,7 @@ export function automationEditorActionsValid(
     } else if (action.type === "send_slack") {
       if (!action.connectionId.trim() || !action.channelId.trim() || !automationMessageWritten(action)) return false;
     } else if (action.type === "run_app_action") {
-      if (!action.appInstallId || !action.appAction) return false;
+      if (automationStepUnset(action)) return false;
     } else if (action.type === "show_confirmation") {
       if (
         (action.title !== undefined && !action.title.trim())
@@ -339,6 +339,8 @@ export function automationActionProblem(
   /** The actions it is among: given, an edit naming an add step not before it lacks that step (automationStepResults.ts). */
   actions?: readonly AutomationAction[],
 ): string | null {
+  // One closed to its reader isn't theirs to mend: a run of it says so (buttonPropertyClosed).
+  if (action.closed) return null;
   // A formula its editor names a problem in: "속성 편집"'s says it can't be read or has a
   // type error, a variable's, a page line's or a message's says so where it stands, its card red once asked for.
   const fault = properties && names ? automationActionFormulaFault(action, properties, names) : null;
@@ -379,6 +381,7 @@ export function automationActionProblem(
       return linesTypeWrong(action.changes, properties) ? `${PROBLEM}.formulaType` : faulty;
     case "edit_property":
       if (!action.propertyId) return `${PROBLEM}.property`;
+      if (automationNumberUnread(action, properties)) return `${PROBLEM}.numberUnread`;
       if (fault?.parse) return `${PROBLEM}.formulaParse`;
       // A formula of a type its property can't take, or one naming what it doesn't know: "수식에 유형 오류가
       // 있습니다.".

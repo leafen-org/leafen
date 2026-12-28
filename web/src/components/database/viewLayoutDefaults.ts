@@ -3,6 +3,7 @@ import type { GraphProperty, GraphView, GraphViewType } from "@/contentGraph";
 import { CARD_PREVIEW_PAGE_CONTENT } from "./cardPreviewModePolicy";
 import { isBoardValueGroupProperty } from "./boardValueGrouping";
 import { isTableGroupProperty, NO_TABLE_GROUP } from "./tableGrouping";
+import { DASHBOARD_LAYOUT_KEYS } from "@/lib/dashboardLayout";
 import { viewWrapsAtFirst } from "@/lib/viewFirstWrap";
 import { chartFirstAxis, chartGroupChangePatch } from "./chartGroupingConfiguration";
 import { isChartGroupableProperty } from "./chartViewBuckets";
@@ -299,8 +300,8 @@ export function layoutDefaults(type: GraphViewType, properties: readonly Propert
  */
 const NEW_LIST_SHOWN_KINDS = new Set<string>(["person", "date", "multi_select", "select", "status"]);
 
-/** Of a table's settings, what a view added beside it takes for its table: which properties it shows and in what order. */
-const NEW_TABLE_TAKES = ["hiddenProperties", "visibleProperties", "propertyOrder"] as const;
+/** Of a table's settings, what a view added beside it takes for its table: which properties it shows, in what order and how wide. */
+const NEW_TABLE_TAKES = ["hiddenProperties", "visibleProperties", "propertyOrder", "propertyWidths"] as const;
 
 /**
  * Whether a table keeps a property made later out of its columns: one that
@@ -351,9 +352,9 @@ export function newViewDefaults(type: GraphViewType, properties: readonly Proper
   if (type === "chart") withChartSubitems(defaults);
   // Added beside other views it shows, once a table, what the table it was
   // made from shows, or the source's first table when it was made from
-  // another layout, in its order: a table at once, and not wrapping however
-  // they do; any other layout the first time it becomes one, as the table
-  // showed when this view was made.
+  // another layout, in its order and widths: a table at once, and not
+  // wrapping however they do; any other layout the first time it becomes
+  // one, as the table showed when this view was made.
   const table = context?.from?.type === "table" ? context.from : context?.siblings?.find((view) => view.type === "table");
   const takes: Record<string, unknown> = {};
   for (const key of NEW_TABLE_TAKES) if (table?.config?.[key] !== undefined) takes[key] = table.config[key];
@@ -364,8 +365,8 @@ export function newViewDefaults(type: GraphViewType, properties: readonly Proper
   return found ? { ...defaults, visibleProperties: [found.id] } : defaults;
 }
 
-/** Of its source's table, what a linked view's first table takes besides a new table's: how wide its columns are and which wrap on their own. */
-const LINKED_TABLE_TAKES = ["propertyWidths", "wrappedColumns"] as const;
+/** Of its source's table, what a linked view's first table takes besides a new table's: which columns wrap on their own. */
+const LINKED_TABLE_TAKES = ["wrappedColumns"] as const;
 
 /**
  * A linked view's first settings, while it waits in "새 보기" and once that
@@ -411,6 +412,8 @@ export function switchedLayoutConfig(
     delete next[key];
   }
   leaving.propertyOrder = Array.isArray(config.propertyOrder) ? config.propertyOrder : NO_OWN_ORDER;
+  // An empty dashboard's rows, should it name widgets that are gone, don't go on with the view.
+  if (from === "dashboard") for (const key of DASHBOARD_LAYOUT_KEYS) delete next[key];
   // A chart reading its axis from its configuration (chartDrawnAxis.ts) names it, before that goes with its grouping.
   const axis = from === "chart" && typeof config.chartGroupBy !== "string"
     ? chartDrawnAxisId({ type: "chart", config } as unknown as GraphView, properties as unknown as DbProperty[]) : undefined;

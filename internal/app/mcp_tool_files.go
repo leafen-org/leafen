@@ -74,7 +74,7 @@ type notionMCPDownloadAttachmentOutput struct {
 	Content      string `json:"content"`
 	// Charset is how the letters of a text not in UTF-8 were written
 	// (filetext.ReadText).
-	Charset string `json:"charset,omitempty" jsonschema:"Present when the file's letters weren't UTF-8: how they were written, read into content — utf-16le, utf-16be or euc-kr (Korean CP949)"`
+	Charset string `json:"charset,omitempty" jsonschema:"Present when the file's letters weren't UTF-8: how they were written, read into content — utf-16le, utf-16be, euc-kr (Korean CP949), shift_jis (Japanese) or gb18030 (Chinese, GBK in it)"`
 }
 
 func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
@@ -98,7 +98,7 @@ func registerMCPFileTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAn
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-download-attachment", Title: "Download a Leafen text attachment",
-		Description: "Download at most 200 KiB of text from an uploaded file this connection may read, by the file_upload_id notion-create-file-upload or notion-create-attachment answered with: its letters in UTF-8, UTF-16 with its byte order mark or Korean CP949, read into content, charset naming any but UTF-8. " +
+		Description: "Download at most 200 KiB of text from an uploaded file this connection may read, by the file_upload_id notion-create-file-upload or notion-create-attachment answered with: its letters in UTF-8, UTF-16, Korean CP949, Japanese Shift_JIS or Chinese GBK, read into content, charset naming any but UTF-8. " +
 			"A file in a page — a notion-file-block:// address in notion-fetch's Markdown — and a larger or binary file are downloaded by a link instead: notion-get-file-download-urls, or notion-fetch with include_file_urls.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPDownloadAttachmentInput) (*mcp.CallToolResult, notionMCPDownloadAttachmentOutput, error) {
@@ -263,7 +263,7 @@ func downloadMCPAttachment(
 	// bytes don't tell how is left to its link rather than guessed.
 	text, letters, told := filetext.ReadText(content)
 	if !told {
-		return nil, notionMCPDownloadAttachmentOutput{}, mcpInvalid("file_upload %s isn't text in UTF-8, UTF-16 with its byte order mark or Korean CP949, so it doesn't come back inline; notion-get-file-download-urls gives a link that downloads its bytes as they are (file-upload://%s in references)", record.Id, record.Id)
+		return nil, notionMCPDownloadAttachmentOutput{}, mcpInvalid("file_upload %s isn't text in UTF-8, UTF-16, Korean CP949, Japanese Shift_JIS or Chinese GBK, so it doesn't come back inline; notion-get-file-download-urls gives a link that downloads its bytes as they are (file-upload://%s in references)", record.Id, record.Id)
 	}
 	if letters == "utf-8" {
 		letters = ""

@@ -39,7 +39,7 @@ var notionMigrationReportText = map[string]map[string]string{
 		"filesLineTool":                      "파일: 복사 %d",
 		"removedLine":                        "원본에서 삭제한 블록: 삭제 %d · 남김 %d (리펜에서 편집했거나 안에 리펜에서 추가한 것이 있어서). 삭제한 블록은 그 페이지의 버전 기록에서 복원할 수 있습니다.",
 		"placedLine":                         "원본에서 위치를 옮긴 블록: 옮김 %d · 그대로 %d (리펜에서 옮겼거나 편집할 수 없어서).",
-		"notGiven":                           "원본이 이번에 주지 않은 페이지·행·데이터베이스 템플릿",
+		"notGiven":                           "원본이 이번에 주지 않은 페이지·행·데이터베이스와 템플릿",
 		"notGivenLead":                       "원본에서 지웠거나 다른 곳으로 옮겼거나, 연결이 볼 수 없게 됐거나, 계획에서 제외한 것입니다. 리펜에는 그대로 두었으니 필요 없으면 휴지통으로 옮기세요.",
 		"structure":                          "바꾼 구조",
 		"skippedPages":                       "건너뛴 페이지 %d개 (그 아래 포함)",
@@ -101,7 +101,7 @@ var notionMigrationReportText = map[string]map[string]string{
 		"filesLineTool":                      "Files: copied %d",
 		"removedLine":                        "Blocks deleted at the source: removed %d · kept %d (changed in Leafen, or holding something added in Leafen). A removed block comes back from its page’s version history.",
 		"placedLine":                         "Blocks moved at the source: moved %d · left in place %d (moved in Leafen, or on a page you can’t change).",
-		"notGiven":                           "Pages, rows and database templates the source didn’t give this run",
+		"notGiven":                           "Pages, rows, databases and templates the source didn’t give this run",
 		"notGivenLead":                       "Deleted or moved at the source, out of the connection’s reach, or left out by the plan. They stay in Leafen; move any you don’t need to the trash.",
 		"structure":                          "Structure changes",
 		"skippedPages":                       "%d pages skipped (with what’s under them)",
@@ -140,7 +140,7 @@ var notionMigrationReportText = map[string]map[string]string{
 		"viewUnknownGroup":                   "%d databases whose views Notion doesn’t give: each came with one table view",
 		"viewNote":                           "A rebuilt view says “Rebuilt in the Notion import” in its description.",
 		"again":                              "Running the same plan again rewrites this report.",
-		"againNotion":                        "If you keep writing in Notion, run the same import again (Completed › Import changes again): it brings only what’s new or changed and updates this report. Once everything has moved, make Notion read-only or stop using it. What you write in Leafen doesn’t go back to Notion.",
+		"againNotion":                        "If you keep writing in Notion, run the same import again (Completed → Import changes again): it brings only what’s new or changed and updates this report. Once everything has moved, make Notion read-only or stop using it. What you write in Leafen doesn’t go back to Notion.",
 		"untitled":                           "New database",
 		"untitledPage":                       "New page",
 		"issue:property_type_unsupported":    "%d properties of a type Leafen doesn’t have (values in this report)",
@@ -158,7 +158,7 @@ var notionMigrationReportText = map[string]map[string]string{
 // what the tool said it couldn't carry; none for Notion.
 type notionMigrationOrigin struct {
 	Tool   string
-	Losses []workspaceBundleLoss
+	Losses []notionMigrationToolLoss
 	// RunAgain is a run after the first, which brings only what changed.
 	RunAgain bool
 }
@@ -206,22 +206,24 @@ func renderNotionMigrationReport(
 	} else {
 		line(text["lead"], now.Format("2006-01-02"), revision)
 	}
+	// How it ended, in the words of its notice and its window
+	// (import_ending.go), unless it stopped before its end.
+	report.Verify = details.Verify
+	if said := notionMigrationEnding(report).said(); report.Failure == nil && !said.nothing() {
+		line("")
+		line("%s", moveSourceSentence(said.in(language), origin.Tool))
+	}
 	// What didn't move comes first, then the check against Notion
 	// (notion_migration_report_not_moved.go).
 	line("")
-	renderNotionMigrationReportNotMoved(line, language, text, plan, summary, report, job, origin, importerAuthored, details)
-	renderNotionMigrationVerify(details.Verify, details.VerifyLanguage, text, origin.Tool, line)
+	left := renderNotionMigrationReportNotMoved(line, language, text, plan, summary, report, job, origin, importerAuthored, details)
+	renderNotionMigrationVerify(details.Verify, details.Issues, details.VerifyLanguage, text, origin.Tool, left, line)
 	line("")
 	line("## %s", text["moved"])
 	for _, counted := range notionMigrationReportCountLines(language, text, summary, job, details, origin) {
 		line("- %s", counted)
 	}
-	if report.BlocksMoved > 0 || report.BlocksMoveKept > 0 {
-		line("- "+text["placedLine"], report.BlocksMoved, report.BlocksMoveKept)
-	}
-	if report.BlocksRemoved > 0 || report.BlocksKept > 0 {
-		line("- "+text["removedLine"], report.BlocksRemoved, report.BlocksKept)
-	}
+	writeNotionMigrationReportGroups(line, language, 0, notionMigrationTouchedGroups(language, text, report, details.Touched))
 	if len(notGiven) > 0 {
 		line("")
 		line("## %s", text["notGiven"])
@@ -261,9 +263,9 @@ func renderNotionMigrationReport(
 			words := notionMigrationReportWords
 			switch entry.Action {
 			case "preserve":
-				preserved = append(preserved, countwords.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(cmpOr(entry.Name, property.Name))))
+				preserved = append(preserved, countwords.Sprintf(text["preservedRow"], name(source.Title), words(property.Name), words(notionMigrationPlannedName(entry.Name, property.Name))))
 			case "map":
-				target := cmpOr(strings.TrimSpace(entry.Name), property.Name)
+				target := notionMigrationPlannedName(entry.Name, property.Name)
 				kind := cmpOr(strings.TrimSpace(entry.Type), property.LeafenType)
 				if target != property.Name || kind != property.LeafenType {
 					structure = append(structure, countwords.Sprintf(text["property"], name(source.Title),
@@ -418,7 +420,11 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 	origin := notionMigrationOrigin{}
 	if source, err := loadBundleSource(r.app, job.Owner, job.WorkspaceID, stored.ConnectionID); err == nil {
 		origin.Tool = source.Label
-		_ = json.Unmarshal([]byte(source.Losses), &origin.Losses)
+		losses := []workspaceBundleLoss{}
+		_ = json.Unmarshal([]byte(source.Losses), &losses)
+		if origin.Losses, err = notionMigrationToolLosses(r.app, job, payload, stored.ConnectionID, losses); err != nil {
+			return err
+		}
 	} else if !errors.Is(err, errBundleSourceNotFound) {
 		return err
 	}
@@ -429,12 +435,27 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 			return err
 		}
 	}
+	details, err := loadNotionMigrationReportDetails(r.app, job.ID, stored.ID)
+	if err != nil {
+		return err
+	}
+	// The check came before the migration's problems settled, with an earlier
+	// run's among them (settleNotionMigrationIssues): it says what still is.
+	if verify := details.Verify; verify != nil && verify.NotGiven != importJob.Report.NotGivenIssues {
+		verify.NotGiven = importJob.Report.NotGivenIssues
+		if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
+			if kept.Verify != nil {
+				kept.Verify.NotGiven = verify.NotGiven
+			}
+		}); err != nil {
+			return err
+		}
+	}
 	importerAuthored, err := notionImportRowsAuthoredByImporter(r.app, job.ID, stored.ID, plan.People)
 	if err != nil {
 		return err
 	}
-	details, err := loadNotionMigrationReportDetails(r.app, job.ID, stored.ID)
-	if err != nil {
+	if details.Touched, err = loadNotionMigrationTouchedPlaces(r.app, job.Owner, job.WorkspaceID, payload.Touched); err != nil {
 		return err
 	}
 	details.Expected, details.AfterScan, details.NotInvited = &check.Expected, payload.AfterScan, payload.notionMigrationPeoplePassed
@@ -442,25 +463,30 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 	if details.InviteMail, err = notionMigrationInviteMailOf(r.app, job.WorkspaceID, plan, summary); err != nil {
 		return err
 	}
-	// What moved, as the report counts it, is what Leafen's import window
-	// says at the end and an agent's status carries (runReport.moved).
+	// What moved, as the report counts it, and how much couldn't as it was,
+	// are what Leafen's import window says at the end and an agent's status
+	// carries (runReport.moved, runReport.leftOut).
 	_, planned := notionMigrationPlannedCounts(summary, details.Expected)
 	if details.BeyondScan, err = notionMigrationBeyondScan(r.app, stored.ID, roots); err != nil {
 		return err
 	}
 	moved := notionMigrationMovedOf(details.Counts, &planned, details.BeyondScan)
-	if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
-		kept.Moved = &moved
-	}); err != nil {
-		return err
-	}
 	cleanup, err := notionMigrationCleanupLines(r.app, job.ID, language, plan, summary, time.Now().In(personLocation(r.app, job.Owner)))
 	if err != nil {
 		return err
 	}
+	// How much couldn't move as it was is counted by the lines that say it.
+	left := renderNotionMigrationReportNotMoved(func(string, ...any) {}, language, notionMigrationReportText[language], plan, summary,
+		report, importJob, origin, importerAuthored, details)
+	report.LeftOut = &left
 	markdown := renderNotionMigrationReport(language, stored.PlanRevision, plan, summary, report, importJob, origin,
 		time.Now().In(personLocation(r.app, job.Owner)), notGiven, importerAuthored, details) +
 		renderNotionMigrationCleanup(language, cleanup)
+	if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
+		kept.Moved, kept.LeftOut = &moved, &left
+	}); err != nil {
+		return err
+	}
 	if markdown, err = notionMigrationReportTemplateMentions(r.app, language, markdown); err != nil {
 		return err
 	}

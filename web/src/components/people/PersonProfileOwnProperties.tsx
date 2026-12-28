@@ -5,6 +5,7 @@ import { PropertyCell } from "@/components/database/PropertyCell";
 import { PropertyTypeIcon } from "@/components/database/PropertyTypeIcon";
 import { tableRowPage } from "@/components/database/tableGridRowCells";
 import { useNativePropertyCells } from "@/components/database/useNativePropertyCells";
+import { valueAsRead } from "@/components/database/valueAsRead";
 import { readPeopleDatabase, peopleRowPerson, type PeopleDatabase } from "@/lib/peopleDatabase";
 import { usePeopleRevision } from "@/lib/peopleProfiles";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
@@ -14,11 +15,12 @@ import styles from "./PeopleView.module.css";
 
 const NO_SOURCES: readonly GraphDataSource[] = [];
 
-/** Whether a row shows nothing for a property, as an empty cell does. */
+/** Whether a row shows nothing for a property, as an empty cell does: a status none was chosen for shows its default. */
 function rowValueEmpty(row: GraphRow, property: GraphProperty) {
   const value = property.type === "created_time" ? row.createdAt
     : property.type === "last_edited_time" ? row.updatedAt
-      : property.type === "last_edited_by" ? row.lastEditedBy : row.values[property.id]?.value;
+      : property.type === "last_edited_by" ? row.lastEditedBy
+        : valueAsRead(row, property, row.values[property.id]?.value);
   return value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 }
 
@@ -75,7 +77,8 @@ export function PersonProfileOwnProperties({ session, workspace, userId }: {
       {properties.map((property, position) => (
         <div key={property.id} className={styles.property} data-person-own-property={property.id}>
           <div className={styles.propertyLabel}><PropertyTypeIcon type={property.type} />{property.name}</div>
-          <div className={`${styles.propertyValue} ${styles.ownValue}`}>
+          {/* What its editors open over, as a row page's value: marked so, a picker covers the value and stays there as options are chosen. */}
+          <div className={`${styles.propertyValue} ${styles.ownValue}`} data-property-value-box>
             {/* One without a value says so, as "About" does, until it is written in. */}
             {property.type !== "checkbox" && rowValueEmpty(row, property) ? <span className={styles.ownEmpty} aria-hidden="true">{t("empty")}</span> : null}
             <PropertyCell row={page} presentation="rowDetail" readOnly={!adapter} {...propertyCellEnvironment}

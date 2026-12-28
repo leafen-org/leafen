@@ -8,7 +8,7 @@
   "taskSources": "Taakbronnen",
   "newPersonalTaskDatabase": "Nieuwe privétaakdatabase",
   "missingTasks": "Zie je je taken niet?",
-  "missingTasksHelp": "Alleen taakdatabases kunnen als bron dienen. Kies in de weergave-instellingen van een database Structuur en bron › Omzetten naar › “Naar taakdatabase omzetten” en wijs de taak aan jezelf toe.",
+  "missingTasksHelp": "Alleen taakdatabases kunnen als bron dienen. Kies in de weergave-instellingen van een database Structuur en bron → Omzetten naar → “Naar taakdatabase omzetten” en wijs de taak aan jezelf toe.",
   "dueDate": "Vervaldatum",
   "status": "Status",
   "group": {

@@ -2,6 +2,7 @@ import type { GraphProperty, GraphRow } from "../../contentGraph";
 import type { DbProperty, Page } from "@/lib/types";
 import { graphRowPropertySpans, graphRowTitleSpans } from "./richTextCellModel";
 import { rowValuesLocked } from "./rowValuesLocked";
+import { propertyValuesClosed } from "@/lib/propertyAccess";
 
 export type GalleryPagePresentation = Partial<Pick<
   Page,
@@ -67,19 +68,26 @@ export function galleryPresentationProperty(
     config: property.config as DbProperty["config"],
     position: index,
     ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
+    ...propertyValuesClosed(property),
   };
 }
 
-/** A row page's created, edited and archived times and people, as its row carries them. */
+/** A row page's created, edited and archived times and people, as its row carries them: its createdAt is its place among the rows made, unless it was made then too (madeAt). */
 export function graphRowPageTimes(row: GraphRow) {
   return {
-    createdAt: row.createdAt || undefined,
+    createdAt: row.madeAt || row.createdAt || undefined,
+    ...(row.madeAt ? { madeOrder: row.createdAt } : {}),
     createdBy: row.createdBy || undefined,
     updatedAt: row.updatedAt || undefined,
     lastEditedBy: row.lastEditedBy || undefined,
     archivedAt: row.archivedAt || undefined,
     archivedBy: row.archivedBy || undefined,
   };
+}
+
+/** What its page says of the values the rules hide from the reader and of those they may only read (valueAsRead, rowValueWritten). */
+export function graphRowPageAccess(row: GraphRow): Pick<Page, "hiddenValues" | "readOnlyValues"> {
+  return { ...(row.hiddenValues?.length ? { hiddenValues: row.hiddenValues } : {}), ...(row.readOnlyValues?.length ? { readOnlyValues: row.readOnlyValues } : {}) };
 }
 
 export function galleryPresentationPage({
@@ -127,6 +135,7 @@ export function galleryPresentationPage({
     isLocked: rowValuesLocked(row) || undefined,
     // One shared with them to edit on its own takes their edits where the database only shows its values (rowValuesReadOnly).
     editableForMe: row.editableForMe || undefined,
+    ...graphRowPageAccess(row),
     position,
   };
 }

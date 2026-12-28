@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -119,16 +118,18 @@ func (asked noticeRequest) check() error {
 	}
 	switch {
 	case asked.Say != "":
-	case strings.TrimSpace(asked.Title) == "" || utf8.RuneCountInString(asked.Title) > maxNoticeTitle:
-		return fmt.Errorf("a notice has a title of 1–%d characters", maxNoticeTitle)
+	case strings.TrimSpace(asked.Title) == "":
+		return saysNo(reasonRequest, "a notice has a title of 1–%d characters", maxNoticeTitle)
+	case utf8.RuneCountInString(asked.Title) > maxNoticeTitle:
+		return saysNo(reasonSize, "a notice has a title of 1–%d characters", maxNoticeTitle)
 	case utf8.RuneCountInString(asked.Text) > maxNoticeText:
-		return fmt.Errorf("a notice's text is at most %d characters", maxNoticeText)
+		return saysNo(reasonSize, "a notice's text is at most %d characters", maxNoticeText)
 	}
 	switch {
 	case len(asked.Open) > maxNoticeOpen:
-		return fmt.Errorf("a notice's open is at most %d bytes", maxNoticeOpen)
+		return saysNo(reasonSize, "a notice's open is at most %d bytes", maxNoticeOpen)
 	case len(asked.People) > maxNoticePeople:
-		return fmt.Errorf("one call tells at most %d people", maxNoticePeople)
+		return saysNo(reasonSize, "one call tells at most %d people", maxNoticePeople)
 	}
 	return nil
 }
@@ -139,13 +140,13 @@ func (service *Service) notifier(app *installed, person account.Identity) appeng
 	return func(ctx context.Context, payload []byte) ([]byte, error) {
 		asked := noticeRequest{}
 		if json.Unmarshal(payload, &asked) != nil {
-			return nil, errors.New(`leafen_notify takes {"people": ["…"], "title": "…", "text": "…", "open": "…"}`)
+			return nil, saysNo(reasonRequest, `leafen_notify takes {"people": ["…"], "title": "…", "text": "…", "open": "…"}`)
 		}
 		if !app.manifest.Notices {
 			if app.whole.Notices {
 				return nil, service.doorOpen(ctx, app, "notices")
 			}
-			return nil, errors.New("the manifest doesn't say the app sends notices (notices: true)")
+			return nil, saysNo(reasonNotDeclared, "the manifest doesn't say the app sends notices (notices: true)")
 		}
 		if err := asked.check(); err != nil {
 			return nil, err
@@ -224,8 +225,13 @@ func (service *Service) standing(app *installed) appengine.HostFunc {
 		asked := struct {
 			People []string `json:"people"`
 		}{}
-		if json.Unmarshal(payload, &asked) != nil || len(asked.People) > maxStandingPeople {
-			return nil, fmt.Errorf(`leafen_people takes {"people": ["…"]}, at most %d`, maxStandingPeople)
+		unread := json.Unmarshal(payload, &asked) != nil
+		if unread || len(asked.People) > maxStandingPeople {
+			why := reasonSize
+			if unread {
+				why = reasonRequest
+			}
+			return nil, saysNo(why, `leafen_people takes {"people": ["…"]}, at most %d`, maxStandingPeople)
 		}
 		may, err := service.reachesAmong(ctx, app, asked.People)
 		if err != nil {
@@ -251,8 +257,12 @@ func (service *Service) reachesAmong(ctx context.Context, app *installed, people
 // reaches says whether a person may use an app now: it is open to them, and
 // their account may act.
 func (service *Service) reaches(ctx context.Context, app *installed, userID string) (bool, error) {
-	if userID == "" || !service.mayUse(ctx, app, userID) {
+	if userID == "" {
 		return false, nil
+	}
+	if !service.mayUse(ctx, app, userID) {
+		// Where the run ended as it was looked up, no one said no.
+		return false, ctx.Err()
 	}
 	if service.checks.MayAct == nil {
 		return true, nil
@@ -292,8 +302,20 @@ func (service *Service) notify(ctx context.Context, app *installed, userID strin
 		notice, id, userID, oneLine(asked.Title), strings.TrimSpace(asked.Text), asked.Open, stamp(now)); err != nil {
 		return "", err
 	}
+	service.unreadChanged(userID)
 	service.queuePush(ctx, notice, userID, now)
 	return "", nil
+}
+
+// unreadChanged says how many of a person's notices wait unseen changed, for
+// their desktop apps.
+func (service *Service) unreadChanged(userID string) {
+	service.notices.mu.Lock()
+	server := service.notices.server
+	service.notices.mu.Unlock()
+	if server != nil {
+		server.DesktopChanged(userID)
+	}
 }
 
 // queuePush queues a notice's push for a person with a device that takes
@@ -334,15 +356,21 @@ func (service *Service) pushOf(ctx context.Context, item delivery.Queued, _ time
 	}
 	// The app's name first: the notice is the app's, not Leafen's.
 	name := app.manifest.NameIn(service.language(ctx, item.UserID))
-	return delivery.Push{Title: name + " · " + service.withFolded(ctx, appID, item.UserID, item.ID, title), Body: text, URL: appLink(app.manifest.Slug, open), Tag: "app-" + item.ID}, true, nil
+	return delivery.Push{Title: name + " · " + service.withFolded(ctx, appID, item.UserID, item.ID, title), Body: text, URL: appLink(app, open), Tag: "app-" + item.ID}, true, nil
 }
 
-// appLink is an app's page, told what to open.
-func appLink(slug, open string) string {
-	if open == "" {
-		return Prefix + slug + "/"
+// appLink is an app's page, told what to open: a place of its guests' too in
+// the path, short enough to say and to type, and any other as the address's
+// own value (platform-web/src/places.ts placePath, which reads both).
+func appLink(app *installed, open string) string {
+	page := Prefix + app.manifest.Slug + "/"
+	switch {
+	case open == "":
+		return page
+	case partOf(app.manifest.Guests).holds(open) && plainPlace.MatchString(open):
+		return page + open
 	}
-	return Prefix + slug + "/?open=" + url.QueryEscape(open)
+	return page + "?open=" + url.QueryEscape(open)
 }
 
 // appByActor is the installed app of an id people let act as them.
@@ -397,6 +425,7 @@ func (service *Service) seeNotices(response http.ResponseWriter, request *http.R
 		refuse(response, http.StatusInternalServerError, "notices_unread", "The notices weren't marked seen.")
 		return
 	}
+	service.unreadChanged(identity.UserID)
 	answer(response, map[string]any{"ok": true})
 }
 

@@ -25,6 +25,7 @@
     "pickDate": "Pumili ng petsa",
     "untilAction": "I-verify hanggang sa araw na ito",
     "verified": "Na-verify",
+    "expired": "Nag-expire ang verification",
     "someone": "isang tao",
     "verifiedUntil": "Hanggang {{date}}",
     "verifiedIndefinitelyTip": "Na-verify ni <name>{{name}}</name> nang walang petsa ng pagtatapos",

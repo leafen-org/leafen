@@ -78,7 +78,8 @@ The inbox's header holds:
 ### What you hear about
 
 You hear about mentions of you, replies and comments in discussions you are
-in, invitations and access given to you, access requests to pages you hold,
+in, invitations and access given to you, a workspace of the messenger's you
+were added to without an invitation, access requests to pages you hold,
 reminders you set, and the pages you follow. Each page's menu sets what it
 tells you: **Notify me** › **All comments** (how a page starts) or **Replies
 and @mentions** ([Pages](pages.md#the-page-menu)). A database's page also
@@ -97,8 +98,9 @@ A discussion's ⋯ › **Mute replies** stops one discussion.
 
 Someone who uses the messenger, the drive or an app alone, and is in no
 workspace, has an inbox too: in **Pages**, at the same place, counted on the
-start screen. It holds what Leafen tells you of your account, your agents and
-what you asked of an app and, for an administrator, of the server. What is
+start screen. It holds what Leafen tells you of your account, your agents,
+what you asked of an app and a workspace of the messenger's you were added to
+and, for an administrator, of the server. What is
 not to be missed there — a server's new address or its disk almost full, an
 answer you were told to expect — also comes by email and push, as your
 notification settings say. Once you are in a workspace, or a page of one is

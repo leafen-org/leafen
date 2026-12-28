@@ -10,6 +10,8 @@
 // time (formats 14 and 22) as the region writes a day. What a format says as it is stays as it is. A locale the browser
 // holds nothing of it would answer in its own language: the page says what such a region writes with (`region.marks`,
 // the office's localesUnheld.ts), and what it doesn't say stays as the United States write it.
+// What a format fills a cell's width with ("* " between an accounting format's sign and its amount) is said once, the
+// words having no width to fill: "₩ (1,000.12)". SheetJS leaves it out.
 
 /** A locale to ask the browser about: the United States' for one it holds nothing of. */
 export function askable(locale) {
@@ -60,6 +62,9 @@ function readable(format) {
     return `"${part}"`;
   });
 }
+
+/** A format with what it fills the cell's width with, a letter after an asterisk, standing for itself once. */
+const filled = (format) => format.replace(/"[^"]*"|\\.|_.|\[[^\]]*\]|\*(.)/gsu, (part, letter) => (letter === undefined ? part : `\\${letter}`));
 
 /** A number in a number format as SheetJS says it, as the United States write it; the number as it is where even so it can't be said. */
 function plainWords(XLSX, format, number, date1904) {
@@ -156,10 +161,11 @@ const PRIVATE = 0xe000;
 
 /** A number in a number format, as a spreadsheet shows it (in `region` where one is given); the number as it is where even so it can't be said. */
 export function numberWords(XLSX, format, number, date1904, region) {
-  if (!region?.locale) return plainWords(XLSX, format, number, date1904);
+  const said = filled(format || "General");
+  if (!region?.locale) return plainWords(XLSX, said, number, date1904);
   // What the format says as it is — quoted, after a backslash, a currency's sign — set apart.
   const kept = [];
-  const guarded = (format || "General").replace(/"([^"]*)"|\\(.)|\[\$([^\]-]*)(?:-[^\]]*)?\]/gu, (whole, words, letter, sign) => {
+  const guarded = said.replace(/"([^"]*)"|\\(.)|\[\$([^\]-]*)(?:-[^\]]*)?\]/gu, (whole, words, letter, sign) => {
     const text = words ?? letter ?? sign;
     if (!text) return whole;
     kept.push(text);
@@ -167,20 +173,21 @@ export function numberWords(XLSX, format, number, date1904, region) {
   });
   const bare = guarded.replace(/"[^"]*"|\[[^\]]*\]/gu, "");
   const day = /[ymdhs]/iu.test(bare) && !/[0#?]/u.test(bare.replace(/[s]\.0+/giu, ""));
-  const said = inRegion(plainWords(XLSX, guarded, number, date1904), bare, day, wordsOf(region));
-  return said.replace(/[\ue000-\uf8ff]/gu, (letter) => kept[letter.charCodeAt(0) - PRIVATE] ?? letter);
+  return inRegion(plainWords(XLSX, guarded, number, date1904), bare, day, wordsOf(region)).replace(/[\ue000-\uf8ff]/gu, (letter) => kept[letter.charCodeAt(0) - PRIVATE] ?? letter);
 }
 
 /**
- * Gives words to each number of `cells` SheetJS left without them, its format being one SheetJS couldn't say it in:
- * the format by `formatOf`, the number a cell's own. In a `region` every number of them is given its words as the
- * region writes them, one of no format its fraction parted with the region's mark.
+ * Gives words to each number of `cells` SheetJS left without them, its format being one SheetJS couldn't say it in, or
+ * said without what the format fills the cell with: the format by `formatOf`, the number a cell's own. In a `region`
+ * every number of them is given its words as the region writes them, one of no format its fraction parted with the
+ * region's mark.
  */
 export function sayNumbers(XLSX, cells, formatOf, date1904, region) {
   const decimal = region?.locale ? wordsOf(region).decimal : ".";
   for (const cell of cells) {
-    if (cell?.t !== "n" || typeof cell.v !== "number" || (!region?.locale && cell.w !== undefined)) continue;
+    if (cell?.t !== "n" || typeof cell.v !== "number") continue;
     const format = formatOf(cell);
+    if (!region?.locale && cell.w !== undefined && (!format || filled(format) === format)) continue;
     if (format) cell.w = numberWords(XLSX, format, cell.v, date1904, region);
     else if (decimal !== "." && typeof cell.w === "string") cell.w = cell.w.replace(".", decimal);
   }

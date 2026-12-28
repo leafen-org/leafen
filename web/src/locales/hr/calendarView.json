@@ -27,6 +27,7 @@
   "phone": {
     "previousDay": "Idi na prethodni dan",
     "nextDay": "Idi na sljedeći dan",
+    "noItems": "Nema stavki",
     "newItem": "Nova stavka"
   }
 }

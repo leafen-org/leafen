@@ -17,7 +17,7 @@
   "usageMentions_few": "{{count}} zmienky",
   "usageMentions_many": "{{count}} zmienok",
   "usageMentions_other": "{{count}} zmienok",
-  "usageRecords": "na stránkach, v komentároch alebo reakciách, ktoré vytvoril(a)",
+  "usageRecords": "vytvoril(a) stránky, komentáre alebo reakcie",
   "place": "na stránke „{{title}}“",
   "apply": "Použiť priradenie",
   "applying": "Priraďuje sa…",

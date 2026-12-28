@@ -107,8 +107,9 @@
     "workspaceMoved": "El espacio de trabajo de esta página se trasladó a otro servidor, así que no se puede editar aquí.",
     "workspaceSending": "El espacio de trabajo de esta página se está trasladando a otro servidor, así que no se puede editar aquí.",
     "workspaceMoving": "Esta página se está moviendo a otro espacio de trabajo, así que no se puede abrir durante un momento. Se volverá a abrir en cuanto llegue.",
-    "movingBack": "Por ahora esta página solo se puede leer, porque los bloques que se movían entre ella y otra página están atascados al volver a su lugar. No se perdió nada. Podrás editarla de nuevo cuando vuelvan; si siguen atascados alrededor de un día, un administrador del servidor puede liberar la página en Administración del servidor → Copias de seguridad.",
-    "workspaceMovingBack": "Por ahora esta página solo se puede leer, porque está atascada al volver de otro espacio de trabajo. No se perdió nada. Podrás editarla de nuevo cuando vuelva; si sigue atascada alrededor de un día, un administrador del servidor puede liberarla en Administración del servidor → Copias de seguridad."
+    "movingBack": "Por ahora esto solo se puede leer, porque unos bloques o una base de datos que se movieron a otra página están atascados al volver a su lugar. No se perdió nada. Podrás editarlo de nuevo cuando vuelvan; si siguen atascados alrededor de un día, un administrador del servidor puede liberarlos en Administración del servidor → Copias de seguridad.",
+    "workspaceMovingBack": "Por ahora esta página solo se puede leer, porque está atascada al volver de otro espacio de trabajo. No se perdió nada. Podrás editarla de nuevo cuando vuelva; si sigue atascada alrededor de un día, un administrador del servidor puede liberarla en Administración del servidor → Copias de seguridad.",
+    "databaseMovingBack": "Una base de datos que se estaba moviendo está atascada al volver a su lugar, así que por ahora no se puede cambiar, y esta página no se puede mover, duplicar, compartir ni eliminar completa. No se perdió nada, y aún puedes editar el texto y las demás bases de datos. Si sigue atascada alrededor de un día, un administrador del servidor puede liberarla en Administración del servidor → Copias de seguridad."
   },
   "offlinePill": {
     "label": "Sin conexión",
@@ -120,6 +121,13 @@
     "retryHint": "Presiona para intentar conectarte ahora",
     "heldLabel": "Sin guardar",
     "heldHint": "Presiona para ver el aviso de nuevo"
+  },
+  "liveLost": {
+    "label": "Sin conexión en vivo",
+    "tip": "Estás conectado al servidor, pero las conexiones en vivo no se abren. Lo que escribes en esta página se guarda en este dispositivo y se envía en cuanto se abra una. Tu red, o un proxy delante del servidor, puede estar bloqueándolas.",
+    "tipReadOnly": "Estás conectado al servidor, pero las conexiones en vivo no se abren, así que lo que otros cambian no se muestra de inmediato. Tu red, o un proxy delante del servidor, puede estar bloqueándolas.",
+    "notice": "Sin conexión en vivo · Lo que escribes en esta página se guarda en este dispositivo y se envía cuando haya una",
+    "noticeReadOnly": "Sin conexión en vivo · Lo que otros cambian no se muestra de inmediato"
   },
   "unsavedMark": {
     "saving": "Guardando…",

@@ -36,6 +36,10 @@ type sending struct {
 	key []byte
 	// keeping is held while a mail is counted and kept, so two never take the last place of a day.
 	keeping sync.Mutex
+	// looked is when the day's mail was last looked at for running low, and
+	// unlooked that a mail was sent, or left behind, since (mail_low.go).
+	looked   time.Time
+	unlooked bool
 }
 
 // startMails runs the apps' line; the server's delivery and the open file are there.
@@ -46,7 +50,10 @@ func (service *Service) startMails(server *delivery.Server) {
 		return
 	}
 	service.mails.outbox = server.MailOutbox(delivery.MailQueue{Store: openFile{service}, Table: mailOutbox, Operation: "platform-mail",
-		Letter: service.mailLetter, Also: func(ctx context.Context, _ time.Time) (int64, error) { return service.tidyMails(ctx, appNow()) },
+		Letter: service.mailLetter, Also: func(ctx context.Context, wall time.Time) (int64, error) {
+			now := appNow()
+			return service.lookAtMails(ctx, wall, now), service.tidyMails(ctx, now)
+		},
 		Behind: &delivery.MailBehind{Late: mailDay, Keep: mailDay, Held: service.mailsHeld, Settled: service.mailSettled}})
 	server.Run(service.mails.outbox)
 }
@@ -80,6 +87,9 @@ func (service *Service) mailer(run performance) appengine.HostFunc {
 		if err != nil {
 			return nil, err
 		}
+		if err := service.goesOut(ctx, run); err != nil {
+			return nil, err
+		}
 		sent, err := service.mail(ctx, run, asked, guest)
 		if err != nil {
 			return nil, err
@@ -104,11 +114,13 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 		return mailSent{}, err
 	}
 	app := run.app
-	// Of a run that comes again, the same mail to the same one goes once.
-	once := ""
-	if again := run.comesAgain(); again != "" {
-		whole, _ := json.Marshal(asked)
-		once = keyed(key, "once", app.manifest.ID, again, string(whole))
+	// Of a run that comes again, the same mail to the same one goes once; name is
+	// the mail's own, by which one there is no room for is counted once.
+	again, once := run.comesAgain(), ""
+	said, _ := json.Marshal(asked)
+	name := keyed(key, "mail", app.manifest.ID, again, string(said))
+	if again != "" {
+		once = keyed(key, "once", app.manifest.ID, again, string(said))
 		if sent, was, err := service.mailedBefore(ctx, app, once); was || err != nil {
 			return sent, err
 		}
@@ -139,7 +151,11 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 	} else if stopped {
 		return mailSent{Left: mailNone}, nil
 	}
-	kept, err := service.mailWords(ctx, app, asked, tag, guest)
+	texts, err := service.mailTexts(ctx, app, asked)
+	if err != nil {
+		return mailSent{}, err
+	}
+	kept, err := service.mailWords(ctx, app, asked, texts, tag, guest)
 	if err != nil {
 		return mailSent{}, err
 	}
@@ -163,6 +179,8 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 	// Counted before the link is made, so a mail there is no room for makes none.
 	now := appNow()
 	if err := service.mailRoom(ctx, app.manifest.ID, digest, guest, now); err != nil {
+		service.leaveMail(ctx, app.manifest.ID, name, digest, now)
+		service.mailsMoved()
 		return mailSent{}, err
 	}
 	switch {
@@ -193,6 +211,10 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 			"mail": string(whole), "at": stamp(now)}).Execute(); err != nil {
 			return err
 		}
+		if _, err := in.DB().NewQuery(`DELETE FROM app_mails WHERE app_id = {:app} AND once = {:left}`).WithContext(ctx).
+			Bind(map[string]any{"app": app.manifest.ID, "left": mailLeft + name}).Execute(); err != nil {
+			return err
+		}
 		// The line goes by the wall's clock.
 		at := time.Now().UnixMilli()
 		return outbox.Queue(ctx, in, at, delivery.Queued{ID: id, Place: app.manifest.ID, UserID: asked.To.Person, Due: at})
@@ -200,7 +222,7 @@ func (service *Service) mail(ctx context.Context, run performance, asked mailAsk
 	if err != nil {
 		return mailSent{}, err
 	}
-	outbox.Wake()
+	service.mailsMoved()
 	return mailSent{Link: kept.Made}, nil
 }
 
@@ -249,6 +271,9 @@ func (service *Service) dropAppMails(ctx context.Context, appID string) error {
 	defer service.mailsGone()
 	db := service.records()
 	if err := deleteInPieces(ctx, db, mailOutbox, `workspace_id = ? AND status IN ('pending', 'claimed')`, appID); err != nil {
+		return err
+	}
+	if err := deleteInPieces(ctx, db, "app_mails", `app_id = ? AND substr(once, 1, 5) = '`+mailLeft+`'`, appID); err != nil {
 		return err
 	}
 	_, err := db.ExecContext(ctx, `UPDATE app_mails SET address = '', mail = ? WHERE app_id = ? AND json_valid(mail) AND json_type(mail, '$.subject') IS NOT NULL`,

@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"leafen.org/leafen/internal/appwords"
+	"leafen.org/leafen/internal/delivery"
 )
 
 // The mail an app sends (the manifest's network.mail, leafen_mail), by the
@@ -68,8 +69,9 @@ func (manifest Manifest) checkMail(files map[string][]byte) error {
 	if len(asks.GuestsSay) == 0 {
 		return nil
 	}
-	if manifest.Guests == nil {
-		return fmt.Errorf("network.mail.guestsSay is what people with no account have sent, and the app takes none (guests)")
+	// A program at an endpoint that answers anyone has no account either.
+	if manifest.Guests == nil && !slices.ContainsFunc(manifest.Endpoints, func(each endpointPart) bool { return each.Public }) {
+		return fmt.Errorf("network.mail.guestsSay is what people with no account have sent, and the app takes none (guests, or an endpoint that is public)")
 	}
 	if len(asks.GuestsSay) > maxGuestsSay {
 		return fmt.Errorf("network.mail.guestsSay may name at most %d", maxGuestsSay)
@@ -119,8 +121,11 @@ func wordsNamed(file []byte, name string) map[string]string {
 type mailAsked struct {
 	To mailTo `json:"to"`
 	saidAsked
-	Subject string `json:"subject,omitempty"`
-	Text    string `json:"text,omitempty"`
+	// Kept fills the words too, each value with the text one of the app's
+	// people wrote that the platform keeps under the ID here (mail_texts.go).
+	Kept    map[string]string `json:"kept,omitempty"`
+	Subject string            `json:"subject,omitempty"`
+	Text    string            `json:"text,omitempty"`
 	// Open has the mail carry a button that opens the app there: to a person
 	// the app's page, to an address a link of their own that lasts Days.
 	Open string `json:"open,omitempty"`
@@ -150,12 +155,17 @@ type saidAsked struct {
 // mailDate is a date in a mail: ID is the app's own name for it, by which a
 // later mail changes or cancels it.
 type mailDate struct {
-	ID        string `json:"id"`
-	Title     string `json:"title"`
-	Start     string `json:"start"`
-	End       string `json:"end"`
-	Place     string `json:"place,omitempty"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Start string `json:"start"`
+	End   string `json:"end"`
+	Place string `json:"place,omitempty"`
+	// PlaceKept is the ID of a text kept (mail_texts.go) that says the place.
+	PlaceKept string `json:"placeKept,omitempty"`
 	Cancelled bool   `json:"cancelled,omitempty"`
+	// Organizer is the ID of the person who invites whom the mail goes to
+	// (invitations.go), "" for a date nobody does.
+	Organizer string `json:"organizer,omitempty"`
 }
 
 // mailSent is leafen_mail's answer: with the link it made for whom it went to
@@ -176,7 +186,7 @@ type mailLink struct {
 	Expires string `json:"expires"`
 }
 
-const mailTakes = `leafen_mail takes {"to": {"person"} or {"email", "language"}, "say", "values" or "subject", "text", "open", "days", "ics", "files"}`
+const mailTakes = `leafen_mail takes {"to": {"person"} or {"email", "language"}, "say", "values", "kept" or "subject", "text", "open", "days", "ics", "files"}`
 
 // readMail reads a call of leafen_mail and holds it to the manifest and the
 // rules; byGuest says someone with no account set the run going.
@@ -216,8 +226,11 @@ func readMail(payload []byte, manifest Manifest, byGuest bool) (mailAsked, error
 		if err := asked.saidAsked.check(); err != nil {
 			return asked, err
 		}
+		if err := asked.checkKept(); err != nil {
+			return asked, err
+		}
 	} else {
-		if strings.TrimSpace(asked.Subject) == "" || strings.TrimSpace(asked.Text) == "" || len(asked.Values) > 0 {
+		if strings.TrimSpace(asked.Subject) == "" || strings.TrimSpace(asked.Text) == "" || len(asked.Values) > 0 || len(asked.Kept) > 0 {
 			return asked, saysNo(reasonRequest, "%s", mailTakes)
 		}
 		if utf8.RuneCountInString(asked.Subject) > maxMailSubject || utf8.RuneCountInString(asked.Text) > maxMailText {
@@ -226,6 +239,9 @@ func readMail(payload []byte, manifest Manifest, byGuest bool) (mailAsked, error
 	}
 	if err := asked.ICS.check(); err != nil {
 		return asked, err
+	}
+	if partOf(asked.ICS).Organizer != "" && !manifest.invites() {
+		return asked, saysNo(reasonNotDeclared, `the manifest doesn't say the app invites in its people's names (uses.invitations), which ics.organizer does`)
 	}
 	if byGuest {
 		return asked, asked.checkGuests(*lets)
@@ -287,11 +303,15 @@ func (date *mailDate) check() error {
 	if date == nil {
 		return nil
 	}
-	start, err := time.Parse(time.RFC3339, date.Start)
-	end, ended := time.Parse(time.RFC3339, date.End)
-	if err != nil || ended != nil || end.Before(start) || date.ID == "" || len(date.ID) > 200 || strings.TrimSpace(date.Title) == "" ||
-		utf8.RuneCountInString(date.Title) > maxMailSubject || utf8.RuneCountInString(date.Place) > maxMailSubject {
-		return saysNo(reasonRequest, `ics takes an "id", a "title", and a "start" and an "end" with their zones, such as 2026-12-24T09:00:00+09:00`)
+	_, err := time.Parse(time.RFC3339, date.Start)
+	_, ended := time.Parse(time.RFC3339, date.End)
+	// One a calendar takes: with an end before its start, or at it, the mail would wait and never go.
+	if err != nil || ended != nil || (delivery.MailEvent{Start: date.Start, End: date.End}).Check() != nil || date.ID == "" || len(date.ID) > 200 || strings.TrimSpace(date.Title) == "" ||
+		utf8.RuneCountInString(date.Title) > maxMailSubject || utf8.RuneCountInString(date.Place) > maxMailSubject || len(date.Organizer) > 200 {
+		return saysNo(reasonRequest, `ics takes an "id", a "title", and a "start" and an "end" after it with their zones, such as 2026-12-24T09:00:00+09:00`)
+	}
+	if date.PlaceKept != "" && (date.Place != "" || len(date.PlaceKept) > maxMailTextID) {
+		return saysNo(reasonRequest, `ics takes a "place", or a "placeKept", the ID of a text kept (leafen_mail_text), not both`)
 	}
 	return nil
 }

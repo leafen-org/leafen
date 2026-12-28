@@ -145,6 +145,7 @@
     "partial": {
       "length": "Iskati je mogoče le začetek – preostanek presega dolžino, ki jo iskanje zajema",
       "size": "Vsebine ni mogoče iskati – datoteka je večja od 64 MB",
+      "letters": "Nekaterih besed ni mogoče iskati – njihova pisava ne pove, katere črke so",
       "unread": "Po vsebini ni mogoče iskati – datoteke ni bilo mogoče prebrati"
     },
     "table": "Dokumenti",

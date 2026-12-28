@@ -49,6 +49,9 @@ func (renderer *workspaceExportRenderer) mediaHTML(block *workspaceExportDocBloc
 	uploaded := mapString(block.Content, "fileId") != ""
 	if uploaded {
 		href = renderer.fileHref(mapString(block.Content, "fileId"), block.Type)
+		if block.Type == graphBlockTypeImage {
+			href = renderer.pictureHref(mapString(block.Content, "fileId"), renderer.folder, false)
+		}
 	}
 	source := workspaceExportEscape(href)
 	caption := renderer.captionHTML(block)
@@ -60,10 +63,16 @@ func (renderer *workspaceExportRenderer) mediaHTML(block *workspaceExportDocBloc
 		}
 		width := ""
 		if drawn := workspaceExportImageWidth(block.Content); drawn != "" {
-			width = `style="width:` + drawn + `" `
+			width = `style="` + drawn + `" `
+		}
+		picture := `<img ` + width + `src="` + source + `"` + alt + "/>"
+		if uploaded && renderer.mode == workspaceExportModePrint {
+			// It is in the document itself: linked and named by itself too, it
+			// was there three times.
+			return `<figure ` + id + ` class="image" dir="ltr">` + picture + caption + "</figure>"
 		}
 		return `<figure ` + id + ` class="image" data-notion-image="` + source + `" dir="ltr"><a href="` + source +
-			`"><img ` + width + `src="` + source + `"` + alt + "/></a>" + caption + "</figure>"
+			`">` + picture + "</a>" + caption + "</figure>"
 	case block.Type == graphBlockTypeBookmark && href != "":
 		return `<figure ` + id + ` dir="ltr">` + renderer.bookmarkHTML(block, href) + caption + "</figure>"
 	}
@@ -133,23 +142,36 @@ func (renderer *workspaceExportRenderer) mediaName(block *workspaceExportDocBloc
 }
 
 // workspaceExportImageWidth is the width a picture's side handles left it on
-// its page, which its HTML and printable exports draw it at, the column
-// still bounding it (figure.image img's max-width): its block's px (a
+// its page, as the style its HTML and printable exports draw it by, the
+// column still bounding it (figure.image img's max-width): its block's px (a
 // picture drawn 416 wide in a 432 block exported as <img
-// style="width:432px" src=…/>); a share of its column kept before, as that share. One at its own
-// size or at full width has none (2026-12-02: a picture narrowed to 272
-// printed across the sheet, past its end).
+// style="width:432px" src=…/>); a share of its column kept before, as that
+// share, the whole column where it spans it or goes past it, full width too.
+// One at its own size has none (2026-12-02: a picture narrowed to 272
+// printed across the sheet, past its end), nor has one put in a wider one's
+// place, drawn there at its own size (withinOwnSize). Where that isn't known
+// to be the narrower — no screen has drawn it yet, or its place is a share —
+// the place is the most it takes.
 func workspaceExportImageWidth(content map[string]any) string {
-	size := notionBlockSizeOf(content)
+	size, place := notionBlockSizeOf(content), ""
 	switch {
-	case size.FullWidth:
-		return ""
+	case size.FullWidth && !size.WithinOwnSize:
+		return "width:100%"
 	case size.SizedWidth > 16:
-		return strconv.FormatFloat(size.SizedWidth, 'f', -1, 64) + "px"
-	case size.Width > 0 && size.Width < 100:
-		return strconv.FormatFloat(size.Width, 'f', -1, 64) + "%"
+		place = strconv.FormatFloat(size.SizedWidth, 'f', -1, 64) + "px"
+	case size.Width > 0 && (size.Width < 100 || !size.WithinOwnSize):
+		place = strconv.FormatFloat(min(size.Width, 100), 'f', -1, 64) + "%"
+	default:
+		return ""
 	}
-	return ""
+	own, _ := content["pixelWidth"].(float64)
+	switch {
+	case !size.WithinOwnSize || own >= size.SizedWidth-16 && size.SizedWidth > 16:
+		return "width:" + place
+	case own > 0 && size.SizedWidth > 16:
+		return ""
+	}
+	return "max-width:min(" + place + ",100%)"
 }
 
 // workspaceExportMermaidShown is what a Mermaid block shows on its page: its

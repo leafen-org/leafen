@@ -234,11 +234,7 @@ func loadWorkspaceExportPropertyWindow(
 	// A database page shared on its own shows its database's properties.
 	return loadWorkspaceExportGraphWindowAlso(app, authorization, filter, cursor, limit, "05", `
 		SELECT 'property' AS [[kind]], '05:' || json_array([[items]].[[page_id]], [[items]].[[position]], [[items]].[[id]]) AS [[sort_key]],
-			[[items]].[[page_id]], json_object('id', [[items]].[[id]], 'pageId', [[items]].[[page_id]],
-				'dataSourceId', [[items]].[[data_source_id]], 'type', [[items]].[[type]], 'name', [[items]].[[name]],
-				'position', [[items]].[[position]], 'config', json([[items]].[[config]]),
-				'deletedAt', (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', [[deleted_at]] / 1000.0, 'unixepoch')
-					FROM {{leafen_database_property_trash}} WHERE [[property_id]]=[[items]].[[id]] AND [[deleting]]=0)) AS [[payload]]
+			[[items]].[[page_id]], `+workspaceExportPropertyItemSQL+` AS [[payload]]
 		FROM {{leafen_database_properties}} AS [[items]] JOIN {{leafen_pages}} AS [[pages]] ON [[pages]].[[id]] = [[items]].[[page_id]]
 	`, filter.sharedSourceSQL("[[items]].[[data_source_id]]"))
 }

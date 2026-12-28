@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/directory/store"
 )
 
@@ -33,6 +35,14 @@ type Setting struct {
 	// TopOnly is for a setting that holds for the whole organization: only
 	// the top unit sets it.
 	TopOnly bool
+	// SignedIn is for a setting only an administrator themselves changes: a
+	// key of theirs, whichever agent or program has it, is refused
+	// (ErrSignedIn).
+	SignedIn bool
+	// Since names, for a setting that is on or off by its field enabled, the
+	// field that says since when it has been on, "" while it is off. The
+	// directory writes it: what is given of it is let go of.
+	Since string
 	// Check, when set, refuses a whole value its fields alone don't.
 	Check func(Values) error
 }
@@ -134,6 +144,30 @@ type Invalid struct{ Why string }
 
 func (invalid Invalid) Error() string { return invalid.Why }
 
+// ErrSignedIn is a setting only an administrator logged in changes, asked of
+// by a key of theirs.
+var ErrSignedIn = errors.New("directory: only an administrator logged in changes that setting")
+
+// changedBy refuses a change of a setting that isn't whose the request is to
+// make (SignedIn).
+func (setting Setting) changedBy(ctx context.Context) error {
+	if who, known := account.FromContext(ctx); setting.SignedIn && known && !signedIn(who) {
+		return ErrSignedIn
+	}
+	return nil
+}
+
+// withoutSince are a setting's values but the one the directory writes itself:
+// what of them someone changed.
+func (setting Setting) withoutSince(values Values) Values {
+	if setting.Since == "" {
+		return values
+	}
+	given := maps.Clone(values)
+	delete(given, setting.Since)
+	return given
+}
+
 // ErrNotSet is a setting the unit doesn't set itself.
 var ErrNotSet = errors.New("directory: the unit doesn't set that setting")
 
@@ -197,14 +231,28 @@ func (directory *Directory) Set(ctx context.Context, unit, settingType string, g
 		if !found {
 			return ErrNoUnit
 		}
+		if err := setting.changedBy(ctx); err != nil {
+			return err
+		}
 		if setting.TopOnly && unit != current.units.top {
 			return Invalid{settingType + " holds for the whole organization: it is set on the top org unit."}
 		}
-		for field, value := range current.goesBy(unit, settingType) {
+		before := current.goesBy(unit, settingType)
+		for field, value := range before {
 			whole[field] = value
 		}
 		for field, value := range given {
 			whole[field] = value
+		}
+		if setting.Since != "" {
+			switch {
+			case !whole.Flag("enabled"):
+				whole[setting.Since] = ""
+			case before.Flag("enabled"):
+				whole[setting.Since] = before[setting.Since]
+			default:
+				whole[setting.Since] = stamp()
+			}
 		}
 		if setting.Check != nil {
 			if err := setting.Check(whole); err != nil {
@@ -216,7 +264,7 @@ func (directory *Directory) Set(ctx context.Context, unit, settingType string, g
 			return fmt.Errorf("directory: setting %s: %w", settingType, err)
 		}
 		_, existed := current.set[unit][settingType]
-		ctx := telling(ctx, settingActs(settingType, current.goesBy(unit, settingType), whole, existed, "ORG_UNIT_NAME", at.Path)...)
+		ctx := telling(ctx, settingActs(settingType, before, setting.withoutSince(whole), existed, "ORG_UNIT_NAME", at.Path)...)
 		return directory.write(ctx, func(data *store.Store) error {
 			return data.Set(ctx, store.Setting{Unit: unit, Type: settingType, Value: string(encoded), Updated: stamp()})
 		})
@@ -234,6 +282,11 @@ func (directory *Directory) Clear(ctx context.Context, unit, settingType string)
 		value, set := current.set[unit][settingType]
 		if !set {
 			return ErrNotSet
+		}
+		if setting, known := directory.setting(settingType); known {
+			if err := setting.changedBy(ctx); err != nil {
+				return err
+			}
 		}
 		at, _ := current.units.Get(unit)
 		ctx := telling(ctx, settingActs(settingType, value, nil, true, "ORG_UNIT_NAME", at.Path)...)

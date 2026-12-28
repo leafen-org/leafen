@@ -442,7 +442,7 @@ func databaseQueryPropertySortKey(row databaseQueryRow, property storedDatabaseQ
 		}
 	}
 	text := databaseQueryPropertyDisplayText(value, property, context)
-	return databaseTextOrderKey(text), strings.TrimSpace(text) == ""
+	return context.TextOrder.key(text), strings.TrimSpace(text) == ""
 }
 
 func databaseQueryPropertyDisplayText(value any, property storedDatabaseQueryProperty, _ databaseQueryContext) string {

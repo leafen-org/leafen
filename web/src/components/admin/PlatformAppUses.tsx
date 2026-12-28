@@ -11,6 +11,7 @@ type Translate = (key: string, values?: Record<string, unknown>) => string;
 
 /** A service an app uses and how far, in the reader's words: "페이지 읽기". */
 export function platformUseText(use: Use, t: Translate): string {
+  if (use.service === "invitations") return t("apps.platform.useInvitations");
   const service = t(`apps.platform.services.${use.service}`, { defaultValue: use.title || use.service });
   return t(use.may === "change" ? "apps.platform.useChange" : "apps.platform.useRead", { service });
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -15,7 +16,7 @@ var (
 	workspaceImportCSVDigitsPattern     = regexp.MustCompile(`^\d+$`)
 	workspaceImportCSVCurrencyPattern   = regexp.MustCompile(`^([+-]?)(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3}[ \x{00a0}])\s*([+-]?)(\d.*)$`)
 	workspaceImportCSVKoreanDatePattern = regexp.MustCompile(`^(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?$`)
-	workspaceImportCSVYMDPattern        = regexp.MustCompile(`^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})$`)
+	workspaceImportCSVYMDPattern        = regexp.MustCompile(`^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\.?$`)
 	workspaceImportCSVUSDatePattern     = regexp.MustCompile(`^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})$`)
 	workspaceImportCSVEmailPattern      = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 	workspaceImportCSVSchemeURLPattern  = regexp.MustCompile(`(?i)^[a-z][a-z\d+.-]*://\S+$`)
@@ -26,7 +27,11 @@ var (
 	workspaceImportCSVDashDateTimePattern  = regexp.MustCompile(`(?i)^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$`)
 	workspaceImportCSVSlashYearDateTime    = regexp.MustCompile(`^(\d{4})/(\d{1,2})/(\d{1,2})(?: (\d{1,2}):(\d{2})(?::(\d{2}))?)?$`)
 	workspaceImportCSVSlashDateTimePattern = regexp.MustCompile(`^(\d{1,2})/(\d{1,2})/(\d{4})(?: (\d{1,2}):(\d{2})(?::(\d{2}))?)?$`)
+	workspaceImportCSVShortYearPattern     = regexp.MustCompile(`^\d{1,2}/\d{1,2}/\d{2}$`)
+	workspaceImportCSVYearMonthPattern     = regexp.MustCompile(`^(\d{4})-(\d{2})$`)
+	workspaceImportCSVISODayPattern        = regexp.MustCompile(`^([12]\d{3})(?:(\d{2})(\d{2})|-W(\d{2}))?$`)
 	workspaceImportCSVFullMonthPattern     = regexp.MustCompile(`(?i)^(january|february|march|april|may|june|july|august|september|october|november|december) (\d{1,2}),? (\d{4})$`)
+	workspaceImportCSVMonthDayPattern      = regexp.MustCompile(`(?i)^([a-z]{3,9})\.? (\d{1,2}), (\d{4})$`)
 	workspaceImportCSVDayShortMonthPattern = regexp.MustCompile(`(?i)^(\d{1,2})([ -])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)([ -])(\d{4})$`)
 )
 
@@ -37,7 +42,7 @@ var (
 // shown as percents, and a column of amounts in one currency shown in it
 // (seen 2026-12-01, workspace_import_csv_amounts.go); then a checkbox, an
 // email, a URL (with a scheme or a bare domain, workspaceImportCSVBareURL) or a date
-// (workspaceImportCSVDateTime) when every value reads as one; else text, which
+// (workspaceImportCSVDateAlone) when every value reads as one; else text, which
 // its callers read again as a select when it holds a few names over and over
 // (workspaceImportCSVOptionsType). An export's files property comes before these
 // (workspace_import_csv_files.go). The CSV window infers its columns itself,
@@ -75,10 +80,22 @@ func inferWorkspaceImportCSVType(values []string) (string, string) {
 		return workspaceImportCSVSchemeURLPattern.MatchString(value) || workspaceImportCSVBareURL(value)
 	}):
 		return graphValueTypeURL, ""
-	case every(func(value string) bool { _, ok := workspaceImportCSVDateTime(value); return ok }):
+	case every(workspaceImportCSVDateAlone):
 		return graphValueTypeDate, ""
 	}
 	return graphValueTypeRichText, ""
+}
+
+// workspaceImportCSVDateAlone is whether a cell makes its column one of dates by
+// itself: a year and month ("2019-02") only from 1900 to 2099, as "1203-04" is
+// a room or an item, whose words a date would lose (the window's rule is
+// inferCSVColumnType in web/src/lib/csvImportModel.ts).
+func workspaceImportCSVDateAlone(value string) bool {
+	if match := workspaceImportCSVYearMonthPattern.FindStringSubmatch(value); match != nil && match[1][:2] != "19" && match[1][:2] != "20" {
+		return false
+	}
+	_, ok := workspaceImportCSVDateTime(value)
+	return ok
 }
 
 // workspaceImportCSVBareURL is whether a cell is a web address written
@@ -184,11 +201,20 @@ func parseWorkspaceImportCSVBoolean(value string) (bool, bool) {
 // written with its zone keeps it; a day written as Notion's export writes it
 // ("November 1, 2026", or without the comma); a day before an abbreviated
 // month, with spaces or dashes ("5 Jan 2027", "05-Jan-2027", seen
-// 2026-12-01). A month spelled out after its day ("5 January 2027"), an
-// abbreviated one before it ("Jan 5, 2027"), a Korean date, dots and a
-// 12-hour time are not among them.
+// 2026-12-01); a day with slashes and a two-digit year ("12/31/99", "13/1/27");
+// a year and month ("2019-02"), the month's first day. A month spelled out
+// after its day ("5 January 2027"), an abbreviated one before it ("Jan 5,
+// 2027"), a Korean date, dots and a 12-hour time are not among them.
 func workspaceImportCSVDateTime(value string) (string, bool) {
 	raw := strings.TrimSpace(value)
+	if match := workspaceImportCSVYearMonthPattern.FindStringSubmatch(raw); match != nil {
+		return workspaceImportCSVDateFromParts(workspaceImportCSVInt(match[1]), workspaceImportCSVInt(match[2]), 1)
+	}
+	if workspaceImportCSVShortYearPattern.MatchString(raw) {
+		day, _ := workspaceImportCSVNumbersOfDay(raw)
+		read := cmp.Or(day.monthFirst(), day.dayFirst())
+		return read, read != ""
+	}
 	if match := workspaceImportCSVFullMonthPattern.FindStringSubmatch(raw); match != nil {
 		parsed, err := time.Parse("January 2 2006", match[1]+" "+match[2]+" "+match[3])
 		return parsed.Format(time.DateOnly), err == nil
@@ -238,8 +264,9 @@ func workspaceImportCSVInt(text string) int {
 
 // parseWorkspaceImportCSVDate reads a cell's day, as a column chosen as a
 // date takes one the import doesn't infer a date from: a Korean or year-first
-// date; a month-first one, or a day-first one when it can't be month-first; a
-// month's name; an ISO time's day.
+// date ("2021. 3. 5." as Korean spreadsheets write one too); a month-first
+// one, or a day-first one when it can't be month-first; a month's name, whole
+// or shortened ("Sept 5, 2027", "Jan. 5, 2027"); an ISO time's day.
 func parseWorkspaceImportCSVDate(value string) (string, bool) {
 	raw := strings.TrimSpace(value)
 	if raw == "" || workspaceImportCSVDigitsPattern.MatchString(raw) {
@@ -260,10 +287,7 @@ func parseWorkspaceImportCSVDate(value string) (string, bool) {
 		first, second, third := workspaceImportCSVInt(match[1]), workspaceImportCSVInt(match[2]), workspaceImportCSVInt(match[3])
 		year, month, day := first, second, third
 		if candidate.order == "mdy" {
-			month, day, year = first, second, third
-			if year < 100 {
-				year += 2000
-			}
+			month, day, year = first, second, fullYear(match[3])
 		}
 		if result, ok := workspaceImportCSVDateFromParts(year, month, day); ok {
 			return result, true
@@ -275,12 +299,48 @@ func parseWorkspaceImportCSVDate(value string) (string, bool) {
 		}
 		return "", false
 	}
-	for _, layout := range []string{time.RFC3339, "January 2, 2006", "Jan 2, 2006"} {
-		if parsed, err := time.Parse(layout, raw); err == nil {
-			return parsed.Format(time.DateOnly), true
-		}
+	if match := workspaceImportCSVMonthDayPattern.FindStringSubmatch(raw); match != nil {
+		return workspaceImportCSVDateFromParts(workspaceImportCSVInt(match[3]), workspaceImportCSVMonth(match[1]), workspaceImportCSVInt(match[2]))
+	}
+	if parsed, err := time.Parse(time.RFC3339, raw); err == nil {
+		return parsed.Format(time.DateOnly), true
 	}
 	return "", false
+}
+
+// workspaceImportCSVMonth is the month an English word names, whole or by its
+// first three letters, "Sept" too; 0 for another word.
+func workspaceImportCSVMonth(word string) int {
+	for month := time.January; month <= time.December; month++ {
+		if name := month.String(); strings.EqualFold(word, name) || strings.EqualFold(word, name[:3]) || strings.EqualFold(word, "Sept") && month == time.September {
+			return int(month)
+		}
+	}
+	return 0
+}
+
+// workspaceImportCSVISODay is the day a cell of a year alone, of eight digits
+// or of an ISO week names: the year's first, that day and the week's Monday
+// ("2019", "20211102", "2027-W01").
+func workspaceImportCSVISODay(raw string) (string, bool) {
+	match := workspaceImportCSVISODayPattern.FindStringSubmatch(raw)
+	if match == nil {
+		return "", false
+	}
+	year, week := workspaceImportCSVInt(match[1]), workspaceImportCSVInt(match[4])
+	switch {
+	case match[2] != "":
+		return workspaceImportCSVDateFromParts(year, workspaceImportCSVInt(match[2]), workspaceImportCSVInt(match[3]))
+	case match[4] == "":
+		return workspaceImportCSVDateFromParts(year, 1, 1)
+	}
+	// The year's first week is the one 4 January is in.
+	fourth := time.Date(year, time.January, 4, 0, 0, 0, 0, time.UTC)
+	monday := fourth.AddDate(0, 0, (week-1)*7-(int(fourth.Weekday())+6)%7)
+	if inYear, inWeek := monday.ISOWeek(); inYear != year || inWeek != week {
+		return "", false
+	}
+	return monday.Format(time.DateOnly), true
 }
 
 func workspaceImportCSVDateFromParts(year, month, day int) (string, bool) {

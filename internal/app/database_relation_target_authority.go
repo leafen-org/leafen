@@ -206,6 +206,11 @@ func authorizeRelationTargetReferences(
 			}
 		}
 	}
+	if principalID != "" {
+		if err := refuseRelationsIntoHeldDatabases(app, principalID, current.Workspace.OwnerID, operations); err != nil {
+			return nil, 0, err
+		}
+	}
 	// The rows named, wherever they are, and those named nowhere, gone for
 	// good. Another page's rows the actor reads come in as references; this
 	// page's are the mutation's own.
@@ -232,8 +237,17 @@ func authorizeRelationTargetReferences(
 		reference := graphEntityReference{
 			ID: target.ID, Owner: target.Owner, PageID: target.PageID, DataSourceID: target.DataSourceID,
 		}
+		// A database being taken back takes none of the other side of a relation.
+		held := false
+		if unwritten && principalID != "" {
+			sources, err := heldDatabasesOn(app, target.PageID)
+			if err != nil {
+				return nil, 0, err
+			}
+			held = sources[target.DataSourceID]
+		}
 		switch {
-		case hidden[target.ID] || elsewhere && !access.rowReadable(target.ID, target.PageID):
+		case hidden[target.ID] || held || elsewhere && !access.rowReadable(target.ID, target.PageID):
 			unreadable[target.ID] = reference
 		case elsewhere:
 			rows[target.ID] = reference

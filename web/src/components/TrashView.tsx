@@ -136,9 +136,10 @@ export function TrashView({
   // A page a legal hold keeps says so on its delete before the press.
   // The hold first: it keeps the page from everyone, its owners too (a compliance admin is told of it).
   const held = useTrashLegalHolds(session, workspaceId, true);
-  const refusedWhy = (key: string, database = false) => held.has(key)
+  // A page whose own access or place keeps it from the reader says it takes more (deleteClosed).
+  const refusedWhy = (key: string, database = false, closed?: Page["deleteClosed"]) => held.has(key)
     ? t(database ? "trashView:confirm.legalHoldErrorDatabase" : "trashView:confirm.legalHoldError")
-    : !canPermanentlyDelete ? t("trashView:deleteForeverNotAllowed") : undefined;
+    : !canPermanentlyDelete || closed ? t("trashView:deleteForeverNotAllowed") : undefined;
   const [actionBusy, setActionBusy] = useState(false);
   const underWay = useDeletionUnderWay();
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -321,12 +322,15 @@ export function TrashView({
   // A line per trashed page and deleted database, the lines holding more of
   // the searched words first.
   const entries: TrashEntry[] = [
-    ...filtered.map((page): TrashEntry => ({
-      key: page.id, title: pageTitle(page), page, place: locationOf?.(page, pagesById) ?? pagePlace(page, pagesById),
-      restore: () => void restoreFromTrash(page),
-      deleteForever: refusedWhy(page.id) ? undefined : () => void deleteForever(() => onDeletePage(page)),
-      deleteRefused: refusedWhy(page.id),
-    })),
+    ...filtered.map((page): TrashEntry => {
+      const deleteRefused = refusedWhy(page.id, false, page.deleteClosed);
+      return {
+        key: page.id, title: pageTitle(page), page, place: locationOf?.(page, pagesById) ?? pagePlace(page, pagesById),
+        restore: () => void restoreFromTrash(page),
+        deleteForever: deleteRefused ? undefined : () => void deleteForever(() => onDeletePage(page)),
+        deleteRefused,
+      };
+    }),
     ...databases.map((item): TrashEntry => {
       return {
         key: `database:${item.blockId}`, title: databaseLineTitle(item), databaseId: item.blockId,

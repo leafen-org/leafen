@@ -66,6 +66,12 @@
     "exportsOff": "Izvoz je onemogočila vaša organizacija ali ekipni prostor te strani.",
     "move": "Za premikanje te strani potrebujete polni dostop do nje.",
     "moveAbove": "Premikanje te strani zahteva pravico do urejanja strani nad njo.",
+    "moveTeamspace": "Za premik te strani je potreben dostop za urejanje njenega ekipnega prostora.",
+    "moveSome": "Za premik nekaterih od teh je potreben višji dostop: {{names}}",
+    "moveSomeMore_one": "Za premik nekaterih od teh je potreben višji dostop: {{names}} in še {{count}}",
+    "moveSomeMore_two": "Za premik nekaterih od teh je potreben višji dostop: {{names}} in še {{count}}",
+    "moveSomeMore_few": "Za premik nekaterih od teh je potreben višji dostop: {{names}} in še {{count}}",
+    "moveSomeMore_other": "Za premik nekaterih od teh je potreben višji dostop: {{names}} in še {{count}}",
     "trash": "Za premikanje te strani v smeti potrebujete dostop za urejanje nadrejene strani."
   },
   "customize": {

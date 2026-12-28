@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -20,7 +19,8 @@ import (
 // and the headings GitHub gives their answers in an issue's body, where the
 // issues are searched, and where security weaknesses go instead. One file
 // for the app's Report issue (web/src/lib/errorReport.ts) and an agent's
-// report (leafen_bug_report) alike.
+// report (leafen_bug_report) alike. A report of an installed app goes to the
+// app's own repository, under the same headings (bug_report_place.go).
 //
 //go:embed bug_report_form.json
 var bugReportFormJSON []byte
@@ -54,65 +54,11 @@ var bugReportForm = func() bugReportFormSpec {
 }()
 
 const (
-	// What GitHub writes under a heading left empty, as its forms do.
-	bugReportNoResponse = "_No response_"
-	// A longer address is cut by browsers and GitHub alike; the answers that
-	// don't fit stay out of it, to be pasted from the body.
-	bugReportLinkLimit = 7500
 	// How long the search for the same symptom may take before the answer
 	// goes without it.
 	bugReportSearchLimit = 6 * time.Second
 	bugReportSimilarMax  = 5
 )
-
-// bugReportBody is an issue's body as the form makes it: each field's
-// heading and its answer.
-func bugReportBody(answers map[string]string) string {
-	parts := []string{}
-	for _, field := range bugReportForm.Fields {
-		answer := strings.TrimSpace(answers[field.ID])
-		if answer == "" {
-			answer = bugReportNoResponse
-		}
-		parts = append(parts, "### "+field.Label+"\n\n"+answer)
-	}
-	return strings.Join(parts, "\n\n")
-}
-
-// bugReportLink is the form's new-issue address with the title and the
-// answers filled in by their field ids; nothing is sent until the person
-// submits the form. Answers that would make it too long are left out, the
-// longest first, and named.
-func bugReportLink(title string, answers map[string]string) (string, []string) {
-	left := []string{}
-	for {
-		query := url.Values{}
-		query.Set("template", bugReportForm.Form)
-		if title != "" {
-			query.Set("title", title)
-		}
-		longest := ""
-		for _, field := range bugReportForm.Fields {
-			answer := strings.TrimSpace(answers[field.ID])
-			if answer == "" || slices.Contains(left, field.Label) {
-				continue
-			}
-			query.Set(field.ID, answer)
-			if longest == "" || len(answer) > len(strings.TrimSpace(answers[longest])) {
-				longest = field.ID
-			}
-		}
-		link := bugReportForm.NewIssue + "?" + query.Encode()
-		if len(link) <= bugReportLinkLimit || longest == "" {
-			return link, left
-		}
-		for _, field := range bugReportForm.Fields {
-			if field.ID == longest {
-				left = append(left, field.Label)
-			}
-		}
-	}
-}
 
 type bugReportIssue = bugreport.Issue
 
@@ -124,23 +70,23 @@ func bugReportSearchTerms(title string) string {
 	return strings.Join(words, " ")
 }
 
-// bugReportSearchPage is the issues list searched for the title's words,
+// searchPage is the repository's issues list searched for the title's words,
 // for the person or an agent to look through.
-func bugReportSearchPage(title string) string {
-	return bugReportForm.Issues + "?" + url.Values{"q": {strings.TrimSpace("is:issue " + bugReportSearchTerms(title))}}.Encode()
+func (place bugReportPlace) searchPage(title string) string {
+	return place.issues() + "?" + url.Values{"q": {strings.TrimSpace("is:issue " + bugReportSearchTerms(title))}}.Encode()
 }
 
-// bugReportSimilar asks GitHub's issue search for issues with the title's
-// words, open ones first. It is public and asks no sign-in; what it can't
+// similar asks GitHub's issue search for the repository's issues with the
+// title's words, open ones first. It is public and asks no sign-in; what it can't
 // answer, the note says, and the search page is still there.
-func bugReportSimilar(ctx context.Context, title string) ([]bugReportIssue, string) {
+func (place bugReportPlace) similar(ctx context.Context, title string) ([]bugReportIssue, string) {
 	terms := bugReportSearchTerms(title)
 	if terms == "" {
 		return []bugReportIssue{}, "No title to search the issues by."
 	}
 	ctx, cancel := context.WithTimeout(ctx, bugReportSearchLimit)
 	defer cancel()
-	query := url.Values{"q": {terms + " repo:" + bugReportForm.Repository + " is:issue"}, "per_page": {"20"}}
+	query := url.Values{"q": {terms + " repo:" + string(place) + " is:issue"}, "per_page": {"20"}}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, bugReportForm.Search+"?"+query.Encode(), nil)
 	if err != nil {
 		return []bugReportIssue{}, "GitHub's issue search couldn't be asked."
@@ -156,7 +102,7 @@ func bugReportSimilar(ctx context.Context, title string) ([]bugReportIssue, stri
 	case response.StatusCode == http.StatusUnprocessableEntity:
 		// GitHub can't search a repository it doesn't show: until the
 		// repository is public, and its links open then too.
-		return []bugReportIssue{}, "GitHub couldn't search " + bugReportForm.Repository + "'s issues (" + response.Status +
+		return []bugReportIssue{}, "GitHub couldn't search " + string(place) + "'s issues (" + response.Status +
 			"); look through similarSearch."
 	case response.StatusCode != http.StatusOK:
 		return []bugReportIssue{}, "GitHub's issue search answered " + response.Status + "; look through similarSearch."

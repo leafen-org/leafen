@@ -48,7 +48,7 @@ export function useRowMenuGroups({
   onArchive, onCopyLink, onCopyContents, onDuplicate, onDuplicateWithoutContent, onDuplicateToPrivate, onExport, onHistory, onAnalytics,
   onReadLog,
   onImport, onMergeCSV, onCustomizeLayout, onPresent, onLock, lockKind = "page", locked = page.isLocked, onMove, notifyLevel, onNotifyLevel, onNotifyRetry,
-  connectionsValue, onConnections, onOffline, onPresentationChange, onTrash, trashDimmed = false, suggesting = false, onSuggesting, onUndo, onWiki, panels = {},
+  connectionsValue, onConnections, onOffline, onPresentationChange, onTrash, trashDimmed = false, alone = false, suggesting = false, onSuggesting, onUndo, onWiki, panels = {},
 }: {
   /** "inherited" when the page is archived with an archived parent page. */
   archiveState: "active" | "archived" | "inherited";
@@ -114,6 +114,8 @@ export function useRowMenuGroups({
   onTrash?: () => void;
   /** The page holding what the menu works on isn't the reader's: "휴지통으로 이동" dimmed, as an inline database's edited alone. */
   trashDimmed?: boolean;
+  /** The menu is of a database the page's body holds, opened alone (useRowMenuDatabaseBlock). */
+  alone?: boolean;
   /** Suggesting mode is on for this page. */
   suggesting?: boolean;
   /** Turns suggesting mode on or off, where the reader may suggest edits. */
@@ -240,9 +242,9 @@ export function useRowMenuGroups({
 
   // A guest copies beside the page and throws it away only under a page above they edit (useGuestEditsPageAbove);
   // anyone throws it away only from a page above they edit (usePageLeavesAbove), and moves it by the rule of every menu of the page (usePageMoveRow).
-  const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id);
-  const move = usePageMoveRow(page, guest, Boolean(canMove)), trashes = editsAbove && leavesAbove && !trashDimmed;
-  // Under a page closed to a member it is "개인 페이지로 복제" in its place (duplicatesToPrivate).
+  const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id) || alone;
+  const move = usePageMoveRow(page, guest, Boolean(canMove), alone), trashes = editsAbove && leavesAbove && !trashDimmed;
+  // Under a page, or at the top of a teamspace, closed to a member it is "개인 페이지로 복제" in its place (duplicatesToPrivate).
   const duplicate = offers("duplicate") && editsAbove && !duplicatesToPrivate(guest, !leavesAbove) && lockRows.duplicate ? (onDuplicateWithoutContent ? {
     // A database's "복제 ›": with its rows or without them.
     submenu: "duplicate", label: t("rowMenu:actions.duplicate"), icon: <Copy size="regular" aria-hidden="true" />, width: 275,
@@ -306,7 +308,7 @@ export function useRowMenuGroups({
       // A guest archives nothing (archivesPages).
       guestRows.archive && archiveState !== "inherited" && !(locked && lockedForMe && archiveState === "active") ? item(visible, "archive", t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"),
         <ArchiveIcon size="regular" aria-hidden="true" />, onArchive, { disabled: lockedForMe, data: { "data-page-archive-action": archiveState } }) : null,
-      // Dimmed under a page above they don't edit, it says why beside it (usePageMenuDimmedTips).
+      // Dimmed under a page above they don't edit, it says why beside it (usePageMenuDimmedTips); none given at a closed teamspace's top (offersPageTrash).
       item(visible, "trash", t("rowMenu:actions.moveToTrash"), <Trash size="regular" aria-hidden="true" />,
         onTrash, { disabled: lockedForMe || !trashes, className: styles.dangerOnHover,
           data: { "data-page-trash-action": "", ...(trashes || lockedForMe || trashDimmed ? {} : dimmedTips.trash) } }),

@@ -23,6 +23,7 @@
     "pickDate": "날짜 선택",
     "untilAction": "이 날짜까지 인증",
     "verified": "인증됨",
+    "expired": "인증 만료됨",
     "someone": "누군가",
     "verifiedUntil": "{{date}}까지",
     "verifiedIndefinitelyTip": "<name>{{name}}</name>님이 무기한으로 인증",

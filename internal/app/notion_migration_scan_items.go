@@ -353,7 +353,8 @@ func readNotionMigrationScanItems(app core.App, stored storedNotionMigration, ki
 			output.People = append(output.People, person)
 		case notionMigrationItemIssue:
 			issue := notionMigrationIssue{}
-			if err = json.Unmarshal([]byte(value), &issue); err == nil {
+			// What Notion refused has the name its list gave it.
+			if err = json.Unmarshal([]byte(value), &issue); err == nil && issue.SourceTitle == "" {
 				issue.SourceTitle, err = store.title(issue.SourceID)
 			}
 			output.Issues = append(output.Issues, issue)

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "新增檔案或圖片",
   "buttonExecutionFailed": "無法執行按鈕",
+  "buttonExecutionPropertyClosed": "此按鈕使用了你無法查看或變更的屬性，因此沒有執行。請要求擁有資料庫全部權限的人員對你開放該屬性。",
   "buttonExecutionRefused": "此按鈕屬性含有無法執行的動作。請在「編輯屬性」中檢查。",
   "buttonExecutionTargetMissing": "此按鈕屬性的動作所指向的資料庫或頁面已不在這裡。請在「編輯屬性」中重新選擇。",
   "calendarWeekdays": {

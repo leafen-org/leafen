@@ -27,7 +27,9 @@ func applyNotionStagedTextBlock(
 		return false, err
 	}
 	if blockID, found := mappings.nativeID(source.SourceID, "block"); found {
-		if plan.LinkedDatabase {
+		// The line left where Notion didn't give something stays as a person
+		// left it.
+		if plan.LinkedDatabase || notionImportNotGivenLine(source.SourceID) {
 			return false, nil
 		}
 		return rewriteNotionMigrationBlock(app, job, payload, source, blockID, documents, structuralDocuments)

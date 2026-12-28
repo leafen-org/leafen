@@ -343,6 +343,10 @@
       "lossCanvasWhy": "Zachované ako súbory",
       "lossExcalidraw": "Kresby Excalidraw",
       "lossExcalidrawWhy": "Zachované ako súbory",
+      "lossCellFiles": "Obrázky a súbory v bunkách tabuľky",
+      "lossCellFilesWhy": "Umiestnené hneď za tabuľkou",
+      "lossTitleFiles": "Obrázky a súbory v nadpise zvýrazneného bloku",
+      "lossTitleFilesWhy": "Umiestnené na začiatku zvýrazneného bloku",
       "lossKept": "Súbory, ktoré Leafen neuchováva (SVG, HTML, prázdne súbory)",
       "lossKeptWhy": "Nepresunuté"
     },
@@ -397,6 +401,7 @@
   },
   "hwp-viewer": {
     "loading": "Otvára sa dokument…",
+    "opening": "Otvára sa editor… Čo napíšete, sa vloží, keď sa otvorí.",
     "failed": "Tento dokument sa nepodarilo otvoriť.",
     "none": "Kliknutím na súbor HWP alebo HWPX na stránke ho otvoríte tu.",
     "page": "Strana {{at}} z {{of}}",
@@ -408,6 +413,7 @@
     "notSavedNotice": "Súbor sa nepodarilo uložiť. Skúste to znova.",
     "printFailed": "Nepodarilo sa vytlačiť. Skúste to znova.",
     "downloadFailed": "Nepodarilo sa stiahnuť súbor. Skúste to znova.",
+    "linkNowhere": "Tento odkaz nevedie na webovú stránku ani na e-mailovú adresu, preto sa tu nedá otvoriť.",
     "savedAsHwpx": "Tento HWP sa nepodarilo zapísať späť celý, preto bol uložený ako HWPX.",
     "noEditor": "Editor sa tu nepodarilo spustiť, preto sa dokument zobrazuje len na čítanie.",
     "touch": "Na dotykovej obrazovke sa najprv zobrazí iba na čítanie.",
@@ -427,7 +433,11 @@
       "open": "Otvoriť",
       "unknown": "Súbory Hangul chránené týmto spôsobom sa tu zatiaľ nedajú otvoriť. Odstráňte heslo v programe Hancom Office, súbor uložte a priložte ho znova.",
       "distribution": "Tento súbor .hwpx bol uložený na distribúciu, preto sa tu nedá otvoriť. Stiahnite ho a otvorte v programe Hancom Office.",
-      "short": "Tento súbor sa otvoril len na čítanie: so svojím heslom sa už znova uložiť nedá, lebo má menej ako päť znakov."
+      "short": "Tento súbor sa otvoril len na čítanie: so svojím heslom sa už znova uložiť nedá, lebo má menej ako päť znakov.",
+      "leftOff": "Súbor sa uloží bez hesla",
+      "leftOffWhat": "Tento formát nemožno uzamknúť heslom, takže uložený súbor môže otvoriť každý, kto ho má.",
+      "cancel": "Zrušiť",
+      "download": "Stiahnuť"
     }
   },
   "import-toolbox": {
@@ -442,7 +452,7 @@
       "item4": "Nástroje Markdown – trezor Obsidian alebo exporty Markdown z aplikácií Bear, Joplin, Craft, Roam a ďalších"
     },
     "markdownPick": "Nahrať export Markdown (.zip)",
-    "markdownLead": "V prípade trezora Obsidian zabaľte priečinok trezora do ZIP a vyberte ho. Z iných nástrojov exportujte poznámky ako Markdown (Bear: Exportovať poznámky › Markdown alebo TextBundle; Joplin: Exportovať › MD; Craft: Exportovať › Markdown; Roam: Exportovať všetko › Markdown), zabaľte priečinok do ZIP a vyberte ho.",
+    "markdownLead": "V prípade trezora Obsidian zabaľte priečinok trezora do ZIP a vyberte ho. Z iných nástrojov exportujte poznámky ako Markdown (Bear: Exportovať poznámky → Markdown alebo TextBundle; Joplin: Exportovať → MD; Craft: Exportovať → Markdown; Roam: Exportovať všetko → Markdown), zabaľte priečinok do ZIP a vyberte ho.",
     "markdownReading": "Čítajú sa poznámky… {{done}} z {{total}}",
     "markdownAgain": "Tento export už bol predtým presunutý sem: príde len to, čo sa odvtedy zmenilo.",
     "obsidianAgain": "Tento trezor ste sem už raz presunuli: prenesie sa len to, čo sa odvtedy zmenilo.",
@@ -488,7 +498,7 @@
       "lossTagsWhy": "Zachová sa ako text, nie ako viacnásobný výber"
     },
     "siyuanPick": "Nahrať zápisníky SiYuan (.zip)",
-    "siyuanLead": "Zabaľte do ZIP priečinok data pracovného priestoru (kde je, ukáže SiYuan › Nastavenia › O aplikácii) alebo v zápisníku zvoľte Export › SiYuan .sy.zip. Každý zápisník sa stane stránkou a jeho dokumenty budú pod ňou.",
+    "siyuanLead": "Zabaľte do ZIP priečinok data pracovného priestoru (kde je, ukáže SiYuan → Nastavenia → O aplikácii) alebo v zápisníku zvoľte Export → SiYuan .sy.zip. Každý zápisník sa stane stránkou a jeho dokumenty budú pod ňou.",
     "siyuanReading": "Čítajú sa dokumenty… {{done}} z {{total}}",
     "siyuanAgain": "Tieto zápisníky ste sem už presunuli: prenesie sa len to, čo sa odvtedy zmenilo.",
     "noSiyuan": "V tomto ZIP súbore nie sú žiadne dokumenty SiYuan (.sy).",
@@ -506,7 +516,7 @@
     "evernoteChosen_few": "{{count}} súbory",
     "evernoteChosen_many": "{{count}} súboru",
     "evernoteChosen_other": "{{count}} súborov",
-    "evernoteLead": "V Evernote: ⋯ pri zápisníku › Export notebook… › ENEX. Vyberte naraz súbory viacerých zápisníkov alebo ich ZIP. Každý zápisník sa stane databázou.",
+    "evernoteLead": "V Evernote: ⋯ pri zápisníku → Export notebook… → ENEX. Vyberte naraz súbory viacerých zápisníkov alebo ich ZIP. Každý zápisník sa stane databázou.",
     "evernoteReading": "Načítavajú sa poznámky… {{done}}",
     "evernoteAgain": "Z Evernote ste sem už niečo presunuli: tieto zápisníky v tom presune pokračujú.",
     "noEnex": "Medzi nimi nie sú žiadne súbory ENEX.",
@@ -533,7 +543,7 @@
     "loadingSpaces": "Načítavajú sa priestory lokality…",
     "noSpaces": "Tento účet nemôže v lokalite čítať žiadne priestory.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Vytvorte si API token na id.atlassian.com › Security › API tokens – stačí aj token s obmedzeným rozsahom, ktorý dokáže čítať Confluence. Prenesú sa stránky, ich strom, prílohy a komentáre.",
+    "apiLead": "Vytvorte si API token na id.atlassian.com → Security → API tokens – stačí aj token s obmedzeným rozsahom, ktorý dokáže čítať Confluence. Prenesú sa stránky, ich strom, prílohy a komentáre.",
     "siteMissing": "Najprv zadajte adresu lokality.",
     "authFailed": "Confluence neprijal e-mailovú adresu a API token.",
     "siteFailed": "Nepodarilo sa pripojiť k tej lokalite Confluence.",
@@ -544,7 +554,7 @@
     "pick": "Nahrať export z Confluence (.zip)",
     "choose": "Vybrať súbor",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "V Confluence: Nastavenia priestoru › Exportovať priestor › HTML. Blogové príspevky a komentáre v tomto exporte nie sú.",
+    "confluenceLead": "V Confluence: Nastavenia priestoru → Exportovať priestor → HTML. Blogové príspevky a komentáre v tomto exporte nie sú.",
     "go": "Importovať",
     "reading_one": "Načítava sa export… {{done}} z {{count}} stránky",
     "reading_few": "Načítava sa export… {{done}} z {{count}} stránok",
@@ -589,8 +599,12 @@
     "lossMissingFileWhy": "Export ich neobsahoval",
     "lossOutsideImage": "Obrázky z iných webov",
     "lossOutsideImageWhy": "Zostanú ako záložky na ich adresu",
-    "lossCellBlocks": "Obrázky, zoznamy a kód v bunkách tabuľky",
-    "lossCellBlocksWhy": "V bunkách zostane len text",
+    "lossCellBlocks": "Zoznamy, kód a tabuľky v bunkách tabuľky",
+    "lossCellBlocksWhy": "Zoznamy a kód zostanú ako text bunky, tabuľky umiestnené hneď za tabuľkou",
+    "lossCellFiles": "Obrázky a súbory v bunkách tabuľky",
+    "lossCellFilesWhy": "Umiestnené hneď za tabuľkou",
+    "lossTitleFiles": "Obrázky a súbory v nadpise zvýrazneného bloku",
+    "lossTitleFilesWhy": "Umiestnené na začiatku zvýrazneného bloku",
     "lossOtherPage": "Odkazy na stránky mimo priestoru",
     "lossOtherPageWhy": "Zachované ako text",
     "lossResolvedComments": "Vyriešené komentáre",
@@ -692,7 +706,7 @@
   },
   "office-editor": {
     "loading": "Otvára sa dokument…",
-    "opening": "Otvára sa editor… Dovtedy je iba na čítanie.",
+    "opening": "Otvára sa editor… Čo napíšete, sa vloží, keď sa otvorí.",
     "failed": "Tento dokument sa nepodarilo otvoriť.",
     "none": "Kliknutím na súbor docx, xlsx alebo pptx na stránke ho otvoríte tu.",
     "reading": "Iba na čítanie",
@@ -711,6 +725,7 @@
     "downloadFailed": "Stiahnutie zlyhalo",
     "undo": "Vrátiť späť",
     "redo": "Znova",
+    "font": "Písmo",
     "openElsewhere": "Iné súbory otvárajte na ich stránkach: toto okno upravuje iba súbor, ktorý ste otvorili tu.",
     "pressWhere": "Miesto, na ktoré ste klikli, sa nepodarilo nájsť. Kliknite tam, kam chcete písať.",
     "newElsewhere": "Nové dokumenty sa vytvárajú v Knižnici Leafenu → Dokumenty pomocou „Nový dokument“: toto okno upravuje len súbor, ktorý ste tu otvorili.",
@@ -728,12 +743,62 @@
     "sealedWrong": "Heslo nie je správne. Skúste to znova.",
     "sealedPassword": "Heslo",
     "sealedOpen": "Otvoriť",
-    "sealedUnknown": "Súbory chránené týmto spôsobom sa tu zatiaľ nedajú otvoriť. Odstráňte heslo v programe Word, Excel alebo PowerPoint, súbor uložte a priložte ho znova."
+    "sealedUnknown": "Súbory chránené týmto spôsobom sa tu zatiaľ nedajú otvoriť. Odstráňte heslo v programe Word, Excel alebo PowerPoint, súbor uložte a priložte ho znova.",
+    "sealedLeftOff": "Súbor sa uloží bez hesla",
+    "sealedLeftOffWhat": "Tento formát nemožno uzamknúť heslom, takže uložený súbor môže otvoriť každý, kto ho má.",
+    "sealedCancel": "Zrušiť",
+    "sealedDownload": "Stiahnuť",
+    "refuses": {
+      "other": "Toto sa tu nedá urobiť.",
+      "protected": "Tento hárok je chránený, preto sa nedá zmeniť.",
+      "workbook": "Hárky tohto súboru sú chránené, preto sa nedajú pridať, presunúť ani premenovať.",
+      "array": "Nemôžete zmeniť časť výsledku maticového vzorca. Ak ho chcete zmeniť, vyberte celú maticu.",
+      "arrayInTable": "Tabuľka nemôže obsahovať maticový vzorec, ktorý vypĺňa viac buniek.",
+      "name": "To nie je platný názov ani adresa bunky.",
+      "nameTaken": "Tento názov sa už používa. Zadajte iný.",
+      "cutSize": "Vystrihnuté bunky a rozsah, do ktorého vkladáte, majú rôznu veľkosť. Vyberte jednu bunku alebo rozsah rovnakej veľkosti.",
+      "cutHidden": "Vystrihnuté bunky nemožno vložiť do riadkov skrytých filtrom.",
+      "cutInside": "Vystrihnuté riadky alebo stĺpce nemožno vložiť do seba samých.",
+      "merged": "Funguje to iba vtedy, keď majú všetky zlúčené bunky rovnakú veľkosť.",
+      "pushedOff": "Tým by sa bunky s obsahom vytlačili z hárka.",
+      "tableShift": "Tým by sa posunuli bunky tabuľky na tomto hárku.",
+      "several": "Toto nefunguje, keď je vybraných viacero rozsahov.",
+      "tooLarge": "Rozsah je príliš veľký na vyplnenie.",
+      "longFormula": "Vzorec je príliš dlhý.",
+      "unchecked": "Kontrola pravopisu tu prebieha iba v angličtine. Text v iných jazykoch sa nekontroloval."
+    },
+    "unlike": {
+      "gone": "Pri ukladaní sa vynechá to, čo tento editor nepodporuje: {{things}}.",
+      "some": "Tento súbor používa funkcie, ktoré tento editor nepodporuje, takže pri ukladaní môže časť z neho vypadnúť.",
+      "kept": "Tieto v tomto editore nefungujú, ale v súbore zostanú: {{things}}.",
+      "things": {
+        "slicers": "segmentácie",
+        "timelines": "časové osy",
+        "model": "dátový model a dátové pripojenia",
+        "formatting": "niektoré podmienené formátovanie",
+        "pivots": "niektoré kontingenčné tabuľky (ich hodnoty zostanú)",
+        "macros": "makrá",
+        "controls": "ovládacie prvky formulárov a vložené objekty",
+        "headerPictures": "obrázky v hlavičkách a pätičkách",
+        "links": "odkazy na iné súbory",
+        "sheets": "niektoré hárky",
+        "charts": "niektoré grafy",
+        "objects": "objekty ako zoskupené tvary a SmartArt",
+        "formulas": "niektoré vzorce (ich hodnoty zostanú)",
+        "values": "hodnoty buniek, ktoré sa nepodarilo prečítať",
+        "other": "iné funkcie"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "V časti Správa servera → Prístup zvonku zapnite Tailscale (bezplatná verejná adresa): Leafen získa adresu https a táto adresa sa na ňu zmení.",
     "member": "Keď správca servera zapne prístup v časti Správa servera → Prístup zvonku, Leafen získa adresu https a táto adresa sa na ňu zmení. Požiadajte ho o to.",
     "turnOn": "Zapnúť prístup zvonku"
+  },
+  "typedAhead": {
+    "notYet": "Otvára sa editor… Prilepiť môžete, keď sa otvorí.",
+    "where": "Nie je jasné, kam patrí „{{words}}“. Kliknite na miesto, kam to chcete vložiť, a vloží sa tam.",
+    "field": "Čo sa vloží po otvorení editora"
   },
   "unopened": {
     "damaged": {
@@ -742,7 +807,8 @@
       "pptx": "Súbor je poškodený alebo nejde o prezentáciu PowerPoint.",
       "hangul": "Súbor je poškodený alebo nejde o dokument Hangul."
     },
-    "next": "Stiahnite ho a otvorte v inej aplikácii."
+    "next": "Stiahnite ho a otvorte v inej aplikácii.",
+    "partly": "Časť súboru je poškodená, preto sa zobrazuje iba na čítanie. Poškodená časť sa nemusí zobraziť."
   },
   "appFailure": {
     "codes": {

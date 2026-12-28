@@ -32,14 +32,20 @@ const LABELS: Record<AppChange, string | ((to: string, from: string) => string)>
   app_guests: "auditAppGuests",
   app_link: (to) => (to === "on" ? "auditAppLinkOn" : "auditAppLinkOff"),
   app_setting: "auditAppAddress",
+  app_certificate: "auditAppCertificate",
   app_secret: "auditAppSecret",
   app_account: "auditAppAccount",
   app_login: "auditAppLogin",
   app_login_return: "auditAppLoginReturn",
   app_hook_secret: "auditAppHookSecret",
+  app_hook_address: (to) => (to === "off" ? "auditAppHookAddressRemoved" : "auditAppHookAddress"),
+  app_hook_addresses_removed: "auditAppHookAddressesRemoved",
+  app_hook_administrators: "auditAppHookAdministrators",
   app_credentials: "auditAppCredentials",
   app_credentials_taken_back: "auditAppCredentialsRevoked",
+  app_logins_again: "auditAppLoginsAgain",
   app_endpoint: "auditAppEndpoint",
+  app_endpoint_short: "auditAppEndpointShort",
   app_schedule: "auditAppSchedule",
   app_endpoint_limits: "auditAppEndpointLimits",
   app_guest_link_revoked: "auditAppGuestLinkRevoked",
@@ -84,6 +90,8 @@ const PARTS: Record<AppPart, string> = {
   "network.oauth": "auditAppPart.oauth",
   "network.direct": "auditAppPart.direct",
   "network.web": "auditAppPart.web",
+  "network.webHttp": "auditAppPart.webHttp",
+  "network.hooks": "auditAppPart.hooks",
   "network.outside": "auditAppPart.outside",
   "network.mail": "auditAppPart.mail",
   webhooks: "auditAppPart.webhooks",
@@ -167,21 +175,29 @@ function changeDetails(event: AdministratorAuditEvent, about: AdministratorAudit
     case "app_link":
       return [...other, ...((about?.of?.length ?? 0) > 1 ? [["auditDetailActions", { names: about!.of!.slice(1) }] as AuditAppDetail] : [])];
     case "app_setting":
+    case "app_certificate":
     case "app_secret":
     case "app_account":
     case "app_login":
     case "app_hook_secret":
+    case "app_hook_address":
     case "app_login_return":
       return [...of, ...(GIVEN[to] ? [["auditDetailOutcome", t(GIVEN[to])] as AuditAppDetail] : [])];
+    case "app_logins_again":
+      return [...of, ...(to ? [["auditDetailOutcome", t("auditAppCredentialsCount", { count: Number(to) || 0 })] as AuditAppDetail] : [])];
     case "app_credentials_taken_back":
+    case "app_hook_addresses_removed":
       return to ? [["auditDetailOutcome", t("auditAppCredentialsCount", { count: Number(to) || 0 })]] : [];
     case "app_schedule":
       return [...of, to === "zone" ? ["auditDetailOutcome", t("auditAppScheduleZone")] : turned];
     case "app_endpoint":
+    case "app_hook_administrators":
     case "app_credentials":
       return [...of, turned];
+    case "app_endpoint_short":
+      return [...of, ["auditDetailChange", fromTo(...[from, to].map((name) => (name ? `/${name}` : t("auditAppShortNone"))))]];
     case "app_ask_declined":
-      return [["auditDetailAsked", to === "use" ? t("auditAppAskedUse") : to === "guests" ? t(PARTS.guests) : to === "app" ? t("auditAppAskedApp") : partName(to, t)], ...other];
+      return [["auditDetailAsked", to === "use" ? t("auditAppAskedUse") : to === "guests" ? t(PARTS.guests) : to === "app" ? t("auditAppAskedApp") : partName(to, t)], ...(to === "app" ? other : of)];
     case "app_room_restored":
       return [["auditDetailRoom", { names: [to] }], ["auditDetailCopy", displayDateTime(from)]];
     case "apps_guests_blocked":

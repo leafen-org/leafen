@@ -16,8 +16,9 @@ import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
  * empty, or a board with no column left to show. In place of its rows, "필터
  * 편집하기" — "검색 초기화" while it is searched, "그룹 편집하기" with its group settings
  * for a board no filter narrows (`onEditGroups`) — and "+ 새 페이지", centered,
- * but for a dashboard widget in Edit mode. A gallery, feed, calendar,
- * timeline, map or chart keeps its own canvas instead. A page's relation tab
+ * but for a dashboard widget in Edit mode. A timeline's table with no row
+ * shows it as a board does (TimelineTableNoResults). A gallery, feed,
+ * calendar, map or chart keeps its own canvas instead. A page's relation tab
  * with no page related yet is such a view, its relation its filter, with "↗
  * 기존 항목 연결하기" after (ViewNoResultsExtraContext).
  * Their marks are 16px high and as wide as their glyphs. A view with no row
@@ -65,7 +66,7 @@ export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilte
         </button>
       )}
       {onAddRow && offersNewRows && !widgetEditing && (
-        <button type="button" className={styles.boardNothingAction} onClick={() => { if (searching) onAddWhileSearched?.(); onAddRow?.(); }}>
+        <button type="button" className={styles.boardNothingAction} data-types-next="" onClick={() => { if (searching) onAddWhileSearched?.(); onAddRow?.(); }}>
           <Plus size="small" trim aria-hidden="true" />{newPageLabel}
         </button>
       )}

@@ -70,13 +70,16 @@ func webPushOf(ctx context.Context, app core.App, queued delivery.Queued) (deliv
 	if !found || item.ReadAt > 0 || item.ArchivedAt > 0 {
 		return delivery.Push{}, false, nil
 	}
-	if err := authorizeNotificationSubject(app, queued.UserID, item.PageID, item.Target); err != nil {
+	if err := authorizeStoredNotice(app, queued.UserID, notificationSubjectRef{ID: item.ID, PageID: item.PageID, Target: item.Target}); err != nil {
 		if isPermissionDenied(err) {
 			return delivery.Push{}, false, nil
 		}
 		return delivery.Push{}, false, err
 	}
 	push, err := webPushNotificationPayload(app, queued.UserID, item)
+	if err == nil {
+		push, err = leftToServicePhone(ctx, app, queued.UserID, item.ActivityKey, push)
+	}
 	return push, err == nil, err
 }
 

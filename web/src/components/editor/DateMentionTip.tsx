@@ -33,7 +33,7 @@ export function DateMentionTip() {
     };
     function onOver(event: MouseEvent) {
       // A tap brings no tip: a touch screen has no pointer to rest (mouseBringsTips).
-      if (!mouseBringsTips()) return;
+      if (!mouseBringsTips(event)) return;
       const mention = event.target instanceof Element ? event.target.closest<HTMLElement>(MENTION) : null;
       if (mention === current) return;
       hide();

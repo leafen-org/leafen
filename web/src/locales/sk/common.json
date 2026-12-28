@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · iba na zobrazenie",
       "shared": "Zdieľané údaje",
-      "kept": "Údaje, ktoré uchováva plugin",
+      "kept": "Údaje, ktoré plugin uchováva",
       "mine": "{{name}} · moje údaje"
     },
     "wikiNames": {
@@ -169,6 +169,8 @@
     "retry": "Skúsiť znova",
     "openLink": "Plugin chce otvoriť {{host}}, stránku mimo Leafenu. Otvoriť ju?",
     "openLinkAction": "Otvoriť",
+    "openSignIn": "Plugin chce otvoriť prihlasovacie okno na pripojenie účtu. Otvoriť?",
+    "openTab": "Plugin chce otvoriť stránku v novej karte. Otvoriť?",
     "by": "Od {{developer}}",
     "openWorkspace": "Otvoriť pracovný priestor pluginu",
     "more": "Viac",

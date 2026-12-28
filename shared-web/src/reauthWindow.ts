@@ -99,6 +99,9 @@ class ReauthWindow {
     if (ask.danger) this.confirm.dataset.danger = "true";
     this.cancel = button("leafen-reauth-cancel", this.words("cancel"), () => this.close());
     this.dialog.lang = language;
+    // Over a window of the pages, which shuts what lies outside it (web/src/lib/modalFocus.ts), it stays open to the
+    // focus and to a screen reader: without this its field took neither a press nor a key.
+    this.dialog.dataset.reactAriaTopLayer = "true";
     this.dialog.setAttribute("aria-labelledby", `${this.id}-title`);
     this.said.id = `${this.id}-said`;
     this.said.setAttribute("role", "alert");

@@ -11,6 +11,7 @@ import { DataSourceListRow } from "./DataSourceListRow";
 import { sourceRowKey, useStartPanelRows } from "./startPanelRows";
 import { EXISTING_COUNTED, existingSourcesShown, useLinkableSources, useSourceListLimit } from "./linkableSources";
 import { pagesByIdOf } from "@/lib/pageIndex";
+import { pointerTakes } from "@/lib/pointerHover";
 
 /**
  * The linked source chooser: a search, then each source by its place, a
@@ -52,7 +53,6 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
   // in; round past its ends, "N개 더 보기"
   // among its rows.
   const listRef = useRef<HTMLDivElement>(null), rows = useStartPanelRows(listRef, "round");
-  const lightFound = useRef<string | null>(null);
   const suggested = sources.filter((source) => suggest.includes(source.dataSourceId));
   const others = sources.filter((source) => !suggest.includes(source.dataSourceId));
   const ordered = [...suggested, ...others];
@@ -64,11 +64,13 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
     .filter(({ items, existing }) => existing || items.length > 0);
   const listed = groupsShown.flatMap(({ items }) => items);
   useEffect(() => {
-    if (lightFound.current === null || shownFor !== lightFound.current) return;
-    lightFound.current = null;
-    rows.light(listed[0] ? sourceRowKey(listed[0]) : null);
+    if (shownFor !== undefined) rows.answer(shownFor, listed[0] ? sourceRowKey(listed[0]) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownFor, sources]);
+  useEffect(() => {
+    if (loadFailed) rows.unanswered();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadFailed]);
   return <>
     <header className={styles.head}>
       {onBack ? <button type="button" className={styles.back} aria-label={t("common:actions.back")} onClick={onBack}><ChevronLeft size="small" /></button> : null}
@@ -77,8 +79,8 @@ export function SourceList({ searchRef, busy, failed, load, own, ownCounted = fa
     {note ? <p className={styles.beside} data-source-beside="linked">{note}</p> : null}
     {/* ↑ ↓ move the lit row and Enter presses it, the keys staying in the search. */}
     <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkSearch")} aria-label={t("startPanel.linkSearch")}
-      disabled={busy} onChange={(event) => { search(event.target.value); lightFound.current = event.target.value; }} onKeyDown={rows.onKeyDown} />
-    <div ref={listRef} className={styles.rows} onPointerMove={rows.onPointerMove}>
+      disabled={busy} onChange={(event) => { search(event.target.value); rows.ask(event.target.value); }} onKeyDown={rows.onKeyDown} />
+    <div ref={listRef} className={styles.rows} {...pointerTakes(rows.onPointerMove)}>
     {groupsShown.map(({ heading, items, existing }) => <Fragment key={heading}>
         <div className={`${styles.heading} ${styles.listHeading}`}>{heading}</div>
         {/* Under its name, where it sits (DataSourceListRow). */}

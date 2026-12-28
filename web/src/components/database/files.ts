@@ -1,5 +1,6 @@
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
 import { appReadsFromRight } from "@/lib/textDirection";
+import { newId } from "@/lib/ids";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { blockWebAddress } from "../editor/mediaBlockUrl";
 
@@ -119,7 +120,13 @@ export function graphFilePropertyValue(value: unknown): Array<
   | { fileId: string; name: string; size: number; contentType: string; sha256: string }
 > {
   const result: ReturnType<typeof graphFilePropertyValue> = [];
+  // A value holds one address, and one uploaded file, once: where it is
+  // first named (the server's parseGraphFileValueItemsOf keeps the same).
+  const held = new Set<string>();
   for (const file of normalizeFileAttachments(value)) {
+    const named = file.source === "external" ? `external ${file.url}` : `file ${file.fileId}`;
+    if (held.has(named)) continue;
+    held.add(named);
     if (file.source === "external") {
       result.push({ source: "external", url: file.url, name: file.name });
       continue;
@@ -136,11 +143,29 @@ export function graphFilePropertyValue(value: unknown): Array<
   return result;
 }
 
+/**
+ * A value's files, each by an ID of its own. A linked file's is its address:
+ * in a value kept before an address was held once, its second and later
+ * carry their place among them too, so that a list drawn by them leaves
+ * none behind and a change of one is of that one alone.
+ */
 export function normalizeFileAttachments(value: unknown): FileAttachment[] {
   const values = Array.isArray(value) ? value : value ? [value] : [];
+  const taken = new Set<string>();
   return values
     .map(normalizeOne)
-    .filter((item): item is FileAttachment => item !== null);
+    .filter((item): item is FileAttachment => item !== null)
+    .map((item) => {
+      let id = item.id;
+      for (let place = 2; taken.has(id); place += 1) id = `${item.id} ${place}`;
+      taken.add(id);
+      return id === item.id ? item : { ...item, id };
+    });
+}
+
+/** A file a files property holds by its address alone, named by the whole of it. */
+export function linkedFile(url: string): FileAttachment {
+  return { id: newId(), source: "external", name: url, url };
 }
 
 /**
@@ -181,14 +206,6 @@ function isPhotoServiceAddress(url: string) {
   } catch {
     return false;
   }
-}
-
-export function isPreviewableImageAttachment(file: FileAttachment) {
-  const type = file.type?.split(";", 1)[0]?.trim().toLowerCase();
-  if (type === "image/svg+xml") return false;
-  if (file.url.toLowerCase().startsWith("data:image/svg+xml")) return false;
-  if (/\.svg(?:[?#].*)?$/i.test(file.name) || /\.svg(?:[?#].*)?$/i.test(file.url)) return false;
-  return isImageAttachment(file);
 }
 
 export function isPdfAttachment(file: FileAttachment) {

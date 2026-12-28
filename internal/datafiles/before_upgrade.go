@@ -64,16 +64,34 @@ func KeepBefore(ctx context.Context, dataDir, service string, from, to int) erro
 	return err
 }
 
-// keepTelling keeps a service's file no one in this process has open, in its
-// folder of keep, and tells as it begins and once it is kept.
-func keepTelling(ctx context.Context, path, keep string, file File, step Progress, clone Clone, tell func(Progress)) error {
+// copying is how a service's file at a step is copied aside: source to
+// target, saying whether the copy is a clone.
+type copying func(ctx context.Context, file File, step int) func(source, target string) (bool, error)
+
+// atRest copies a file no one in this process has open (copyAtRest).
+func atRest(clone Clone) copying {
+	return func(ctx context.Context, file File, step int) func(source, target string) (bool, error) {
+		return copyAtRest(ctx, file, step, clone)
+	}
+}
+
+// besideReaders copies a file this process may have open, as the replica
+// holds one it sends: through SQLite alone, as a clone or its bytes are read
+// by opening and closing it, which lets go of the locks SQLite holds on it.
+func besideReaders(ctx context.Context, _ File, _ int) func(source, target string) (bool, error) {
+	return func(source, target string) (bool, error) { return false, Copy(ctx, source, target) }
+}
+
+// keepTelling keeps a service's file in its folder of keep, copied by copies,
+// and tells as it begins and once it is kept.
+func keepTelling(ctx context.Context, path, keep string, file File, step Progress, copies copying, tell func(Progress)) error {
 	began := time.Now()
 	step.Stage = StageKeeping
 	tell(step)
 	if info, err := os.Stat(path); err == nil {
 		step.Bytes = info.Size()
 	}
-	cloned, err := keepBeforeUpgrade(filepath.Join(keep, file.Service), path, step.From, step.To, copyAtRest(ctx, file, step.From, clone))
+	cloned, err := keepBeforeUpgrade(filepath.Join(keep, file.Service), path, step.From, step.To, copies(ctx, file, step.From))
 	if err != nil {
 		return err
 	}

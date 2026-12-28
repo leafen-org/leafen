@@ -112,18 +112,26 @@ func notionFormulaUpdateScope(stored []storedNotionDataSourceProperty, operation
 // notionFormulaScopeTypes are the types the scope's properties have in a
 // formula, by name — the first property with it — and by a name each had
 // that no property has now (database_formula_former_names.go, and the name
-// the request changed).
-func notionFormulaScopeTypes(scope []notionFormulaCheckProperty, own string, related notionFormulaRelated) (map[string]string, notionFormulaPages) {
-	kinds := newNotionFormulaPropertyKinds(scope).withSources(own, related)
-	types := make(map[string]string, len(scope))
+// the request changed), then by those of the page's own created and edited
+// fields, which a formula reads where no property is called so; and what the
+// pages it reaches have (notion_formula_pages.go). A property writer can't
+// see has no name.
+func notionFormulaScopeTypes(scope []notionFormulaCheckProperty, own string, writer *notionFormulaWriter) (map[string]string, notionFormulaPages) {
+	kinds := newNotionFormulaPropertyKinds(scope).withSources(own, writer)
+	types := make(map[string]string, len(scope)+len(databaseFormulaPageFields))
 	for _, names := range []map[string]int{kinds.byName, kinds.byFormer} {
 		for name, index := range names {
-			if _, taken := types[name]; !taken {
+			if _, taken := types[name]; !taken && !writer.closed(scope[index].ID) {
 				types[name] = kinds.of(index)
 			}
 		}
 	}
-	return types, notionFormulaRequestPages(own, types)
+	for name, field := range databaseFormulaPageFields {
+		if _, taken := types[name]; !taken {
+			types[name] = notionFormulaPropertyType(field)
+		}
+	}
+	return types, kinds.ofPage
 }
 
 // notionFormulaPropertyKinds works out each property's type in a formula,
@@ -136,11 +144,15 @@ type notionFormulaPropertyKinds struct {
 	byFormer map[string]int
 	known    map[int]string
 	visiting map[int]bool
-	// own is the source the scope is of; related reads others', each once
+	// own is the source the scope is of; writer reads others', each once
 	// in sources (notion_formula_pages.go).
 	own     string
-	related notionFormulaRelated
+	writer  *notionFormulaWriter
 	sources map[string]*notionFormulaPropertyKinds
+	// saved reads as a saved formula's editor does, and reads another source's
+	// kinds, nil where it is closed (database_formula_faults.go).
+	saved bool
+	reads func(source string) *notionFormulaPropertyKinds
 }
 
 func newNotionFormulaPropertyKinds(scope []notionFormulaCheckProperty) *notionFormulaPropertyKinds {
@@ -191,6 +203,9 @@ func (kinds *notionFormulaPropertyKinds) of(index int) string {
 		delete(kinds.visiting, index)
 	case graphValueTypeRollup:
 		kind = notionFormulaRollupType(property.Config)
+		if kinds.saved && kind == "text" {
+			kind = kinds.rolledUp(index)
+		}
 	default:
 		kind = notionFormulaPropertyKind(nativeType, property.Config)
 	}
@@ -201,21 +216,60 @@ func (kinds *notionFormulaPropertyKinds) of(index int) string {
 // formula is the type the check gives an expression, the properties it
 // names of theirs.
 func (kinds *notionFormulaPropertyKinds) formula(expression string) string {
-	root := notionFormulaRead(expression).strict
+	root, _, _ := notionFormulaReadAs(expression, false)
 	if root == nil {
 		return ""
 	}
+	_, kind := kinds.check(root)
+	return kind
+}
+
+// check checks a formula that reads, the properties it names of their types
+// here, and gives the type of what it gives.
+func (kinds *notionFormulaPropertyKinds) check(root *databaseFormulaNode) (*notionFormulaChecker, string) {
 	properties := map[string]string{}
 	for _, name := range notionFormulaNamedProperties(root) {
 		if index, found := kinds.named(name); found {
 			properties[name] = kinds.of(index)
+		} else if field, ofPage := databaseFormulaPageFields[name]; ofPage {
+			properties[name] = notionFormulaPropertyType(field)
 		}
 	}
-	checker := &notionFormulaChecker{properties: properties}
+	checker := &notionFormulaChecker{properties: properties, saved: kinds.saved}
 	if kinds.sources != nil {
-		checker.pages = kinds.storedPage
+		checker.pages = kinds.ofPage
 	}
-	return checker.check(root, map[string]string{})
+	kind := checker.check(root, map[string]string{})
+	return checker, kind
+}
+
+// rolledUp is a rollup showing its related values as the editor reads it: a
+// list of them, of the type prop() reads each as in its own source, a list's
+// items each (formulaPropertyTypes.ts).
+func (kinds *notionFormulaPropertyKinds) rolledUp(index int) string {
+	config, err := decodeDatabaseComputedConfig(kinds.scope[index].Config)
+	relationID, targetID, _ := config.rollupFields()
+	relation, found := kinds.byID[relationID]
+	if err != nil || !found || kinds.visiting[index] {
+		return "array"
+	}
+	related, known := kinds.of(relation), false
+	source, _ := notionFormulaPageSource(notionFormulaItem(related))
+	other := kinds.source(source)
+	target := 0
+	if other != nil {
+		target, known = other.byID[targetID]
+	}
+	if !known {
+		return "array"
+	}
+	kinds.visiting[index] = true
+	value := other.of(target)
+	delete(kinds.visiting, index)
+	if notionFormulaIsList(value) {
+		return value
+	}
+	return notionFormulaListOf(value)
 }
 
 // notionFormulaRollupType is a rollup's type in a formula, by its

@@ -139,7 +139,12 @@ func collectNotionDataSourceRows(
 ) ([]string, bool, error) {
 	// Its dates' times kept on no clock read on the reader's, as its page reads show them (database_query_reader_clock.go).
 	principalID := identity.PrincipalID
-	mentions := notionIdentityQueryMentions(identity).onClock(notionReaderClock(app, principalID)())
+	mentions := notionIdentityQueryMentions(identity).onClock(notionReaderClock(app, principalID)()).askingIDs(maxNotionViewQueryRows)
+	byTimes, err := databaseSortsByRowTimes(app, sorts)
+	if err != nil {
+		return nil, false, err
+	}
+	mentions.newest = !byTimes
 	canonical, _, queryHash, err := prepareDatabaseQueryRequest(principalID, sourcePageID, databaseQueryRequest{
 		DataSourceID: dataSourceID, FilterGroup: filterGroup, Sorts: sorts, Search: search,
 		ArchiveScope: archiveScope, TimeZone: "UTC", Limit: maxDatabaseQueryResultRows,
@@ -221,10 +226,7 @@ func serveNotionViewQueryCreate(event *core.RequestEvent, viewPublicID string) e
 	if err != nil || !ok {
 		return err
 	}
-	location, err := loadNotionViewLocation(event.App, workspace.Identity.WorkspaceID, viewPublicID)
-	if err == nil {
-		_, err = authorizeNotionViewPages(event.App, workspace.Identity, location.PageID, location.SourcePageID, permissionWorkspaceRead)
-	}
+	location, err := openNotionView(event.App, workspace.Identity, viewPublicID, permissionWorkspaceRead)
 	if err != nil {
 		return notionViewReadError(event, err)
 	}
@@ -289,10 +291,7 @@ func serveNotionViewQueryCreate(event *core.RequestEvent, viewPublicID string) e
 func loadNotionViewQuery(
 	app core.App, identity notionOAuthBearerIdentity, viewPublicID, queryID string,
 ) (storedNotionViewQuery, error) {
-	location, err := loadNotionViewLocation(app, identity.WorkspaceID, viewPublicID)
-	if err == nil {
-		_, err = authorizeNotionViewPages(app, identity, location.PageID, location.SourcePageID, permissionWorkspaceRead)
-	}
+	location, err := openNotionView(app, identity, viewPublicID, permissionWorkspaceRead)
 	if err != nil {
 		return storedNotionViewQuery{}, err
 	}

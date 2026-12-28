@@ -101,8 +101,9 @@
     "workspaceMoved": "Arbeidsområdet til denne siden er flyttet til en annen server, så den kan ikke redigeres her.",
     "workspaceSending": "Arbeidsområdet for denne siden flyttes til en annen server, så siden kan ikke redigeres her.",
     "workspaceMoving": "Denne siden flyttes til et annet arbeidsområde, så den kan ikke åpnes et øyeblikk. Den åpnes igjen når den er der.",
-    "movingBack": "Denne siden kan foreløpig bare leses, fordi blokker som ble flyttet mellom den og en annen side, sitter fast på vei tilbake. Ingenting er tapt. Du kan redigere igjen når de er tilbake. Hvis de sitter fast i omtrent et døgn, kan en serveradministrator frigjøre siden i Serveradministrasjon → Sikkerhetskopier.",
-    "workspaceMovingBack": "Denne siden kan foreløpig bare leses, fordi den sitter fast på vei tilbake fra et annet arbeidsområde. Ingenting er tapt. Du kan redigere igjen når den er tilbake. Hvis den sitter fast i omtrent et døgn, kan en serveradministrator frigjøre den i Serveradministrasjon → Sikkerhetskopier."
+    "movingBack": "Dette kan foreløpig bare leses, fordi blokker eller en database som ble flyttet til en annen side, sitter fast på vei tilbake. Ingenting er tapt. Du kan redigere igjen når de er tilbake. Hvis de sitter fast i omtrent et døgn, kan en serveradministrator frigjøre dem i Serveradministrasjon → Sikkerhetskopier.",
+    "workspaceMovingBack": "Denne siden kan foreløpig bare leses, fordi den sitter fast på vei tilbake fra et annet arbeidsområde. Ingenting er tapt. Du kan redigere igjen når den er tilbake. Hvis den sitter fast i omtrent et døgn, kan en serveradministrator frigjøre den i Serveradministrasjon → Sikkerhetskopier.",
+    "databaseMovingBack": "En database som var i ferd med å bli flyttet, sitter fast på vei tilbake, så den kan foreløpig ikke endres, og denne siden kan ikke flyttes, dupliseres, deles eller slettes som helhet. Ingenting er tapt, og du kan fortsatt redigere teksten og de andre databasene. Hvis den sitter fast i omtrent et døgn, kan en serveradministrator frigjøre den i Serveradministrasjon → Sikkerhetskopier."
   },
   "offlinePill": {
     "label": "Frakoblet",
@@ -113,6 +114,13 @@
     "retryHint": "Trykk for å prøve å koble til nå",
     "heldLabel": "Ikke lagret",
     "heldHint": "Trykk for å se varselet igjen"
+  },
+  "liveLost": {
+    "label": "Ingen direktetilkobling",
+    "tip": "Du er koblet til serveren, men direktetilkoblinger åpnes ikke. Det du skriver på denne siden, blir liggende på denne enheten og sendes når en åpnes. Nettverket ditt, eller en proxy foran serveren, kan blokkere dem.",
+    "tipReadOnly": "Du er koblet til serveren, men direktetilkoblinger åpnes ikke, så det andre endrer, vises ikke med en gang. Nettverket ditt, eller en proxy foran serveren, kan blokkere dem.",
+    "notice": "Ingen direktetilkobling · Det du skriver på denne siden, blir liggende på denne enheten og sendes når det finnes en",
+    "noticeReadOnly": "Ingen direktetilkobling · Det andre endrer, vises ikke med en gang"
   },
   "unsavedMark": {
     "saving": "Lagrer …",

@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ezt a munkaterületet egy alkalmazás kezeli. Az oldalt azok látják, akik használhatják az alkalmazást, és róluk a szervezet tulajdonosa vagy IT-rendszergazdája dönt.",
   "noAccessOpenApp": "Bővítmény megnyitása",
   "noAccessOpenPlatform": "Alkalmazás megnyitása",
+  "noAccessUnproven": "<name>{{account}}</name> még nincs megerősítve a sajátodként, ezért az erre a címre küldött meghívó nem nyit meg neked oldalakat. Lépj be a kapott meghívólinkkel, vagy kérd meg azt, aki megosztotta az oldalt, hogy név szerint ossza meg veled.",
   "noAccessAccount": "Bejelentkezve mint <name>{{account}}</name>",
   "noAccessAddAccount": "Másik fiók hozzáadása",
   "requestAccess": "Hozzáférés kérése",

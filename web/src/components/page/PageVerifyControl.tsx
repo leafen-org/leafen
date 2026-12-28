@@ -10,12 +10,13 @@ import styles from "./PageVerification.module.css";
 import { useVerifyOffered } from "./verifyOffered";
 import { usePhoneVerifySheet } from "./PagePhoneVerifySheet";
 import { AppDateField } from "@/components/database/ScheduleFieldPickers";
-import { type PageVerificationChange, type PageVerificationFields, useVerificationWrite, verifiedNow } from "./pageVerificationWrite";
+import { type PageVerificationChange, type PageVerificationFields, usePageVerificationStanding, useVerificationWrite } from "./pageVerificationWrite";
 import { localDayAfter, periodText, verifiedUntilDay, VERIFY_PERIODS, VerifyPeriodRows } from "./verifyPeriods";
 
 /**
  * The "Verify" a page someone can edit offers when its header is hovered:
- * verified until a day or indefinitely. A wiki's page is
+ * verified until a day or indefinitely, again once its verification ran
+ * out. A wiki's page is
  * verified with its wiki's Verification property instead. A touch screen's
  * head and a workspace guest's leave it out (verifyOffered.ts:
  * "아이콘 추가 · 커버 추가 · 댓글 추가" there; a member's mouse head keeps it at
@@ -41,7 +42,7 @@ export function PageVerifyControl({
   const { failed, write } = useVerificationWrite(session, page, onChange);
   const offered = useVerifyOffered(page.workspaceId);
   const phoneSheet = usePhoneVerifySheet(page, session, onChange);
-  const verified = verifiedNow(page);
+  const verified = usePageVerificationStanding(page) === "verified";
   const close = () => { setOpen(false); setChoosing(false); };
   usePopoverAppear(open && !verified, menuRef, () => wrapRef.current);
   const layer = useOverlayLayer(open && !verified, { kind: "menu", ref: menuRef, inside: () => [wrapRef.current],

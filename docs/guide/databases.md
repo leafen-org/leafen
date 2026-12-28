@@ -296,7 +296,9 @@ The tools are described in the
 - The database's extra settings have no connections to outside services such
   as Google Drive or GitHub.
 - ⌘X on a database block cuts it without asking; Backspace and
-  **Move to Trash** ask first.
+  **Move to Trash** ask first. ⌘V brings the same database, alone or inside
+  the toggle, callout or column it was cut with. One that can't be pasted
+  goes back to the page it was cut from.
 - A full-page database's address always names the view on screen (`v=`), so a
   copied address opens that view.
 

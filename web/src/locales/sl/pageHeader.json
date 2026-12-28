@@ -29,6 +29,7 @@
     "pickDate": "Izberi datum",
     "untilAction": "Preveri do tega dne",
     "verified": "Preverjeno",
+    "expired": "Preverjanje je poteklo",
     "someone": "nekdo",
     "verifiedUntil": "Velja do: {{date}}",
     "verifiedIndefinitelyTip": "Preveril/-a <name>{{name}}</name>, brez datuma poteka",

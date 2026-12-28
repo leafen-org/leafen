@@ -88,6 +88,29 @@ func pageDuplicationTargetTeamspaceFailure(
 	return destinationTeamspaceRefused(app, actorID, target.WorkspaceID, input.DestinationTeamspaceID, errorCodePageDuplicationInvalid)
 }
 
+// pageDuplicationTopPlaced is the copy asked for with the place it takes at
+// the top of its own workspace, beside a page there or out of any: the top of
+// the page's teamspace takes one only from a person who may edit in it
+// (teamspaceTopClosedTo), as a new page there. Anyone else who reads the page
+// — a member outside the teamspace or who only reads it, however the page
+// itself is shared with them — gets theirs in their private pages, as the
+// page's menu offers them "Duplicate to Private"; private says it was
+// so placed.
+func pageDuplicationTopPlaced(
+	app core.App, actorID string, source, target workspaceAuthorization, page *core.Record, publicLinkID string, input pageDuplicationInput,
+) (placed pageDuplicationInput, private bool, err error) {
+	if publicLinkID != "" || input.DestinationParentID != "" || input.DestinationTeamspaceID != "" || input.ToPrivatePages ||
+		target.WorkspaceID != source.WorkspaceID {
+		return input, false, nil
+	}
+	closed, err := teamspaceTopClosedTo(app, actorID, source.WorkspaceID, page.GetString("teamspace_id"))
+	if err != nil || !closed {
+		return input, false, err
+	}
+	input.ToPrivatePages = true
+	return input, true, nil
+}
+
 func pageDuplicationTeamspaceWritable(app core.App, actorID, workspaceID, teamspaceID string) error {
 	teamspaceWorkspace, role, err := effectiveTeamspacePageAccessRole(app, actorID, workspaceID, teamspaceID)
 	if errors.Is(err, errTeamspaceNotFound) || isPermissionDenied(err) ||
@@ -156,14 +179,20 @@ func pageDuplicationLeftOutProperties(
 		var err error
 		left, err = crossWorkspaceLeftOutProperties(app, job.sourceOwner(), job.sourceWorkspace(), pageID,
 			func(dataSourceID string) (bool, error) {
+				// One copied beside it is there too (page_duplication_beside.go).
+				if copies, err := pageDuplicationReferenceMappings(app, job.ID, "data_source", []string{dataSourceID}); err != nil || copies[dataSourceID] != "" {
+					return err == nil, err
+				}
 				return pageDuplicationCopiesDataSource(app, job.ID, dataSourceID)
 			})
 		if err != nil {
 			return nil, err
 		}
 	}
-	if pageDuplicationReadsAsActor(job) {
-		return left, nil
+	// What is closed to its maker, or to a site's visitor, stays (copy_closed_settings.go).
+	left, err := withCopyClosed(app, job, pageID, left)
+	if err != nil || pageDuplicationReadsAsActor(job) {
+		return left, err
 	}
 	unshown, err := siteCopyLeftOutProperties(app, job, pageID)
 	if err != nil {

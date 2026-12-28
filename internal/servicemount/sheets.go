@@ -5,10 +5,10 @@ import (
 	"errors"
 
 	"leafen.org/leafen/internal/account"
-	"leafen.org/leafen/internal/drive"
-	"leafen.org/leafen/internal/drive/sheetrows"
-	v3 "leafen.org/leafen/internal/drive/v3"
-	"leafen.org/leafen/internal/messenger"
+	"leafen.org/leafen/leafen-drive/drive"
+	"leafen.org/leafen/leafen-drive/drive/sheetrows"
+	v3 "leafen.org/leafen/leafen-drive/drive/v3"
+	"leafen.org/leafen/leafen-messenger/messenger"
 )
 
 // mountedMessenger is the messenger as it was mounted, which the drive,

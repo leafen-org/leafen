@@ -5,7 +5,7 @@ import {
 import { carriedCopy } from "./dragReorderLine";
 import { letGoCarried } from "./carriedChoice";
 import { DRAG_START, focusBeforePress, pressTaken, releaseMoves, takePress } from "./dragReorderPointer";
-import { edgeScrollSpeed } from "./edgeAutoScroll";
+import { edgeScrollSpeed, scrollSteps, scrollWays, type Scrolling } from "./edgeAutoScroll";
 import { underDrag } from "./pageHoverShield";
 
 export type { ElementDropTargetEventBasePayload };
@@ -230,9 +230,6 @@ function follow(args: SourceArgs, press: PointerEvent, start: Input, giveFocusBa
   window.addEventListener("keyup", keys, options);
 }
 
-// A frame's step is capped, so a frame held up doesn't jump the scroll.
-const LONGEST_FRAME = 50;
-
 /**
  * Near the edge of what scrolls under the pointer (under an open menu, the
  * page under its backdrop, underDrag), it scrolls, along either axis, at the
@@ -240,48 +237,20 @@ const LONGEST_FRAME = 50;
  * board's columns), as the browser scrolled under its own drag. `moved` hears each step.
  */
 function edgeScroll(at: () => Input, moved: () => void) {
-  let frame = 0, last = 0;
-  const carried = { x: 0, y: 0 };
-  const scrolls = () => {
+  return scrollSteps(() => {
     const { clientX: x, clientY: y } = at();
-    const found: { element: Element; axis: "x" | "y"; speed: number }[] = [];
+    const found: Scrolling[] = [];
     for (const axis of ["y", "x"] as const) {
       for (let element = underDrag(x, y); element; element = element.parentElement) {
-        const style = getComputedStyle(element), overflow = axis === "y" ? style.overflowY : style.overflowX;
-        const [size, room, scrolled] = axis === "y" ? [element.clientHeight, element.scrollHeight, element.scrollTop]
-          : [element.clientWidth, element.scrollWidth, element.scrollLeft];
-        if (room <= size || (!/(auto|scroll)/.test(overflow) && element !== document.scrollingElement)) continue;
+        const ways = scrollWays(element, axis);
+        if (!ways) continue;
         const box = element.getBoundingClientRect();
         const [from, to, pointer] = axis === "y" ? [box.top, box.bottom, y] : [box.left, box.right, x];
         const forward = edgeScrollSpeed(to - pointer, to - from), back = edgeScrollSpeed(pointer - from, to - from);
-        // Down and right scroll away from where it starts, except across a box read from the right,
-        // whose scrollLeft runs down from 0 at its right.
-        const far = Math.abs(scrolled) + size >= room - 1, near = Math.abs(scrolled) < 1;
-        const [forwardShut, backShut] = axis === "x" && style.direction === "rtl" ? [near, far] : [far, near];
-        const speed = forward > 0 && !forwardShut ? forward : back > 0 && !backShut ? -back : 0;
+        const speed = forward > 0 && ways.on ? forward : back > 0 && ways.back ? -back : 0;
         if (speed) { found.push({ element, axis, speed }); break; }
       }
     }
     return found;
-  };
-  const step = (now: number) => {
-    frame = 0;
-    const found = scrolls();
-    if (!found.length) { last = 0; carried.x = carried.y = 0; return; }
-    const elapsed = last ? Math.min(LONGEST_FRAME, now - last) : 1000 / 60;
-    last = now;
-    for (const { element, axis, speed } of found) {
-      carried[axis] += speed * elapsed / 1000;
-      const whole = Math.trunc(carried[axis]);
-      if (!whole) continue;
-      carried[axis] -= whole;
-      if (axis === "y") element.scrollTop += whole; else element.scrollLeft += whole;
-    }
-    frame = window.requestAnimationFrame(step);
-    moved();
-  };
-  return {
-    follow() { if (!frame && scrolls().length) frame = window.requestAnimationFrame(step); },
-    stop() { if (frame) window.cancelAnimationFrame(frame); frame = 0; last = 0; },
-  };
+  }, moved);
 }

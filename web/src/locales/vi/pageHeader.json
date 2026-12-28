@@ -23,6 +23,7 @@
     "pickDate": "Chọn ngày",
     "untilAction": "Xác minh đến ngày này",
     "verified": "Đã xác minh",
+    "expired": "Đã hết hạn xác minh",
     "someone": "ai đó",
     "verifiedUntil": "Đến {{date}}",
     "verifiedIndefinitelyTip": "Được <name>{{name}}</name> xác minh vô thời hạn",

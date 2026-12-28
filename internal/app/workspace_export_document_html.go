@@ -30,10 +30,14 @@ type workspaceExportRenderer struct {
 	linked   map[string]bool
 	children map[string][]*workspaceExportDocBlock
 	// blocks are the blocks being written by ID, to find a block's parents.
-	blocks   map[string]*workspaceExportDocBlock
+	blocks map[string]*workspaceExportDocBlock
+	// pages are the blocks of the pages this one's synced copies show from.
+	pages    map[string]workspaceExportHeldBlocks
 	headings []*workspaceExportDocBlock
 	files    *workspaceExportFilePlacer
-	embed    func(workspaceExportFileSnapshot) string
+	// embed is a picture's own bytes as a printable export draws them, one
+	// drawn small done without where there are too many (pictureHref).
+	embed func(file workspaceExportFileSnapshot, small bool) string
 	// embedBytes takes bytes of a printable export's embedding budget, false
 	// when they don't fit (embedDrawn).
 	embedBytes func(int64) bool
@@ -42,12 +46,24 @@ type workspaceExportRenderer struct {
 
 // link is where a page or a row page is in the export, or, for one the
 // export leaves out, its page on this server, its ID without dashes as the
-// file names write it. A trashed page stays unlinked.
+// file names write it. A trashed page stays unlinked, and so does one a
+// printed page names where the server is known by this computer's own address
+// alone: a PDF goes to others, whom that address takes nowhere.
 func (renderer *workspaceExportRenderer) link(targetID string) string {
-	if href := renderer.exportedLink(targetID); href != "" || renderer.mode == workspaceExportModePrint {
+	if href := renderer.exportedLink(targetID); href != "" {
 		return href
 	}
+	if renderer.mode == workspaceExportModePrint && onlyThisComputerOpens(renderer.document.Origin) {
+		return ""
+	}
 	return renderer.document.pageAddress(targetID)
+}
+
+// onlyThisComputerOpens says whether an address leads to this computer's own
+// loopback.
+func onlyThisComputerOpens(origin string) bool {
+	address, err := url.Parse(origin)
+	return err == nil && mcpLoopbackHost(address.Host)
 }
 
 // pageAddress is a page's or a row page's address on this server, "" for a
@@ -85,9 +101,9 @@ func (renderer *workspaceExportRenderer) exportedLink(targetID string) string {
 }
 
 // fileHref places a file and links to it. A ZIP that leaves the files out
-// links them the same way, pointing at nothing. A printable export embeds
-// images instead, since it is a single
-// document, and none when files are left out.
+// links them the same way, pointing at nothing. A printable export, a single
+// document, has no file to link to: it draws its pictures (pictureHref) and
+// names the rest.
 func (renderer *workspaceExportRenderer) fileHref(fileID, _ string) string {
 	return renderer.fileHrefIn(fileID, renderer.folder)
 }
@@ -100,12 +116,25 @@ func (renderer *workspaceExportRenderer) fileHrefIn(fileID, folder string) strin
 		return ""
 	}
 	if renderer.mode == workspaceExportModePrint {
-		if renderer.embed == nil || !renderer.document.Payload.Options.IncludeFiles {
-			return ""
-		}
-		return renderer.embed(file)
+		return ""
 	}
 	return workspaceExportRelativeHref(renderer.from, renderer.files.place(file, folder))
+}
+
+// pictureHref is where a picture the export draws is: its file's place, and
+// in a printable export the picture itself, once for each place it is drawn,
+// or none when files are left out. One drawn small, as an icon or a cell's
+// thumbnail, is done without where the document has too many of them; any
+// other that doesn't fit ends the export, saying so (embed).
+func (renderer *workspaceExportRenderer) pictureHref(fileID, folder string, small bool) string {
+	if renderer.mode != workspaceExportModePrint {
+		return renderer.fileHrefIn(fileID, folder)
+	}
+	file, exists := renderer.document.Files[fileID]
+	if !exists || renderer.files == nil || renderer.files.namesOnly || renderer.embed == nil || !renderer.document.Payload.Options.IncludeFiles {
+		return ""
+	}
+	return renderer.embed(file, small)
 }
 
 func (renderer *workspaceExportRenderer) runsHTML(runs []workspaceExportTextRun) string {
@@ -113,13 +142,30 @@ func (renderer *workspaceExportRenderer) runsHTML(runs []workspaceExportTextRun)
 		func(pageID string) string { return renderer.pageIconOf(pageID).HTML() }, renderer.document.People)
 }
 
+// workspaceExportHeldBlocks are a page's blocks by the block that holds them
+// and by ID.
+type workspaceExportHeldBlocks struct {
+	children map[string][]*workspaceExportDocBlock
+	blocks   map[string]*workspaceExportDocBlock
+}
+
+func workspaceExportBlocksHeld(blocks []*workspaceExportDocBlock) workspaceExportHeldBlocks {
+	held := workspaceExportHeldBlocks{map[string][]*workspaceExportDocBlock{}, map[string]*workspaceExportDocBlock{}}
+	for _, block := range blocks {
+		held.children[block.ParentID] = append(held.children[block.ParentID], block)
+		held.blocks[block.ID] = block
+	}
+	return held
+}
+
+// useBlocks begins a page of these blocks.
 func (renderer *workspaceExportRenderer) useBlocks(blocks []*workspaceExportDocBlock) {
-	renderer.children = map[string][]*workspaceExportDocBlock{}
-	renderer.blocks = map[string]*workspaceExportDocBlock{}
+	renderer.document.drawn().page()
+	held := workspaceExportBlocksHeld(blocks)
+	renderer.children, renderer.blocks = held.children, held.blocks
+	renderer.pages = map[string]workspaceExportHeldBlocks{}
 	renderer.headings = nil
 	for _, block := range blocks {
-		renderer.children[block.ParentID] = append(renderer.children[block.ParentID], block)
-		renderer.blocks[block.ID] = block
 		if strings.Contains(block.Type, "heading_") {
 			renderer.headings = append(renderer.headings, block)
 		}
@@ -172,17 +218,27 @@ func (renderer *workspaceExportRenderer) listDepth(block *workspaceExportDocBloc
 // numbered items counting on from the one before; a to-do's text is marked
 // done or not. A list item in a color is its list in a box of that color, and an
 // item's list in an item of its kind is marked by its depth (listDepth).
+//
+// What a block holds is written once, here, and handed to the block that
+// writes it: written again at each level, blocks held one in another took
+// twice as long, and a callout's three times, for every level more.
 func (renderer *workspaceExportRenderer) blocksHTML(blocks []*workspaceExportDocBlock) string {
 	var builder strings.Builder
 	number := 0
 	for _, block := range blocks {
+		if !renderer.goesOn(block) {
+			return ""
+		}
 		if block.Type == graphBlockTypeNumberedListItem {
 			number++
 		} else {
 			number = 0
 		}
 		color := workspaceExportBlockColor(block)
-		children := renderer.blocksHTML(renderer.children[block.ID])
+		children := ""
+		if !renderer.laysOutItsOwn(block) {
+			children = renderer.blocksHTML(renderer.children[block.ID])
+		}
 		list := ""
 		switch block.Type {
 		case graphBlockTypeBulletedListItem:
@@ -203,7 +259,7 @@ func (renderer *workspaceExportRenderer) blocksHTML(blocks []*workspaceExportDoc
 				box + `" disabled=""` + checked + `/> <span class="to-do-children-` + state + `">` + renderer.runsHTML(block.Runs) +
 				`</span><div class="indented">` + children + "</div></li></ul>"
 		default:
-			builder.WriteString(renderer.blockHTML(block))
+			builder.WriteString(renderer.blockHTML(block, children))
 			// What a block that takes none holds, or a plain heading, comes
 			// after it, as the page shows it (blocksMarkdown).
 			if _, leaf := graphLeafBlockTypes[block.Type]; leaf || slices.Contains(workspaceExportPlainHeadings, block.Type) {
@@ -229,16 +285,38 @@ func workspaceExportListAttrs(id, class, color, own string) string {
 	return `id="` + workspaceExportEscape(id) + `" class="block-color-` + color + " " + class + `" data-notion-highlight="` + color + `"` + own
 }
 
-// blockHTML writes a block that is no list item: its attributes
-// (workspaceExportBlockAttrs);
+// goesOn says whether to write the next block (workspace_export_drawing.go).
+func (renderer *workspaceExportRenderer) goesOn(block *workspaceExportDocBlock) bool {
+	words := 0
+	for _, run := range block.Runs {
+		words += len(run.Text) + len(run.Equation)
+	}
+	return renderer.document.drawn().goesOn(syncedCopyBlockBytes(words, block.Content))
+}
+
+// laysOutItsOwn says whether a block writes what it holds itself, in boxes
+// of its own: a callout, columns, a table, tabs, and a synced copy, which
+// writes its original's.
+func (renderer *workspaceExportRenderer) laysOutItsOwn(block *workspaceExportDocBlock) bool {
+	switch block.Type {
+	case graphBlockTypeCallout, graphBlockTypeColumnList, graphBlockTypeTable, graphBlockTypeTab, graphBlockTypeSyncedBlock:
+		return true
+	}
+	return false
+}
+
+// blockHTML writes a block that is no list item, around the blocks it holds:
+// its attributes (workspaceExportBlockAttrs);
 // a toggle heading a toggle holding its heading, which has the block's ID;
 // a toggle's and a toggle heading's blocks indented under it.
-func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBlock) string {
+func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBlock, children string) string {
 	id := `id="` + workspaceExportEscape(block.ID) + `"`
 	color := workspaceExportBlockColor(block)
 	attrs := workspaceExportBlockAttrs(block.ID, "", color)
+	if block.Type == graphBlockTypeCallout {
+		return renderer.calloutHTML(block)
+	}
 	text := renderer.runsHTML(block.Runs)
-	children := renderer.blocksHTML(renderer.children[block.ID])
 	switch block.Type {
 	case graphBlockTypeParagraph:
 		// An empty one holds a line break, which keeps its line in the
@@ -266,8 +344,6 @@ func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBloc
 		return "<details " + toggle + "><summary>" + text + `</summary><div class="indented">` + children + "</div></details>"
 	case graphBlockTypeQuote:
 		return "<blockquote " + attrs + ">" + text + children + "</blockquote>"
-	case graphBlockTypeCallout:
-		return renderer.calloutHTML(block)
 	case graphBlockTypeDivider:
 		return "<hr " + id + ` dir="auto"/>`
 	case graphBlockTypeCode:
@@ -295,13 +371,17 @@ func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBloc
 		if page := syncedCopyPage(block.Content); page != "" {
 			return renderer.pageLinkHTML(syncedPageLinkBlock(block, page))
 		}
-		return `<div ` + id + ` class="synced-block">` + renderer.syncedHTML(block, children) + "</div>"
+		return `<div ` + id + ` class="synced-block">` + renderer.syncedHTML(block) + "</div>"
 	case graphBlockTypeTab:
 		var tabs strings.Builder
 		for _, label := range renderer.children[block.ID] {
+			held := renderer.blocksHTML(renderer.children[label.ID])
+			if !renderer.goesOn(label) {
+				break
+			}
 			tabs.WriteString(`<section class="tab"><h4 class="tab-label">` +
 				workspaceExportEscape(strings.TrimSpace(mapString(label.Content, "icon")+" ")) + renderer.runsHTML(label.Runs) +
-				"</h4>" + renderer.blocksHTML(renderer.children[label.ID]) + "</section>")
+				"</h4>" + held + "</section>")
 		}
 		return `<div ` + id + ` class="tabs">` + tabs.String() + "</div>"
 	case graphBlockTypeButton:

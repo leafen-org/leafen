@@ -134,7 +134,7 @@ export function SidebarTeamspacesSection({
                   with none that the reader may not add to says "하위 페이지 없음". */}
               {!collapsed && canAdd && teamspacePages.length <= 2 ? (
                 <button type="button" className={`${styles.emptyTreeAction} ${styles.teamspaceAddRow}`}
-                  data-sidebar-teamspace-add-row={teamspace.id} disabled={creatingPage}
+                  data-sidebar-teamspace-add-row={teamspace.id} data-types-next="" disabled={creatingPage}
                   onClick={() => onAddRowPage(teamspace.id)}>
                   <Plus size="small" aria-hidden="true" />
                   <span>{t("addNew")}</span>

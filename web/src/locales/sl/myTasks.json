@@ -8,7 +8,7 @@
   "taskSources": "Viri opravil",
   "newPersonalTaskDatabase": "Nova zasebna zbirka opravil",
   "missingTasks": "Ne vidite svojih opravil?",
-  "missingTasksHelp": "Vir so lahko samo zbirke opravil. V nastavitvah pogleda zbirke podatkov izberite Zgradba in vir › Pretvori v › »Pretvori v zbirko opravil« in se določite za izvajalca opravila.",
+  "missingTasksHelp": "Vir so lahko samo zbirke opravil. V nastavitvah pogleda zbirke podatkov izberite Zgradba in vir → Pretvori v → »Pretvori v zbirko opravil« in se določite za izvajalca opravila.",
   "dueDate": "Rok",
   "status": "Status",
   "group": {

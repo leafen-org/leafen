@@ -10,7 +10,7 @@ const listed = (names) => names.length < 2 ? names.join('') : `${names.slice(0, 
 
 // The data the screens carry beside software: the emoji picker's names and
 // search words (generate-emoji-catalog.mjs, generate-emoji-names.mjs; the
-// messenger's emoji, messenger-web/scripts/generate-emoji.mjs) and the
+// messenger's emoji, leafen-messenger/messenger-web/scripts/generate-emoji.mjs) and the
 // time zone lists' city names (generate-zone-city-names.mjs), how the
 // languages some browsers lack write a date and a number
 // (generate-language-writing.mjs), and the
@@ -30,10 +30,10 @@ export function bundledData(web) {
   return [
     { name: `Unicode CLDR cldr-annotations-full and cldr-annotations-derived-full ${names} (https://github.com/unicode-org/cldr-json: emoji names and search words, in shared-web/src/emojiNames)`, text: text(join(web, `vendor-licenses/cldr-annotations-full-${names}.LICENSE`)) },
     { name: `emojibase-data ${emojibase.version} (emoji names and search words)`, text: emojibase.license },
-    { name: `emoji-datasource ${iamcal.version} (https://github.com/iamcal/emoji-data: the emoji picker's English names and short names, in shared-web/src/emojiCatalog.generated.json, and the messenger's emoji, names and short names, in messenger-web/src/emoji.generated.json)`, text: iamcal.license },
+    { name: `emoji-datasource ${iamcal.version} (https://github.com/iamcal/emoji-data: the emoji picker's English names and short names, in shared-web/src/emojiCatalog.generated.json, and the messenger's emoji, names and short names, in leafen-messenger/messenger-web/src/emoji.generated.json)`, text: iamcal.license },
     { name: `emojilib ${emojilib.version} (https://github.com/muan/emojilib: the emoji picker's English search words, in shared-web/src/emojiCatalog.generated.json)`, text: emojilib.license },
-    { name: 'MediaPipe selfie segmenter, float16 (https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite: the model that finds the person on a camera, for a background blurred or replaced, in messenger-web/src/huddle/selfie_segmenter.tflite)',
-      text: text(join(web, '../messenger-web/vendor-licenses/selfie-segmenter.LICENSE')) },
+    { name: 'MediaPipe selfie segmenter, float16 (https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite: the model that finds the person on a camera, for a background blurred or replaced, in leafen-messenger/messenger-web/src/huddle/selfie_segmenter.tflite)',
+      text: text(join(web, '../leafen-messenger/messenger-web/vendor-licenses/selfie-segmenter.LICENSE')) },
     { name: `Unicode CLDR cldr-dates-full ${cities} (https://github.com/unicode-org/cldr-json: the time zone lists' city names, in shared-web/src/zoneCities and the English, Korean, Arabic and Hebrew web/src/locales/<language>/timeZones.json)`,
       text: text(join(web, `vendor-licenses/cldr-dates-full-${cities}.LICENSE`)) },
     { name: `Unicode ${JSON.parse(readFileSync(join(web, '../shared-web/src/languageWriting/manifest.json'), 'utf8')).source} (https://cldr.unicode.org, as ICU has it: how nine languages write dates, times, lists and numbers, in shared-web/src/languageWriting)`,

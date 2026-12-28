@@ -8,8 +8,10 @@ import { blockItemText } from "./blockItemLabels";
 import { type PageLinkChoice, pageLinkChoices } from "./pageLinkChoices";
 import styles from "./editorStyles.generated.module.css";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { nameHoldsSearch } from "@/lib/pageSearchRank";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { menuWindowHeight } from "@/lib/softKeyboard";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { usePagePathsAbove, usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { outOfTrashIn, pagesByIdOf } from "@/lib/pageIndex";
@@ -56,7 +58,7 @@ export function PageLinkPicker({
   const { zIndex } = useOverlayLayer(true, { kind: "picker", ref: holderRef, restoreFocus: false, onEscape, onOutsidePress: onClose });
   // At most 40% of the window high (EditorPageLinks.module.css).
   const place = usePopoverPlacement(pickerRef, (size, viewport) => placeAround(
-    popoverRectOf(inputRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4, cap: viewport.height * 0.4 },
+    popoverRectOf(inputRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4, cap: menuWindowHeight() * 0.4 },
   ), [], undefined, false);
   const pagesById = pagesByIdOf(pages);
   const archived = archivedPageIds(pages);
@@ -81,7 +83,8 @@ export function PageLinkPicker({
   const choices = results.map(result => ({ id: result.id, label: result.title, choose: () => onChoose(result) }));
   const picker = useNativeAutocomplete({ items: choices, query, onQuery: setQuery, inputRef, listRef: resultsRef, popoverRef: pickerRef,
     keyOf: choice => choice.id, textOf: choice => choice.label, onPick: choice => choice.choose(), onClose: onEscape,
-    label: blockItemText("pageLink.search") });
+    label: blockItemText("pageLink.search"),
+    finding: { going: Boolean(folded && searchRows) && found.key !== folded, answers: choice => nameHoldsSearch(choice.label, query) } });
   useEffect(() => { inputRef.current?.focus(); inputRef.current?.select(); }, []);
 
   return (

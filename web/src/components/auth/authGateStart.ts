@@ -38,7 +38,8 @@ export type AuthGateControllerStep = AuthGateStep | "checking" | "server-away";
 // it, or a few of its round trips where longer (answerWaitMs). A start on a
 // NAS-class server answers in about a second.
 const SERVER_WAIT_MS = 5_000;
-// How long the ways in wait, past the rest the start reads, for whether the server shows its administrator a code.
+// How long the ways in wait, past the rest the start reads, for whether the server shows its administrator a code,
+// and an invitation's name step for whether the invitation still lets anyone in.
 const CODE_WAIT_MS = 1_000;
 
 type Set<T> = Dispatch<SetStateAction<T>>;
@@ -311,8 +312,9 @@ export function startAuthGate(gate: AuthGateStart): () => void {
       if (!status?.setupAvailable && signupInvitation) {
         // An invitation asks only a name.
         setSuggestedName((current) => current || tabSuggestedName(i18next.language));
-        setStep("invitation");
-        api.signupInvitation(signupInvitation).then((found) => {
+        // Read before the name is asked, so one that lets no one in says so in its place.
+        let ended = false;
+        const read = api.signupInvitation(signupInvitation).then((found) => {
           if (!live()) return;
           // An invitation by name starts with the name its inviter wrote.
           if (found.name) setSuggestedName(found.name);
@@ -323,10 +325,14 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         }, (caught: unknown) => {
           // One used, withdrawn or old makes no account and leaves (useSignupInvitation.ts): its
           // person may have one. Another failure says what it was, the invitation kept to try again.
+          ended = true;
           if (!live() || invitation.end(caught)) return;
           setStep("signin");
           setError(authErrorLine(caught, "auth.signUp"));
         });
+        await Promise.race([read, new Promise((done) => setTimeout(done, CODE_WAIT_MS))]);
+        if (!live()) return;
+        if (!ended) setStep("invitation");
       } else if ((deviceFailure || deviceAtCapacity) && !status?.setupAvailable) {
         setStep("device-code");
         setError(deviceFailure);

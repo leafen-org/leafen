@@ -84,6 +84,7 @@ func (access *notionRowPropertyAccess) redact(rows []storedNotionDatabaseRowPage
 		}
 		if !values {
 			rows[index].ValueType, rows[index].Value, rows[index].Spans = sql.NullString{}, sql.NullString{}, sql.NullString{}
+			rows[index].Closed = true
 			// A formula keeps the kind of its result for its empty value.
 			if normalizeNotionDatabaseRowPagePropertyType(rows[index].Type) != graphValueTypeFormula {
 				delete(computed, rows[index].ID)

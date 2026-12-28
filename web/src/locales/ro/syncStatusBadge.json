@@ -107,8 +107,9 @@
     "workspaceMoved": "Spațiul de lucru al acestei pagini a fost mutat pe alt server, așa că nu poate fi editată aici.",
     "workspaceSending": "Spațiul de lucru al acestei pagini este mutat pe alt server, așa că nu poate fi editată aici.",
     "workspaceMoving": "Această pagină se mută într-un alt spațiu de lucru, așa că nu poate fi deschisă pentru moment. Se deschide din nou după ce ajunge acolo.",
-    "movingBack": "Această pagină poate fi doar citită deocamdată, pentru că blocurile mutate între ea și altă pagină s-au blocat la revenire. Nu s-a pierdut nimic. Poți edita din nou după ce revin; dacă rămân blocate cam o zi, un administrator al serverului poate elibera pagina din Administrare server → Backupuri.",
-    "workspaceMovingBack": "Această pagină poate fi doar citită deocamdată, pentru că s-a blocat la revenirea din alt spațiu de lucru. Nu s-a pierdut nimic. Poți edita din nou după ce revine; dacă rămâne blocată cam o zi, un administrator al serverului o poate elibera din Administrare server → Backupuri."
+    "movingBack": "Conținutul poate fi doar citit deocamdată, pentru că blocurile sau baza de date mutate pe altă pagină s-au blocat la revenire. Nu s-a pierdut nimic. Poți edita din nou după ce revin; dacă rămân blocate cam o zi, un administrator al serverului le poate elibera din Administrare server → Backupuri.",
+    "workspaceMovingBack": "Această pagină poate fi doar citită deocamdată, pentru că s-a blocat la revenirea din alt spațiu de lucru. Nu s-a pierdut nimic. Poți edita din nou după ce revine; dacă rămâne blocată cam o zi, un administrator al serverului o poate elibera din Administrare server → Backupuri.",
+    "databaseMovingBack": "O bază de date care era în curs de mutare s-a blocat la revenire, așa că deocamdată nu poate fi modificată, iar această pagină nu poate fi mutată, duplicată, partajată sau ștearsă în întregime. Nu s-a pierdut nimic și poți edita în continuare textul și celelalte baze de date. Dacă rămâne blocată cam o zi, un administrator al serverului o poate elibera din Administrare server → Backupuri."
   },
   "offlinePill": {
     "label": "Offline",
@@ -120,6 +121,13 @@
     "retryHint": "Apasă pentru a încerca conectarea acum",
     "heldLabel": "Nesalvat",
     "heldHint": "Apasă pentru a vedea din nou notificarea"
+  },
+  "liveLost": {
+    "label": "Fără conexiune live",
+    "tip": "Ești conectat la server, dar conexiunile live nu se deschid. Ce scrii în această pagină se păstrează pe acest dispozitiv și se trimite când se deschide una. Este posibil ca rețeaua ta sau un proxy din fața serverului să le blocheze.",
+    "tipReadOnly": "Ești conectat la server, dar conexiunile live nu se deschid, așa că ce modifică ceilalți nu se vede imediat. Este posibil ca rețeaua ta sau un proxy din fața serverului să le blocheze.",
+    "notice": "Fără conexiune live · Ce scrii în această pagină se păstrează pe acest dispozitiv și se trimite când există una",
+    "noticeReadOnly": "Fără conexiune live · Ce modifică ceilalți nu se vede imediat"
   },
   "unsavedMark": {
     "saving": "Se salvează…",

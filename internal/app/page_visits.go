@@ -103,7 +103,7 @@ func recordPageVisitRoute(event *core.RequestEvent) error {
 	}
 	if read {
 		// The person's open screens read their inbox again.
-		noteWorkspaceNotices(map[[2]string]struct{}{{workspaceID, user.Id}: {}})
+		noteWorkspaceNotices(event.App, map[[2]string]struct{}{{workspaceID, user.Id}: {}})
 	}
 	return event.JSON(http.StatusOK, visit)
 }

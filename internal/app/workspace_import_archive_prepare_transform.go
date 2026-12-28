@@ -249,7 +249,8 @@ func queryWorkspaceImportArchiveTransformRows(
 
 // workspaceImportArchiveTransformItems are what one archived entity writes:
 // its own item, a table's with its rows after it, or none for a table row a
-// pass already wrote with its table.
+// pass already wrote with its table. A row an earlier version left outside a
+// table has none to come with, and comes by itself (settleImportedTableRows).
 func workspaceImportArchiveTransformItems(
 	db *sql.DB,
 	pass workspaceImportArchiveTransformPass,
@@ -262,7 +263,9 @@ func workspaceImportArchiveTransformItems(
 			return nil, "", err
 		}
 		if blockType == graphBlockTypeTableRow {
-			return nil, "", nil
+			if inTable, err := workspaceImportArchiveRowInTable(db, pass.kind, row.sourceID); err != nil || inTable {
+				return nil, "", err
+			}
 		}
 	}
 	item, title, err := workspaceImportArchiveTransformItem(db, pass, row)

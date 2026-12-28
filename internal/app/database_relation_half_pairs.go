@@ -21,14 +21,25 @@ import (
 
 // mirrorDatabaseRelationPairs is mirrorSameSourceRelationPairs once the
 // change's relations naming a side another pairs with relate one way
-// (withoutDatabaseRelationHalfPairs); it returns how many did.
-func mirrorDatabaseRelationPairs(app core.App, ownerID string, operations []graphOperation) ([]graphOperation, int, error) {
-	operations, oneWay, err := withoutDatabaseRelationHalfPairs(app, ownerID, operations)
+// (withoutDatabaseRelationHalfPairs) and its values are kept to their
+// columns' limits (keepGraphRowLimits); it returns how many of both. A change
+// that brings back or copies what was stored (asStored: a file's restore, a
+// version's revert, a row's copy) brings values over a limit set after them
+// whole.
+func mirrorDatabaseRelationPairs(app core.App, ownerID string, operations []graphOperation, asStored bool) ([]graphOperation, int, error) {
+	operations, changed, err := withoutDatabaseRelationHalfPairs(app, ownerID, operations)
 	if err != nil {
 		return nil, 0, err
 	}
+	if !asStored {
+		cut, err := keepGraphRowLimits(app, ownerID, operations)
+		if err != nil {
+			return nil, 0, err
+		}
+		changed += cut
+	}
 	operations, err = mirrorSameSourceRelationPairs(app, ownerID, operations)
-	return operations, oneWay, err
+	return operations, changed, err
 }
 
 // databaseRelationHalfPairSide reports whether the relation propertyID,

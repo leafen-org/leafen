@@ -7,7 +7,8 @@
 // at the top, and what has no place counted. Ids come from page names and
 // blocks' content, so the graph's next state carries the same migration on.
 
-import { codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { Losses } from "./losses.js";
 import { linkedMention, markdownRuns } from "./markdown.js";
 import { readZip } from "./zip.js";
 
@@ -77,12 +78,8 @@ export async function logseqBundle(file, { labels, progress = () => undefined })
   if (!marker) throw new Error(labels.noGraph);
   const root = marker.slice(0, marker.search(/(pages|journals|logseq)\//u));
   const graph = root.replace(/\/$/u, "").split("/").pop() || "Logseq";
-  const losses = new Map();
-  const lose = (what, why, count = 1) => {
-    const loss = losses.get(what) ?? { what, why, count: 0 };
-    loss.count += count;
-    losses.set(what, loss);
-  };
+  const losses = new Losses();
+  const { lose } = losses;
   const config = zip.has(`${root}logseq/config.edn`) ? await zip.text(`${root}logseq/config.edn`) : "";
   const format = /:journal\/page-title-format\s+"([^"]+)"/u.exec(config)?.[1] ?? "MMM do, yyyy";
 
@@ -91,8 +88,8 @@ export async function logseqBundle(file, { labels, progress = () => undefined })
   const pages = [];
   for (const name of zip.names.filter((entry) => entry.startsWith(root))) {
     const local = name.slice(root.length);
-    if (/^(pages|journals)\/[^/]+\.org$/iu.test(local)) { lose(labels.lossOrg, labels.lossOrgWhy); continue; }
-    if (/^whiteboards\//u.test(local)) { lose(labels.lossWhiteboard, labels.lossWhiteboardWhy); continue; }
+    if (/^(pages|journals)\/[^/]+\.org$/iu.test(local)) { lose(labels.lossOrg, labels.lossOrgWhy, 1, basename(local), "nowhere"); continue; }
+    if (/^whiteboards\//u.test(local)) { lose(labels.lossWhiteboard, labels.lossWhiteboardWhy, 1, basename(local), "nowhere"); continue; }
     const journal = /^journals\/(\d{4})_(\d{2})_(\d{2})\.md$/u.exec(local);
     if (!journal && !/^pages\/[^/]+\.md$/u.test(local)) continue;
     const text = await zip.text(name);
@@ -159,15 +156,16 @@ export async function logseqBundle(file, { labels, progress = () => undefined })
     // A namespace's page shows its own name under its parent.
     bundle.page({ id: page.id, parentId: page.parent, title: page.journal ? page.title : page.title.split("/").pop() });
     if (!page.placeholder) {
-      await new PageConverter({ bundle, page, byName, referenced, assets, usedAssets, zip, labels, lose }).convert();
+      losses.on({ pageId: page.id });
+      await new PageConverter({ bundle, page, byName, referenced, assets, usedAssets, zip, labels, losses, lose }).convert();
       done += 1;
       progress(done, pages.length);
     }
   }
-  const unused = [...assets.values()].filter((path) => !usedAssets.has(path)).length;
-  if (unused) lose(labels.lossUnusedAsset, labels.lossUnusedAssetWhy, unused);
-  const blob = await bundle.build({ rootIds: ["graph"], losses: [...losses.values()] });
-  return { blob, sourceId: `logseq:${graph}`, graph, counts: bundle.counts(), losses: [...losses.values()] };
+  const unused = [...assets.values()].filter((path) => !usedAssets.has(path));
+  if (unused.length) lose(labels.lossUnusedAsset, labels.lossUnusedAssetWhy, unused.length, unused.map(basename), "nowhere");
+  const blob = await bundle.build({ rootIds: ["graph"], losses: losses.list() });
+  return { blob, sourceId: `logseq:${graph}`, graph, counts: bundle.counts(), losses: losses.list() };
 }
 
 class PageConverter {
@@ -184,15 +182,15 @@ class PageConverter {
   }
 
   block(parentId, type, content, text) {
-    return this.bundle.block({ id: this.idFor(type, content, text), pageId: this.page.id, parentId, type, content, text });
+    return this.losses.made(this.bundle.block({ id: this.idFor(type, content, text), pageId: this.page.id, parentId, type, content, text }));
   }
 
   async convert() {
     const shown = this.page.parsed.properties.filter((item) => !["title", "alias"].includes(item.key.toLowerCase()));
     if (shown.length) {
       const table = this.block(null, "table", { tableWidth: 2, hasColumnHeader: false, hasRowHeader: true });
-      for (const item of shown) this.block(table, "table_row", { cells: [[{ text: item.key }], [{ text: item.value }]] });
-      this.lose(this.labels.lossProperties, this.labels.lossPropertiesWhy);
+      for (const item of shown) this.block(table, "table_row", { cells: [[{ text: item.key }], cellSpans(this.runs(item.value).runs)] });
+      this.lose(this.labels.lossProperties, this.labels.lossPropertiesWhy, 1, shown.map((item) => item.key).join(", "), table);
     }
     for (const block of this.page.parsed.blocks) await this.one(block, null);
   }
@@ -202,10 +200,12 @@ class PageConverter {
     for (const line of block.lines) {
       const property = PROPERTY.exec(line.trim());
       if (property) {
-        if (!["id", "collapsed", "heading"].includes(property[1].toLowerCase())) this.lose(this.labels.lossBlockProperties, this.labels.lossBlockPropertiesWhy);
+        if (!["id", "collapsed", "heading"].includes(property[1].toLowerCase())) {
+          this.lose(this.labels.lossBlockProperties, this.labels.lossBlockPropertiesWhy, 1, line);
+        }
         continue;
       }
-      if (/^(SCHEDULED|DEADLINE):\s*<[^>]+>/u.test(line.trim())) this.lose(this.labels.lossSchedule, this.labels.lossScheduleWhy);
+      if (/^(SCHEDULED|DEADLINE):\s*<[^>]+>/u.test(line.trim())) this.lose(this.labels.lossSchedule, this.labels.lossScheduleWhy, 1, line);
       lines.push(line);
     }
     while (lines.length && !lines.at(-1).trim()) lines.pop();
@@ -217,7 +217,7 @@ class PageConverter {
     const math = /^\$\$\n?([\s\S]*?)\n?\$\$\s*$/u.exec(text);
     const quote = /^#\+BEGIN_QUOTE\n([\s\S]*?)\n#\+END_QUOTE\s*$/iu.exec(text);
     if (query) {
-      this.lose(this.labels.lossQuery, this.labels.lossQueryWhy);
+      this.lose(this.labels.lossQuery, this.labels.lossQueryWhy, 1, query[1]);
       id = this.block(parentId, "code", { language: codeLanguage("") }, [{ insert: query[1] }]);
     } else if (fence) {
       id = this.block(parentId, "code", { language: codeLanguage(fence[1]) }, fence[2] ? [{ insert: fence[2] }] : []);
@@ -225,15 +225,17 @@ class PageConverter {
       id = this.block(parentId, "equation", { expression: math[1].trim() });
     } else if (quote || /^>\s?/u.test(first)) {
       const body = quote ? quote[1] : lines.map((line) => line.replace(/^>\s?/u, "")).join("\n");
-      id = this.block(parentId, "quote", {}, this.runs(body).runs);
+      const { runs, embeds } = this.runs(body);
+      id = this.block(parentId, "quote", {}, runs);
+      await this.embeds(embeds, id);
     } else if (/^\|.*\|\s*$/u.test(first) && lines.length > 1 && /^\|?\s*:?-{3,}/u.test(lines[1])) {
-      id = this.table(lines, parentId);
+      id = await this.table(lines, parentId);
     } else {
       const heading = /^(#{1,6})\s+(.*)$/su.exec(text);
       const task = TASKS.exec(text);
       let body = heading ? heading[2] : task ? text.slice(task[0].length) : text;
       if (/^\[#[ABC]\]\s*/u.test(body)) {
-        this.lose(this.labels.lossPriority, this.labels.lossPriorityWhy);
+        this.lose(this.labels.lossPriority, this.labels.lossPriorityWhy, 1, body);
         body = body.replace(/^\[#[ABC]\]\s*/u, "");
       }
       const { runs, embeds } = this.runs(body);
@@ -242,7 +244,7 @@ class PageConverter {
         id = this.block(parentId, block.children.length ? `toggle_heading_${Math.min(level, 3)}` : `heading_${level}`, {}, runs);
       } else if (task) {
         const state = task[1];
-        if (state === "CANCELED" || state === "CANCELLED") this.lose(this.labels.lossCanceled, this.labels.lossCanceledWhy);
+        if (state === "CANCELED" || state === "CANCELLED") this.lose(this.labels.lossCanceled, this.labels.lossCanceledWhy, 1, body);
         id = this.block(parentId, "to_do", { checked: ["DONE", "CANCELED", "CANCELLED"].includes(state) }, runs);
       } else if (runs.length === 0 && embeds.length && block.children.length === 0) {
         // A bullet that only shows a picture or a file is that picture or file.
@@ -256,19 +258,24 @@ class PageConverter {
     for (const child of block.children) await this.one(child, id);
   }
 
-  table(lines, parentId) {
+  async table(lines, parentId) {
     const rows = lines.filter((line, index) => index !== 1 && line.trim().startsWith("|"))
-      .map((line) => line.trim().replace(/^\||\|$/gu, "").split("|").map((cell) => cell.trim()));
+      .map((line) => line.trim().replace(/^\||\|$/gu, "").split(/(?<!\\)\|/u).map((cell) => cell.trim().replaceAll("\\|", "|")));
     const width = Math.max(...rows.map((row) => row.length));
     const id = this.block(parentId, "table", { tableWidth: width, hasColumnHeader: true, hasRowHeader: false });
+    const shown = [];
     for (const row of rows) {
-      const cells = row.map((cell) => this.runs(cell).runs.map((run) => {
-        const { mention, pageId, ...marks } = run.attributes ?? {};
-        return { text: run.insert, ...marks };
-      }));
+      const cells = row.map((cell) => {
+        const { runs, embeds } = this.runs(cell);
+        shown.push(...embeds);
+        return cellSpans(runs);
+      });
       while (cells.length < width) cells.push([]);
       this.block(id, "table_row", { cells });
     }
+    // A cell holds words alone: what it showed stands right after the table.
+    if (shown.length) this.lose(this.labels.lossCellFiles, this.labels.lossCellFilesWhy, shown.length, shown.map(basename), id);
+    await this.embeds(shown, parentId);
     return id;
   }
 
@@ -277,7 +284,7 @@ class PageConverter {
       this.usedAssets.add(path);
       const content = await this.bundle.file({ id: key15(`asset:${path}`), name: basename(path), data: new Blob([await this.zip.bytes(path)]) });
       if (!content) {
-        this.lose(this.labels.lossKept, this.labels.lossKeptWhy);
+        this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, basename(path), "last");
         continue;
       }
       this.block(parentId, isPicture(basename(path)) ? "image" : "file", content);
@@ -298,7 +305,7 @@ class PageConverter {
         return;
       }
       at.add(label || (tag ? `#${name}` : `[[${name}]]`), marks);
-      this.lose(this.labels.lossPageNoFile, this.labels.lossPageNoFileWhy);
+      this.lose(this.labels.lossPageNoFile, this.labels.lossPageNoFileWhy, 1, name);
     };
     const runs = markdownRuns(source, {
       patterns: [
@@ -311,7 +318,7 @@ class PageConverter {
           case "math": at.add(found[1], { ...marks, equation: found[1] }); return true;
           case "ref": {
             const text = this.referenced.get(found[1]);
-            this.lose(this.labels.lossBlockRef, this.labels.lossBlockRefWhy);
+            this.lose(this.labels.lossBlockRef, this.labels.lossBlockRefWhy, 1, text ?? found[1]);
             if (text !== undefined) at.walk(text, marks);
             else at.add(found[0], marks);
             return true;
@@ -322,7 +329,11 @@ class PageConverter {
             if (embed) mention(embed[1], "", marks, at, false);
             else if (blockEmbed && this.referenced.has(blockEmbed[1])) at.walk(this.referenced.get(blockEmbed[1]), marks);
             else at.add(found[0], marks);
-            this.lose(embed || blockEmbed ? this.labels.lossEmbed : this.labels.lossLogseqMacro.replace("{{open}}", "{{").replace("{{close}}", "}}"), embed || blockEmbed ? this.labels.lossEmbedWhy : this.labels.lossLogseqMacroWhy);
+            if (embed || blockEmbed) this.lose(this.labels.lossEmbed, this.labels.lossEmbedWhy, 1, embed?.[1] ?? this.referenced.get(blockEmbed[1]));
+            else {
+              const macro = this.labels.lossLogseqMacro.replace("{{open}}", "{{").replace("{{close}}", "}}");
+              this.lose(macro, this.labels.lossLogseqMacroWhy, 1, found[0]);
+            }
             return true;
           }
           case "wikiLabel": mention(found[2], found[1], marks, at, false); return true;
@@ -334,7 +345,7 @@ class PageConverter {
             if (/^(https?|mailto):/iu.test(found[2])) return name === "link" ? false : (at.add(found[1] || found[2], { ...marks, link: found[2] }), true);
             const path = asset(found[2]);
             if (path) embeds.push(path);
-            else this.lose(this.labels.lossMissingAsset, this.labels.lossMissingAssetWhy);
+            else this.lose(this.labels.lossMissingAsset, this.labels.lossMissingAssetWhy, 1, found[2]);
             if (name === "link" || !path) at.walk(found[1] || found[2], marks);
             return true;
           }

@@ -14,7 +14,9 @@ import { ButtonBlock } from "./PageButtonBlock";
 import { simpleTableColumnStyle, simpleTableColumnWidths, simpleTableWidthsAfterResize } from "./simpleTableColumns";
 import { useSimpleTableColumnResize } from "./useSimpleTableColumnResize";
 import { usePageWideSimpleTable } from "./usePageWideSimpleTable";
+import { useSimpleTableCut } from "./useSimpleTableCut";
 import { useSimpleTableAutoColumns } from "./useSimpleTableAutoColumns";
+import { useSimpleTableRowsAhead } from "./useSimpleTableRowsAhead";
 import { SimpleTableHandles } from "./SimpleTableHandles";
 import { orderedTableRows } from "./simpleTableLinesMoved";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -108,11 +110,13 @@ function SimpleTableBlock({ adapter, block, rowsContent }: StructuredTableProps)
   const scrollerRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   usePageWideSimpleTable(scrollerRef);
+  useSimpleTableCut(scrollerRef);
   const columnWidths = simpleTableColumnWidths(block.content, width);
   const resize = useSimpleTableColumnResize({ canvasRef, enabled: !adapter.readOnly,
     onResize: (index, columnWidth) => adapter.updateBlock(block, { columnWidths: simpleTableWidthsAfterResize(columnWidths, index, columnWidth) }) });
   const shownWidths = resize.dragging ? columnWidths.map((current, index) => index === resize.dragging!.index ? resize.dragging!.width : current) : columnWidths;
   useSimpleTableAutoColumns(wrapRef, scrollerRef, shownWidths);
+  useSimpleTableRowsAhead(scrollerRef);
 
   function cellsFor(row: GraphBlock) {
     const raw = Array.isArray(row.content.cells) ? row.content.cells : [];

@@ -10,6 +10,7 @@
   "editProperty": "Xüsusiyyəti redaktə et",
   "verified": "Təsdiqlənmiş",
   "verifiedUntil": "{{date}} tarixinə qədər",
+  "verificationExpiredAgo": "{{ago}} bitib",
   "verifiedForTip": "<name>{{name}}</name> tərəfindən təsdiqlənib; etibarlıdır: {{start}} – {{end}} ({{time}})",
   "verifiedOnTip": "{{date}} tarixində <name>{{name}}</name> tərəfindən təsdiqlənib",
   "verificationFilterVerified": "Təsdiqlənmiş",

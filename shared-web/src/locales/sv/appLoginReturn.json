@@ -1,0 +1,18 @@
+{
+  "title": "Ansluta till den här servern?",
+  "body": "Den här servern kommer att kunna använda kontot du just loggade in på.",
+  "help": "Anslut bara om du startade den här inloggningen på den servern, i Leafen-appen på den här datorn. Om du inte gjorde det väljer du Avbryt. Leafen frågar inte om den här servern igen på den här datorn.",
+  "connect": "Anslut",
+  "cancel": "Avbryt",
+  "doneTitle": "Du kan gå tillbaka till Leafen",
+  "doneBody": "{account} har anslutits till {app}.",
+  "doneUnnamed": "Ditt konto har anslutits till {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Gå tillbaka till Leafen för att välja ett konto",
+  "heldBody": "Du loggade in som {account}, men {app} är ansluten till ett annat konto. Välj i Leafen vilket som ska användas.",
+  "heldUnnamed": "Du loggade in på ett annat konto än det som {app} är ansluten till. Välj i Leafen vilket som ska användas.",
+  "failedTitle": "Inte ansluten",
+  "failedBody": "Gå tillbaka till Leafen för att se varför.",
+  "canceledTitle": "Avbruten",
+  "canceledBody": "Inget nytt har anslutits. Du kan stänga den här sidan."
+}

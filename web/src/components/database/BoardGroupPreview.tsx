@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { hasExplicitPageIcon, PageIconGlyph, type PageIconSource } from "@/components/page/PageIcon";
 import { SidebarPagePicker } from "@/components/sidebar/SidebarPagePicker";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -17,7 +17,8 @@ import { pushRoute, replaceRoute } from "@/lib/router";
 import { createSavedViewPage, showSavedViewPageHere } from "@/lib/savedViewPage";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
 import type { DbProperty, DbView, Page, ViewConfig, ViewFilter } from "@/lib/types";
-import { boardGroupPreviewView } from "./boardGroupPreviewModel";
+import { wordsInParts } from "@/lib/wordsInParts";
+import { boardGroupPreviewColumns, boardGroupPreviewView } from "./boardGroupPreviewModel";
 import { chipStyle } from "./colors";
 import { statusGroupTitle } from "./StatusGroupLabel";
 import type { StatusStage } from "./propertyStatusPolicy";
@@ -25,6 +26,7 @@ import { DatabaseQuickFilterBar } from "./DatabaseQuickFilterBar";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { PropertyIcon } from "./PropertyIcon";
+import { useFirstTableSettings } from "./firstTableView";
 import { applyView, type QueryBounds } from "./query";
 import styles from "./BoardGroupPreview.module.css";
 import { useRowDisplayTitle } from "./untitledRowName";
@@ -69,11 +71,12 @@ function rowText(row: Page, properties: readonly DbProperty[]) {
  * A pinned group's rows in a table, over the board: 800×496 with 12px
  * corners, the group's chip, then "검색", "⋯" and "닫기"; a filter bar — "규칙
  * 1개", the group's rule among the board's own, the sub-item option's dimmed
- * pill and "+ 필터" — whose changes stay in the preview; a table of every
- * property of its rows — the title, the group's own property, then the
- * others in the database's order, each head with its property's icon, each
- * title with its page's icon and, under the pointer, "열기", which opens the
- * row in the middle over the window — or "필터 편집하기" when none is left.
+ * pill and "+ 필터" — whose changes stay in the preview; a table with the
+ * columns and the lines between them of its source's first table view, the
+ * group's own property after the title (boardGroupPreviewColumns), each head
+ * with its property's icon, each title with its page's icon and, under the
+ * pointer, "열기", which opens the row in the middle over the window — or
+ * "필터 편집하기" when none is left.
  * "⋯" saves it as a view on a chosen page, or opens its database.
  * A chart's group opens it too, under the group's name in bold and its rows
  * by what the chart stacks by, each part under its chip.
@@ -142,8 +145,8 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
     return () => { observer.disconnect(); window.clearTimeout(giveUp); };
   }, [underRow]);
   const openRow = (rowId: string) => { setUnderRow(true); onOpenRow(rowId); };
-  const rank = (property: DbProperty) => property.type === "title" ? 0 : property.id === groupPropertyId ? 1 : 2;
-  const ordered = [...properties].sort((a, b) => rank(a) - rank(b));
+  const firstTable = useFirstTableSettings(databaseSourceId);
+  const columns = boardGroupPreviewColumns(properties, groupPropertyId, firstTable);
   const needle = query.trim().toLocaleLowerCase();
   // Its rows stand in the order of the view it opened from, which keeps its own (viewRowOrder.ts): a chart's
   // newest first.
@@ -156,16 +159,18 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
   const rows = needle ? narrowed.filter((row) => rowText(row, properties).includes(needle)) : narrowed;
   const parts = sections?.(rows).filter((part) => part.rows.length > 0);
   const table = (shown: readonly Page[]) => (
-    <table className={styles.table}>
+    <table className={styles.table} data-vertical-lines={firstTable && firstTable.showVerticalLines !== false ? "shown" : undefined}
+      style={{ width: columns.reduce((sum, { width }) => sum + width, 0) }}>
+      <colgroup>{columns.map(({ property, width }) => <col key={property.id} style={{ width }} />)}</colgroup>
       <thead>
-        <tr>{ordered.map((property) => <th key={property.id} scope="col" data-title={property.type === "title" ? "true" : undefined}>
+        <tr>{columns.map(({ property }) => <th key={property.id} scope="col" data-title={property.type === "title" ? "true" : undefined}>
           <span className={styles.columnHead}><PropertyIcon property={property} size="small" />{property.name}</span>
         </th>)}</tr>
       </thead>
       <tbody>
         {shown.map((row) => (
           <tr key={row.id} data-board-group-preview-row={row.id}>
-            {ordered.map((property) => property.type === "title" ? (
+            {columns.map(({ property }) => property.type === "title" ? (
               <td key={property.id} data-title="true">
                 <span className={styles.title}>
                   <span className={styles.titleIcon} aria-hidden="true"><PageIconGlyph page={{ icon: row.icon ?? "", iconType: row.iconType, workspaceId: row.workspaceId,
@@ -325,7 +330,8 @@ function PreviewMoreMenu({ anchor, title, icon, saveLabel, onSave, onOpen, onClo
         <button type="button" role="menuitem" className={styles.menuItem} onClick={onOpen} data-board-group-preview-open>
           <ArrowUpRightIcon size="regular" aria-hidden="true" />
           <span className={styles.menuOpen}>
-            <Trans t={t} i18nKey="previewOpenDatabase" values={{ name: title }} components={{ db: database }} />
+            {wordsInParts(t("previewOpenDatabase")).map(({ tag, text, spaced }, index) => tag === "db" ? <Fragment key={index}>{database}</Fragment>
+              : <span key={index} data-spaced={(spaced && index > 0) || undefined}>{text}</span>)}
           </span>
         </button>
       ) : null}

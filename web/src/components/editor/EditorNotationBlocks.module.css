@@ -79,9 +79,8 @@ div.equationEmpty {
   padding: 0 22px 24px;
   overflow-x: auto;
 }
-.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .code .editable,
-.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .codeHighlighted {
-  padding-bottom: 12px;
+.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .codeBody {
+  padding-bottom: 0;
 }
 /* A node's words fill at least the 120px they wrap at, so "Start" sits in a
    180×54 box; Mermaid measures them so while drawing. */

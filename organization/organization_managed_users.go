@@ -406,6 +406,8 @@ func managedUsersError(event *core.RequestEvent, err error, stage string) error 
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserHeldElsewhere,
 			"Another SSO connection, or one since deleted, suspended this person or scheduled their deletion; the server's administrators lift it in "+
 				managedUsersPath+".")
+	case leafen.ServiceUnreadSaid(err) != "":
+		status, message = http.StatusServiceUnavailable, leafen.ServiceUnreadSaid(err)
 	case errors.Is(err, errManagedUserDeletionScheduled):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionScheduled, "The person is to be deleted; restore them instead.")
 	}

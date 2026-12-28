@@ -148,9 +148,18 @@ func appendWorkspaceCSVMergeOptions(config map[string]any, added []notionDatabas
 	return next, nil
 }
 
+// workspaceCSVMergeTablePlaces tells a table that names the columns it shows,
+// or the order they stand in, from one never touched, which shows every
+// property its source has.
+func workspaceCSVMergeTablePlaces(config map[string]any) bool {
+	_, lists := config["visibleProperties"].([]any)
+	order, _ := config["propertyOrder"].([]any)
+	return lists || len(order) > 0
+}
+
 // workspaceCSVMergeTableNow is a table that shows the import's new
-// properties after those it shows now; one that no longer lists what it
-// shows already shows them.
+// properties after those it shows now; one that names no columns any more
+// already shows them.
 func workspaceCSVMergeTableNow(app core.App, pageID string, staged graphDatabaseView) (graphDatabaseView, bool, error) {
 	current, exists, err := loadDatabaseViewRecord(app, pageID, staged.ID)
 	if err != nil || !exists || current.DataSourceID != staged.DataSourceID {
@@ -160,7 +169,7 @@ func workspaceCSVMergeTableNow(app core.App, pageID string, staged graphDatabase
 	marker := struct {
 		IDs []string `json:"csvMergeShow"`
 	}{}
-	if !lists || json.Unmarshal(staged.Config, &marker) != nil {
+	if !workspaceCSVMergeTablePlaces(current.Config) || json.Unmarshal(staged.Config, &marker) != nil {
 		return graphDatabaseView{}, false, nil
 	}
 	config := make(map[string]any, len(current.Config))
@@ -169,14 +178,16 @@ func workspaceCSVMergeTableNow(app core.App, pageID string, staged graphDatabase
 	}
 	order, ordered := current.Config["propertyOrder"].([]any)
 	for _, id := range marker.IDs {
-		if !slices.Contains(visible, any(id)) {
+		if lists && !slices.Contains(visible, any(id)) {
 			visible = append(visible, id)
 		}
 		if ordered && !slices.Contains(order, any(id)) {
 			order = append(order, id)
 		}
 	}
-	config["visibleProperties"] = visible
+	if lists {
+		config["visibleProperties"] = visible
+	}
 	if ordered {
 		config["propertyOrder"] = order
 	}

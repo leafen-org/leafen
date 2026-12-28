@@ -5,15 +5,8 @@ import { useProductToast } from "@/lib/productToast";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { refuseViewQueryGrowth } from "@/lib/viewQueryBound";
 import { askingLinkedViewHere } from "@/lib/databaseStarterLinked";
-import {
-  sameViewQuery,
-  splitViewChange,
-  viewAsSaved,
-  viewQuery,
-  withViewQuery,
-  type PersonalQuery,
-} from "./databasePersonalQuery";
-import { readPersonalQuery, writePersonalQuery } from "./databasePersonalQueryStore";
+import { ownQueriesJoined, ownQuery, ownQueryLeft, splitViewChange, viewAsSaved, withOwnQuery, withQueryTakenBack, type OwnQuery } from "./databasePersonalQuery";
+import { readOwnQuery, writeOwnQuery } from "./databasePersonalQueryStore";
 import { askRemoveSortAfterDrop, viewShowsSorted } from "./sortedViewDrop";
 import { viewKeepsOwnRowOrder } from "./viewRowOrder";
 
@@ -35,8 +28,10 @@ type ViewWriter = {
  * The filters and sorts a viewer applies to each view of a database, for
  * them alone, and the view writers that keep them so: a change to a view's
  * filters or sorts stays the viewer's own, and a change to its other
- * settings saves for everyone with the view's own filters and sorts. The
- * viewer can reset them, and an editor can save them for everyone. They are
+ * settings saves for everyone with the view's own filters and sorts. Only
+ * what the viewer changed is theirs (OwnQuery): the rest shows as the view
+ * saves it now, whoever saved it. The viewer can reset them, and an editor
+ * can save them for everyone, which leaves what isn't theirs. They are
  * kept in this browser for the viewer (`userId`) and view, so a reload keeps
  * them. Where `enabled` is false, every change saves for everyone.
  * Every view the database's views write goes through these writers, which
@@ -64,14 +59,14 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
   const { t } = useTranslation("databaseView");
   const { notify } = useProductToast();
   const viewIds = views.map((view) => view.id).join(" ");
-  const [queries, setQueries] = useState<Record<string, PersonalQuery>>(() => enabled ? keptQueries(userId, viewIds, {}) : {});
+  const [queries, setQueries] = useState<Record<string, OwnQuery>>(() => enabled ? keptQueries(userId, views, {}) : {});
   const latest = useRef({ views, queries });
   latest.current = { views, queries };
 
-  const setQuery = useCallback((viewId: string, query: PersonalQuery | null) => {
-    if (enabled) writePersonalQuery(userId, viewId, query);
+  const setQuery = useCallback((viewId: string, own: OwnQuery | null) => {
+    if (enabled) writeOwnQuery(userId, viewId, own);
     setQueries((current) => {
-      if (query) return { ...current, [viewId]: query };
+      if (own) return { ...current, [viewId]: own };
       if (!(viewId in current)) return current;
       const next = { ...current };
       delete next[viewId];
@@ -82,18 +77,19 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
   // The viewer's kept filters and sorts apply again to views that come later;
   // where they aren't kept (a page the reader alone opens) none apply.
   useEffect(() => {
-    if (enabled) setQueries((current) => keptQueries(userId, viewIds, current));
+    if (enabled) setQueries((current) => keptQueries(userId, latest.current.views, current));
     else setQueries((current) => Object.keys(current).length ? {} : current);
   }, [enabled, userId, viewIds]);
 
-  // Filters and sorts the view now saves are no longer the viewer's own,
-  // unless an undone save gives them back before the view reads as it was.
+  // What the view now saves as the viewer has it is no longer their own,
+  // unless an undone save gives it back before the view reads as it was.
   const restoring = useRef(new Set<string>());
   useEffect(() => {
-    for (const [viewId, query] of Object.entries(latest.current.queries)) {
+    for (const [viewId, own] of Object.entries(latest.current.queries)) {
       const saved = views.find((view) => view.id === viewId);
-      if (!saved || !sameViewQuery(query, viewQuery(saved.config))) restoring.current.delete(viewId);
-      else if (!restoring.current.has(viewId)) setQuery(viewId, null);
+      const left = saved ? ownQueryLeft(saved.config, own) : own;
+      if (left === own) restoring.current.delete(viewId);
+      else if (!restoring.current.has(viewId)) setQuery(viewId, left);
     }
   }, [queries, setQuery, views]);
 
@@ -116,7 +112,7 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
         const saved = savedOf(view);
         if (!saved) return writer.updateView(viewAsSaved(view), isCurrent, step);
         const own = latest.current.queries[view.id];
-        const seen = own ? { ...saved, config: withViewQuery(saved.config, own) } : saved;
+        const seen = own ? { ...saved, config: withOwnQuery(saved.config, own) } : saved;
         if (onStatus && refuseViewQueryGrowth(seen.config, view.config, onStatus)) return;
         const change = splitViewChange(saved, seen, view);
         if (change.own !== undefined) setQuery(view.id, change.own);
@@ -130,10 +126,8 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
     const removeSorts = (placed: GraphView) => {
       const base = savedOf(placed) ?? latest.current.views.find(({ id }) => id === placed.id) ?? placed;
       if (viewShowsSorted(base)) void writer.updateView({ ...base, config: { ...base.config, rowOrder: placed.config.rowOrder, sorts: [] } }, () => true, true);
-      const own = latest.current.queries[placed.id];
-      if (!own || !Array.isArray(own.sorts) || !own.sorts.length) return;
-      const left = { ...own, sorts: [] };
-      setQuery(placed.id, sameViewQuery(left, { ...viewQuery(base.config), sorts: [] }) ? null : left);
+      const { sorts, ...left } = latest.current.queries[placed.id] ?? {};
+      if (sorts) setQuery(placed.id, Object.keys(left).length ? left : null);
     };
     if (writer.moveRows) wrapped.moveRows = (rows, view, rowIds, isCurrent, values, withDates) => {
       const placed = asSaved(view);
@@ -163,21 +157,32 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
 
   const effectiveView = useCallback((view: GraphView): GraphView => {
     const own = queries[view.id];
-    return own ? { ...view, config: withViewQuery(view.config, own) } : view;
+    return own ? { ...view, config: withOwnQuery(view.config, own) } : view;
   }, [queries]);
 
-  // "모두에게 필터가 저장되었습니다. · 실행 취소"; undoing saves the view as it was and
-  // gives the viewer their own filters and sorts back.
+  // "모두에게 필터가 저장되었습니다. · 실행 취소": what isn't the viewer's own stays as
+  // the view saves it. Undoing takes back what the save put in the view, not what others
+  // saved since, and gives the viewer their own back; so does a save the server refuses,
+  // others having changed the same meanwhile, which says so itself.
   const saveForEveryone = useCallback((viewId: string) => {
     const writer = tableAdapter ?? boardAdapter ?? timelineAdapter;
-    const saved = latest.current.views.find((view) => view.id === viewId);
+    const savedNow = () => latest.current.views.find((view) => view.id === viewId);
+    const saved = savedNow();
     const own = latest.current.queries[viewId];
     if (!writer || !saved || !own) return;
-    void writer.updateView({ ...saved, config: withViewQuery(saved.config, own) }, () => true).then(() => {
+    const config = withOwnQuery(saved.config, own);
+    const giveBack = () => {
+      restoring.current.add(viewId);
+      setQuery(viewId, ownQueriesJoined(own, latest.current.queries[viewId]));
+    };
+    // Whether it is still current is asked once the server took it, and only then (saveShownAtOnce).
+    let taken = false;
+    void writer.updateView({ ...saved, config }, () => (taken = true)).then(() => {
+      if (!taken) return giveBack();
       notify(t("toast.savedFiltersForEveryone"), "success", { label: t("undo"), onClick: async () => {
-        await writer.updateView(saved, () => true);
-        restoring.current.add(viewId);
-        setQuery(viewId, own);
+        const now = savedNow() ?? saved;
+        await writer.updateView({ ...now, config: withQueryTakenBack(now.config, saved.config, config) }, () => true);
+        giveBack();
       } });
     });
   }, [boardAdapter, notify, setQuery, t, tableAdapter, timelineAdapter]);
@@ -187,13 +192,19 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
     effectiveView,
     /** Whether the viewer applies filters or sorts of their own to the view. */
     hasOwnQuery: (viewId: string) => viewId in queries,
+    /** What of the view's filters and sorts is the viewer's own, if anything. */
+    ownQueryOf: (viewId: string): OwnQuery | undefined => queries[viewId],
     /** Applies filters and sorts for the viewer alone, as someone who can't edit the view sets them. */
     setOwnQuery: (view: GraphView) => {
       const saved = latest.current.views.find((candidate) => candidate.id === view.id);
-      const query = viewQuery(view.config);
-      setQuery(view.id, saved && sameViewQuery(query, viewQuery(saved.config)) ? null : query);
+      setQuery(view.id, ownQuery(saved?.config ?? {}, view.config));
     },
-    resetOwnQuery: (viewId: string) => setQuery(viewId, null),
+    /** Shows the view as saved again; what it answers gives the viewer their own back. */
+    resetOwnQuery: (viewId: string) => {
+      const own = latest.current.queries[viewId];
+      setQuery(viewId, null);
+      return () => { if (own) setQuery(viewId, own); };
+    },
     saveForEveryone,
     tableAdapter: personalTable,
     boardAdapter: personalBoard,
@@ -201,14 +212,14 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
   };
 }
 
-/** The filters and sorts the viewer keeps here for views not yet in `current`, added to it. */
-function keptQueries(userId: string | undefined, viewIds: string, current: Record<string, PersonalQuery>) {
+/** What the viewer keeps here of their own for views not yet in `current`, added to it. */
+function keptQueries(userId: string | undefined, views: readonly GraphView[], current: Record<string, OwnQuery>) {
   let next = current;
-  for (const viewId of viewIds.split(" ")) {
-    const stored = viewId && !(viewId in current) ? readPersonalQuery(userId, viewId) : undefined;
+  for (const view of views) {
+    const stored = view.id in current ? undefined : readOwnQuery(userId, view);
     if (!stored) continue;
     if (next === current) next = { ...current };
-    next[viewId] = stored;
+    next[view.id] = stored;
   }
   return next;
 }

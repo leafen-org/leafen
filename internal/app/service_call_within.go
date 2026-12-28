@@ -55,7 +55,7 @@ func serveCallAlone(routes http.Handler, whole, call *http.Request, answer http.
 	defer cancel()
 	defer context.AfterFunc(outer, cancel)()
 	if isServerInnerRequest(whole) {
-		base = withServerInnerRequest(base)
+		base = withInnerRequestFrom(withServerInnerRequest(base), innerRequestFromOf(outer))
 	}
 	if key, inner := outer.Value(userKeyInternalContextKey{}).(userKeyAuthority); inner {
 		base = context.WithValue(base, userKeyInternalContextKey{}, key)

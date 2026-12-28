@@ -95,8 +95,9 @@
     "workspaceMoved": "Ruang kerja halaman ini telah dipindahkan ke pelayan lain, jadi ia tidak boleh diedit di sini.",
     "workspaceSending": "Ruang kerja halaman ini sedang dipindahkan ke pelayan lain, jadi ia tidak boleh diedit di sini.",
     "workspaceMoving": "Halaman ini sedang dipindahkan ke ruang kerja lain, jadi ia tidak boleh dibuka buat seketika. Ia akan dibuka semula setelah berada di sana.",
-    "movingBack": "Halaman ini hanya boleh dibaca buat masa ini, kerana blok yang dipindahkan antara halaman ini dengan halaman lain tersekat semasa dikembalikan. Tiada apa-apa yang hilang. Anda boleh mengedit semula setelah blok itu kembali; jika ia tersekat selama kira-kira sehari, pentadbir pelayan boleh melepaskan halaman ini dalam Pentadbir pelayan → Sandaran.",
-    "workspaceMovingBack": "Halaman ini hanya boleh dibaca buat masa ini, kerana ia tersekat semasa dikembalikan dari ruang kerja lain. Tiada apa-apa yang hilang. Anda boleh mengedit semula setelah ia kembali; jika ia tersekat selama kira-kira sehari, pentadbir pelayan boleh melepaskannya dalam Pentadbir pelayan → Sandaran."
+    "movingBack": "Ini hanya boleh dibaca buat masa ini, kerana blok atau pangkalan data yang dipindahkan ke halaman lain tersekat semasa dikembalikan. Tiada apa-apa yang hilang. Anda boleh mengedit semula setelah semuanya kembali; jika masih tersekat selama kira-kira sehari, pentadbir pelayan boleh melepaskannya dalam Pentadbir pelayan → Sandaran.",
+    "workspaceMovingBack": "Halaman ini hanya boleh dibaca buat masa ini, kerana ia tersekat semasa dikembalikan dari ruang kerja lain. Tiada apa-apa yang hilang. Anda boleh mengedit semula setelah ia kembali; jika ia tersekat selama kira-kira sehari, pentadbir pelayan boleh melepaskannya dalam Pentadbir pelayan → Sandaran.",
+    "databaseMovingBack": "Pangkalan data yang sedang dipindahkan tersekat semasa dikembalikan, jadi ia tidak boleh diubah buat masa ini, dan halaman ini tidak boleh dipindahkan, diduplikasi, dikongsi atau dipadam secara keseluruhan. Tiada apa-apa yang hilang, dan anda masih boleh mengedit teks dan pangkalan data yang lain. Jika ia masih tersekat selama kira-kira sehari, pentadbir pelayan boleh melepaskannya dalam Pentadbir pelayan → Sandaran."
   },
   "offlinePill": {
     "label": "Luar talian",
@@ -106,6 +107,13 @@
     "retryHint": "Tekan untuk cuba menyambung sekarang",
     "heldLabel": "Tidak disimpan",
     "heldHint": "Tekan untuk melihat notis sekali lagi"
+  },
+  "liveLost": {
+    "label": "Tiada sambungan langsung",
+    "tip": "Anda bersambung ke pelayan, tetapi sambungan langsung tidak dibuka. Apa yang anda taip dalam halaman ini disimpan pada peranti ini dan dihantar sebaik sahaja sambungan dibuka. Rangkaian anda, atau proksi di hadapan pelayan, mungkin menyekatnya.",
+    "tipReadOnly": "Anda bersambung ke pelayan, tetapi sambungan langsung tidak dibuka, jadi apa yang diubah oleh orang lain tidak dipaparkan serta-merta. Rangkaian anda, atau proksi di hadapan pelayan, mungkin menyekatnya.",
+    "notice": "Tiada sambungan langsung · Apa yang anda taip dalam halaman ini disimpan pada peranti ini dan dihantar sebaik sahaja ada sambungan",
+    "noticeReadOnly": "Tiada sambungan langsung · Apa yang diubah oleh orang lain tidak dipaparkan serta-merta"
   },
   "unsavedMark": {
     "saving": "Menyimpan…",

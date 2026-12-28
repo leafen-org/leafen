@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}} giá trị",
   "usageMentions_other": "{{count}} lượt nhắc đến",
-  "usageRecords": "trên trang, bình luận hoặc biểu cảm của họ",
+  "usageRecords": "đã tạo trang, bình luận hoặc biểu cảm",
   "place": "trong “{{title}}”",
   "apply": "Áp dụng ánh xạ",
   "applying": "Đang áp dụng…",

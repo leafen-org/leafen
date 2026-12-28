@@ -24,14 +24,15 @@ func (checks Checks) Begin(work, item string, size int64) (over func(), err erro
 	if checks.Window == nil {
 		return func() {}, nil
 	}
-	return checks.Window(work, item, size)
+	return checks.Window(work, item, size, false)
 }
 
-// BeginAnew lets go of what holds a piece of work, where the service told
-// whoever asked for it that it stopped, and leaves it to them to have it
-// tried again.
-func (checks Checks) BeginAnew(work, item string) {
-	if checks.WindowAnew != nil {
-		checks.WindowAnew(work, item)
+// BeginAsked is Begin for work someone asked for, an import or an export:
+// ErrSetAside has the service tell them that it stopped, and nothing holds
+// it from then on, so that it is tried anew as they have it go on.
+func (checks Checks) BeginAsked(work, item string, size int64) (over func(), err error) {
+	if checks.Window == nil {
+		return func() {}, nil
 	}
+	return checks.Window(work, item, size, true)
 }

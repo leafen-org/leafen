@@ -2,7 +2,8 @@
 
 import { viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./viewRowOrder";
 import { useChosenRowList, useChosenRows, useTableRowChoice } from "./useTableRowChoice";
-import { chosenAsLines, groupLine, lineGroup, lineRowId, linesBetween, viewLinesOf } from "./viewGroupLines";
+import { chosenAsLines, groupLine, lineGroup, lineRowId, linesBetween, placeInGroup, viewLinesOf } from "./viewGroupLines";
+import { groupMoveValues } from "./viewGroupMove";
 import { useCommittedOperationScope } from "../product/useCommittedOperationScope";
 import { useCreatedTableRowFocus } from "./useCreatedTableRowFocus";
 import { madeRowLeftOut, tableRowAfterSearch, useNewPageExtra } from "./tableNewRowExtra";
@@ -35,6 +36,7 @@ import { TableSummaryRow, useGroupSummaries } from "./TableSummaryRow";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
 import { createListOperationCoordinator } from "./listViewModel";
 import { usePageNames } from "@/lib/pageNames";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { Page, PropertyType } from "@/lib/types";
 import { resizeTableColumn } from "./tableInteractionModel";
 import { useTableSelectionActions } from "./useTableSelectionActions";
@@ -81,6 +83,7 @@ import { useTableRowSelectionKeys } from "./useTableRowSelectionKeys";
 import { longPressKeptForWords, rowMenuChoosesRow } from "./rowMenuByKey";
 import { VIEW_CHOICE_ROOT } from "./viewChoiceSteps";
 import { keysLedFocus } from "@/lib/lastPress";
+import { notWrittenSince } from "./pasteNamesAsked";
 
 export type TableRowOpenMode = "default" | "new_tab" | "side" | "full";
 export type TableSubitemWindow = { hasMore: boolean; nextCursor: string | null; rowIds: readonly string[]; snapshotIdentity: string };
@@ -152,7 +155,7 @@ export interface TableViewOperations extends ViewNoResultsCommands {
   /** alongside: what the press changes with the row, run as it shows so both draw together; `drawn` false where the table leaves it out. */
   createRow(parentId: string | null, afterRowId: string | null, context: TableViewOperationContext, seeds?: Readonly<Record<string, unknown>>, beforeRowId?: string, atOnce?: boolean,
     alongside?: (row: GraphRow, drawn?: boolean) => void): Promise<GraphRow | null>;
-  commitRows(rows: readonly GraphRow[], context: TableViewOperationContext, typed?: boolean): Promise<void>;
+  commitRows(rows: readonly GraphRow[], context: TableViewOperationContext, typed?: boolean, typedOn?: TitleValue | null): Promise<void>;
   /** A paste's rows filled and rows made past them, one step of ⌘Z (nativeTableProductAdapter pasteRows); gives the rows made. */
   pasteRows?(changed: readonly GraphRow[], made: { parentId: string | null; afterRowId: string | null; seeds: Readonly<Record<string, unknown>>;
     rows: readonly GraphRow["values"][] }, context: TableViewOperationContext): Promise<readonly string[]>;
@@ -234,7 +237,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const [propertyMenu, setPropertyMenu] = useState<TablePropertyMenuAt | null>(null);
   // A property inserted from a column's menu is named and typed beside it.
   const [insertion, setInsertion] = useState<{ targetId: string; side: ColumnSide; left: number; top: number; trigger: HTMLElement } | null>(null);
-  const [relationDraft, setRelationDraft] = useState<{ beside?: { targetId: string; side: ColumnSide }; name: string; icon?: string; anchor: HTMLElement | null } | null>(null);
+  // The relation being asked its database: a new one, or a column turned into one, `existing`, as it is until then.
+  const [relationDraft, setRelationDraft] = useState<{ existing?: GraphProperty; beside?: { targetId: string; side: ColumnSide }; name: string; icon?: string;
+    anchor: HTMLElement | null } | null>(null);
   const addOmits: PropertyType[] = snapshot.relationCreation ? [] : ["relation"];
   const idSource = newPropertySource(snapshot.dataSource.id, snapshot.properties);
   // A relation just made opens on its settings once it shows: the view
@@ -302,20 +307,20 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   // related pages they read), its value showing at once (groupedLinesAsNow),
   // as an ungrouped table's order is worked out before it comes here
   // (NativeTableViewMount); rows made or taken out are placed at once.
-  const placing = useDeferredPlacing(allRows, snapshot.view, snapshot.propertyValueContext);
+  const placing = useDeferredPlacing(allRows, snapshot.view, snapshot.properties, snapshot.propertyValueContext);
   const groupingRows = groupProperty ? placing.rows : allRows;
   const projectedInput = useMemo(() => tableProjectedRows(groupingRows, nested), [groupingRows, nested]);
   // Groups are named and ordered by what their property holds.
   const placedProjection = useMemo(() => {
     const related = groupProperty && placing.related, pagesById = related?.pagesById;
     const grouper = groupProperty ? tableGrouper(groupProperty, { config: snapshot.view.config, currentUserId: snapshot.currentUserId,
-      ...tableGroupPages(snapshot.properties, groupingRows, pagesById) }) : null;
+      ...tableGroupPages(snapshot.properties, groupingRows, pagesById, related?.propsByDatabaseId) }) : null;
     const groupsOf = groupProperty && grouper ? tableGroupsOf(groupProperty, grouper) : null;
     const groupValue = groupProperty ? tableGroupValueReader(groupProperty, snapshot.properties, groupingRows, pagesById,
       related?.propsByDatabaseId) : null;
     // Rows changed in place change alone, moving between groups when theirs did (tableViewModel.ts).
     const projected = !groupsOf || !groupValue ? { ...projectUngroupedTableRows(projectedInput, expandedRows), described: new Map<string, TableGroupDescriptor>() }
-      : projectGroupedTableRows(projectedInput, expandedRows, [groupProperty, snapshot.view.config, snapshot.currentUserId, snapshot.properties],
+      : projectGroupedTableRows(projectedInput, expandedRows, [groupProperty, snapshot.view.config, snapshot.currentUserId, snapshot.properties, placing.names],
         (item) => groupsOf(groupValue(item.row)), !GROUPS_READ_OTHER_ROWS.has(groupProperty!.type));
     const described = new Map(projected.described);
     // A table shows its empty groups when told to, leaves out
@@ -323,12 +328,12 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     const groups = grouper && groupProperty ? arrangeViewGroups(projected.groups, { propertyType: groupProperty.type, propertyConfig: groupProperty.config,
       grouper, config: snapshot.view.config, described, empty: (key) => ({ key, rows: [] }) }) : projected.groups;
     return { ...projected, groups };
-  }, [groupingRows, expandedRows, groupProperty, groupProperty && placing.related, projectedInput, snapshot.currentUserId, snapshot.properties, snapshot.view.config]);
+  }, [groupingRows, expandedRows, groupProperty, groupProperty && placing.related, placing.names, projectedInput, snapshot.currentUserId, snapshot.properties, snapshot.view.config]);
   const projection = useMemo(() => groupedLinesAsNow(placedProjection, groupingRows, allRows), [allRows, groupingRows, placedProjection]);
   const viewLines = useMemo(() => viewLinesOf(projection.groups, Boolean(groupProperty)), [groupProperty, projection.groups]);
   const selectedRows = useMemo(() => chosenAsLines(chosenIds, viewLines), [chosenIds, viewLines]); selectedNow.current = selectedRows;
-  const { keyDown: selectionKeyDown, joined: rowsJoined } = useTableRowSelectionKeys({ root: rootRef, readOnly, selectedRows, setSelectedRows,
-    onDuplicate: () => duplicateSelected(), onCopy: (cut) => copySelected(cut), onMenu: () => openSelectedMenuByKey(), onTrash: () => deleteSelected() });
+  const { keyDown: selectionKeyDown, joined: rowsJoined } = useTableRowSelectionKeys({ root: rootRef, readOnly, selectedRows, setSelectedRows, stretchFrom: lastSelected,
+    onDuplicate: () => duplicateSelected(), onCopy: (cut) => copySelected(cut), onMenu: () => openSelectedMenuByKey(), onMenuLine: (line) => doSelectedMenuLine(line), onTrash: () => deleteSelected() });
   // The selected rows in the order shown; the bar's pickers show the first.
   const { rows: selectedList, shown: selectedShown } = useChosenRowList(selectedRows, allRows, projection.rows, snapshot.sourceRows);
   const widths = properties.map((property) => tableColumnWidth(snapshot.view.config, property.id, property.type));
@@ -350,7 +355,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   }, [snapshot.currentUserId, snapshot.properties, snapshot.propertyValueContext?.pagesById]);
   const calculations = (snapshot.view.config.calculations && typeof snapshot.view.config.calculations === "object" ? snapshot.view.config.calculations : {}) as Record<string, unknown>;
   const placeOpensIn = useContext(RowsOpenInContext);
-  const newRowButton = <button type="button" className={styles.newRow} data-table-new-row aria-label={newPageLabel} disabled={rowsOpening > 0}
+  const newRowButton = <button type="button" className={styles.newRow} data-table-new-row data-types-next="" aria-label={newPageLabel} disabled={rowsOpening > 0}
     onMouseDown={keepFocusAtPress} onClick={() => void addRow(null, null, undefined, newRowOpensItsPage())}><Plus size="small" aria-hidden="true" /> {newPageLabel}</button>;
 
   async function run<Result>(requestKey: string, perform: (context: TableViewOperationContext) => Promise<Result>, publish: (value: Result) => void = () => {}) {
@@ -464,18 +469,24 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     else if (selected) next.add(line); else next.delete(line);
     lastSelected.current = line; setSelectedRows(next);
   }
+  // Lines chosen in place of the others; one alone is where Shift goes on from (selectRow).
+  function chooseLines(lines: readonly string[]) {
+    if (lines.length === 1) lastSelected.current = lines[0];
+    setSelectedRows(new Set(lines));
+  }
   // Cells changed together — a range cleared, a value pulled down its column — are one step of ⌘Z.
   function updateCells(changes: readonly { row: GraphRow; property: GraphProperty; value: GraphRowValue | null }[]) {
-    const rows = new Map<string, GraphRow>();
+    // A fill that asked who it names (pasteNamesAsked.ts) is written on the rows as they are by now.
+    const rows = new Map<string, GraphRow>(), now = new Map(allRows.map((row) => [row.id, row]));
     for (const { row, property, value } of changes) {
-      const current = rows.get(row.id) ?? row;
-      rows.set(row.id, { ...current, values: { ...current.values, [property.id]: value ?? { type: property.type, value: null } } });
+      const shown = now.get(row.id) ?? row, current = rows.get(row.id) ?? shown;
+      rows.set(row.id, { ...current, values: { ...current.values, ...notWrittenSince(row, shown, { [property.id]: value ?? { type: property.type, value: null } }) } });
     }
     if (rows.size) void mutate(`cells:${snapshot.dataSource.id}`, (context) => operations.commitRows([...rows.values()], context));
   }
   const {
     copySelected, copyCells, deleteSelected, duplicateSelected, duplicateRowsSelectingCopies, setSelectedValue,
-    selectedRowsMenu, openSelectedMenuByKey, paste,
+    selectedRowsMenu, openSelectedMenuByKey, doSelectedMenuLine, paste,
   } = useTableSelectionActions({
     snapshot, operations, readOnly, rootRef, pageNames, properties, allRows, projection, groupProperty, selectedRows, selectedList,
     chooseRows, focusLifecycle, mutate, updateViewConfig,
@@ -484,7 +495,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     // The rows dropped are chosen, each by its line where it lands, and stay chosen through ⌘Z and ⌘⇧Z.
     setSelectedRows(new Set(sourceIds.map((id) => lines?.to === undefined ? id : groupLine(lines.to, id))));
     // A view keeping its own order moves the rows in it alone; else in the database's one order. Into another group they take its value (tableRowDrop.ts).
-    const dropped = tableRowsDropped(snapshot.view, allRows, sourceIds, { id: targetId, side }, groupProperty && { property: groupProperty, groups: projection.groups, lines });
+    const into = targetId ? undefined : projection.groups.find(({ key }) => key === lines?.to)?.rows.flatMap(({ row, depth }) => depth ? [] : [row]);
+    const dropped = tableRowsDropped(snapshot.view, allRows, sourceIds, placeInGroup(into, sourceIds, targetId, side), groupProperty && { property: groupProperty, groups: projection.groups, lines });
     if (dropped.view && structureLocked) return;
     if (dropped.view && !operations.moveRows) {
       updateViewConfig({ rowOrder: dropped.view.config.rowOrder }, `row-order:${snapshot.view.id}`);
@@ -550,6 +562,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     openPropertyMenu(property, header, true);
   }, [editCreated, openPropertySettings, properties, snapshot.properties]);
   function relationCreated(property: GraphProperty) {
+    if (relationDraft?.existing) { setRelationDraft(null); return; }
     const beside = relationDraft?.beside;
     const icon = relationDraft?.icon;
     setRelationDraft(null);
@@ -595,7 +608,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       if (mode === "default") operations.openRow(rowId, context); else operations.openRowIn(rowId, mode, context);
     }
 
-  const barProperties = useSelectionBarProperties(properties, selectedList.map(({ id }) => id));
+  const barProperties = useSelectionBarProperties(properties, selectedList);
   // A search or filter leaving no row, or no group, shows two actions under the header; no row at all for one who may not add one, why (DatabaseNoResults).
   const noResults = (snapshot.query?.queried === true || readOnly) && projection.rows.length === 0 && (!groupProperty || projection.groups.length === 0);
   const inWidget = useContext(DashboardWidgetHeightContext) !== null;
@@ -635,7 +648,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       loadLimit={snapshot.rowLoadLimit} groupRowLimit={snapshot.groupRowLimit} groupRowStep={snapshot.groupRowStep} madeRowIds={snapshot.madeRowIds}
       onLoadLimit={readOnly || structureLocked ? undefined : (limit) => updateViewConfig({ initialLoadLimit: limit }, `view-load-limit:${snapshot.view.id}`)}
       propertyCellEnvironment={snapshot.propertyCellEnvironment} propertyValueContext={snapshot.propertyValueContext}
-      readOnly={readOnly} selectedRows={selectedShown} onSelectAll={(rowIds) => setSelectedRows(new Set(rowIds))} staticReadOnlySemantics={staticReadOnlySemantics}
+      readOnly={readOnly} selectedRows={selectedShown} onSelectAll={chooseLines} staticReadOnlySemantics={staticReadOnlySemantics}
       subitemWindows={snapshot.subitemWindows} widths={widths} newColumnAt={newColumnAt} workspaceId={snapshot.workspaceId} wrappedPropertyIds={wrappedPropertyIds}
       fullUrlPropertyIds={fullUrlPropertyIds} statusCheckboxIds={statusCheckboxIds}
       frozenColumns={Number(snapshot.view.config.frozenColumns) || 0}
@@ -657,6 +670,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       onPasteCells={readOnly ? undefined : paste} onLoadMore={() => void loadRows()}
       onLoadSubitems={(id) => void loadSubitems(id)}
       onMoveProperty={moveProperty} onMoveRow={moveRows}
+      groupTakes={(moved) => Boolean(groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, snapshot.view.config, allRows))}
       onOpenProperty={(property, element) => openPropertyMenu(property, element)}
       onConfigureProperty={readOnly || structureLocked ? undefined : (property, cell) => openPropertyMenu(property, cell, false, true)}
       onOpenRow={openRow} onOpenRowContextMenu={(rowId, event) => {
@@ -672,10 +686,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         element) => operations.openRowContextMenuFromElement(rowId, element,
           () => duplicateRowsSelectingCopies([element.closest<HTMLElement>("[data-table-line]")?.dataset.tableLine ??
             element.dataset.tableHandleLine ?? rowId]))}
-      onResizeProperty={(id,
-        width) => replaceViewConfig(tableConfigAfterResize(snapshot.view.config, snapshot.properties, id,
-          resizeTableColumn(width, properties.find((property) => property.id === id)?.type)),
-          `view-width:${id}`)}
+      onResizeProperty={(id, width) => { const at = properties.findIndex((property) => property.id === id);
+        replaceViewConfig(tableConfigAfterResize(snapshot.view.config, snapshot.properties, id,
+          resizeTableColumn(width, properties[at]?.type, widths[at] ?? width)), `view-width:${id}`); }}
       onSelectRow={selectRow}
       onToggleGroup={(id) => setCollapsedGroups((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
       onToggleRow={(id) => setExpandedRows((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
@@ -725,7 +738,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         contextIdentity={snapshot.contextIdentity} dataSource={snapshot.dataSource} formulaBounds={snapshot.formulaBounds}
         pagesById={snapshot.propertyCellEnvironment?.snapshot.pagesById}
         propertiesByDataSourceId={snapshot.propertyCellEnvironment?.snapshot.propertiesByDataSourceId} property={menuProperty}
-        properties={snapshot.properties} relationCreation={snapshot.relationCreation} snapshotIdentity={snapshot.snapshotIdentity}
+        properties={snapshot.properties} snapshotIdentity={snapshot.snapshotIdentity}
         workspaceId={snapshot.workspaceId} onClose={closePropertyMenu}
         onDelete={(id) => {
           void mutate(`property-delete:${id}`, (context) => operations.deleteProperties([id], context));
@@ -734,6 +747,10 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         onUpdate={(property) =>
           void mutate(`property:${property.id}`, (context) => operations.commitProperties([property], context))}
       onFilter={operations.filterProperty ? () => operations.filterProperty?.(menuProperty.id) : undefined}
+      onTurnIntoRelation={snapshot.relationCreation && (() => {
+        setPropertyMenu(null);
+        setRelationDraft({ existing: menuProperty, name: menuProperty.name, anchor: rootRef.current });
+      })}
       // "왼쪽에 삽입" puts the column on the screen's left: after this one
       // where the table reads from the right. Its menu opens at that edge.
       onInsert={(side) => { setPropertyMenu(null); setInsertion({ targetId: menuProperty.id, side: readsRightToLeft(propertyMenu.trigger) ? (side === "left" ? "right" : "left") : side,
@@ -743,7 +760,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       onAdd={(type, name, icon) => addProperty(type, name, { targetId: insertion.targetId, side: insertion.side }, icon)} />}
     {relationDraft && snapshot.relationCreation &&
       <RelationPropertyCreationDialog anchor={relationDraft.anchor} context={snapshot.relationCreation.context}
-        databaseId={snapshot.dataSource.id} initialName={relationDraft.name}
+        databaseId={snapshot.dataSource.id} existingProperty={relationDraft.existing} initialName={relationDraft.name}
         takenNames={snapshot.properties.filter((property) => property.dataSourceId === snapshot.dataSource.id).map((property) =>
           property.name)}
         snapshot={snapshot.relationCreation.snapshot} onCancel={() => setRelationDraft(null)} onCreated={relationCreated} />}

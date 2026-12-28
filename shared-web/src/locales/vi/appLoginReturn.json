@@ -1,0 +1,18 @@
+{
+  "title": "Kết nối với máy chủ này?",
+  "body": "Máy chủ này sẽ có thể dùng tài khoản bạn vừa đăng nhập.",
+  "help": "Chỉ kết nối nếu chính bạn đã bắt đầu lần đăng nhập này trên máy chủ đó, trong ứng dụng Leafen trên máy tính này. Nếu không, hãy chọn “Hủy”. Leafen sẽ không hỏi lại về máy chủ này trên máy tính này.",
+  "connect": "Kết nối",
+  "cancel": "Hủy",
+  "doneTitle": "Bạn có thể quay lại Leafen",
+  "doneBody": "Đã kết nối {account} với {app}.",
+  "doneUnnamed": "Đã kết nối tài khoản của bạn với {app}.",
+  "doneServer": "Máy chủ: {server}",
+  "heldTitle": "Quay lại Leafen để chọn tài khoản",
+  "heldBody": "Bạn đã đăng nhập bằng {account}, nhưng {app} đang kết nối với một tài khoản khác. Hãy chọn trong Leafen tài khoản mà ứng dụng sẽ dùng.",
+  "heldUnnamed": "Bạn đã đăng nhập vào một tài khoản khác với tài khoản mà {app} đang kết nối. Hãy chọn trong Leafen tài khoản mà ứng dụng sẽ dùng.",
+  "failedTitle": "Chưa kết nối",
+  "failedBody": "Quay lại Leafen để xem lý do.",
+  "canceledTitle": "Đã hủy",
+  "canceledBody": "Không có kết nối mới nào. Bạn có thể đóng trang này."
+}

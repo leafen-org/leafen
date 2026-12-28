@@ -32,8 +32,8 @@ func pagePermanentDeleteDatabasePagesSQL() string {
 }
 
 // assertNoLegalHoldOnDatabasePages refuses a page's or a database page's
-// deletion while an active legal hold keeps one of the database pages that go
-// with it, as it refuses one that keeps the page or a page under it. Those an
+// deletion while an active legal hold keeps it, one of the database pages or
+// a template that go with it, as it refuses one that keeps a page under it. Those an
 // active hold may keep are read by the holds' own scopes, and the
 // organization decides of them; organizationID "" is read from the
 // workspace when one is found. Without the organization module the page's
@@ -47,8 +47,8 @@ func assertNoLegalHoldOnDatabasePages(app core.App, workspaceID, organizationID,
 	return assertNoLegalHoldOnHeldDatabasePages(app, organizationID, target)
 }
 
-// databasePagesKeptByLegalHold names those of the database pages that go
-// with the page an active legal hold may keep; none while no hold is active
+// databasePagesKeptByLegalHold names those of the page and the database pages
+// that go with it an active legal hold may keep; none while no hold is active
 // in the workspace's organization.
 func databasePagesKeptByLegalHold(app core.App, workspaceID, pageID string) (legalHoldDeletionTarget, error) {
 	target := legalHoldDeletionTarget{WorkspaceID: workspaceID}
@@ -57,9 +57,20 @@ func databasePagesKeptByLegalHold(app core.App, workspaceID, pageID string) (leg
 	}
 	held := []string{}
 	if err := app.DB().NewQuery(pagePermanentDeleteDatabasePagesSQL() + `
-		SELECT [[database_pages]].[[id]] FROM [[database_pages]]
-		WHERE ` + legalHoldRetainsPageSQL("[[database_pages]].[[id]]", "{:workspaceId}") + `
-		ORDER BY [[database_pages]].[[id]] LIMIT {:limit}
+		SELECT {:parentId} AS [[id]] WHERE ` + legalHoldRetainsPageSQL("{:parentId}", "{:workspaceId}") + `
+		UNION ALL
+		SELECT * FROM (
+			SELECT [[database_pages]].[[id]] FROM [[database_pages]]
+			WHERE ` + legalHoldRetainsPageItselfSQL("[[database_pages]].[[id]]", "{:workspaceId}") + `
+			ORDER BY [[database_pages]].[[id]] LIMIT {:limit}
+		)
+		UNION ALL
+		SELECT * FROM (
+			SELECT [[template]].[[id]] FROM (SELECT {:parentId} AS [[id]] UNION ALL SELECT [[id]] FROM [[database_pages]]) AS [[above]]
+			CROSS JOIN {{leafen_database_templates}} AS [[template]] ON [[template]].[[page_id]] = [[above]].[[id]]
+			WHERE ` + legalHoldRetainsPageItselfSQL("[[template]].[[id]]", "{:workspaceId}") + `
+			ORDER BY [[template]].[[id]] LIMIT {:limit}
+		)
 	`).Bind(dbx.Params{"parentId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).Column(&held); err != nil {
 		return target, err
 	}

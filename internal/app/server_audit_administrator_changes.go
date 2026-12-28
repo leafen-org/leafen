@@ -52,7 +52,8 @@ func init() {
 		"who is an administrator, and a request that changed nothing (a backup asked for while one runs, values saved as " +
 		"they were, the same request sent again) keeps none; " + serverAuditStandbyTakeover + " a standby that took over (fromValue the primary); " +
 		serverAuditRestore + " a restore made, kept in the data it brought back (toValue the backup, fromValue the service when one service's " +
-		"data came back alone, and app the app where it is one's; commandLine true and no actorId for one the server's command line made) — " +
+		"data came back alone, and app the app where it is one's; commandLine true and no actorId for one the server's command line made, firstSetup and no actorId for one made in the server's " +
+		"first setup, screen or agent) — " +
 		"a route's line of one is only the asking (POST /admin/backups/schedule/restore) or the calling off before it ran (DELETE) —, and " + serverAuditRestoreUndo + " a restore undone; " + serverAuditReset + " the server reset to an empty one by its owner (toValue the backup made " +
 		"before it); " +
 		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); of someone in no workspace, whose " +

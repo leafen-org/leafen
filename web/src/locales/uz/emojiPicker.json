@@ -102,6 +102,8 @@
       "hint": "Ish maydonidagi hamma siz qo‘shgan emojidan foydalana oladi",
       "upload": "Rasm yuklash",
       "name": "Emoji nomi",
+      "nameForm": "Katta harflar va belgilarni ishlatib bo‘lmaydi, - va _ dan tashqari.",
+      "nameTaken": "Boshqa emoji bu nomni allaqachon ishlatmoqda.",
       "namePlaceholder": "baxtli-kichik-barg",
       "cancel": "Bekor qilish",
       "save": "Saqlash",

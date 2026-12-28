@@ -230,9 +230,9 @@ export function PhonePeopleFilterValue({ property, value, snapshot, onChange, on
   onClear(): void;
 }) {
   const labels = databaseViewLabels();
-  const { leads, picks } = useFilterPeople(snapshot, false);
+  const { leads, picks, others } = useFilterPeople(snapshot, value, false);
   return <PhoneChoiceList label={labels.filterValueFor(property.name)} placeholder={labels.sheetSearchPeople}
-    leads={leads} choices={picks} value={value} onChange={onChange} onClear={onClear} />;
+    leads={leads} choices={picks} others={others} value={value} onChange={onChange} onClear={onClear} />;
 }
 
 /**

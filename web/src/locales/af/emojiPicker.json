@@ -102,6 +102,8 @@
       "hint": "Almal in die werkruimte kan die emoji gebruik wat jy byvoeg",
       "upload": "Laai 'n beeld op",
       "name": "Emojinaam",
+      "nameForm": "Hoofletters en simbole kan nie gebruik word nie, behalwe - en _.",
+      "nameTaken": "’n Ander emoji gebruik al hierdie naam.",
       "namePlaceholder": "vrolike-klein-blaadjie",
       "cancel": "Kanselleer",
       "save": "Stoor",

@@ -199,7 +199,7 @@ func loadMCPInboxNotices(ctx context.Context, app core.App, authority mcpAuthori
 			for index, notice := range notices {
 				if notice.WorkspaceID == workspaceID {
 					indexes = append(indexes, index)
-					refs = append(refs, notificationSubjectRef{PageID: notice.PageID, Target: notice.Target})
+					refs = append(refs, notificationSubjectRef{ID: notice.ID, PageID: notice.PageID, Target: notice.Target})
 				}
 			}
 			if len(refs) == 0 {

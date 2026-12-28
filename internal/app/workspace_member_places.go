@@ -21,7 +21,9 @@ import (
 // leaving together (an app's people when it goes to the trash) go in the
 // same few statements as one: a teamspace they owned with no one else passes
 // once, and the statements don't grow with them. What the workspace's page
-// rules gave them goes too, by the way they left (workspace_left_members.go).
+// rules gave them goes too, by the way they left (workspace_left_members.go),
+// and, unless they left by themselves, the invitation waiting for them
+// (share_person_taken_off.go).
 func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID, way string, userIDs ...string) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -57,6 +59,11 @@ func clearWorkspacePlacesAfterLeaving(txApp core.App, workspaceID, way string, u
 			AND [[group_id]] IN (SELECT [[id]] FROM {{leafen_workspace_permission_groups}} WHERE [[workspace_id]] = {:workspace})`,
 	} {
 		if _, err := txApp.DB().NewQuery(statement).Bind(params).Execute(); err != nil {
+			return err
+		}
+	}
+	if way != workspaceLeftBySelf {
+		if err := withdrawInvitationsOfTaken(txApp, `[[workspace_id]] = {:workspace}`, params, userIDs, now); err != nil {
 			return err
 		}
 	}

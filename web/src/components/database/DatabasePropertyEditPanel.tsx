@@ -15,6 +15,7 @@ import { confirmPropertyDeletion } from "./confirmPropertyDeletion";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { plainTitleOf } from "@/lib/closedMentions";
 import { dataSourcePage, databasePagesIn } from "@/lib/dataSourcePage";
+import { propertyValuesClosed } from "@/lib/propertyAccess";
 
 /** What changing a database's properties needs, where they can be changed. */
 export type DatabasePropertyEditing = {
@@ -52,6 +53,7 @@ function dbProperty(property: GraphProperty, index: number): DbProperty {
     sprintManaged: property.sprintManaged,
     // Where its API lists it, which its formulas' editor lists it by (inPublicOrder).
     ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
+    ...propertyValuesClosed(property),
   };
 }
 
@@ -162,7 +164,7 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
   const Screen = phone ? DatabasePropertyPhoneEditScreen : DatabasePropertyEditScreen;
   return (
     <Screen property={property} properties={properties} view={layoutCard || rowPage ? undefined : view} dataSourceId={dataSource.id}
-      writable={writable} manageAccess={Boolean(dataSource.manageAccess)} typeSettings={typeSettings} focusName={focusName} popover={rowPage}
+      writable={writable} manageAccess={Boolean(dataSource.manageAccess)} typeSettings={typeSettings} focusName={focusName} popover={rowPage} relationCreation={editing.relationCreation}
       onUpdate={(next) => onCommitProperties([next])}
       onUpdateView={onUpdateView}
       onDuplicate={writable && !layoutCard ? (duplicate) => {

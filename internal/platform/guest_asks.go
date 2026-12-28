@@ -141,8 +141,9 @@ func (service *Service) joinAsk(ctx context.Context, app *installed, about, user
 			case about == askToUse:
 				notice.Kind = account.AppUseAsked
 			case ofDoor:
-				notice.Kind, notice.Other = account.AppDoorAsked, doorNames(door)
-				if at := setAt(door, service.whyShut(ctx, app, door)); at != "" {
+				notice.Kind, notice.Other = account.AppDoorAsked, app.doorNames(door)
+				why, _ := service.whyShut(ctx, app, door)
+				if at := setAt(door, why); at != "" {
 					notice.Target = at
 				}
 			default:
@@ -194,7 +195,7 @@ func (service *Service) answerAsks(ctx context.Context, app *installed, about, s
 			notice.Names = map[string]string{"en": Prefix + app.manifest.Slug + "/"}
 		}
 	case ofDoor:
-		notice.Kind, notice.Other = map[string]string{guestsAskAllowed: account.AppDoorAllowed, guestsAskDeclined: account.AppDoorDeclined}[said], doorNames(door)
+		notice.Kind, notice.Other = map[string]string{guestsAskAllowed: account.AppDoorAllowed, guestsAskDeclined: account.AppDoorDeclined}[said], app.doorNames(door)
 	default:
 		notice.Kind = map[string]string{guestsAskAllowed: account.AppLinkAllowed, guestsAskDeclined: account.AppLinkDeclined}[said]
 		notice.Other = service.otherNames(about)
@@ -250,12 +251,15 @@ func (service *Service) guestAsksNamed(ctx context.Context, ids []string, langua
 			switch {
 			case ofDoor:
 				// What it needed was set elsewhere meanwhile: it is answered.
-				if app != nil && service.doorOpen(ctx, app, door) == nil {
+				why, _ := service.whyShut(ctx, app, door)
+				if app != nil && why == "" {
 					service.answerAsks(context.WithoutCancel(ctx), app, about, guestsAskAllowed, "")
 					view.Answer = guestsAskAllowed
 				}
 				if view.Manage = view.Answer == "" && !service.opensHere(app, door); view.Manage {
-					view.At = setAt(door, service.whyShut(ctx, app, door))
+					if view.At = setAt(door, why); view.At == "" && app != nil {
+						view.At = adminPage(app.manifest.Slug)
+					}
 				} else if view.Answer == "" {
 					view.Opens = service.toldOfDoor(ctx, app.openedBy(door), door, language)
 				}
@@ -355,8 +359,9 @@ func (service *Service) adminAnswerGuestAsk(response http.ResponseWriter, reques
 			return
 		}
 	case strings.HasPrefix(about, aboutDoor):
-		// Opened, the request is answered with it (doorsAnswered).
-		if _, err := service.setDoor(ctx, app, strings.TrimPrefix(about, aboutDoor), true, identity.UserID); errors.Is(err, errAroundShut) {
+		// Opened, the request is answered with it (doorsAnswered), or waits for what is still to be given, and says where.
+		door := strings.TrimPrefix(about, aboutDoor)
+		if err := service.openAsked(ctx, app, door, identity.UserID); errors.Is(err, errAroundShut) {
 			refuse(response, http.StatusConflict, "door_around_shut", "The part it is in is shut: open that in Server admin first.")
 			return
 		} else if err != nil {
@@ -384,6 +389,29 @@ func (service *Service) adminAnswerGuestAsk(response http.ResponseWriter, reques
 		return
 	}
 	answer(response, map[string]any{"ok": true, "ask": asks[0]})
+}
+
+// openAsked opens the part of an app a request is for, or one of its public endpoints.
+func (service *Service) openAsked(ctx context.Context, app *installed, door, by string) error {
+	if _, one := app.whole.endpointCalled(door); !one {
+		_, err := service.setDoor(ctx, app, door, true, by)
+		return err
+	}
+	endpoint, lets := app.manifest.endpointCalled(door)
+	switch {
+	case !lets:
+		return errAroundShut
+	case !endpoint.Public:
+		return nil
+	}
+	// One open already keeps the short address it has.
+	service.endpointDoor.Lock()
+	defer service.endpointDoor.Unlock()
+	_, short, err := service.endpointStanding(ctx, app.manifest.ID, endpoint.Key)
+	if err != nil {
+		return err
+	}
+	return service.setEndpoint(ctx, app, endpoint, true, short, by)
 }
 
 // dropGuestAsker takes a person whose account goes out of the requests they

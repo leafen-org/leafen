@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -21,20 +22,39 @@ const (
 	workspaceBundleLossesMax     = 200
 	workspaceBundleLossWhatRunes = 200
 	workspaceBundleLossWhyRunes  = 500
+	// A line's places and all lines' together, and what each names. The
+	// descriptor holding them is read within its own window, which refuses
+	// one larger (workspace_import_archive_descriptor.go).
+	workspaceBundleLossPlacesMax     = 200
+	workspaceBundleLossPlacesAllMax  = 800
+	workspaceBundleLossPlaceIDBytes  = 255
+	workspaceBundleLossPlaceNameRune = 100
 )
 
 func validWorkspaceBundleLosses(losses []workspaceBundleLoss) bool {
 	if len(losses) > workspaceBundleLossesMax {
 		return false
 	}
+	places := 0
 	for _, loss := range losses {
 		what := strings.TrimSpace(loss.What)
 		if what == "" || utf8.RuneCountInString(what) > workspaceBundleLossWhatRunes || strings.ContainsAny(loss.What, "\r\n") ||
-			utf8.RuneCountInString(loss.Why) > workspaceBundleLossWhyRunes || loss.Count < 1 || loss.Count > 1_000_000_000 {
+			utf8.RuneCountInString(loss.Why) > workspaceBundleLossWhyRunes || loss.Count < 1 || loss.Count > 1_000_000_000 ||
+			len(loss.Places) > min(workspaceBundleLossPlacesMax, loss.Count) || slices.ContainsFunc(loss.Places, badWorkspaceBundleLossPlace) {
 			return false
 		}
+		places += len(loss.Places)
 	}
-	return true
+	return places <= workspaceBundleLossPlacesAllMax
+}
+
+// badWorkspaceBundleLossPlace is a place that names nothing, a page and a row
+// both, or more than a place takes.
+func badWorkspaceBundleLossPlace(place workspaceBundleLossPlace) bool {
+	return place.PageID == "" && place.RowID == "" && strings.TrimSpace(place.Name) == "" ||
+		place.PageID != "" && place.RowID != "" ||
+		max(len(place.PageID), len(place.RowID), len(place.BlockID)) > workspaceBundleLossPlaceIDBytes ||
+		utf8.RuneCountInString(place.Name) > workspaceBundleLossPlaceNameRune || strings.ContainsAny(place.Name, "\r\n")
 }
 
 // workspaceBundleStagingConnection is the migration connection whose

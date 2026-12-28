@@ -26,6 +26,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -162,6 +163,8 @@ type Server struct {
 	// pushes are the push outboxes made, which the desktop apps read
 	// (DesktopPushes).
 	pushes []*PushOutbox
+	// desktopWaits are the desktop apps' asks waiting for something to say.
+	desktopWaits desktopWaits
 }
 
 // New is delivery for a server.
@@ -241,18 +244,31 @@ type Outbox interface {
 	setWake(func())
 }
 
+// Life is how long an outbox sends, where that is less than the server's
+// life: the opening of the file its service keeps it in
+// (datafiles.Opening). It sends nothing before Begun is closed, and takes no
+// more turns once Stopping is.
+type Life interface {
+	Begun() <-chan struct{}
+	Stopping() <-chan struct{}
+}
+
 // Run keeps an outbox sending: the server starts it with itself and stops it
 // before its database closes, and it takes a turn as items fall due and when
 // the outbox is woken.
-func (server *Server) Run(outbox Outbox) {
+func (server *Server) Run(outbox Outbox) { server.RunWhile(nil, outbox) }
+
+// RunWhile is Run for as long as life lasts, all the server's where it is nil.
+func (server *Server) RunWhile(life Life, outbox Outbox) {
 	runner := &runner{
 		operation: outbox.operation(), stage: outbox.turnStage(), turn: outbox.Turn, log: server.config.Log,
-		held: server.config.Held, wake: make(chan struct{}, 1),
+		held: server.config.Held, wake: make(chan struct{}, 1), life: life,
 	}
 	outbox.setWake(runner.Wake)
 	server.mu.Lock()
 	defer server.mu.Unlock()
-	server.runners = append(server.runners, runner)
+	// Those whose life is over are done with.
+	server.runners = append(slices.DeleteFunc(server.runners, ended), runner)
 	if server.started {
 		runner.Start()
 	}

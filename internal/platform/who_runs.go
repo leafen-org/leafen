@@ -79,7 +79,11 @@ var hostRules = map[string]hostRule{
 	"leafen_later":       {door: "jobs", guests: true},
 	"leafen_guest_link":  {built: true, guests: true},          // asks for its part itself: a link is taken back though that is shut (guest_links.go)
 	"leafen_mail":        {door: "network.mail", guests: true}, // the words guestsSay names (readMail)
+	"leafen_mail_text":   {built: true},                        // whose text it takes is its own to say (mail_texts.go)
 	"leafen_run":         {door: "plugins", guests: true, reads: true},
+	"leafen_follow":      {door: "events", reads: true},   // to list; what sets says so itself
+	"leafen_addresses":   {built: true, reads: true},      // asks for its part itself: a list with none in it is read all the same (addresses.go)
+	"leafen_hook":        {door: hooksDoor, guests: true}, // a guest's where reaches names it (hook_send.go); never what only reads, which agents run unasked
 }
 
 // opens says whether a run may use a function, before the function is asked:
@@ -115,6 +119,13 @@ func (service *Service) heldTo(run performance, reads bool, hosts map[string]app
 		}
 	}
 	return hosts
+}
+
+// reachesOfOthers are what an app this run calls may reach for a guest: the
+// addresses both name, and none of the webhooks its own people gave it, which
+// only what it says itself of its guests opens to them.
+func (run performance) reachesOfOthers() []string {
+	return slices.DeleteFunc(slices.Clone(run.reaches), func(each string) bool { return each == reachesHooks })
 }
 
 // reached are the relay's addresses a run may call: all of the manifest's,

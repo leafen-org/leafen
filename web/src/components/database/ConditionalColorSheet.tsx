@@ -21,6 +21,7 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import {
   conditionalColorHasOneCondition,
   conditionalColorHasOptionColors,
+  conditionalColorOperators,
   type ConditionalColor,
   type ConditionalColorSetting,
 } from "./conditionalColorModel";
@@ -98,7 +99,7 @@ export function ConditionalColorSheet({ view, settings, dbProperties, addable, f
                 <span className={sheetStyles.rowLabel}>{property?.name ?? labels.untitled}</span>
               </div>
               {property && conditionalColorHasOneCondition(setting) ? (
-                <PhoneFilterRuleRows filter={setting.filterGroup.filters[0]} properties={dbProperties} snapshot={filterSnapshot} showProperty={false}
+                <PhoneFilterRuleRows filter={setting.filterGroup.filters[0]} properties={dbProperties} snapshot={filterSnapshot} showProperty={false} operatorsFor={conditionalColorOperators}
                   onChange={(patch) => setFilter(setting.id, patch)} />
               ) : (
                 <PhoneSheetRow indent label={conditionSummary(setting.filterGroup, dbProperties, labels.sheetAnd, labels.sheetOr, pageName) || labels.sheetFilters(0)}

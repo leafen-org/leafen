@@ -3,10 +3,10 @@
 // screen's, which knows what the server runs and which apps the person may
 // open before and apart from that order.
 
-import type { StartScreenFeatured } from "./startScreenApi";
+import type { StartScreenOffered } from "./startScreenApi";
 
-/** What the person keeps of their start screen: the order of its places and those they hid — and the app offered them, if any. */
-export type Arrangement = { order: readonly string[]; hidden: readonly string[]; unread: Readonly<Record<string, number>>; featured?: StartScreenFeatured | null };
+/** What the person keeps of their start screen: the order of its places and those they hid — and the services offered them, if any. */
+export type Arrangement = { order: readonly string[]; hidden: readonly string[]; unread: Readonly<Record<string, number>>; offered?: readonly StartScreenOffered[] };
 
 export const NO_ARRANGEMENT: Arrangement = { order: [], hidden: [], unread: {} };
 

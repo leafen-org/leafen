@@ -24,6 +24,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// The apps' queries, in their repositories inside this folder, are read with the rest: it stops where one isn't here.
+import './app-repositories.mjs'
 import { relativeSlashPath } from './source-paths.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')

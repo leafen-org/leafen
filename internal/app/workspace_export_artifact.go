@@ -2,6 +2,7 @@ package app
 
 import (
 	"archive/zip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -41,6 +42,7 @@ func workspaceExportStorageFailure(err error) error {
 }
 
 func buildWorkspaceExportArtifact(
+	ctx context.Context,
 	app core.App,
 	job storedJob,
 	payload workspaceExportJobPayload,
@@ -71,11 +73,11 @@ func buildWorkspaceExportArtifact(
 	} else if payload.Format == workspaceExportFormatPageMarkdown || payload.Format == workspaceExportFormatNotionMarkdown {
 		contentType = "text/markdown; charset=utf-8"
 		suffix = ".md"
-		err = writeWorkspaceExportMarkdown(app, temporary, job, payload)
+		err = writeWorkspaceExportMarkdown(ctx, app, temporary, job, payload)
 	} else if payload.Format == workspaceExportFormatDatabaseCSV {
 		contentType = "text/csv; charset=utf-8"
 		suffix = ".csv"
-		err = writeWorkspaceExportDatabaseCSV(app, temporary, job, payload)
+		err = writeWorkspaceExportDatabaseCSV(ctx, app, temporary, job, payload)
 	} else if payload.Format == workspaceExportFormatMarkdownCSV || payload.Format == workspaceExportFormatHTML {
 		contentType = workspaceExportZipContentType
 		suffix = "-markdown-csv.zip"
@@ -85,12 +87,12 @@ func buildWorkspaceExportArtifact(
 			suffix = "-html.zip"
 		}
 		if err == nil {
-			err = writeWorkspaceExportDocuments(app, temporary, job, payload)
+			err = writeWorkspaceExportDocuments(ctx, app, temporary, job, payload)
 		}
 	} else if payload.Format == workspaceExportFormatPrintHTML {
 		contentType = "text/html; charset=utf-8"
 		suffix = "-print.html"
-		err = writeWorkspaceExportDocuments(app, temporary, job, payload)
+		err = writeWorkspaceExportDocuments(ctx, app, temporary, job, payload)
 	} else {
 		err = newWorkspaceExportFailure(errorCodeWorkspaceExportFormatUnsupported)
 	}

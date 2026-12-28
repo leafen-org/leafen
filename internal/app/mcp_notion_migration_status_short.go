@@ -28,7 +28,7 @@ var (
 	// say it: the import's own counts take the page Leafen makes to hold
 	// each full-page database for a page (2026-12-09: an agent told a person
 	// 69 pages from the run's tally and 81 from the import's, the window 75).
-	notionImportReportShortKeys = []string{"filesCopied", "filesOmitted", "blockIssues", "propertyIssues", "viewIssues"}
+	notionImportReportShortKeys = []string{"filesCopied", "filesOmitted", "notGivenIssues", "blockIssues", "propertyIssues", "viewIssues"}
 	// Its progress keeps what Leafen's import window shows: the share done, in
 	// whole percent (percentDone; timeShare counts thousandths for the
 	// window's bar, and an agent told a person 63 of them as "63%",

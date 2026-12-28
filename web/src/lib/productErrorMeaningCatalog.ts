@@ -235,6 +235,7 @@ export function contentGraphErrorMeaning(
     && classification !== "content-graph-storage-unavailable"
     && classification !== "content-graph-structure-recovered"
     && classification !== "content-graph-change-too-large"
+    && classification !== "content-graph-request-too-large"
     && classification !== "content-graph-reference-invalid") {
     return null;
   }
@@ -251,9 +252,9 @@ export function contentGraphErrorMeaning(
   }
   // One change carries at most 1 MB, the size every open copy of the page
   // takes at a time; a bigger one is made in parts.
-  if (classification === "content-graph-change-too-large") {
+  if (classification === "content-graph-change-too-large" || classification === "content-graph-request-too-large") {
     return {
-      cause: local({ key: "meanings.changeTooLargeForOneChange" }),
+      cause: local({ key: classification === "content-graph-change-too-large" ? "meanings.changeTooLargeForOneChange" : "meanings.requestTooLargeToSend" }),
       effect: local({ key: "meanings.pageKeepsWhatItHadBefore" }),
       known: true,
       nextAction: local({ key: "meanings.makeTheChangeInParts" }),

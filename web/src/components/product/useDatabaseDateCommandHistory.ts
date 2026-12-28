@@ -5,6 +5,7 @@ import { newId } from "@/lib/ids";
 import type { GraphOperation } from "@/contentGraph";
 import { peekPageOwningCommands } from "@/components/editor/editorScope";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
+import type { DatesMoved } from "@/lib/datesShownAhead";
 import type { ProductStatusSink } from "@/lib/productStatus";
 
 /** How long after a move with dates the date command its dates' write brings may still join its step. */
@@ -13,10 +14,31 @@ const DATES_JOIN_MOVE_MS = 5_000;
 type DateStep = (forward: boolean) => Promise<boolean>;
 /**
  * Dates shown moved ahead of their save (recordDatesShown): the rows they
- * move, the key of the step they are (none once a move's step took them in),
- * and what lands the date command the save's answer names, or lets it go.
+ * move, till each is answered, and what shows them back, the step they take once landed (`joined`:
+ * read again after it), the key of the step they are (none once a move's
+ * step took them in), and what lands the date commands the save's answers
+ * name (`commands`, one for each request it went as), or lets it go.
  */
-type DatesAhead = { rows: ReadonlySet<string>; key: string | null; land(authorityPageId: string, mutationId: string): void; fail(): void };
+type DatesAhead = { rows: Set<string>; show: DatesMoved["show"]; step: DateStep; joined: DateStep; key: string | null;
+  commands: DateStep[]; land(): void; fail(): void };
+
+/**
+ * A step of dates set, alone or with the values written with them (`step`:
+ * cells pasted, filled or cleared over a date's column, a paste's new rows):
+ * all of it shows at the key, the dates too, the server's command for them
+ * following it. Shown once that command was back and the page read again, a
+ * paste stood as pasted for a second after its ⌘Z on a slow network, a
+ * second ⌘Z pressed meanwhile took back what was done before the paste, and
+ * with the server out of reach nothing came back. The dates' command goes
+ * first: behind a paste's rows going to the trash it came last by seconds.
+ */
+const shownWithDates = (dates: DatesAhead, reread: () => Promise<boolean>, step?: DateStep): DateStep => async (forward) => {
+  dates.show(forward);
+  const moved = dates.step(forward), done = await Promise.all([step?.(forward) ?? true, moved]);
+  // For the dates the server moved with them; without the server, what shows stands.
+  void reread().catch(() => false);
+  return done.every(Boolean);
+};
 
 /**
  * Date commands and a table's changes of values use the same page/principal
@@ -82,14 +104,14 @@ export function useDatabaseDateCommandHistory(input: {
   // A row's move whose dates another write moved at once (a timeline's bar
   // carried along the days and up or down) is one step with the date command
   // that write brings, still the history's latest when it comes, the group and the dates back together.
+  // So are the values a save writes with dates (cells pasted, filled or cleared over a date's column): its dates
+  // shown a moment before are the step's own, and none are waited for (`coming`).
   const joining = useRef<{ key: string; until: number; dates: DateStep[] } | null>(null);
-  // Dates shown moved and not yet answered, oldest first (recordDatesShown), and the step each takes once landed:
-  // its command, read again after it.
+  // Dates shown moved and not yet answered, oldest first (recordDatesShown).
   const ahead = useRef<DatesAhead[]>([]);
-  const stepOf = useRef<WeakMap<DatesAhead, DateStep> | null>(null);
-  stepOf.current ??= new WeakMap();
+  const rereadLatest = useCallback(() => latest.current.reread(), []);
   const restoring = (authorityPageId: string, mutationId: string) => (forward: boolean) => latest.current.restore(authorityPageId, mutationId, forward);
-  const recordMoveWithDates = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => {
+  const recordWithDates = useCallback((key: string, step: (forward: boolean) => Promise<boolean>, coming = true) => {
     const join = { key, until: Date.now() + DATES_JOIN_MOVE_MS, dates: [] as DateStep[] };
     // Its dates shown moved a moment before, still the history's latest step, are this step's own.
     const shown = ahead.current.at(-1);
@@ -97,8 +119,10 @@ export function useDatabaseDateCommandHistory(input: {
       const dates = scopes.current.get(shown.key);
       if (dates) dropNativeEditorCommand(dates, shown.key);
       shown.key = null;
-      join.dates.push(stepOf.current!.get(shown)!);
-    } else joining.current = join;
+      if (!coming) return recordCommand(key, shownWithDates(shown, rereadLatest, step), false, true);
+      join.dates.push(shown.joined);
+    } else if (coming) joining.current = join;
+    else return recordCommand(key, step, false, true);
     return recordCommand(key, async (forward) => {
       if (!forward) for (const dates of [...join.dates].reverse()) if (!await dates(false)) return false;
       if (!await step(forward)) return false;
@@ -110,30 +134,35 @@ export function useDatabaseDateCommandHistory(input: {
    * Dates of rows shown moved before their save is answered — a bar moved
    * or stretched, a card carried to another day, a date cell set — are a
    * step of the page's ⌘Z from the moment they show: a ⌘Z pressed before the
-   * answer waits for the date command it names and takes it back, the dates
-   * the server moved with them too (a ⌘Z pressed right after a bar's move
+   * answer shows them back and takes back the date command it names once it
+   * is there, the dates the server moved with them too (a ⌘Z pressed right after a bar's move
    * took back nothing while the save was on its way, and only a second press
    * took it back). The step joins a move's carried along the days with it,
-   * as the date command did (recordMoveWithDates). What it gives is called
+   * as the date command did (recordWithDates). What it gives is called
    * once the save is answered or refused: a date command not landed by then
    * — none came, or it was refused — takes the step out again.
    */
-  const recordDatesShown = useCallback((rowIds: readonly string[]) => {
+  const recordDatesShown = useCallback(({ rowIds, show }: DatesMoved) => {
     if (!rowIds.length) return undefined;
     const landing = landingNativeEditorCommand(() => Promise.resolve(true));
-    const entry: DatesAhead = { rows: new Set(rowIds), key: null, land: () => undefined, fail: () => undefined };
     let landed = false;
-    const joined = async (forward: boolean) => await landing.step(forward) && (!landed || await latest.current.reread());
-    stepOf.current!.set(entry, joined);
+    const entry: DatesAhead = { rows: new Set(rowIds), show, step: landing.step, key: null, commands: [], land: () => undefined, fail: () => undefined,
+      joined: async (forward) => await landing.step(forward) && (!landed || await rereadLatest()) };
     const join = joining.current;
     if (join && Date.now() <= join.until && isLatestCommand(join.key)) {
       joining.current = null;
-      join.dates.push(joined);
+      join.dates.push(entry.joined);
     } else {
       entry.key = `dates-shown/${newId()}`;
-      if (!recordCommand(entry.key, landing.step, true)) return undefined;
+      if (!recordCommand(entry.key, shownWithDates(entry, rereadLatest), false, true)) return undefined;
     }
-    entry.land = (authorityPageId, mutationId) => { landed = true; landing.land(restoring(authorityPageId, mutationId)); };
+    entry.land = () => {
+      landed = true;
+      landing.land(async (forward) => {
+        for (const command of forward ? entry.commands : [...entry.commands].reverse()) if (!await command(forward)) return false;
+        return true;
+      });
+    };
     entry.fail = () => {
       landing.fail();
       const scope = entry.key && scopes.current.get(entry.key);
@@ -144,18 +173,25 @@ export function useDatabaseDateCommandHistory(input: {
       const index = ahead.current.indexOf(entry);
       if (index < 0) return;
       ahead.current.splice(index, 1);
-      entry.fail();
+      if (entry.commands.length) entry.land();
+      else entry.fail();
     };
   }, [isLatestCommand, recordCommand]);
   // A save's date command lands the dates shown moved ahead of it whose rows
   // it writes, the oldest first, and answers the key of the step it is; else
-  // it is a step of its own, or joins a move's.
+  // it is a step of its own, or joins a move's. A save sent as several
+  // requests brings one for each, all of them that step: the first alone
+  // landed it, and a paste's ⌘Z took back only what its last request wrote.
   const onDateCommand = useCallback((authorityPageId: string, mutationId: string, operations: readonly GraphOperation[] = []) => {
     const rowIds = operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []);
     const shown = ahead.current.find((entry) => rowIds.some((id) => entry.rows.has(id)));
     if (shown) {
-      ahead.current.splice(ahead.current.indexOf(shown), 1);
-      shown.land(authorityPageId, mutationId);
+      shown.commands.push(restoring(authorityPageId, mutationId));
+      for (const id of rowIds) shown.rows.delete(id);
+      if (!shown.rows.size) {
+        ahead.current.splice(ahead.current.indexOf(shown), 1);
+        shown.land();
+      }
       return shown.key ?? undefined;
     }
     const restore = restoring(authorityPageId, mutationId);
@@ -173,5 +209,5 @@ export function useDatabaseDateCommandHistory(input: {
     const scope = scopes.current.get(key);
     if (scope) dropNativeEditorCommand(scope, key, taken);
   }, []);
-  return { onDateCommand, recordDateCommand, recordDatesShown, recordValueCommand, recordShownValueCommand, recordMoveWithDates, isLatestCommand, dropCommand };
+  return { onDateCommand, recordDateCommand, recordDatesShown, recordValueCommand, recordShownValueCommand, recordWithDates, isLatestCommand, dropCommand };
 }

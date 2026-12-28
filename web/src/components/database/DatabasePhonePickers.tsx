@@ -20,6 +20,7 @@ import { useInSheetWindow } from "../shell/sheetWindow";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 import { ownWords } from "@/lib/textDirection";
 import { lettersInOrder } from "@/lib/lettersInOrder";
+import { optionsFound } from "./optionSearch";
 
 type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
 
@@ -203,7 +204,6 @@ function PhoneFilterOptionRows({ property, value, onChange, onClear }: FilterOpt
     if (has(id, name)) { next.delete(id); if (name) next.delete(name); } else next.add(id);
     onChange(next.size ? [...next] : undefined);
   };
-  const matches = (name = "") => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const row = (id: string, label: ReactNode, name: string | undefined, nested = false) => (
     <button key={id} type="button" role="option" aria-selected={has(id, name)} className={`${sheetStyles.row} ${styles.option}`}
       data-nested={nested ? "true" : undefined} data-filter-option={id} onClick={() => toggle(id, name)}>
@@ -215,7 +215,7 @@ function PhoneFilterOptionRows({ property, value, onChange, onClear }: FilterOpt
   const pill = (option: Option) => <PhoneOptionPill option={option} />;
   const named = chosenFilterOptionList(property, value);
   // Words no option has leave "결과 없음" where the list was.
-  const shown = options.filter((option) => matches(option.name));
+  const shown = optionsFound(options, query), shownStatuses = optionsFound(statusOptions, query);
   return (
     <>
       <PhoneSheetGroup>
@@ -245,7 +245,7 @@ function PhoneFilterOptionRows({ property, value, onChange, onClear }: FilterOpt
         <div role="listbox" aria-multiselectable="true" aria-label={labels.filterValueFor(property.name)}>
           {status ? statusGroupColumns(property.config).map((group, _at, groups) => {
             const key = statusGroupLabelKey(groups, group);
-            const inGroup = statusOptions.filter((option) => statusGroupForOption(property.config, option)?.id === group.id && matches(option.name) && !folded.has(option.id));
+            const inGroup = shownStatuses.filter((option) => statusGroupForOption(property.config, option)?.id === group.id && !folded.has(option.id));
             return (
               <Fragment key={group.id}>
                 {row(group.id, <span className={styles.groupName}>{key ? t(key) : group.name}</span>, group.name)}

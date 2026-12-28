@@ -277,26 +277,18 @@ func pageDuplicationTextMentionMappings(
 
 // pageDuplicationMentionTargetMappings maps the pages and database row pages
 // a page mention may name to their copies: a sub-page's copy carried by a
-// copied body reads the copies that body's copy made too
-// (block_copy_page_links.go).
+// copied body reads the copies that body's copy made too, and one copied
+// beside blocks theirs (page_duplication_beside.go).
 func pageDuplicationMentionTargetMappings(app core.App, jobID string, sourceIDs []string) (map[string]string, error) {
 	pages := map[string]string{}
-	jobs := []string{jobID}
-	if parent, err := pageDuplicationParentBlockCopyJob(app, jobID); err != nil {
-		return nil, err
-	} else if parent != "" {
-		jobs = append(jobs, parent)
-	}
-	for _, job := range jobs {
-		for _, kind := range []string{"page", "row"} {
-			found, err := pageDuplicationReferenceMappings(app, job, kind, sourceIDs)
-			if err != nil {
-				return nil, err
-			}
-			for sourceID, targetID := range found {
-				if _, mapped := pages[sourceID]; !mapped {
-					pages[sourceID] = targetID
-				}
+	for _, kind := range []string{"page", "row"} {
+		found, err := pageDuplicationReferenceMappings(app, jobID, kind, sourceIDs)
+		if err != nil {
+			return nil, err
+		}
+		for sourceID, targetID := range found {
+			if _, mapped := pages[sourceID]; !mapped {
+				pages[sourceID] = targetID
 			}
 		}
 	}
@@ -304,7 +296,8 @@ func pageDuplicationMentionTargetMappings(app core.App, jobID string, sourceIDs 
 	return pages, leaveDatabaseAloneHolder(app, jobID, pages)
 }
 
-func pageDuplicationReferenceMappings(
+// pageDuplicationOwnMappings are the copies the job itself made, of a kind.
+func pageDuplicationOwnMappings(
 	app core.App,
 	jobID, kind string,
 	sourceIDs []string,

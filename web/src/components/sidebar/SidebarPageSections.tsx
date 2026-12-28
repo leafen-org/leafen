@@ -586,6 +586,7 @@ export function SidebarPageSections({
               className={`${styles.sectionAction} ${styles.sectionAdd}`}
               aria-label={t("addPrivatePage")}
               disabled={creatingPage}
+              data-types-next=""
               onClick={onAddPrivatePage}
             >
               <Plus size="small" aria-hidden="true" />
@@ -622,6 +623,7 @@ export function SidebarPageSections({
               disabled={creatingPage}
               onClick={onCreatePage}
               data-sidebar-add-private-page
+              data-types-next=""
             >
               <Plus size="small" aria-hidden="true" />
               <span>{creatingPage ? t("creating") : t("addPageRow")}</span>

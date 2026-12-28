@@ -52,6 +52,8 @@ type LocalOwner struct {
 	// Web agents' requests to connect through the tunnel, waiting for the
 	// owner's answer (local_owner_tunnel.go).
 	agents localOwnerAgentRequests
+	// How the shell hears of each as it comes (HearsAgents).
+	hears atomic.Pointer[func(agent WaitingAgent)]
 	// How the shell opens one of the server's screens in its window (ShowsScreens).
 	screens atomic.Pointer[func(path string)]
 	// The computer's folders the shell offers its browsers (local_owner_folders.go).

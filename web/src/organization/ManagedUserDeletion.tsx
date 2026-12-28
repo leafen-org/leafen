@@ -16,7 +16,7 @@ import styles from "@/components/settings/SettingsItemRows.module.css";
 import { styles as settingsStyles } from "@/components/settings/workspaceSettingsOverviewStyles";
 import { activeDateLocale } from "@/lib/i18n";
 import { joinSentences } from "@/lib/sentenceGap";
-import { keptAccountBlockerWords } from "@/lib/accountKeepingWords";
+import { keptAccountBlockerWords, keptAccountWords, refusalKeeping } from "@/lib/accountKeepingWords";
 
 // A deletion something keeps from going ahead since its preview was read is
 // said by the preview read again (keptAccountBlockerWords).
@@ -56,8 +56,8 @@ export function ManagedUserDeletion({ session, organizationId, user, onChange, o
     try {
       await action();
     } catch (failure) {
-      const key = failure instanceof LeafenApiError ? ERROR_KEYS[failure.code] : undefined;
-      setError(key ? t(key) : settingsErrorMessage(failure, t("managedUserActionFailed")));
+      const key = failure instanceof LeafenApiError ? ERROR_KEYS[failure.code] : undefined, keeping = refusalKeeping(failure);
+      setError(keeping ? keptAccountWords(keeping) : key ? t(key) : settingsErrorMessage(failure, t("managedUserActionFailed")));
     } finally {
       setBusy(false);
     }

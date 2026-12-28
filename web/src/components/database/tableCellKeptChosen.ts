@@ -1,4 +1,4 @@
-import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, imeComposing, imeContinuing } from "@/lib/fieldKeyBoundary";
 import { rowChangedHere } from "@/lib/rowsChangedHere";
 import { cellLine, cellLineName, cellOnLine } from "./tableCellLine";
 import { lineRowId } from "./viewGroupLines";
@@ -7,6 +7,8 @@ import type { TablePart } from "./tableInteractionModel";
 
 /** A cell's own controls: what opens its editor (a number's, a choice's) or changes it (a checkbox). */
 export const CELL_CONTROL = '[data-cell-editor] button, [data-cell-editor] input[type="checkbox"], [data-cell-editor] [role="checkbox"]';
+/** What the keys write in a value's editor over its cell, not a checkbox's box. */
+export const CELL_EDITOR_FIELD = '[data-cell-editor] :is(input:not([type="checkbox"]), textarea, [contenteditable="true"])';
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", "OS"]);
 
 /**
@@ -27,9 +29,14 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", 
  * A row the view had no more while it was written (useHeldCellEditor)
  * leaves none chosen. One not changed here goes by its row, whose line only
  * someone else's change can have moved.
- * The focus goes in the next frame, the editor closed by then; a key pressed
- * before it, the focus on the page's body meanwhile, chooses the cell at once
- * and goes to it, as if it had come a frame later.
+ * The focus goes as the press that closed the editor ends, its change drawn
+ * by then; where that press leaves it elsewhere (a picker still closing, a
+ * step of the page's history), in the next frame. A key pressed before
+ * that, the focus on the page's body meanwhile, chooses the cell at once
+ * and goes to it, as if it had come a frame later. The page's selection
+ * stands in the words just left until the cell has the focus: with the frame
+ * late (a page just opened, a slow computer), a word an input method
+ * composed for the cell went on in them.
  */
 export function keepCellChosen(cell: HTMLElement, below: TablePart | false = false, followRow = false) {
   if (cell.closest('[data-row-held-out="true"]')) return;
@@ -43,6 +50,7 @@ export function keepCellChosen(cell: HTMLElement, below: TablePart | false = fal
     if (done) return false;
     done = true;
     window.removeEventListener("keydown", early, true);
+    window.removeEventListener("keydown", pressEnds);
     // An editor still open over it (a files list a link was just added in) keeps it unchosen.
     if (cell.querySelector('[aria-expanded="true"]')) return false;
     const active = document.activeElement;
@@ -61,14 +69,22 @@ export function keepCellChosen(cell: HTMLElement, below: TablePart | false = fal
   // A ⌘ or Ctrl chord (another ⌘Z) and a modifier alone stay the page's, the cell chosen in its frame.
   const early = (event: KeyboardEvent) => {
     const onPage = event.target === document.body || event.target === document.documentElement;
-    if (!onPage || imeComposing(event) || event.metaKey || event.ctrlKey || MODIFIERS.has(event.key) || !choose()) return;
+    if (!onPage || imeContinuing(event) || event.metaKey || event.ctrlKey || MODIFIERS.has(event.key) || !choose()) return;
     const chosen = document.activeElement;
     if (!(chosen instanceof HTMLElement) || chosen === document.body) return;
+    // An input method's key goes on composing, in the cell now (chosenCellComposition.ts).
+    if (imeComposing(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     chosen.dispatchEvent(new KeyboardEvent("keydown", event));
   };
+  // The last to hear the press that closes the editor, which that press goes no further than.
+  const pressEnds = (event: KeyboardEvent) => {
+    if (document.activeElement !== document.body || cell.querySelector('[aria-expanded="true"]') || !choose()) return;
+    if (fieldEnter(event)) event.preventDefault();
+  };
   window.addEventListener("keydown", early, true);
+  window.addEventListener("keydown", pressEnds);
   window.requestAnimationFrame(() => { choose(); });
 }
 

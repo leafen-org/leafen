@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -36,7 +37,8 @@ func validateWorkspaceImportArchiveDatabaseContainers(db workspaceImportArchiveR
 	// its databases (database_half_back.go): it comes in as the page has it,
 	// or in the nearest shape where its sources aren't there.
 	if containers > inlineDatabases {
-		return workspaceImportInputError()
+		return workspaceImportInvalid(fmt.Sprintf("%s has %d %s lines and only %d database blocks for them",
+			workspaceExportEntitiesPath, containers, workspaceExportItemDatabaseContainer, inlineDatabases))
 	}
 	var distinctContainers int
 	if err := db.QueryRow(`
@@ -45,10 +47,11 @@ func validateWorkspaceImportArchiveDatabaseContainers(db workspaceImportArchiveR
 		return workspaceImportStorageError(err)
 	}
 	if distinctContainers != containers {
-		return workspaceImportInputError()
+		return workspaceImportInvalid(fmt.Sprintf("%s has %s lines with the same id",
+			workspaceExportEntitiesPath, workspaceExportItemDatabaseContainer))
 	}
 	rows, err := db.Query(
-		`SELECT value_json FROM entities WHERE kind = ? ORDER BY sequence`,
+		`SELECT sequence, value_json FROM entities WHERE kind = ? ORDER BY sequence`,
 		workspaceExportItemDatabaseContainer,
 	)
 	if err != nil {
@@ -56,17 +59,20 @@ func validateWorkspaceImportArchiveDatabaseContainers(db workspaceImportArchiveR
 	}
 	defer rows.Close()
 	for rows.Next() {
+		var sequence int
 		var encoded string
-		if rows.Scan(&encoded) != nil {
-			return workspaceImportInputError()
+		if rows.Scan(&sequence, &encoded) != nil {
+			return workspaceImportAt(workspaceImportInputError(), workspaceExportEntitiesPath)
 		}
+		place := fmt.Sprintf("%s line %d (%s)", workspaceExportEntitiesPath, sequence+1, workspaceExportItemDatabaseContainer)
 		value := archiveDatabaseContainerValue{}
 		if json.Unmarshal([]byte(encoded), &value) != nil ||
 			!validWorkspaceImportArchiveDatabaseContainerIdentity(value) {
-			return workspaceImportInputError()
+			return workspaceImportAt(workspaceImportInvalid(
+				"its id, blockId, pageId, parentBlockId, position, kind, dataSourceIds, sourceContainerId or viewIds isn't what a database's line has"), place)
 		}
 		if err := validateWorkspaceImportArchiveDatabaseContainer(db, value); err != nil {
-			return err
+			return workspaceImportAt(err, place)
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -117,31 +123,40 @@ func validWorkspaceImportArchiveDatabaseContainerIdentity(value archiveDatabaseC
 	return true
 }
 
+// workspaceImportArchiveUnheld says what a refused reference named that the
+// archive doesn't hold; a read that failed stays the failure it is.
+func workspaceImportArchiveUnheld(err error, detail string) error {
+	if workspaceImportRefusal(err) == nil {
+		return err
+	}
+	return workspaceImportInvalid(detail)
+}
+
 func validateWorkspaceImportArchiveDatabaseContainer(
 	db workspaceImportArchiveReferenceValidator,
 	value archiveDatabaseContainerValue,
 ) error {
 	if _, err := workspaceImportArchiveHostReference(db, value.PageID); err != nil {
-		return err
+		return workspaceImportArchiveUnheld(err, "pageId names no page of the bundle")
 	}
 	for _, dataSourceID := range value.DataSourceIDs {
 		if _, err := workspaceImportArchiveReference(db, dataSourceID, workspaceExportItemDataSource); err != nil {
-			return err
+			return workspaceImportArchiveUnheld(err, "dataSourceIds names a data source the bundle doesn't hold")
 		}
 	}
 	if value.ParentBlockID != nil {
 		if _, err := workspaceImportArchiveOptionalLiveOrTrashBlockReference(db, *value.ParentBlockID); err != nil {
-			return err
+			return workspaceImportArchiveUnheld(err, "parentBlockId names no block of the bundle")
 		}
 	}
 	if value.SourceContainerID != nil {
 		if _, err := workspaceImportArchiveOptionalLiveOrTrashBlockReference(db, *value.SourceContainerID); err != nil {
-			return err
+			return workspaceImportArchiveUnheld(err, "sourceContainerId names no database of the bundle")
 		}
 	}
 	for _, viewID := range value.ViewIDs {
 		if _, err := workspaceImportArchiveReference(db, viewID, workspaceExportItemView); err != nil {
-			return err
+			return workspaceImportArchiveUnheld(err, "viewIds names a view the bundle doesn't hold")
 		}
 	}
 
@@ -150,29 +165,29 @@ func validateWorkspaceImportArchiveDatabaseContainer(
 	if err != nil || block.ID != value.ID || block.Type != "inline_database" ||
 		(!trashed && block.Position != value.Position) ||
 		!sameWorkspaceImportArchiveOptionalID(block.ParentID, value.ParentBlockID) {
-		return workspaceImportInputError()
+		return workspaceImportInvalid("no database block of the bundle has its id, pageId, parentBlockId and position")
 	}
 	if validateDatabaseContainerBlockShape(block.Content) != nil {
-		return workspaceImportInputError()
+		return workspaceImportInvalid("its block's content isn't a database's")
 	}
 	content, err := parseDatabaseContainerBlockContent(block.Content)
 	if err != nil || !slices.Equal(content.memberDataSourceIDs(), value.DataSourceIDs) ||
 		content.LinkedDatabaseSource != (value.Kind == databaseContainerKindLinked) {
-		return workspaceImportInputError()
+		return workspaceImportInvalid("its kind or dataSourceIds isn't what its block says")
 	}
 	expectedSourceContainerID := ""
 	if value.SourceContainerID != nil {
 		expectedSourceContainerID = *value.SourceContainerID
 	}
 	if content.SourceContainerID != expectedSourceContainerID {
-		return workspaceImportInputError()
+		return workspaceImportInvalid("its sourceContainerId isn't what its block says")
 	}
 	// Every linked member must come from a source database in the archive.
 	for dataSourceID, sourceContainerID := range content.linkedSourceContainers() {
 		if holds, err := workspaceImportArchiveDatabaseHolds(db, sourceContainerID, dataSourceID); err != nil {
 			return err
 		} else if !holds {
-			return workspaceImportInputError()
+			return workspaceImportInvalid("its block shows a data source of a database the bundle doesn't hold it in")
 		}
 	}
 	return validateWorkspaceImportArchiveDatabaseContainerViews(db, value, content, trashed)
@@ -298,7 +313,7 @@ func validateWorkspaceImportArchiveDatabaseContainerViews(
 		expected = append(expected, views...)
 	}
 	if !slices.Equal(expected, value.ViewIDs) {
-		return workspaceImportInputError()
+		return workspaceImportInvalid("viewIds aren't the bundle's views of the database, in their order")
 	}
 	return nil
 }

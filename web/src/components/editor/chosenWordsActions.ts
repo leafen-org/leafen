@@ -3,6 +3,7 @@
 // screen's line of tools (PhoneSelectionTools): a comment on them, a
 // reaction to them, and their colors.
 import type { Editor } from "@tiptap/core";
+import type { EditorState } from "@tiptap/pm/state";
 import { openComments } from "@/components/comments/commentPanelEvents";
 import { commentTextPlaces, hasQuotePlaces } from "@/components/comments/commentQuotePlaces";
 import { pendingCommentBox } from "@/components/comments/pendingCommentMark";
@@ -10,7 +11,7 @@ import { PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { chosenCommentText } from "./nativeTiptapChosenComment";
 import { rememberUsedEditorColor } from "./colorMemory";
-import { selectionColorChange } from "./selectionToolbarModel";
+import { colorTakenOff, selectionColorChange } from "./selectionToolbarModel";
 import type { useTextReactionStarter } from "./TextReactions";
 
 type ReactionStarter = NonNullable<ReturnType<typeof useTextReactionStarter>>;
@@ -71,15 +72,40 @@ export function reactToTitleWords(field: Editor, pageId: string, reaction: React
  * other kind left as it was; the color is remembered for "최근 사용" and ⌘⇧H.
  * Suggesting, it is suggested.
  */
-export function colorChosenWords(editor: Editor, token: string, how: { suggest?: (change: Record<string, string>) => void; writable: boolean }) {
-  const change = selectionColorChange(token);
+export function colorChosenWords(editor: Editor, token: string, how: ColorsWords) {
   rememberUsedEditorColor(token);
+  setWordsColor(editor, token, how);
+}
+
+/** ⌘⇧H: the color last used goes on the chosen words, and off them again where all of them have it. */
+export function turnLastColorOfWords(editor: Editor, last: string, how: ColorsWords) {
+  if (wordsHaveColor(editor.state, last)) setWordsColor(editor, colorTakenOff(last), how);
+  else colorChosenWords(editor, last, how);
+}
+
+type ColorsWords = { suggest?: (change: Record<string, string>) => void; writable: boolean };
+
+function wordsHaveColor({ doc, schema, selection }: EditorState, token: string) {
+  const mark = schema.marks[markOfColor(token)]!.create({ stringValue: token });
+  let some = false, all = true;
+  doc.nodesBetween(selection.from, selection.to, (node, _pos, parent) => {
+    if (!node.isInline || !parent?.type.allowsMarkType(mark.type)) return;
+    some = true;
+    if (!mark.isInSet(node.marks)) all = false;
+  });
+  return some && all;
+}
+
+const markOfColor = (token: string) => selectionColorChange(token).kind === "color" ? "nativeColor" : "nativeBackground";
+
+function setWordsColor(editor: Editor, token: string, how: ColorsWords) {
+  const change = selectionColorChange(token);
   if (how.suggest) {
     how.suggest({ [change.kind]: change.value ?? (change.kind === "color" ? "default" : "") });
     return;
   }
   if (!how.writable) return;
-  const mark = change.kind === "color" ? "nativeColor" : "nativeBackground";
+  const mark = markOfColor(token);
   if (change.value === null) editor.chain().focus().unsetMark(mark).run();
   else editor.chain().focus().setMark(mark, { stringValue: change.value }).run();
 }

@@ -36,7 +36,8 @@ func stableWorkspaceExportFailureCode(err error) string {
 		errorCodeWorkspaceExportFormatUnsupported,
 		errorCodeWorkspaceExportCreateFailed,
 		errorCodeWorkspaceExportLinkOutside,
-		errorCodeWorkspaceExportDocumentTooLarge:
+		errorCodeWorkspaceExportDocumentTooLarge,
+		errorCodeWorkspaceExportPrintTooLarge:
 		return failure.code
 	default:
 		return ""

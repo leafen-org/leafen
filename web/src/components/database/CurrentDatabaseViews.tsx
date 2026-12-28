@@ -8,6 +8,7 @@ import type { DbProperty, DbView, Page } from "@/lib/types";
 import { hasExplicitPageIcon, PageIconGlyph } from "../page/PageIcon";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { CardValueTip } from "./CardValueTip";
 import { FeedPost } from "./FeedPost";
 import { type QueryBounds, visibleViewProperties } from "./query";
 import styles from "./databaseSheet";
@@ -117,14 +118,11 @@ export function FeedView({
             properties={visibleProperties.length > 0 ? (
               <div className={styles.feedItemProperties} data-wrap={wrapProperties ? "true" : undefined} data-feed-post-properties>
                 {visibleProperties.map((property) => (
-                  <span key={property.id}>
-                    <PropValue
-                      context={snapshot.propertyValueContext}
-                      row={row}
-                      prop={property}
-                      interactive={false}
-                    />
-                  </span>
+                  <CardValueTip key={property.id} name={property.name}>
+                    <span className={styles.feedItemValue}>
+                      <PropValue context={snapshot.propertyValueContext} row={row} prop={property} interactive={false} />
+                    </span>
+                  </CardValueTip>
                 ))}
               </div>
             ) : null}
@@ -132,7 +130,7 @@ export function FeedView({
         );
       })}
       {/* After the posts, or alone with none, in their column; "더 불러오기" under it, across the view. */}
-      {onAddRow ? <button type="button" className={styles.feedNew} onClick={onAddRow}>
+      {onAddRow ? <button type="button" className={styles.feedNew} data-types-next="" onClick={onAddRow}>
         <Plus size="small" aria-hidden="true" />{newPageLabel}</button> : null}
       {loadMore ? <CardsLoadMore placement="view" {...loadMore} /> : null}
       {rowMenu?.menu}

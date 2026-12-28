@@ -178,9 +178,14 @@ func mcpFetchRowFileVersions(app core.App, authority mcpAuthority, pageID string
 	for _, value := range values {
 		byProperty[value.PropertyID] = value.Value
 	}
-	versions := []mcpFetchedFileVersion{}
+	versions, sight := []mcpFetchedFileVersion{}, newDatabaseValueSight(app, authority.PrincipalID)
 	for _, property := range properties {
 		if byProperty[property.ID] == "" {
+			continue
+		}
+		if shown, err := sight.shows(row.RowID, property.ID); err != nil {
+			return nil, failedBecause(errMCPToolFailed, err)
+		} else if !shown {
 			continue
 		}
 		items, err := parseGraphFileValueItems(json.RawMessage(byProperty[property.ID]))

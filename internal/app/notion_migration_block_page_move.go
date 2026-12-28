@@ -154,6 +154,9 @@ func sendNotionMigrationBlocksAway(app core.App, job storedJob, payload *notionI
 	if !admitted {
 		return 0, nil
 	}
+	for _, away := range returns {
+		payload.Touched.Moved.addBlocks(away.DestinationPageID, []string{away.BlockID})
+	}
 	return len(returns), nil
 }
 

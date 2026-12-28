@@ -23,14 +23,20 @@ func tellServicesServerLanguage(app core.App, language string) {
 	if language == "" || language == accountLanguageSystem {
 		return
 	}
-	for _, service := range services {
-		if service.ServerLanguage == nil {
-			continue
-		}
-		go runGuarded(app, service.Name+" told the server's language", func() {
-			if service.Answers == nil || service.Answers(context.Background()) {
-				service.ServerLanguage(language)
-			}
-		})
+	for _, service := range servicesOn() {
+		tellServiceServerLanguage(app, service, language)
 	}
+}
+
+// tellServiceServerLanguage tells one service, as it is turned on after the
+// setup too (followServicesOn).
+func tellServiceServerLanguage(app core.App, service Service, language string) {
+	if service.ServerLanguage == nil || language == "" || language == accountLanguageSystem {
+		return
+	}
+	go runGuarded(app, service.Name+" told the server's language", func() {
+		if service.Answers == nil || service.Answers(context.Background()) {
+			service.ServerLanguage(language)
+		}
+	})
 }

@@ -4,6 +4,7 @@ import { i18next } from "@/i18n";
 import { PhotoIcon, SmileyIcon } from "@/icons/leafen";
 import type { DataSourceIcon as DatabaseIcon } from "@/lib/nativeDatabaseViewProductAdapter";
 import type { WorkspaceFileTarget } from "@/lib/storage";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { nextCover } from "@/lib/covers";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
@@ -53,7 +54,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
   readOnly: boolean;
   /** Whose name it is, its typing a step of its page's ⌘Z (DatabaseTitleField's `steps`). */
   nameTarget?: string;
-  onTitleChange: (title: string, spans?: TextSpan[]) => void;
+  onTitleChange: (title: string, spans?: TextSpan[], typedOn?: TitleValue) => void;
   /**
    * Its rename box's words at each key, where it heads a page named by it
    * (a linked database's own page, a view block's): shown in the window, the

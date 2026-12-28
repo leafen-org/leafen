@@ -23,6 +23,7 @@
     "pickDate": "เลือกวันที่",
     "untilAction": "ยืนยันจนถึงวันที่นี้",
     "verified": "ยืนยันแล้ว",
+    "expired": "ยืนยันแล้วหมดอายุ",
     "someone": "ใครคนหนึ่ง",
     "verifiedUntil": "ถึง {{date}}",
     "verifiedIndefinitelyTip": "ยืนยันโดย <name>{{name}}</name> โดยไม่มีวันที่สิ้นสุด",

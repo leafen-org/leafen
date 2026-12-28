@@ -31,6 +31,11 @@
 .db[data-placement="inline"] .viewBody {
   padding-top: 0;
 }
+/* On a database's own page a timeline starts 4px lower under its source's
+   title than it does without one, as no other view does. */
+:global([data-database-page="true"] [data-inline-database-header]) + .db[data-placement="inline"] .viewBody[data-view-type="timeline"] {
+  padding-top: 4px;
+}
 /* The desktop calendar scrolls on the page canvas, with a 500px
    inner grid even beside the sidebar (751px). Keep its horizontal scroll
    boundary outside the text's right-hand padding; its days start 1px into
@@ -467,7 +472,8 @@
   padding: 0;
 }
 /* "새 보기 추가" from the tab row or beside a database's title: 390px
-   with 8px inside, its heading 12px/500 at 16,15, the eleven layouts four
+   with 8px inside, its heading 12px/500 at 16,15, as far over the first
+   part's name as a tile's name is over the next part's, the eleven layouts four
    to a row as 92×62 tiles 2px apart and rows 1px apart, each a 22px mark
    8px down and its name 4px under it, then a line 8px on each side and "새
    데이터 소스" 28px tall with a 20px mark. */
@@ -476,13 +482,14 @@
   padding: 8px;
 }
 .titleAddViewHeading {
-  padding: 6px 8px 10px;
+  padding: 6px 8px 16px;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 14px;
 }
 .titleAddViewGrid {
+  --view-type-name-inset: 8px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px 2px;
@@ -502,7 +509,7 @@
 }
 /* As a touch screen's sheet (WideAddViewSheet): the panel across the sheet
    right under its grip, 8px in; its heading 6px down and 8px further in, its
-   14.4px line 8px over the tiles, which keep the desktop's 92px from the
+   14.4px line 16px over the first part's name; the tiles keep the desktop's 92px from the
    start; the line 8px round; "새 데이터 소스" its 28px row, the 22px mark 13px in
    and the name 11px after it. */
 [data-phone-add-view][data-wide="true"] .titleAddViewSheetBody {
@@ -513,7 +520,7 @@
   width: auto;
 }
 .titleAddViewSheetPanel .titleAddViewHeading {
-  margin: 6px 0 8px;
+  margin: 6px 0 16px;
   padding: 0 8px;
   line-height: 1.2;
 }
@@ -537,18 +544,19 @@
   min-width: 0;
   flex-direction: column;
   justify-content: flex-start;
-  height: 62px;
-  padding: 8px 4px 0;
+  min-height: 62px;
+  padding: 8px 2px 6px;
   border-radius: 8px;
   color: var(--text-default);
   font-size: 14px;
   text-align: start;
 }
+/* A name longer than its tile goes on under itself, as a layout card's (DatabaseLayout.module.css). */
 .inlineAddViewType span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
 }
 /* The tile the keys are on is lit, the first as the menu opens, never ringed, its keys or not; a touch screen's has no
    keys on it. */

@@ -237,6 +237,8 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowDuplicateBatch(
 		ctx, principalID, preliminary.ContainerPageID,
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
+			BesideHeldDatabase: true,
+			RowsCopied:         true,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, authErr := authorizeDatabaseRowPage(
 					txApp, principalID, rowID, permissionWorkspaceWrite,
@@ -396,7 +398,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 		event.Request.Context(), user.Id, preliminary.ContainerPageID,
 		graphMutationInput{MutationID: mutationID},
 		contentGraphMutationHooks{
-			MovedRows: func() []string { return plan.Rows }, MoveMade: func() *databaseRowPageMoveMade { return plan.moveMade },
+			RowsComeBack: true, MovedRows: func() []string { return plan.Rows }, MoveMade: func() *databaseRowPageMoveMade { return plan.moveMade },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, authErr := authorizeDatabaseRowPage(
 					txApp, user.Id, rowID, permissionWorkspaceWrite,

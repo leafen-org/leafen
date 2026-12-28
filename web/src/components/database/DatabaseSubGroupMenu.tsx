@@ -31,7 +31,8 @@ import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import {
   isTextGroupProperty, TABLE_DATE_GROUPINGS, tableDateGrouping, tableGroupSort, tableNumberGrouping, tableTextGrouping,
 } from "./tableGrouping";
-import { numberFormatForProperty } from "./numberFormat";
+import { tableGroupPages } from "./tableGroupValues";
+import { usePeopleNamesRead } from "./viewPeopleNames";
 import { GroupNumberRangeScreen } from "./GroupNumberRangeFields";
 import { activeDateLocale } from "@/lib/i18n";
 import styles from "./databaseSheet";
@@ -95,6 +96,7 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
   const sub = boardSubgroupConfig(activeView.config);
   // Its sub-groups are the rows' its filters and search leave, as the board shows them (useGroupListRows).
   const listedRows = useGroupListRows(activeView, properties, viewRows, query, subitems);
+  usePeopleNamesRead(subGroup);
   const lanesOf = (rows: readonly GraphRow[]) => subGroup ? projectBoardSubgroupLanes({
     property: subGroup as unknown as BoardMainGroupProperty, rows, bounds: nativeBoardGroupingBounds, currentUserId,
     emptyLabel: i18next.t("boardView:noValue", { groupName: subGroup.name }),
@@ -144,7 +146,8 @@ export function DatabaseSubGroupMenu({ activeView, properties, rows: viewRows = 
     );
   }
   if (ranging && subGroup && orderType === "number" && tableNumberGrouping(sub).range) {
-    return <GroupNumberRangeScreen grouping={tableNumberGrouping(sub)} format={numberFormatForProperty(subGroup)} sheet={sheet} onBack={() => setRanging(false)}
+    const format = tableGroupPages(properties, viewRows, pagesById, propsByDatabaseId).numberFormat(subGroup);
+    return <GroupNumberRangeScreen grouping={tableNumberGrouping(sub)} format={format} sheet={sheet} onBack={() => setRanging(false)}
       onChange={(range) => replace({ ...sub, numberGroupRange: range })} />;
   }
   const anyShown = settings.some(({ shown }) => shown);

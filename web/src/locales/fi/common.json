@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · vain katselu",
       "shared": "Jaetut tiedot",
-      "kept": "Lisäosan säilyttämät tiedot",
+      "kept": "Liitännäisen säilyttämät tiedot",
       "mine": "{{name}} · omat tietoni"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Yritä uudelleen",
     "openLink": "Lisäosa haluaa avata sivuston {{host}}, joka on Leafenin ulkopuolella. Avataanko?",
     "openLinkAction": "Avaa",
+    "openSignIn": "Liitännäinen haluaa avata kirjautumisikkunan käyttäjätilin yhdistämiseksi. Avataanko se?",
+    "openTab": "Liitännäinen haluaa avata sivun uuteen välilehteen. Avataanko se?",
     "by": "Tekijä: {{developer}}",
     "openWorkspace": "Avaa lisäosan työtila",
     "more": "Näytä lisää",

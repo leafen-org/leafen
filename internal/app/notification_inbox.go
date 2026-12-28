@@ -183,9 +183,12 @@ func notificationInboxWindowAfter(
 	app core.App, principalID, workspaceID string, tab notificationInboxTab, cursor notificationInboxCursor,
 ) ([]storedNotificationInboxRecord, error) {
 	rows := []storedNotificationInboxRecord{}
-	params := tab.params(workspaceID, principalID)
+	params, err := tab.params(app, workspaceID, principalID)
+	if err != nil {
+		return nil, err
+	}
 	params["cursorAt"], params["cursorId"], params["window"] = cursor.OccurredAt, cursor.ID, notificationInboxWindow
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[id]], [[activity_key]], [[kind]], [[page_id]], [[block_id]],
 			[[comment_id]], [[actor_id]], [[title]], [[preview]], [[preview_spans]], [[target]],
 			[[occurred_at]], [[read_at]], [[archived_at]], [[personal]], [[actor_connection]]

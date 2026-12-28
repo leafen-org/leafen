@@ -105,7 +105,7 @@ func graphWriteSearchBlocks(input graphMutationInput, hooks contentGraphMutation
 	for target := range hooks.TextSourceCopies {
 		named[target] = struct{}{}
 	}
-	for id := range hooks.LiftedTextBlockIDs {
+	for id := range hooks.LiftedTexts {
 		named[id] = struct{}{}
 	}
 	if len(named) == 0 {

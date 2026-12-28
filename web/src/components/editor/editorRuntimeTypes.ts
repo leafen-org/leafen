@@ -11,6 +11,7 @@ import type {
   GraphView,
   GraphViewType,
 } from "@/contentGraph";
+import type { BlockFillListener } from "./localGraphChanges";
 import type { DatabaseContainerSource, DatabaseContainerPickerResponse } from "@/lib/databaseContainerPicker";
 import type { NativeFormService } from "@/lib/nativeFormService";
 import type { EditorDatabaseChoice } from "./editorGraphModel";
@@ -23,6 +24,8 @@ import type { NativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAd
 import type { DatabasePageLock } from "@/components/database/InlineDatabase";
 import type { Page, Session } from "@/types";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
+import type { CutDatabase } from "./cutDatabasePaste";
+import type { CopiedDatabaseSource } from "./serverDatabaseCopies";
 
 export type EditorSelection = ReadonlySet<string>;
 
@@ -143,10 +146,10 @@ export type NativeEditorGraphAdapter = {
    * takes the block back, not the read.
    */
   fillBlock?(block: GraphBlock, content: Record<string, unknown>): void;
-  /** Hears each fill (`fillBlock`): the block, its kind and what was written. */
-  observeFilledBlocks?(listener: (blockId: string, type: GraphBlockType, content: Record<string, unknown>) => void): () => void;
-  /** Opens or closes a toggle for reading without granting content writes. */
-  setToggleCollapsed(block: GraphBlock, collapsed: boolean): void;
+  /** Hears each fill (`fillBlock`) and each toggle opened or closed (`setToggleCollapsed`). */
+  observeFilledBlocks?(listener: BlockFillListener): () => void;
+  /** Opens or closes toggles, all in one change and as no step of the page's undo; for reading alone where nothing may be written. */
+  setToggleCollapsed(blocks: readonly GraphBlock[], collapsed: boolean): void;
   replaceBlocks(blocks: readonly GraphBlock[]): void;
   /**
    * With openPage, a block turned into a page opens that page once it is
@@ -184,18 +187,27 @@ export type NativeEditorGraphAdapter = {
   /** `oneStep`: the copies are the step of the page's history the copying began, one ⌘Z taking them away even before they come. */
   copyOnServer(blockIds: readonly string[], options?: { withoutContent?: boolean; oneStep?: boolean }): Promise<string[]>;
   /**
-   * Copies a database block, of this page or another, on the server, for a
-   * paste: resolves the copy's block ID once the page has it, where `spot`
-   * says when it says, asked before the copy is made (null) and once it is
-   * (its ID): the server puts it there before the page reads it.
+   * Copies database blocks of one page, this or another, on the server, for a
+   * paste, as one copy (serverDatabaseCopies.ts): resolves the copies' block
+   * IDs once the page has them, each where `spot` says, asked before they are
+   * made for the first (null) and once they are for each (its ID): the server
+   * puts it there before the page reads it. `copied` hears the copy's job, by
+   * which what is copied beside them names them.
    */
-  copyDatabaseBlock(source: { blockId: string; pageId: string }, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string>;
-  /** Brings a database block cut from a page back from the trash into this page, as a copy goes; null when it can't. */
-  moveCutDatabaseBlock(source: { blockId: string; pageId: string; workspaceId: string }, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string | null>;
-  /** Brings a sub-page cut from a page back from the trash under this page, as a copy goes; its block's ID, or null when it can't. */
-  moveCutPageBlock(pageId: string, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string | null>;
-  /** Copies a sub-page, of this page or another, under this page for a paste, as a copy goes; its block's ID, or null when it can't. */
-  copyPageBlock(pageId: string, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string | null>;
+  copyDatabaseBlocks(sources: readonly CopiedDatabaseSource[], spot: (index: number, blockId: string | null) => EditorBlockSpot | null,
+    copied?: (jobId: string) => void): Promise<string[]>;
+  /**
+   * Brings a database block cut from a page back from the trash into this
+   * page, as a copy goes; refused, it is on the page it was cut from, or in
+   * the trash still. `taken` hears once the server brings it, whatever this
+   * tab does; `copied`, where a copy comes instead, that copy's job.
+   */
+  moveCutDatabaseBlock(source: CutDatabase, spot?: (blockId: string) => EditorBlockSpot | null, heard?: { taken?(): void; copied?(jobId: string): void }): Promise<string>;
+  /** Brings a sub-page cut from a page back from the trash under this page, as a copy goes; its block's ID, or null when it isn't in the trash any more. */
+  moveCutPageBlock(pageId: string, spot?: (blockId: string) => EditorBlockSpot | null): Promise<string | null>;
+  /** Copies a sub-page, of this page or another, under this page for a paste, as a copy goes, naming the copies `besideCopies` made, its name kept inside a block it is pasted with (`carried`); its block's ID, or null when it can't. */
+  copyPageBlock(pageId: string, spot?: (blockId: string) => EditorBlockSpot | null, copied?: (jobId: string) => void,
+    options?: { besideCopies?: readonly string[]; carried?: boolean }): Promise<string | null>;
   /** Takes blocks off the page; a synced original among `syncedCopiesGo` takes its copies along, as its reader agreed. */
   remove(blockIds: readonly string[], syncedCopiesGo?: ReadonlySet<string>): void;
   move(blockId: string, parentId: string | null, afterId: string | null): void;
@@ -241,6 +253,8 @@ export type EditorDatabaseStartActions = {
   loadDatabaseSources(query: string, cursor: string | undefined, signal: AbortSignal, limit?: number, first?: readonly string[], leadsHeld?: boolean): Promise<DatabaseContainerPickerResponse>;
   /** The same of the sources to build on, People left out, which a database just made links in its place (SOURCES_TO_BUILD_ON). */
   loadSourcesToBuildOn: EditorDatabaseStartActions["loadDatabaseSources"];
+  /** The same of those named by every word searched, where that search names a new database (databaseContainersApi `byName`). */
+  loadSourcesNamed: EditorDatabaseStartActions["loadDatabaseSources"];
 };
 
 /** What an empty page's starter does besides writing. */

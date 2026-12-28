@@ -68,10 +68,11 @@
   margin: 10px 0 9px;
 }
 
-/* A type that cannot change — a title's, a verification pair's, one a task database or its sprints keep — faded
-   (0.4), lit by no pointer and with the arrow cursor, as nothing answers its press. */
-.propertyEditRows > button[data-locked] { opacity: 0.4; cursor: default; }
-.propertyEditRows > button[data-locked]:hover { background: none; }
+/* A type that cannot change — a title's, a verification pair's, one a task database or its sprints keep — and an
+   action that can't be taken, as deleting a verification's Owner, faded (0.4), lit by no pointer and with the arrow
+   cursor, as nothing answers its press. */
+.propertyEditRows > button:is([data-locked], [data-property-edit-action]:disabled) { opacity: 0.4; cursor: default; }
+.propertyEditRows > button:is([data-locked], [data-property-edit-action]:disabled):hover { background: none; }
 
 /* A property's "유형" in the view settings: the types 4px wider than the
    settings' rows each side, under "유형", a 28px line of 12px grey 8px in
@@ -210,7 +211,7 @@
 
 .propertyToggle > svg {
   flex: none;
-  color: var(--text-secondary);
+  color: var(--icon-primary);
 }
 
 .propertyToggle > span {
@@ -235,6 +236,11 @@
   border-radius: 4px;
   color: var(--icon-secondary);
   font-size: 13px;
+}
+
+/* A row's "›", fainter than a deleted one's own buttons, which keep the color over it. */
+.sourcePropertyRow[data-source-property] > button:not(.propertyToggle):not(:hover) {
+  color: var(--icon-tertiary);
 }
 
 .sourcePropertyRow > button:not(.propertyToggle):hover:not(:disabled),
@@ -271,6 +277,12 @@
   color: var(--text-secondary);
   font-size: 14px;
   text-align: start;
+}
+
+/* Its "+" in the middle of a 20px place, as the rows' marks, so its words start where their names do. */
+.sourcePropertyActions > button > svg {
+  flex: none;
+  margin-inline: 2px;
 }
 
 /* Nothing found, said: a menu row's height and type, in gray. */
@@ -424,6 +436,7 @@
 :global([data-phone-settings]) .sourcePropertyActions :is(button, a) svg {
   width: 22px;
   height: 22px;
+  margin-inline: 0;
 }
 
 /* The deleted ones' gray name stands over their rows, as a group's does. */
@@ -473,6 +486,10 @@
 .sourcePropertyMore > span {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* "삭제된 속성" in the grey of "+ 새 속성" over it. */
+.sourcePropertyMore[data-deleted-properties-open] {
+  color: var(--text-secondary);
 }
 .sourcePropertyMore > small {
   color: var(--text-tertiary);

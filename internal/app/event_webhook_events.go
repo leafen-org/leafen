@@ -45,6 +45,8 @@ type eventWebhookEventInput struct {
 	ActorID    string
 	Connection pageHistoryConnection
 	Data       map[string]any
+	// OnValue is the value a comment's event is on (event_webhook_closed_properties.go).
+	OnValue databaseValuePlace
 	// DispatchAt holds an event back until then, as an upload's expiry is
 	// told when it comes.
 	DispatchAt int64
@@ -102,6 +104,9 @@ func recordEventWebhookEventStrict(app core.App, input eventWebhookEventInput) e
 	}
 	if input.Data == nil {
 		input.Data = map[string]any{}
+	}
+	if input.OnValue.PropertyID != "" {
+		input.Data[eventWebhookValueKey] = map[string]any{"rowId": input.OnValue.RowID, "propertyId": input.OnValue.PropertyID}
 	}
 	author := eventWebhookAuthor{ID: input.ActorID, Type: "person", Connection: input.Connection.Name}
 	now := time.Now().UTC().UnixMilli()
@@ -330,11 +335,16 @@ func recordCommentWebhookEvent(app core.App, eventType string, comment storedCom
 	if comment.BlockID != "" {
 		parent = map[string]any{"id": comment.BlockID, "type": "block"}
 	}
-	recordEventWebhookEvent(app, eventWebhookEventInput{
+	input := eventWebhookEventInput{
 		WorkspaceID: comment.WorkspaceID, Type: eventType, EntityID: comment.ID, EntityType: "comment",
 		PageID: comment.PageID, ActorID: actorID, Connection: pageHistoryConnectionOf(app),
 		Data: map[string]any{"page_id": comment.PageID, "parent": parent},
-	})
+	}
+	if err := eventWebhookValueNoted(app, &input, comment); err != nil {
+		app.Logger().Warn("leafen webhook event not recorded", "type", eventType, "workspace", comment.WorkspaceID, "error", err)
+		return
+	}
+	recordEventWebhookEvent(app, input)
 }
 
 // eventWebhookDeliveryVisible says the subscription may see the event's

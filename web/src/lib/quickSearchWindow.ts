@@ -4,6 +4,7 @@ import { loadSession } from "./authSessionStore";
 import { onDesktopMenuCommand, onDesktopWindowEvent, packagedComputer, packagedWindows } from "./desktopMenuCommands";
 import { fieldEscape } from "./fieldKeyBoundary";
 import { followAnyKeptSignIn } from "./keptSignIns";
+import { PAGES_PATH } from "./pagesEntrance";
 import { activeProfileId } from "./profileRegistry";
 import { openSearch } from "./searchOpen";
 import { serverUrl } from "./serverOrigin";
@@ -18,7 +19,16 @@ import { serverUrl } from "./serverOrigin";
 // the keys, takes it away. Nothing of this in any other window.
 
 const PARAM = "leafen-quick-search";
-const HIDDEN_EVENT = "leafen:quick-search-hidden";
+/** The address the app opens the window at (desktop/quick_search_desktop.go quickSearchPath). */
+const OPENS_AT = `/?${PARAM}=1`;
+// Kept for the window itself, as its address keeps no mark of it once its page has gone to another: a page loaded anew
+// there, after a sign-out or a server's data put back, was the app's own in a window no one sees, and the command search
+// brought the app's window forward at every press till the app started again.
+const WINDOW_KEY = "leafen:quick-search-window";
+/** The app took the window away. */
+export const HIDDEN_EVENT = "leafen:quick-search-hidden";
+/** Pressed as the person may be elsewhere by then, the app asks first whether the search is there. */
+const ASKS_EVENT = "leafen:quick-search-asks";
 
 let inWindow = false;
 // The window's search is up: a page it goes to opens outside it.
@@ -65,7 +75,12 @@ export function useHeldWhileAway<T>(value: T): T {
 /** Marks the page as the command search window's, from its first address (main.tsx). */
 export function markQuickSearchWindow(): void {
   if (typeof window === "undefined" || !packagedComputer()) return;
-  inWindow = new URLSearchParams(window.location.search).has(PARAM);
+  try {
+    inWindow = new URLSearchParams(window.location.search).has(PARAM) || window.sessionStorage.getItem(WINDOW_KEY) !== null;
+    if (inWindow) window.sessionStorage.setItem(WINDOW_KEY, "1");
+  } catch {
+    // Nothing kept for the window: its address alone says so, read above.
+  }
   if (!inWindow) return;
   document.documentElement.dataset.quickSearchWindow = "";
   // Esc takes the window away whatever it shows before its search is drawn, as it does from the search (leaveQuickSearch).
@@ -92,10 +107,66 @@ export function quickSearchWithoutSearch(): void {
   if (searchless) return;
   searchless = true;
   const profile = activeProfileId();
-  const startAnew = () => window.location.reload();
-  followAnyKeptSignIn(startAnew);
-  window.addEventListener("storage", () => { if (activeProfileId() !== profile) startAnew(); });
-  onDesktopMenuCommand("openSearch", startAnew);
+  followAnyKeptSignIn(startQuickSearchAnew);
+  window.addEventListener("storage", () => { if (activeProfileId() !== profile) startQuickSearchAnew(); });
+  onDesktopMenuCommand("openSearch", startQuickSearchAnew);
+}
+
+/** Has the window's page start over, where a window made now would. */
+export function startQuickSearchAnew(): void {
+  window.location.replace(OPENS_AT);
+}
+
+/** Whether the window's search may go elsewhere now: not while it is up. A press waits for it from then on. */
+export async function quickSearchMayMove(): Promise<boolean> {
+  return await call("Moves").catch(() => false) === true;
+}
+
+/** The page draws its search anew, as another account's: it opens it as a page just loaded does, and says so. */
+export function quickSearchOpensAgain(): void {
+  ready = false;
+}
+
+/**
+ * The window's search is where it was to go, or `stays` as it is, with no
+ * such workspace here: a press may show it again. On Windows, where it is
+ * held open while away, the one it went to says so itself once it is drawn
+ * (useQuickSearchWindow), as does that of a page still opening.
+ */
+export function quickSearchMoved(stays = false): void {
+  if (ready && (stays || !packagedWindows())) sayReady(true);
+}
+
+let goesFirst: () => boolean = () => false;
+
+/** `goes` has the search go to where the person is by now, and says so, before the page says it is ready (quickSearchPlace.ts). */
+export function quickSearchGoesFirst(goes: () => boolean): void {
+  goesFirst = goes;
+}
+
+function sayReady(held: boolean): void {
+  ready = true;
+  if (!goesFirst()) void call("Ready", held).catch(() => undefined);
+}
+
+/**
+ * The window's search has no workspace to look in: a press of the command
+ * search opens the pages in the app's window instead, where one is made or
+ * joined. The window came up over the app with nothing in it. The list is
+ * asked for again (`again`) at such a press: once there is one its search
+ * opens, and says so (useQuickSearchWindow).
+ */
+export function useQuickSearchWithoutWorkspace(none: boolean, again: () => void): void {
+  const latest = useRef(again);
+  latest.current = again;
+  useEffect(() => {
+    if (!inWindow || !none) return;
+    void call("NoSearch").catch(() => undefined);
+    return onDesktopMenuCommand("openSearch", () => {
+      void call("Open", activeProfileId(), loadSession()?.user.id ?? "", serverUrl(PAGES_PATH)).catch(() => undefined);
+      latest.current();
+    });
+  }, [none]);
 }
 
 /** Whether this page is the command search window's. */
@@ -166,13 +237,19 @@ export function useQuickSearchWindow(open: boolean, close: () => void): void {
     if (open) choosing = !isAway;
     else if (isAway) openSearch();
     if (!open || (ready && !isAway)) return;
-    // The frame after the one that drew it.
     const held = isAway;
+    const say = () => sayReady(held);
+    // A page out of sight draws no frame, and waited for there, the app never heard that the window has a search by now:
+    // pressed once before the sign-in (NoSearch), it brought the app's window forward at every press after, till it started
+    // again. So a window still hidden says so at once: its search is in the page, and is drawn as it comes up. Windows
+    // has the hidden window's page draw (desktop/quick_search_windows.go), and its window waits for that.
+    if (document.hidden && !packagedWindows()) {
+      const task = window.setTimeout(say, 0);
+      return () => window.clearTimeout(task);
+    }
+    // The frame after the one that drew it.
     let frame = window.requestAnimationFrame(() => {
-      frame = window.requestAnimationFrame(() => {
-        ready = true;
-        void call("Ready", held).catch(() => undefined);
-      });
+      frame = window.requestAnimationFrame(say);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [open, isAway]);
@@ -191,7 +268,8 @@ export function useQuickSearchWindow(open: boolean, close: () => void): void {
       leaving = false;
       setAway(false);
     });
-    return () => { stopHidden(); stopShown(); };
+    const stopAsks = onDesktopWindowEvent(ASKS_EVENT, () => { if (ready) sayReady(true); });
+    return () => { stopHidden(); stopShown(); stopAsks(); };
   }, []);
 }
 

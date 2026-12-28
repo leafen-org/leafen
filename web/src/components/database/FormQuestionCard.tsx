@@ -8,7 +8,7 @@ import {
 import { ArrowsApartHorizontalIcon } from "@/icons/leafen/formQuestionIcons";
 import type { GraphProperty } from "@/contentGraph";
 import { FileUploadMark, FORM_FILE_LIMIT } from "@/components/forms/FormFileField";
-import { formQuestionLabel, formQuestionMostFixed, formQuestionMostSelections, formQuestionTakesCondition } from "@/lib/formViewModel";
+import { formQuestionLabel, formQuestionMostFixed, formQuestionMostSelections, formQuestionTakesCondition, type FormQuestionMove } from "@/lib/formViewModel";
 import { scrollCardFootIntoView } from "@/lib/openerScroll";
 import { placeAround, placeBeside, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
@@ -24,6 +24,7 @@ import styles from "./FormQuestionCard.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { ownWords } from "@/lib/textDirection";
+import { PICKS_LETTERS } from "@/lib/useDragReorder";
 
 /**
  * A question of the form: a card with the question and a "응답자의 답변" field;
@@ -35,8 +36,6 @@ import { ownWords } from "@/lib/textDirection";
 
 const CONDITION_MARK = "M6 4.5v6.5a3 3 0 0 0 3 3h3.5M6 4.5a1.25 1.25 0 1 0 0-.01M15 14a1.25 1.25 0 1 0-.01 0";
 
-/** Where "질문 옮기기" sends a question: a step either way, or the group's first or last place. */
-export type FormQuestionMove = -1 | 1 | "first" | "last";
 /** What "질문 유형" turns a question to: a kind the form makes, or back to the title while no question asks it. */
 export type FormQuestionKind = NewQuestionType | "title";
 export function FormQuestionCard({
@@ -152,7 +151,7 @@ export function FormQuestionCard({
       <div className={styles.questionTitleRow}>
         {/* A press beside the name, in its 10px either side or on its "*", puts the caret at that end of it; further off
             it does not. */}
-        <span className={styles.questionTitleField} onMouseDown={(event) => {
+        <span className={styles.questionTitleField} {...{ [PICKS_LETTERS]: "" }} onMouseDown={(event) => {
           const input = title.current;
           if (!input || event.target === input) return;
           event.preventDefault();
@@ -199,7 +198,7 @@ export function FormQuestionCard({
       ) : null}
       {/* A dropdown's card says so above its options, which it lists without marks. */}
       {choice && question.optionsDisplay === "dropdown" ? (
-        <div className={styles.questionDropdownHint} aria-hidden="true" data-form-dropdown-hint>
+        <div className={styles.questionDropdownHint} aria-hidden="true" data-form-dropdown-hint {...{ [PICKS_LETTERS]: "" }}>
           <span>{t("formView:dropdownHint")}</span><ChevronUpDown size="small" />
         </div>
       ) : null}
@@ -209,20 +208,20 @@ export function FormQuestionCard({
           onBranch={editsOptions && onAddCondition && formQuestionTakesCondition(property.type) ? (optionId) => onAddCondition(optionId) : undefined} />
       ) : choice && question.optionsDisplay === "dropdown" ? null : property.type === "files" ? (
         // A file question's bar, "[📄 업로드]" and its limits.
-        <div className={styles.questionFiles} aria-hidden="true" data-kind="files">
+        <div className={styles.questionFiles} aria-hidden="true" data-kind="files" {...{ [PICKS_LETTERS]: "" }}>
           <span className={styles.questionFilesButton}><FileUploadMark />{t("formView:uploadFiles")}</span>
           <span>{t("formView:fileLimits", { size: 100, count: FORM_FILE_LIMIT })}</span>
         </div>
       ) : property.type === "checkbox" ? (
         // A checkbox's bar holds its box and the words its respondent reads beside it, asked for as
         // "체크박스 라벨(선택 사항)" (an 18px box 10px in, the words 12px after).
-        <div className={styles.questionAnswer} data-kind="checkbox">
+        <div className={styles.questionAnswer} data-kind="checkbox" {...{ [PICKS_LETTERS]: "" }}>
           <span className={styles.questionCheckbox} aria-hidden="true" />
           <textarea className={styles.questionCheckboxLabel} rows={1} value={question.checkboxLabel ?? ""} {...ownWords()}
             placeholder={t("formView:checkboxLabelPlaceholder")} aria-label={t("formView:checkboxLabel")}
             onChange={(event) => onChange({ checkboxLabel: event.target.value })} />
         </div>
-      ) : <div className={styles.questionAnswer} aria-hidden="true" data-kind={property.type} data-long={question.longAnswer === true || undefined}>
+      ) : <div className={styles.questionAnswer} aria-hidden="true" data-kind={property.type} data-long={question.longAnswer === true || undefined} {...{ [PICKS_LETTERS]: "" }}>
         {choice ? <>{t("formView:choose")}<ChevronDown size="small" /></> : <>{t("formView:answerPlaceholder")}
           {/* A field its respondent picks into — a date's, a place's, a person's, a page's — ends in ⌃⌄. */}
           {property.type === "date" || property.type === "place" || property.type === "person" || property.type === "relation"

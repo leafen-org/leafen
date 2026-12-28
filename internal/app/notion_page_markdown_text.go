@@ -41,7 +41,8 @@ type notionMarkdownMentions struct {
 	// UserName is a mentioned person's name now, "" to keep the name the
 	// mention was written with (person_mention_names.go).
 	UserName func(userID string) string
-	// CustomEmoji is a custom emoji's name, false for one deleted.
+	// CustomEmoji is a custom emoji's name as Markdown writes it
+	// (customEmojiMarkdownName), false for one deleted.
 	CustomEmoji func(emojiID string) (string, bool)
 	// MissingCustomEmoji is the address a custom emoji the workspace hasn't
 	// reads by, "" to write the text it shows.
@@ -306,8 +307,7 @@ func notionMarkdownMentionTag(span graphTextSpan, mentions notionMarkdownMention
 			plain.Mention, plain.CustomEmojiID = "", ""
 			return "", &plain, true
 		}
-		name = strings.ToLower(name)
-		return ":" + name + ":", nil, notionMarkdownEmojiName(name)
+		return ":" + name + ":", nil, true
 	case "external":
 		link := span
 		link.Mention, link.IconURL = "", ""

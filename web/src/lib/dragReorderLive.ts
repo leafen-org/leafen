@@ -31,13 +31,16 @@ const MAKE_WAY = "transform 200ms ease";
  * held near its far end. Where the rows stood at the start stays the measure, so a
  * row sliding away doesn't change where the dragged one lands; a list
  * scrolled during the drag counts its scroll. Along a line read from the
- * right, the row passed toward the left lands after it.
+ * right, the row passed toward the left lands after it. A `head`, the name of
+ * a part of the list (a status's groups), makes way as a row does, so the list
+ * reads as it would once let go: past it the row leads its part, an empty one
+ * too, and the name the list starts with stays first.
  */
-export function startLiveReorder(source: string, rows: { id: string; element: HTMLElement }[], start: Input,
+export function startLiveReorder(source: string, rows: { id: string; element: HTMLElement; head?: boolean }[], start: Input,
   axis: "vertical" | "horizontal" = "vertical") {
   const along = axis === "vertical" ? VERTICAL : HORIZONTAL;
   const placed = rows.filter(({ element }) => element.isConnected)
-    .map(({ id, element }) => ({ id, element, home: span(element.getBoundingClientRect(), along) }))
+    .map(({ id, element, head }) => ({ id, element, head, home: span(element.getBoundingClientRect(), along) }))
     .filter(({ home }) => home.size > 0)
     .sort((a, b) => a.home.start - b.home.start);
   const from = placed.findIndex(({ id }) => id === source);
@@ -57,8 +60,12 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
   dragged.style.transition = "none";
   // The dragged row's place: what the rows after it slide back by, or the
   // rows before it on by, gaps between rows included.
-  const after = placed[from + 1] ? placed[from + 1].home.start - placed[from].home.start : 0;
-  const before = placed[from - 1] ? placed[from].home.end - placed[from - 1].home.end : 0;
+  // A head stands further off than a row does: beside one, the place is the row and the gap two rows leave.
+  const gapAt = placed.findIndex((row, index) => !row.head && placed[index + 1]?.head === false);
+  const own = placed[from].home.size + (gapAt < 0 ? 0 : placed[gapAt + 1].home.start - placed[gapAt].home.end);
+  const after = !placed[from + 1] ? 0 : placed[from + 1].head ? own : placed[from + 1].home.start - placed[from].home.start;
+  const before = !placed[from - 1] ? 0 : placed[from - 1].head ? own : placed[from].home.end - placed[from - 1].home.end;
+  const first = placed[0].head ? 1 : 0;
   let at = from;
 
   return {
@@ -72,7 +79,7 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
       } else {
         const middle = (placed[from].home.start + placed[from].home.end) / 2 + moved;
         for (let index = from + 1; index < placed.length && middle > placed[index].home.start; index += 1) at = index;
-        if (at === from) for (let index = from - 1; index >= 0 && middle < placed[index].home.end; index -= 1) at = index;
+        if (at === from) for (let index = from - 1; index >= first && middle < placed[index].home.end; index -= 1) at = index;
       }
       dragged.style.transform = `${along.translate}(${moved}px)`;
       placed.forEach(({ element }, index) => {
@@ -84,6 +91,8 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
     },
     /** Where the dragged row lands: the row it took the place of, and on which side. */
     landing(): { target: string; side: Side } | null {
+      // Back past a head, the row ends the part over it: after the row there, or its name where it has none.
+      if (at < from && placed[at].head) return { target: placed[at - 1].id, side: "after" };
       return at === from ? null : { target: placed[at].id, side: (at > from) !== reversed ? "after" : "before" };
     },
     /** Every row back where the list draws it, at once. */

@@ -101,8 +101,9 @@
     "workspaceMoved": "Ang workspace ng page na ito ay inilipat sa ibang server, kaya hindi ito ma-edit dito.",
     "workspaceSending": "Ang workspace ng page na ito ay inililipat sa ibang server, kaya hindi ito ma-edit dito.",
     "workspaceMoving": "Inililipat ang page na ito sa ibang workspace, kaya pansamantala itong hindi mabubuksan. Mabubuksan ito muli kapag naroon na ito.",
-    "movingBack": "Mababasa lang muna ang page na ito, dahil naka-stuck sa pagbalik ang mga block na inilipat sa pagitan nito at ng ibang page. Walang nawala. Makakapag-edit kang muli kapag nakabalik na ang mga iyon; kung mga isang araw na itong naka-stuck, mapapalaya ng administrator ng server ang page sa Admin ng server → Mga backup.",
-    "workspaceMovingBack": "Mababasa lang muna ang page na ito, dahil naka-stuck ito sa pagbalik mula sa ibang workspace. Walang nawala. Makakapag-edit kang muli kapag nakabalik na ito; kung mga isang araw na itong naka-stuck, mapapalaya ito ng administrator ng server sa Admin ng server → Mga backup."
+    "movingBack": "Mababasa lang muna ito, dahil naka-stuck sa pagbalik ang mga block o database na inilipat sa ibang page. Walang nawala. Makakapag-edit kang muli kapag nakabalik na ang mga iyon; kung mga isang araw nang naka-stuck, mapapalaya ng administrator ng server ang mga ito sa Admin ng server → Mga backup.",
+    "workspaceMovingBack": "Mababasa lang muna ang page na ito, dahil naka-stuck ito sa pagbalik mula sa ibang workspace. Walang nawala. Makakapag-edit kang muli kapag nakabalik na ito; kung mga isang araw na itong naka-stuck, mapapalaya ito ng administrator ng server sa Admin ng server → Mga backup.",
+    "databaseMovingBack": "Naka-stuck sa pagbalik ang isang database na inililipat, kaya hindi muna ito mababago, at hindi maililipat, madu-duplicate, maibabahagi, o made-delete nang buo ang page na ito. Walang nawala, at mae-edit mo pa rin ang teksto at ang ibang mga database. Kung mga isang araw na itong naka-stuck, mapapalaya ito ng administrator ng server sa Admin ng server → Mga backup."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Pindutin upang subukang kumonekta ngayon",
     "heldLabel": "Hindi na-save",
     "heldHint": "Pindutin para muling makita ang abiso"
+  },
+  "liveLost": {
+    "label": "Walang live connection",
+    "tip": "Nakakonekta ka sa server, pero hindi bumubukas ang mga live connection. Ang mga na-type mo sa page na ito ay itinatabi sa device na ito at ipapadala kapag may bumukas na. Maaaring hinaharangan ang mga ito ng network mo o ng proxy sa harap ng server.",
+    "tipReadOnly": "Nakakonekta ka sa server, pero hindi bumubukas ang mga live connection, kaya hindi agad lumilitaw ang mga binabago ng iba. Maaaring hinaharangan ang mga ito ng network mo o ng proxy sa harap ng server.",
+    "notice": "Walang live connection · Ang mga na-type mo sa page na ito ay itinatabi sa device na ito at ipapadala kapag mayroon na",
+    "noticeReadOnly": "Walang live connection · Hindi agad lumilitaw ang mga binabago ng iba"
   },
   "unsavedMark": {
     "saving": "Nagse-save…",

@@ -62,7 +62,8 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
   const href = mailDomain ? url : blockWebAddress(url) && /^https?:/iu.test(url) ? url : blockWebAddress(url);
   const [iconFailed, setIconFailed] = useState("");
   const [pictureFailed, setPictureFailed] = useState("");
-  useBookmarkMetadata(adapter, block, mailDomain ? "" : href, url);
+  // An embed drawn as its card (MediaBlockContent) keeps nothing of its page.
+  useBookmarkMetadata(block.type === "bookmark" ? adapter : undefined, block, mailDomain ? "" : href, url);
   const editable = Boolean(adapter && !adapter.readOnly);
 
   // Words that are no address, which the block API keeps, are its card's one

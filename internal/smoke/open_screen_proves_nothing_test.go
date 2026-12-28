@@ -26,6 +26,7 @@ func TestOpenScreenProvesNothing(t *testing.T) {
 	}
 	s := startAccessSite(t, program(t), "LEAFEN_RATE_LIMIT_PROFILE=test")
 	administrator := s.claimFirstAdministrator(t, "Console Administrator", "")
+	s.turnOnService(t, administrator, "drive")
 	person := s.account(t, administrator, "Open Screen")
 	const password = "synthetic open screen"
 	for _, token := range []string{person.token, administrator.token} {

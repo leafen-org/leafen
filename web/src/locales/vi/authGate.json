@@ -22,7 +22,8 @@
     "wiki": "Một trang mà liên kết mời khách này chia sẻ đang được chuyển đổi thành wiki hoặc chuyển đổi ngược lại, nên hiện tại bạn không thể truy cập. Liên kết chưa được sử dụng: hãy mở lại liên kết sau khi việc chuyển đổi hoàn tất.",
     "other": "Một trang mà liên kết mời khách này chia sẻ đang bận với một thay đổi khác, nên hiện tại bạn không thể truy cập. Liên kết chưa được sử dụng: hãy mở lại liên kết sau khi thay đổi đó hoàn tất.",
     "movingBack": "Các khối được di chuyển giữa một trang mà liên kết mời khách này chia sẻ và một trang khác đang bị kẹt khi chuyển về chỗ cũ, nên hiện tại bạn không thể truy cập. Liên kết chưa được sử dụng. Máy chủ thử lại 5 phút một lần, nên hãy mở lại liên kết sau; nếu vẫn như vậy, hãy báo cho người đã gửi liên kết.",
-    "workspaceMovingBack": "Một trang mà liên kết mời khách này chia sẻ đang bị kẹt khi chuyển về từ không gian làm việc khác, nên hiện tại bạn không thể truy cập. Liên kết chưa được sử dụng. Máy chủ thử lại 5 phút một lần, nên hãy mở lại liên kết sau; nếu vẫn như vậy, hãy báo cho người đã gửi liên kết."
+    "workspaceMovingBack": "Một trang mà liên kết mời khách này chia sẻ đang bị kẹt khi chuyển về từ không gian làm việc khác, nên hiện tại bạn không thể truy cập. Liên kết chưa được sử dụng. Máy chủ thử lại 5 phút một lần, nên hãy mở lại liên kết sau; nếu vẫn như vậy, hãy báo cho người đã gửi liên kết.",
+    "databaseMovingBack": "Một cơ sở dữ liệu được di chuyển giữa trang mà liên kết mời khách này chia sẻ và một trang khác đang bị kẹt khi chuyển về chỗ cũ, nên hiện bạn chưa thể vào. Liên kết chưa được sử dụng. Máy chủ thử lại 5 phút một lần, vì vậy hãy mở lại sau; nếu vẫn như vậy, hãy báo cho người đã gửi liên kết."
   },
   "nameInvitationUsed": "Lời mời này đã được sử dụng rồi. Hãy yêu cầu người đã mời bạn gửi lời mời mới.",
   "nameInvitationWithdrawn": "Lời mời này đã bị thu hồi. Hãy yêu cầu người đã mời bạn gửi lời mời mới.",
@@ -305,6 +306,7 @@
   "invitationTitle": "Bạn được mời",
   "invitationLeadBy": "{{inviter}} đã mời bạn tham gia {{place}}.",
   "invitationLeadPageBy": "{{inviter}} đã mời bạn tham gia trang {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} đã chia sẻ {{place}} với bạn trong {{service}}.",
   "invitationLeadTo": "Lời mời từ {{place}}.",
   "invitationBody": "Chọn một tên và bạn sẽ vào ngay.",
   "invitationBodyAsks": "Chọn một tên, sau đó yêu cầu tham gia không gian làm việc này.",
@@ -379,6 +381,7 @@
   "phoneDeviceBody": "Máy chủ có địa chỉ công khai, nên điện thoại của bạn cũng mở được.",
   "signedInLink": {
     "invitationTitle": "Lời mời này tạo tài khoản mới",
+    "invitationOverTitle": "Không thể dùng lời mời này",
     "guestLinkTitle": "Đây là liên kết mời khách",
     "guestLinkNotTaken": "{{account}} không nhận được liên kết mời khách này. Hãy mở lại liên kết, và nếu vẫn không được thì báo cho người đã gửi.",
     "invitationBodyFor": "Đây là lời mời dành cho {{invited}} để tạo tài khoản và tham gia. Trình duyệt này đang đăng nhập với tư cách {{account}}, nên lời mời không được dùng ở đây. Hãy mở lời mời trên thiết bị của người được mời, hoặc trong trình duyệt khác hay cửa sổ riêng tư.",

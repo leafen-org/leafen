@@ -75,6 +75,7 @@ export type FailureClass =
   | "content-graph-database-busy"
   | "content-graph-structure-recovered"
   | "content-graph-change-too-large"
+  | "content-graph-request-too-large"
   | "content-graph-reference-invalid"
   | "content-graph-storage-unavailable"
   | "denied"
@@ -134,6 +135,8 @@ export type FailureClass =
   | "workspace-import-file-refused"
   | "workspace-move-too-large"
   | "workspace-export-storage-unavailable"
+  | "workspace-export-page-too-large"
+  | "workspace-export-print-too-large"
   | "unknown";
 
 export type { ProductErrorRecovery } from "@/lib/productErrorStorageMeaning";
@@ -191,6 +194,8 @@ function failureClass(
   if (code === workspaceExportErrorCodes.storageUnavailable) {
     return "workspace-export-storage-unavailable";
   }
+  if (code === workspaceExportErrorCodes.documentTooLarge) return "workspace-export-page-too-large";
+  if (code === workspaceExportErrorCodes.printTooLarge) return "workspace-export-print-too-large";
   if (code === workspaceImportErrorCodes.targetNotFresh) return "workspace-import-target-not-fresh";
   if (code === "LEAFEN_WORKSPACE_MOVE_TOO_LARGE") return "workspace-move-too-large";
   // The page an import adds to went to the trash or was deleted for good
@@ -222,6 +227,8 @@ function failureClass(
     return "content-graph-structure-recovered";
   }
   if (code === graphWireErrorCodes.changeTooLarge) return "content-graph-change-too-large";
+  // The server, or what stands before it, took no request that long: its size, said without another's bound.
+  if (status === 413 && contextKey === "contentGraph.update") return "content-graph-request-too-large";
   // A link the server won't keep says so, not "the input" (2026-11-03: a
   // dependency on itself showed only the general words).
   if (code === graphWireErrorCodes.referenceInvalid && contextKey === "contentGraph.update") return "content-graph-reference-invalid";
@@ -330,7 +337,7 @@ function failureClass(
 // whose disk is almost full (2026-11-21: an import refused for it read as a
 // service failure, with a reference).
 const CORRECTABLE = new Set<FailureClass>([
-  "organization-policy-blocked", "organization-dlp-blocked", "workspace-import-file-refused", "workspace-import-target-not-fresh",
+  "organization-policy-blocked", "organization-dlp-blocked", "workspace-export-page-too-large", "workspace-export-print-too-large", "workspace-import-file-refused", "workspace-import-target-not-fresh",
   "workspace-import-page-in-trash", "workspace-import-page-deleted", "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "server-disk-low", "server-stopped-in-work", "address-not-leafen",
   "invalid-credentials", "current-password-invalid", "mfa-code-invalid", "mfa-secret-unreadable", "recovery-code-invalid", "expired-auth", "account-deactivated", "sign-in-request-ended", "email-not-verified",
   "device-code-invalid", "setup-code-invalid", "setup-code-required", "organization-sso-required", "organization-password-two-step", "auth-session-capacity",
@@ -406,8 +413,11 @@ export function productErrorPresentation(
   const identity = errorIdentity(error);
   // A refusal held till its person acts — restores, unlocks, takes the
   // server's copy, or lets a later change elsewhere stand — is said to them
-  // as that: a warning, whatever its context logs a failure as.
-  const reference = logProductError(isHeldRefusal(error) ? "warn" : spec.level, spec.logOperation, error, {
+  // as that: a warning, whatever its context logs a failure as. So is a
+  // sign-in the server ended (logged out from another device, expired): the
+  // app goes to the sign-in screen, and the reads out then all come back so.
+  const foreseen = isHeldRefusal(error) || isSignedOutResponse(identity.status, identity.code);
+  const reference = logProductError(foreseen ? "warn" : spec.level, spec.logOperation, error, {
     ...(identity.code ? { errorCode: identity.code, causeCode: identity.code } : {}),
     ...(identity.status === null ? {} : { status: identity.status }),
     causeStage: contextKey,
@@ -458,7 +468,7 @@ export function productErrorKnownCause(code: string, contextKey: ProductErrorCon
 // Refusals whose reason a person acts on: where a screen names its own
 // failure, it says these instead (a move's, 2026-11-10), a restored server's too.
 const REFUSAL_REASONS = new Set<FailureClass>([
-  "row-move-denied", "page-locked", "page-busy", "database-locked", "database-locked-not-unlockable", "denied",
+  "row-move-denied", "row-move-uneditable", "page-locked", "page-busy", "database-locked", "database-locked-not-unlockable", "denied",
   "page-in-trash", "database-item-in-trash", "page-lock-changed", "page-archive-changed", "page-place-changed", "page-trash-changed", "view-changed", "database-item-gone", "other-workspace", "destination-read-only", "option-name-comma", "option-name-taken",
   "options-in-use", "server-restored",
 ]);

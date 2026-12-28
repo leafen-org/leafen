@@ -165,6 +165,8 @@
     "retry": "Jaribu tena",
     "openLink": "Programu-jalizi inataka kufungua {{host}}, tovuti iliyo nje ya Leafen. Ungependa kuifungua?",
     "openLinkAction": "Fungua",
+    "openSignIn": "Programu-jalizi inataka kufungua dirisha la kuingia ili kuunganisha akaunti. Ulifungue?",
+    "openTab": "Programu-jalizi inataka kufungua ukurasa kwenye kichupo kipya. Kifungue?",
     "by": "Na {{developer}}",
     "openWorkspace": "Fungua nafasi ya kazi ya programu-jalizi",
     "more": "Zaidi",

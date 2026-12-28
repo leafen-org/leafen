@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · tingin lang",
       "shared": "Ibinahaging data",
-      "kept": "Data na itinatabi ng app",
+      "kept": "Data na itinatabi ng plugin",
       "mine": "{{name}} · data ko"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Subukan muli",
     "openLink": "Gustong buksan ng plugin ang {{host}}, isang site sa labas ng Leafen. Buksan?",
     "openLinkAction": "Buksan",
+    "openSignIn": "Gusto ng plugin na magbukas ng login window para ikonekta ang account. Buksan ito?",
+    "openTab": "Gusto ng plugin na magbukas ng page sa bagong tab. Buksan ito?",
     "by": "Ni {{developer}}",
     "openWorkspace": "Buksan ang workspace ng plugin",
     "more": "Higit pa",

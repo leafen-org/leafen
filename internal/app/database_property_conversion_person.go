@@ -7,12 +7,13 @@ import (
 
 // People made text stay linked to their people: each is a mention of the
 // person ("@name"), apart by commas, so the text still says who and a change
-// back to people reads them again. Made any other type, people are their
-// names apart by ", ". Text made people reads the people it mentions, and
+// back to people reads them again. Made any other type, people leave the
+// cell empty (databasePropertyConversionMentionedByText), but for a
+// relation, which reads their names, apart by ", ". Text made people reads the people it mentions, and
 // only them: a name typed as words names no one.
 
 // peopleText is a people cell's text: its mentions' words for text, its
-// names for any other type.
+// names for a relation.
 func (conversion *databasePropertyConversion) peopleText(raw json.RawMessage) (string, error) {
 	ids := []string{}
 	if json.Unmarshal(raw, &ids) != nil {

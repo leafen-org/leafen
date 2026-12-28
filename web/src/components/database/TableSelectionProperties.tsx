@@ -4,6 +4,7 @@ import { type RefObject, useContext, useLayoutEffect, useMemo, useRef, useState 
 import { useTranslation } from "react-i18next";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import { PropertyCell } from "./PropertyCell";
 import { CARD_TEXT_EDITOR_TYPES, CardTextValueEditor } from "./CardTextValueEditor";
@@ -13,6 +14,7 @@ import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropertyIcon } from "./PropertyIcon";
 import { graphFilePropertyValue } from "./files";
 import { numberInputText, parseNumberInput } from "./numberFormat";
+import { propertiesWrittenOn } from "@/lib/propertyAccess";
 import styles from "./databaseSheet";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
@@ -25,7 +27,7 @@ import { SelectionBarRoomContext } from "./selectionBarRoom";
 // clears them all when all are checked. The bar holds buttons for six places,
 // a place property's taking two; how many show is selectionBarLayout's.
 const PLACES = 6;
-const PICKED = new Set(["select", "multi_select", "status", "person", "relation", "date", "place", "files"]);
+const PICKED = new Set(["select", "multi_select", "status", "person", "relation", "date", "place", "files", "verification"]);
 const TYPED = new Set(["title", "rich_text", "number", "url", "email", "phone"]);
 // A text property has its button among the rest, in the view's column
 // order; the title has none, "⋯ › 속성 편집" still listing it.
@@ -44,14 +46,14 @@ export function selectionBarProperties(properties: readonly GraphProperty[]) {
 }
 
 /**
- * The bar's buttons in a view: a source without pages has them for the values
- * the reader writes on every row chosen, its own properties none
- * (databasePagelessRows.ts).
+ * The bar's buttons in a view: for the values the reader writes on every row
+ * chosen (propertiesWrittenOn), and in a source without pages for those it
+ * says, its own properties none (databasePagelessRows.ts).
  */
-export function useSelectionBarProperties(properties: readonly GraphProperty[], rowIds: readonly string[]) {
+export function useSelectionBarProperties(properties: readonly GraphProperty[], rows: readonly GraphRow[]) {
   const pageless = useContext(DatabasePagelessRowsContext);
-  if (!pageless) return selectionBarProperties(properties);
-  const writable = (rowIds.length ? rowIds : [""]).map((rowId) => pageless.writable(rowId));
+  if (!pageless) return selectionBarProperties(propertiesWrittenOn(properties, rows));
+  const writable = (rows.length ? rows : [{ id: "" }]).map(({ id }) => pageless.writable(id));
   return selectionBarProperties(properties.filter(({ id }) => writable.every((ids) => ids.has(id))));
 }
 
@@ -75,7 +77,7 @@ export function selectionBarLayout(widths: readonly number[], room: number | nul
 }
 
 /** `typed`: written as it is typed, saved once the typing ends (lib/typedWrites.ts). */
-export type SelectionValue = (property: GraphProperty, value: unknown, spans?: TextSpan[], typed?: boolean) => void;
+export type SelectionValue = (property: GraphProperty, value: unknown, spans?: TextSpan[], typed?: boolean, typedOn?: TitleValue | null) => void;
 
 export function TableSelectionProperties({
   environment,
@@ -274,7 +276,7 @@ function PickedEditor({
     operations: {
       ...environment.operations,
       setValue: (_rowId, _property, value) => onValue(property, written(value)),
-      setTextValue: (_rowId, _property, value, _context, spans) => onValue(property, value, spans, true),
+      setTextValue: (_rowId, _property, value, _context, spans, typedOn) => onValue(property, value, spans, true, typedOn),
       setRelation: (_rowId, _property, relatedRowIds) => onValue(property, relatedRowIds),
     },
     // written follows property.
@@ -321,7 +323,7 @@ function TypedEditor({
     if (finished.current) return;
     finished.current = true;
     if (draft !== initial) {
-      if (property.type !== "number") onValue(property, draft);
+      if (property.type !== "number") onValue(property, draft, undefined, undefined, { title: initial, spans: page.propertySpans?.[property.id] });
       else {
         // Words with no number in them empty it and say so, as a cell does (PropertyNumberCell).
         const number = parseNumberInput(draft, property);

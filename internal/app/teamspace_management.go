@@ -86,6 +86,14 @@ func readTeamspaceManagementState(
 			return err
 		}
 		response.SnapshotRevision, response.Teamspace, response.Decision = revision, projectTeamspace(teamspace), decision
+		// Said once, in the first window, to whom may turn the switch off.
+		if teamspace.DisablePublishing && manages && memberCursor.Version == 0 && requestCursor.Version == 0 && principalCursor.Version == 0 {
+			if response.PublicContentKept, err = publicContentKeptBy(
+				txApp, publicBanTeamspace, authority.Workspace.Organization.OrganizationID, teamspaceID,
+			); err != nil {
+				return err
+			}
+		}
 		response.MembersHaveMore = len(members) > teamspaceManagementWindow
 		response.RequestsHaveMore = len(requests) > teamspaceManagementWindow
 		response.PrincipalOptionsHaveMore = len(options) > teamspaceManagementWindow

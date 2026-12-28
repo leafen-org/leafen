@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -124,17 +125,53 @@ func requireProvenLoginEmail(app core.App, connection *storedOIDCProvider, claim
 // someone new: one on a verified domain of a connection that makes accounts,
 // as the company's own single sign-on, whatever the server's sign-up policy;
 // anyone else by that policy — an address an invitation or a workspace's
-// allowed domain admits where sign-up is closed (signup_invitations.go).
-func authorizeProviderNewcomer(app core.App, connection *storedOIDCProvider, claims authProviderClaims, onDomain bool, asked serviceInvitationsAsked) error {
+// allowed domain admits where sign-up is closed (signup_invitations.go), the
+// invitation in the admission's Join.
+func authorizeProviderNewcomer(app core.App, connection *storedOIDCProvider, claims authProviderClaims, onDomain bool, asked serviceInvitationsAsked) (signupAdmission, error) {
 	if connection != nil && onDomain && connection.AccountCreation == samlAccountCreationAutomatic {
-		return nil
+		return signupAdmission{}, nil
 	}
-	admitted, err := signupAddressAdmitted(app, claims.Email, asked)
+	admission := signupAdmission{Away: asked.err}
+	var err error
+	if admission.Invited, err = signupAddressAdmitted(app, claims.Email, asked); err != nil {
+		return signupAdmission{}, err
+	}
+	if admission.Invited {
+		if admission.Join, err = admittedAddressJoin(app, claims.Email, asked); err != nil {
+			return signupAdmission{}, err
+		}
+	}
+	_, err = authorizeSelfServiceAccountCreation(app, admission)
+	return admission, err
+}
+
+// keepProviderNewcomer keeps how someone a login made an account for came:
+// by the invitation that admitted them, as a sign-up's is, and as one of the
+// company's by a connection's login on its domain, or where anyone may sign
+// up, else from outside by an invitation to a page or a service's own. That
+// service isn't told of them, who came without its link (account.Arrival):
+// it can't say they are from outside, so it is kept here.
+func keepProviderNewcomer(app core.App, userID string, onDomain bool, admission signupAdmission, asked serviceInvitationsAsked, now time.Time) error {
+	company, err := ofCompany(context.Background(), app, userID)
 	if err != nil {
 		return err
 	}
-	_, err = authorizeSelfServiceAccountCreation(app, signupAdmission{Invited: admitted, Away: asked.err})
-	return err
+	switch {
+	case onDomain:
+		err = KeepAccountOfCompanyLogin(app, userID)
+	case !admission.Invited:
+		err = keepAccountBelonging(app, userID, accountOfCompany, accountBelongsBySignUp, "")
+	case admission.Join.Service != "" && !company:
+		err = keepAccountBelonging(app, userID, accountFromOutside, accountBelongsByServiceInvitation, admission.Join.InviterID)
+	}
+	if err != nil {
+		return err
+	}
+	join, err := asked.lettingIn(app, admission.Join)
+	if err != nil {
+		return err
+	}
+	return recordAccountJoin(app, userID, join, now)
 }
 
 // connectionOfLogin is the connection whose login a provider id names, nil

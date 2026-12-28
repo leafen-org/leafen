@@ -1,12 +1,12 @@
 package outbound
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"mime"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 )
 
@@ -104,12 +104,25 @@ func PageHeaders(header http.Header, name string, folders ...string) bool {
 
 // PageWithShim puts the storage shim first in a page's head.
 func PageWithShim(page []byte) []byte {
-	shim := []byte("<script>" + StorageShim + "</script>")
-	if at := bytes.Index(bytes.ToLower(page), []byte("<head>")); at >= 0 {
-		at += len("<head>")
-		return append(append(append([]byte{}, page[:at]...), shim...), page[at:]...)
+	return firstInHead(page, []byte("<script>"+StorageShim+"</script>"))
+}
+
+var (
+	headTag = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
+	doctype = regexp.MustCompile(`(?i)^\s*<!doctype[^>]*>`)
+)
+
+// firstInHead puts tags first in a page's head: in one that names no head,
+// after what says the page is written by the standard, without which a browser
+// draws it as pages were before there was one.
+func firstInHead(page, tags []byte) []byte {
+	at := 0
+	if place := headTag.FindIndex(page); place != nil {
+		at = place[1]
+	} else if place := doctype.FindIndex(page); place != nil {
+		at = place[1]
 	}
-	return append(shim, page...)
+	return append(append(append([]byte{}, page[:at]...), tags...), page[at:]...)
 }
 
 // PageType is a page file's type by its name.

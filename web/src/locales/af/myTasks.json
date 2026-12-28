@@ -8,7 +8,7 @@
   "taskSources": "Taakbronne",
   "newPersonalTaskDatabase": "Nuwe privaat taakdatabasis",
   "missingTasks": "Sien jy nie jou take nie?",
-  "missingTasksHelp": "Slegs taakdatabasisse kan as bronne dien. Kies in ’n databasis se Aansiginstellings Struktuur en bron › Skakel om na › “Skakel om na taakdatabasis”, en stel jouself as die taak se toegewysde in.",
+  "missingTasksHelp": "Slegs taakdatabasisse kan as bronne dien. Kies in ’n databasis se Aansiginstellings Struktuur en bron → Skakel om na → “Skakel om na taakdatabasis”, en stel jouself as die taak se toegewysde in.",
   "dueDate": "Sperdatum",
   "status": "Status",
   "group": {

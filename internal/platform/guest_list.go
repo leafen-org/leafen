@@ -48,7 +48,7 @@ var guestFields = map[string]bool{
 // rooms with peer connections (webrtc) reach past the server.
 var guestParts = map[string]map[string]bool{
 	"realtime": {"maxParticipants": true, "maxRooms": true, "action": true, "loop": true, "keep": true, "webrtc": false, "reaches": false},
-	"guests":   {"maxPerRoom": true, "names": true, "byAddress": true, "files": false, "actions": false},
+	"guests":   {"maxPerRoom": true, "names": true, "byAddress": true, "places": true, "files": false, "actions": false},
 	"kv":       {"maxBytes": true, "maxTtlSeconds": true},
 	"storage":  {"migrations": true},
 }

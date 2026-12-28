@@ -128,7 +128,7 @@ func settleOwnNotices(app core.App, userID string) error {
 	}); err != nil {
 		return err
 	}
-	noteWorkspaceNotices(map[[2]string]struct{}{{inbox, userID}: {}})
+	noteWorkspaceNotices(app, map[[2]string]struct{}{{inbox, userID}: {}})
 	return nil
 }
 

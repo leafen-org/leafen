@@ -23,6 +23,7 @@ import { McpTokenAsks } from "./DeveloperMcpTokenAsks";
 import { McpTokenNotionOnlyTools } from "./DeveloperMcpTokenNotionOnly";
 import { McpTokenWorkspaces } from "./DeveloperMcpTokenWorkspaces";
 import { ConnectionIconEdit } from "./ConnectionIcon";
+import { SavedField } from "./SavedField";
 import { askDeveloperDelete, askTokenRefresh, dateAndTime } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
 import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
@@ -181,14 +182,12 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
                     <span className={token.label}>{t("developerTools.mcpTokenName")}
                       <HoverTip label={t("developerTools.mcpTokenNameHint")} placement="top" width={240} className={own.help}>
                         <QuestionCircleIcon size="small" aria-label={t("developerTools.mcpTokenNameHint")} /></HoverTip></span>
-                    <input key={`name-${settings.clientName}`} defaultValue={settings.clientName} maxLength={255} data-mcp-token-name
-                      onBlur={(event) => { const value = event.currentTarget.value.trim(); if (value && value !== settings.clientName) void save({ clientName: value }); }} />
+                    <SavedField value={settings.clientName} required maxLength={255} data-mcp-token-name onSave={(clientName) => void save({ clientName })} />
                   </label>
                 </div>
                 <label className={styles.cardField}>
                   <span className={token.label}>{t("developerTools.mcpToken.description")}</span>
-                  <input key={`description-${settings.description}`} defaultValue={settings.description} maxLength={500} data-mcp-token-description
-                    onBlur={(event) => { const value = event.currentTarget.value.trim(); if (value !== settings.description) void save({ description: value }); }} />
+                  <SavedField value={settings.description} maxLength={500} data-mcp-token-description onSave={(description) => void save({ description })} />
                 </label>
               </div>
             </section>

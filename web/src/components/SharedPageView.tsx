@@ -36,12 +36,16 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
   const { state, page, reload } = usePublicContentDocument(service, requestedPageId, peekPageId);
   const pageLinkHref = useMemo(() => (pageId: string) => sharedPageHref(token, pageId), [token]);
   const sourceRevision = state.status === "ready" ? state.document.sourceRevision : undefined;
+  const firstPageId = state.status === "ready" ? state.document.rootPageId : undefined;
   const pageSource = useMemo<PublicPageSource | null>(() => sourceRevision === undefined ? null : {
     site: false,
+    firstPageId,
+    cards: service.cards,
+    follow: service.follow,
     read: (pageId, graphCursor, signal) => service.snapshot(
       { pageId, sourceRevision, ...(graphCursor ? { graphCursor } : {}) }, { signal },
     ).then(publicContentPageWindow),
-  }, [service, sourceRevision]);
+  }, [firstPageId, service, sourceRevision]);
   // Someone signed in who belongs to the page's organization reads it in the
   // app with the link's role; anyone else reads it here.
   const [joining, setJoining] = useState(Boolean(session));

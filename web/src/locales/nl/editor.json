@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Kan database niet aanmaken",
   "pasteRefused": "De inhoud van het klembord is te groot, te diep genest of wordt niet ondersteund. Er is niets geplakt. Kopieer een kleiner deel en probeer het opnieuw.",
+  "pasteOnDatabasePage": "Alleen items die uit deze database zijn gekopieerd, kunnen hier worden geplakt. Open voor iets anders een pagina en plak het daarin.",
   "pasteTooLarge": "Er is niets geplakt: één keer plakken kan tot {{lines}} regels bevatten. Plak het in delen of importeer het als bestand.",
   "pasteLimits": "Limieten bekijken",
   "starter": {

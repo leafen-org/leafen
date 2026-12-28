@@ -15,7 +15,7 @@ export type DatabaseRowPhoneSheetActions = {
   favorite?: { on: boolean; onToggle(): void };
   lines?: DatabaseRowMenuLines;
   copyLinkLabel?: string;
-  onCopyLink(): void;
+  onCopyLink?: () => void;
   onDuplicate?: () => void;
   /** "옮기기": the pages' move where the row is read or in a view, else its places in a sheet (DatabaseRowMovePhoneList). */
   move?: { onPress(): void } | { sheet(close: () => void): ReactNode };
@@ -66,7 +66,9 @@ export function DatabaseRowPhoneSheet({ actions, onClose }: { actions: DatabaseR
         ) : null],
         ["comment", lines?.onComment ? <PhoneSheetRow more={false} icon={<CommentIcon size="regular" />} label={t("topBar:comment")} onPress={later(lines.onComment)}
           data={{ "data-row-comment-action": "" }} /> : null],
-        ["link", <PhoneSheetRow more={false} icon={<LinkIcon size="regular" />} label={actions.copyLinkLabel ?? t("rowMenu:actions.copyLink")} onPress={press(actions.onCopyLink)} />],
+        ["link", actions.onCopyLink ? (
+          <PhoneSheetRow more={false} icon={<LinkIcon size="regular" />} label={actions.copyLinkLabel ?? t("rowMenu:actions.copyLink")} onPress={press(actions.onCopyLink)} />
+        ) : null],
         ["duplicate", actions.onDuplicate ? (
           <PhoneSheetRow more={false} icon={<Copy size="regular" />} label={t("rowMenu:actions.duplicate")} disabled={readOnly} onPress={press(actions.onDuplicate)} />
         ) : null],

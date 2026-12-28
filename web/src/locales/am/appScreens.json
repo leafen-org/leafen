@@ -323,6 +323,10 @@
       "lossCanvasWhy": "እንደ ፋይሎች ይቆያሉ",
       "lossExcalidraw": "የExcalidraw ስዕሎች",
       "lossExcalidrawWhy": "እንደ ፋይሎች ይቆያሉ",
+      "lossCellFiles": "በሰንጠረዥ ሕዋሳት ውስጥ ያሉ ምስሎች እና ፋይሎች",
+      "lossCellFilesWhy": "ከሰንጠረዡ በኋላ ወዲያውኑ ተቀምጧል",
+      "lossTitleFiles": "በማድመቂያ ሳጥን ርዕስ ውስጥ ያሉ ምስሎች እና ፋይሎች",
+      "lossTitleFilesWhy": "በማድመቂያ ሳጥኑ ውስጥ ከላይ ተቀምጧል",
       "lossKept": "Leafen የማያስቀምጣቸው ፋይሎች (SVG፣ HTML፣ ባዶ ፋይሎች)",
       "lossKeptWhy": "አልተዛወሩም"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "ሰነዱን በመክፈት ላይ…",
+    "opening": "አርታዒውን በመክፈት ላይ… የሚጽፉት ከተከፈተ በኋላ ይገባል።",
     "failed": "ይህ ሰነድ ሊከፈት አልቻለም።",
     "none": "በገጽ ላይ ያለን የHWP ወይም HWPX ፋይል ተጭነው እዚህ ይክፈቱት።",
     "page": "ገጽ {{at}} ከ{{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "ፋይሉን ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።",
     "printFailed": "ማተም አልተቻለም። እንደገና ይሞክሩ።",
     "downloadFailed": "ፋይሉን ማውረድ አልተቻለም። እንደገና ይሞክሩ።",
+    "linkNowhere": "ይህ አገናኝ ወደ ድረ-ገጽ ወይም ወደ ኢሜይል አድራሻ አይወስድም፣ ስለዚህ እዚህ ሊከፈት አይችልም።",
     "savedAsHwpx": "ይህ HWP ሙሉ በሙሉ እንደገና ሊጻፍ ስላልቻለ በHWPX ተቀምጧል።",
     "noEditor": "አርታዒው እዚህ ስላልተከፈተ ሰነዱ ለንባብ ብቻ ነው የሚታየው።",
     "touch": "በንክኪ ማያ ገጽ ላይ መጀመሪያ ለንባብ ብቻ ይታያል።",
@@ -403,7 +409,11 @@
       "open": "ክፈት",
       "unknown": "በዚህ መንገድ የተጠበቁ የHangul ፋይሎች ገና እዚህ ሊከፈቱ አይችሉም። በHancom Office ውስጥ የይለፍ ቃሉን ያስወግዱ፣ ፋይሉን ያስቀምጡና እንደገና ያያይዙት።",
       "distribution": "ይህ የ.hwpx ፋይል ለስርጭት የተቀመጠ ስለሆነ እዚህ መክፈት አይቻልም። ያውርዱትና በHancom Office ይክፈቱት።",
-      "short": "ይህ ፋይል ለማንበብ ተከፍቷል፦ የይለፍ ቃሉ ከአምስት ቁምፊዎች ያነሰ ስለሆነ በእሱ እንደገና ማስቀመጥ አይቻልም።"
+      "short": "ይህ ፋይል ለማንበብ ተከፍቷል፦ የይለፍ ቃሉ ከአምስት ቁምፊዎች ያነሰ ስለሆነ በእሱ እንደገና ማስቀመጥ አይቻልም።",
+      "leftOff": "ያለ የይለፍ ቃል ይቀመጣል",
+      "leftOffWhat": "ይህን ቅርጸት በይለፍ ቃል መቆለፍ አይቻልም፣ ስለዚህ የተቀመጠው ፋይል ያለው ማንኛውም ሰው ሊከፍተው ይችላል።",
+      "cancel": "ይቅር",
+      "download": "አውርድ"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "የMarkdown መሣሪያዎች — የObsidian ቫልት፣ ወይም የBear፣ Joplin፣ Craft፣ Roam እና ሌሎችም የMarkdown ኤክስፖርቶች"
     },
     "markdownPick": "የMarkdown ወደ ውጭ የተላከ ፋይል (.zip) ስቀል",
-    "markdownLead": "ለObsidian ቫልት፦ የቫልት አቃፊውን በZIP አሽገው ይምረጡት። ከሌሎች መሣሪያዎች፦ ማስታወሻዎችዎን በMarkdown ወደ ውጭ ይላኩ (Bear፦ Export Notes › Markdown ወይም TextBundle፤ Joplin፦ Export › MD፤ Craft፦ Export › Markdown፤ Roam፦ Export All › Markdown)፣ ከዚያ አቃፊውን በZIP አሽገው ይምረጡት።",
+    "markdownLead": "ለObsidian ቫልት፦ የቫልት አቃፊውን በZIP አሽገው ይምረጡት። ከሌሎች መሣሪያዎች፦ ማስታወሻዎችዎን በMarkdown ወደ ውጭ ይላኩ (Bear፦ Export Notes → Markdown ወይም TextBundle፤ Joplin፦ Export → MD፤ Craft፦ Export → Markdown፤ Roam፦ Export All → Markdown)፣ ከዚያ አቃፊውን በZIP አሽገው ይምረጡት።",
     "markdownReading": "ማስታወሻዎቹን በማንበብ ላይ… {{done}} ከ{{total}}",
     "markdownAgain": "ይህ ኤክስፖርት ከዚህ በፊት ወደዚህ ተዛውሯል፦ ከዚያ በኋላ የተለወጠው ብቻ ይገባል።",
     "obsidianAgain": "ይህ ቫልት ቀድሞ ወደዚህ ተዛውሯል፤ ከዚያ በኋላ የተቀየረው ብቻ ይገባል።",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "እንደ ብዙ ምርጫ ሳይሆን እንደ ጽሑፍ ተቀምጧል"
     },
     "siyuanPick": "የSiYuan ማስታወሻ ደብተሮችን (.zip) ስቀል",
-    "siyuanLead": "የSiYuan የስራ ቦታውን data አቃፊ በZIP ያሽጉ (የሚገኝበትን ቦታ SiYuan › Settings › About ያሳያል)፣ ወይም የማስታወሻ ደብተሩን Export › SiYuan .sy.zip ይምረጡ። እያንዳንዱ ማስታወሻ ደብተር ሰነዶቹ ከስሩ የሚገኙበት ገጽ ይሆናል።",
+    "siyuanLead": "የSiYuan የስራ ቦታውን data አቃፊ በZIP ያሽጉ (የሚገኝበትን ቦታ SiYuan → Settings → About ያሳያል)፣ ወይም የማስታወሻ ደብተሩን Export → SiYuan .sy.zip ይምረጡ። እያንዳንዱ ማስታወሻ ደብተር ሰነዶቹ ከስሩ የሚገኙበት ገጽ ይሆናል።",
     "siyuanReading": "ሰነዶቹን በማንበብ ላይ… ከ{{total}} ውስጥ {{done}}",
     "siyuanAgain": "እነዚህ ማስታወሻ ደብተሮች ከዚህ በፊት ወደዚህ ተዛውረዋል፦ ከዚያን ጊዜ ወዲህ የተቀየረው ብቻ ይካተታል።",
     "noSiyuan": "በዚህ ZIP ውስጥ የSiYuan ሰነዶች (.sy) የሉም።",
@@ -476,7 +486,7 @@
     "evernotePick": "የEvernote ኤክስፖርቶችን (.enex) ስቀል",
     "evernoteChosen_one": "{{count}} ፋይል",
     "evernoteChosen_other": "{{count}} ፋይሎች",
-    "evernoteLead": "በEvernote ውስጥ፦ የማስታወሻ ደብተር ⋯ › Export notebook… › ENEX። የበርካታ ደብተሮችን ፋይሎች በአንድ ጊዜ ይምረጡ፣ ወይም የእነሱን ZIP ይምረጡ። እያንዳንዱ ደብተር ዳታቤዝ ይሆናል።",
+    "evernoteLead": "በEvernote ውስጥ፦ የማስታወሻ ደብተር ⋯ → Export notebook… → ENEX። የበርካታ ደብተሮችን ፋይሎች በአንድ ጊዜ ይምረጡ፣ ወይም የእነሱን ZIP ይምረጡ። እያንዳንዱ ደብተር ዳታቤዝ ይሆናል።",
     "evernoteReading": "ማስታወሻዎቹን በማንበብ ላይ… {{done}}",
     "evernoteAgain": "ከEvernote ቀደም ሲል ወደዚህ ተዛውሯል፤ እነዚህ ደብተሮች ያንን ሽግግር ይቀጥላሉ።",
     "noEnex": "በእነዚህ መካከል የENEX ፋይሎች የሉም።",
@@ -503,7 +513,7 @@
     "loadingSpaces": "የጣቢያውን ቦታዎች በማንበብ ላይ…",
     "noSpaces": "ይህ መለያ በጣቢያው ላይ ማንኛውንም ቦታ ማንበብ አይችልም።",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "በid.atlassian.com › Security › API tokens ላይ የAPI ቶከን ይፍጠሩ — Confluence ማንበብ የሚችል የተወሰነ ቶከንም ይሰራል። ገጾች፣ ዛፋቸው፣ አባሪዎች እና አስተያየቶች ይተላለፋሉ።",
+    "apiLead": "በid.atlassian.com → Security → API tokens ላይ የAPI ቶከን ይፍጠሩ — Confluence ማንበብ የሚችል የተወሰነ ቶከንም ይሰራል። ገጾች፣ ዛፋቸው፣ አባሪዎች እና አስተያየቶች ይተላለፋሉ።",
     "siteMissing": "መጀመሪያ የጣቢያውን አድራሻ ይተይቡ።",
     "authFailed": "Confluence የኢሜይል አድራሻውን እና የAPI ቶከን አልተቀበለም።",
     "siteFailed": "ወደዚያ Confluence ጣቢያ መድረስ አልተቻለም።",
@@ -512,7 +522,7 @@
     "pick": "የConfluence ወደ ውጭ የተላከ ፋይል (.zip) ስቀል",
     "choose": "ፋይል ምረጥ",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "በConfluence ውስጥ፦ Space settings › Export space › HTML። የብሎግ ልጥፎችና አስተያየቶች በዚያ ኤክስፖርት ውስጥ የሉም።",
+    "confluenceLead": "በConfluence ውስጥ፦ Space settings → Export space → HTML። የብሎግ ልጥፎችና አስተያየቶች በዚያ ኤክስፖርት ውስጥ የሉም።",
     "go": "አስገባ",
     "reading_one": "ኤክስፖርቱን በማንበብ ላይ… ከ{{count}} ገጽ {{done}}",
     "reading_other": "ኤክስፖርቱን በማንበብ ላይ… ከ{{count}} ገጾች {{done}}",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "ኤክስፖርቱ አልያዛቸውም",
     "lossOutsideImage": "ከሌሎች ጣቢያዎች የመጡ ምስሎች",
     "lossOutsideImageWhy": "ወደ አድራሻቸው እንደሚወስዱ ዕልባቶች ይቀመጣሉ",
-    "lossCellBlocks": "በሰንጠረዥ ሕዋሶች ውስጥ ያሉ ምስሎች፣ ዝርዝሮችና ኮድ",
-    "lossCellBlocksWhy": "ሕዋሶች ጽሑፋቸውን ብቻ ይይዛሉ",
+    "lossCellBlocks": "በሰንጠረዥ ሕዋሳት ውስጥ ያሉ ዝርዝሮች፣ ኮድ እና ሰንጠረዞች",
+    "lossCellBlocksWhy": "ዝርዝሮችና ኮድ እንደ ሕዋሱ ጽሑፍ ተጠብቀዋል፣ ሰንጠረዞች ከዚያ በኋላ ወዲያውኑ ተቀምጠዋል",
+    "lossCellFiles": "በሰንጠረዥ ሕዋሳት ውስጥ ያሉ ምስሎች እና ፋይሎች",
+    "lossCellFilesWhy": "ከሰንጠረዡ በኋላ ወዲያውኑ ተቀምጧል",
+    "lossTitleFiles": "በማድመቂያ ሳጥን ርዕስ ውስጥ ያሉ ምስሎች እና ፋይሎች",
+    "lossTitleFilesWhy": "በማድመቂያ ሳጥኑ ውስጥ ከላይ ተቀምጧል",
     "lossOtherPage": "ከቦታው ውጭ ወደሚገኙ ገጾች የሚወስዱ አገናኞች",
     "lossOtherPageWhy": "እንደ ጽሑፍ ተቀምጧል",
     "lossResolvedComments": "የተፈቱ አስተያየቶች",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "ሰነዱን በመክፈት ላይ…",
-    "opening": "አርታዒውን በመክፈት ላይ… እስከዚያው ድረስ ማንበብ ብቻ ነው።",
+    "opening": "አርታዒውን በመክፈት ላይ… የሚጽፉት ከተከፈተ በኋላ ይገባል።",
     "failed": "ይህ ሰነድ ሊከፈት አልቻለም።",
     "none": "በገጽ ላይ ያለን docx፣ xlsx ወይም pptx ፋይል እዚህ ለመክፈት ይጫኑ።",
     "reading": "ለንባብ ብቻ",
@@ -663,6 +677,7 @@
     "downloadFailed": "ማውረድ አልተቻለም",
     "undo": "ቀልብስ",
     "redo": "ድገም",
+    "font": "ፎንት",
     "openElsewhere": "ሌሎች ፋይሎች ከገጻቸው ይከፈታሉ፤ ይህ መስኮት እዚህ የከፈቱትን ፋይል ያርትዓል።",
     "pressWhere": "የጫኑት ቦታ አልተገኘም። መጻፍ የሚፈልጉበትን ቦታ ይጫኑ።",
     "newElsewhere": "አዲስ ሰነዶች የሚፈጠሩት በLeafen ቤተ መጻሕፍት → ሰነዶች ውስጥ “አዲስ ሰነድ” በመጠቀም ነው፤ ይህ መስኮት እዚህ የከፈቱትን ፋይል ብቻ ያርትዓል።",
@@ -680,12 +695,62 @@
     "sealedWrong": "የይለፍ ቃሉ ትክክል አይደለም። እንደገና ይሞክሩ።",
     "sealedPassword": "የይለፍ ቃል",
     "sealedOpen": "ክፈት",
-    "sealedUnknown": "በዚህ መንገድ የተጠበቁ ፋይሎች ገና እዚህ ሊከፈቱ አይችሉም። በWord፣ በExcel ወይም በPowerPoint ውስጥ የይለፍ ቃሉን ያስወግዱ፣ ፋይሉን ያስቀምጡና እንደገና ያያይዙት።"
+    "sealedUnknown": "በዚህ መንገድ የተጠበቁ ፋይሎች ገና እዚህ ሊከፈቱ አይችሉም። በWord፣ በExcel ወይም በPowerPoint ውስጥ የይለፍ ቃሉን ያስወግዱ፣ ፋይሉን ያስቀምጡና እንደገና ያያይዙት።",
+    "sealedLeftOff": "ያለ የይለፍ ቃል ይቀመጣል",
+    "sealedLeftOffWhat": "ይህን ቅርጸት በይለፍ ቃል መቆለፍ አይቻልም፣ ስለዚህ የተቀመጠው ፋይል ያለው ማንኛውም ሰው ሊከፍተው ይችላል።",
+    "sealedCancel": "ይቅር",
+    "sealedDownload": "አውርድ",
+    "refuses": {
+      "other": "ይህ እዚህ ሊደረግ አይችልም።",
+      "protected": "ይህ ሉህ ተጠብቋል፣ ስለዚህ ሊቀየር አይችልም።",
+      "workbook": "የዚህ ፋይል ሉሆች የተጠበቁ በመሆናቸው ሊጨመሩ፣ ሊንቀሳቀሱ ወይም ስም ሊቀይሩ አይችሉም።",
+      "array": "የድርድር ቀመር ውጤትን በከፊል መቀየር አይችሉም። ለመቀየር ሙሉውን ድርድር ይምረጡ።",
+      "arrayInTable": "ሰንጠረዥ ብዙ ሕዋሶችን የሚሞላ የድርድር ቀመር ሊይዝ አይችልም።",
+      "name": "ይህ ትክክለኛ ስም ወይም የሕዋስ አድራሻ አይደለም።",
+      "nameTaken": "ይህ ስም አስቀድሞ ተይዟል። ሌላ ያስገቡ።",
+      "cutSize": "የተቆረጡት ሕዋሶችና የሚለጥፉበት ክልል መጠናቸው ይለያያል። አንድ ሕዋስ ወይም ተመሳሳይ መጠን ያለው ክልል ይምረጡ።",
+      "cutHidden": "የተቆረጡ ሕዋሶች በማጣሪያ በተደበቁ ረድፎች ውስጥ ሊለጠፉ አይችሉም።",
+      "cutInside": "የተቆረጡ ረድፎች ወይም አምዶች በራሳቸው ውስጥ ሊገቡ አይችሉም።",
+      "merged": "ይህ የሚሰራው ሁሉም የተዋሃዱ ሕዋሶች ተመሳሳይ መጠን ሲኖራቸው ብቻ ነው።",
+      "pushedOff": "ይህ ይዘት ያላቸውን ሕዋሶች ከሉህ ውጭ ይገፋቸዋል።",
+      "tableShift": "ይህ በዚህ ሉህ ላይ የሰንጠረዥን ሕዋሶች ያንቀሳቅሳል።",
+      "several": "ይህ ብዙ ክልሎች ሲመረጡ አይሰራም።",
+      "tooLarge": "ክልሉ ለመሙላት በጣም ትልቅ ነው።",
+      "longFormula": "ቀመሩ በጣም ረጅም ነው።",
+      "unchecked": "እዚህ የፊደል አጻጻፍ የሚመረመረው ለእንግሊዝኛ ብቻ ነው። በሌሎች ቋንቋዎች ያለው ጽሑፍ አልተመረመረም።"
+    },
+    "unlike": {
+      "gone": "ማስቀመጥ ይህ አርታዒ የማይደግፈውን ይተወዋል፦ {{things}}።",
+      "some": "ይህ ፋይል ይህ አርታዒ የማይደግፋቸውን ባህሪያት ይጠቀማል፣ ስለዚህ ማስቀመጥ ከፊሉን ሊተወው ይችላል።",
+      "kept": "እነዚህ በዚህ አርታዒ አይሰሩም ነገር ግን በፋይሉ ውስጥ ይቀራሉ፦ {{things}}።",
+      "things": {
+        "slicers": "ስላይሰሮች",
+        "timelines": "የጊዜ መስመሮች",
+        "model": "የውሂብ ሞዴልና የውሂብ ግንኙነቶች",
+        "formatting": "አንዳንድ ሁኔታዊ ቅርጸቶች",
+        "pivots": "አንዳንድ ፒቮት ሰንጠረዞች (እሴቶቻቸው ይቀራሉ)",
+        "macros": "ማክሮዎች",
+        "controls": "የቅጽ መቆጣጠሪያዎችና የተካተቱ ነገሮች",
+        "headerPictures": "በራስጌዎችና በግርጌዎች ውስጥ ያሉ ምስሎች",
+        "links": "ወደ ሌሎች ፋይሎች የሚያገናኙ አገናኞች",
+        "sheets": "አንዳንድ ሉሆች",
+        "charts": "አንዳንድ ገበታዎች",
+        "objects": "እንደ የተቧደኑ ቅርጾችና SmartArt ያሉ ነገሮች",
+        "formulas": "አንዳንድ ቀመሮች (እሴቶቻቸው ይቀራሉ)",
+        "values": "ሊነበቡ ያልቻሉ የሕዋስ እሴቶች",
+        "other": "ሌሎች ባህሪያት"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "በአገልጋይ አስተዳደር → የውጭ መዳረሻ ስር Tailscale (ነጻ ይፋዊ አድራሻ) ያብሩ፦ Leafen የhttps አድራሻ ያገኛል፣ ይህም ወደዚያ ይቀየራል።",
     "member": "የአገልጋይ አስተዳዳሪ በአገልጋይ አስተዳደር → የውጭ መዳረሻን ካበሩ፣ Leafen የhttps አድራሻ ያገኛል፣ ይህም ወደዚያ ይቀየራል። እንዲያበሩ ይጠይቋቸው።",
     "turnOn": "የውጭ መዳረሻን አብራ"
+  },
+  "typedAhead": {
+    "notYet": "አርታዒውን በመክፈት ላይ… ከተከፈተ በኋላ መለጠፍ ይችላሉ።",
+    "where": "«{{words}}» የሚሄድበት ቦታ ግልጽ አይደለም። የሚፈልጉትን ቦታ ይጫኑ፣ እዚያም ይገባል።",
+    "field": "አርታዒው ሲከፈት የሚገባው"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "ፋይሉ ተበላሽቷል ወይም የPowerPoint አቀራረብ አይደለም።",
       "hangul": "ፋይሉ ተበላሽቷል ወይም የHangul ሰነድ አይደለም።"
     },
-    "next": "በሌላ መተግበሪያ ለመክፈት ያውርዱት።"
+    "next": "በሌላ መተግበሪያ ለመክፈት ያውርዱት።",
+    "partly": "የፋይሉ ክፍል ተበላሽቷል፣ ስለዚህ ለንባብ ብቻ ይታያል። የተበላሸው ክፍል ላይታይ ይችላል።"
   },
   "appFailure": {
     "codes": {

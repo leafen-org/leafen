@@ -26,7 +26,7 @@ import { moveRowPageAsking } from "@/components/database/rowPagesMove";
 import { useAccessHold, usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { knownPathAboveId, rememberDrawnRowPiece, rowPiecePage } from "@/lib/pagePathPieces";
 import { readPagePathAhead } from "@/lib/usePagePathsAbove";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { addFailedNotice } from "./addFailedNotice";
 import { usePageMoveTip } from "@/lib/dimmedRowTips";
 import { moveRefusalWords } from "@/lib/moveRefusalWords";

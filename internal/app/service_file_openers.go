@@ -115,7 +115,7 @@ func serviceFileOpenersFor(ctx context.Context, app core.App, userID string) ([]
 		return nil, err
 	}
 	found := []serviceFileOpener{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if len(service.FileOpeners) == 0 || service.Answers != nil && !service.Answers(ctx) {
 			continue
 		}
@@ -138,7 +138,7 @@ func serviceHoldingAppScreen(ctx context.Context, slug string) string {
 	if slug == "" {
 		return ""
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if len(service.FileOpeners) == 0 || !serviceAnswers(ctx, service) {
 			continue
 		}

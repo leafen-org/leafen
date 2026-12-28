@@ -64,7 +64,7 @@ func checkServiceAppPasswordPaths(service Service) {
 // serviceTakingAppPasswords is the mounted service whose app password paths
 // a path is under.
 func serviceTakingAppPasswords(path string) (Service, bool) {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		for _, taking := range service.AppPasswordPaths {
 			if strings.HasPrefix(path, taking.Path) || path == strings.TrimSuffix(taking.Path, "/") {
 				return service, true
@@ -79,7 +79,7 @@ func serviceTakingAppPasswords(path string) (Service, bool) {
 // is one, its paths together.
 func servicesTakingAppPasswords(ctx context.Context) []Service {
 	taking := []Service{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if len(service.AppPasswordPaths) == 0 || !serviceAnswers(ctx, service) {
 			continue
 		}

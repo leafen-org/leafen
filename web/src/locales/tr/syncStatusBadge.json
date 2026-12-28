@@ -101,8 +101,9 @@
     "workspaceMoved": "Bu sayfanın çalışma alanı başka bir sunucuya taşındığı için burada düzenlenemez.",
     "workspaceSending": "Bu sayfanın çalışma alanı başka bir sunucuya taşınıyor, bu yüzden burada düzenlenemez.",
     "workspaceMoving": "Bu sayfa başka bir çalışma alanına taşınıyor; bu nedenle bir süre açılamaz. Oraya taşındığında yeniden açılır.",
-    "movingBack": "Bu sayfa şimdilik yalnızca okunabilir: başka bir sayfayla arasında taşınan bloklar geri alınırken takıldı. Hiçbir şey kaybolmadı. Bloklar geri geldiğinde yeniden düzenleyebilirsiniz; yaklaşık bir gün takılı kalırlarsa bir sunucu yöneticisi sayfayı Sunucu yönetimi → Yedekler bölümünden serbest bırakabilir.",
-    "workspaceMovingBack": "Bu sayfa şimdilik yalnızca okunabilir: başka bir çalışma alanından geri alınırken takıldı. Hiçbir şey kaybolmadı. Sayfa geri geldiğinde yeniden düzenleyebilirsiniz; yaklaşık bir gün takılı kalırsa bir sunucu yöneticisi onu Sunucu yönetimi → Yedekler bölümünden serbest bırakabilir."
+    "movingBack": "Bu şimdilik yalnızca okunabilir: başka bir sayfaya taşınan bloklar veya bir veritabanı geri alınırken takıldı. Hiçbir şey kaybolmadı. Geri geldiklerinde yeniden düzenleyebilirsiniz; yaklaşık bir gün takılı kalırlarsa bir sunucu yöneticisi onları Sunucu yönetimi → Yedekler bölümünden serbest bırakabilir.",
+    "workspaceMovingBack": "Bu sayfa şimdilik yalnızca okunabilir: başka bir çalışma alanından geri alınırken takıldı. Hiçbir şey kaybolmadı. Sayfa geri geldiğinde yeniden düzenleyebilirsiniz; yaklaşık bir gün takılı kalırsa bir sunucu yöneticisi onu Sunucu yönetimi → Yedekler bölümünden serbest bırakabilir.",
+    "databaseMovingBack": "Taşınmakta olan bir veritabanı geri alınırken takıldı, bu yüzden şimdilik değiştirilemez ve bu sayfa bütün olarak taşınamaz, çoğaltılamaz, paylaşılamaz veya silinemez. Hiçbir şey kaybolmadı; metni ve diğer veritabanlarını düzenlemeye devam edebilirsiniz. Yaklaşık bir gün takılı kalırsa bir sunucu yöneticisi onu Sunucu yönetimi → Yedekler bölümünden serbest bırakabilir."
   },
   "offlinePill": {
     "label": "Çevrimdışı",
@@ -113,6 +114,13 @@
     "retryHint": "Şimdi bağlanmayı denemek için basın",
     "heldLabel": "Kaydedilmedi",
     "heldHint": "Bildirimi yeniden görmek için basın"
+  },
+  "liveLost": {
+    "label": "Canlı bağlantı yok",
+    "tip": "Sunucuya bağlısınız, ancak canlı bağlantılar açılmıyor. Bu sayfaya yazdıklarınız bu cihazda tutulur ve bağlantı açıldığında gönderilir. Ağınız veya sunucunun önündeki bir proxy bunları engelliyor olabilir.",
+    "tipReadOnly": "Sunucuya bağlısınız, ancak canlı bağlantılar açılmıyor; bu yüzden başkalarının yaptığı değişiklikler hemen görünmüyor. Ağınız veya sunucunun önündeki bir proxy bunları engelliyor olabilir.",
+    "notice": "Canlı bağlantı yok · Bu sayfaya yazdıklarınız bu cihazda tutulur ve bağlantı kurulduğunda gönderilir",
+    "noticeReadOnly": "Canlı bağlantı yok · Başkalarının yaptığı değişiklikler hemen görünmüyor"
   },
   "unsavedMark": {
     "saving": "Kaydediliyor…",

@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} öffnen",
   "openOrDownloadFile": "{{name}} öffnen oder herunterladen",
+  "computing": "Wird berechnet",
   "noAccess": "Kein Zugriff",
   "formulaError": "Fehler"
 }

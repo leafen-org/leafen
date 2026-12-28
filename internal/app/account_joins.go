@@ -25,13 +25,20 @@ type accountJoin struct {
 	// (service_invitations.go), in place of a workspace.
 	Service   string
 	InviterID string
+	// FromOutside is that it lets no one into the company
+	// (letInFromOutside), as was asked before the transaction.
+	FromOutside bool `db:"-"`
 }
 
 // recordAccountJoin keeps how a new account came in, when an invitation
-// admitted it.
+// admitted it. Its row goes with the workspace it was to; that its person is
+// from outside stays (account_belongings.go).
 func recordAccountJoin(txApp core.App, userID string, join accountJoin, now time.Time) error {
 	if join.Kind == "" || (join.WorkspaceID == "" && join.Service == "") {
 		return nil
+	}
+	if err := keepInvitedAccountBelonging(txApp, userID, join); err != nil {
+		return err
 	}
 	_, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_account_joins}}
 		([[user_id]], [[kind]], [[workspace_id]], [[service]], [[inviter_id]], [[created_at]])
@@ -55,10 +62,10 @@ func addressAccountJoin(app core.App, email string) (accountJoin, error) {
 			SELECT 2, 'page_email', [[workspace_id]], [[created_by]], [[created_at]]
 				FROM {{leafen_page_permissions}} WHERE [[principal_type]] = 'email' AND [[principal_id]] = {:email}
 			UNION ALL
-			SELECT 3, 'allowed_domain', [[allowed]].[[workspace_id]], '', 0
+			SELECT 3, 'allowed_domain', [[allowed]].[[workspace_id]], ` + allowedEmailDomainBySQL + `, 0
 				FROM {{leafen_workspace_allowed_email_domains}} [[allowed]]
-				JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[allowed]].[[workspace_id]]
-				WHERE {:domain} <> '' AND [[allowed]].[[domain]] = {:domain} AND [[workspace]].[[deletion_job_id]] = ''
+				JOIN {{leafen_workspaces}} [[place]] ON [[place]].[[id]] = [[allowed]].[[workspace_id]]
+				WHERE {:domain} <> '' AND [[allowed]].[[domain]] = {:domain} AND [[place]].[[deletion_job_id]] = ''
 		) ORDER BY [[rank]], [[at]] DESC LIMIT 1`).
 		Bind(dbx.Params{"email": email, "domain": emailDomain(email)}).One(&join)
 	if errors.Is(err, sql.ErrNoRows) {

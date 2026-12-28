@@ -8,12 +8,27 @@ import (
 // containerHTML writes a database as a table of the rows its view shows,
 // each row linking to its row page when the export includes row pages.
 func (renderer *workspaceExportRenderer) containerHTML(container *workspaceExportDocContainer) string {
+	if dashboard := renderer.document.containerDashboard(container); dashboard != nil {
+		return renderer.dashboardHTML(dashboard, `id="`+workspaceExportEscape(container.BlockID)+`" `)
+	}
 	var builder strings.Builder
 	for _, dataSourceID := range container.DataSourceIDs {
 		table := renderer.document.viewTable(dataSourceID, renderer.document.containerView(container, dataSourceID))
 		builder.WriteString(renderer.databaseHTML(dataSourceID, `id="`+workspaceExportEscape(container.BlockID)+`" `, table, true))
 	}
 	return builder.String()
+}
+
+// sourceHTML writes a database standing as a page of its own, as its block
+// shows it.
+func (renderer *workspaceExportRenderer) sourceHTML(dataSourceID string) string {
+	document := renderer.document
+	if container := document.sourceContainer(dataSourceID); container != nil {
+		if dashboard := document.containerDashboard(container); dashboard != nil {
+			return renderer.dashboardHTML(dashboard, "")
+		}
+	}
+	return renderer.databaseHTML(dataSourceID, "", document.viewTable(dataSourceID, document.sourceView(dataSourceID)), false)
 }
 
 // databaseHTML writes a database: in a page, its name in a small heading
@@ -53,6 +68,7 @@ func (renderer *workspaceExportRenderer) databaseHTML(dataSourceID, id string, t
 	}
 	builder.WriteString("</tr></thead><tbody>")
 	for _, row := range table.Rows {
+		before := builder.Len()
 		builder.WriteString(`<tr id="` + workspaceExportEscape(row.ID) + `">`)
 		for _, property := range properties {
 			if property.Type == graphValueTypeTitle {
@@ -62,6 +78,9 @@ func (renderer *workspaceExportRenderer) databaseHTML(dataSourceID, id string, t
 			builder.WriteString(`<td class="cell-` + workspaceExportEscape(property.ID) + `">` + renderer.cellHTML(document.cell(property, row)) + "</td>")
 		}
 		builder.WriteString("</tr>")
+		if !document.drawn().goesOn(int64(builder.Len() - before)) {
+			break
+		}
 	}
 	builder.WriteString("</tbody></table></div><br/><br/>")
 	if titled {

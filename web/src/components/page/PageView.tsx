@@ -28,6 +28,7 @@ import { useInlineDatabaseHeadLocked } from "../database/databaseHeadLock";
 import { useInlineDatabaseWindowTitle, type InlineDatabasePage } from "@/lib/inlineDatabaseFullPage";
 import { InlineDatabasePageTitle } from "./InlineDatabasePageTitle";
 import { usePageCommentSummary } from "./usePageCommentSummary";
+import { useAskedPageThread } from "./useAskedPageThread";
 import { usePageColumn } from "./usePageColumn";
 import {
   OPEN_COMMENTS_EVENT,
@@ -290,36 +291,23 @@ export function PageView({
     setCommentPanel((current) => (current?.all ? null : current)); setAppPanel(null); setUpdatesPanel(false);
   }, keptPageId);
 
-  const [pageDiscussionTarget, setPageDiscussionTarget] = useState<string | undefined>();
-  const [pageDiscussionQuiet, setPageDiscussionQuiet] = useState(false);
+  // An open thread of the page's own is shown in its discussion under the title; anything else opens in the panel.
+  const askedThread = useAskedPageThread(page, session), takePageThread = askedThread.take;
   useEffect(() => {
     const beside = keptPageId ? panelOpeningBeside(keptPageId) : null; // Its updates asked from a peek, or the panel kept open (usePageSidePanel).
     setCommentPanel(beside === "discussions" ? { pageId: page.id, blockId: null, all: true } : null);
     setAppPanel(null); setUpdatesPanel(beside === "updates");
-    setPageDiscussionTarget(undefined);
-    // An open thread of the page's own is shown in its discussion under the
-    // title; anything else opens in the panel.
-    function openPageThread(commentId: string, quiet = false) {
-      if (!session) return false;
-      const comments = commentServiceFor(session, api).getSnapshot(page.id).comments;
-      const comment = comments.find((item) => item.id === commentId);
-      const root = comment?.parentId ? comments.find((item) => item.id === comment.parentId) : comment;
-      if (page.pageCommentsDisplay === "off" || !root || root.blockId || root.resolved) return false;
-      setPageDiscussionTarget(commentId);
-      setPageDiscussionQuiet(quiet);
-      return true;
-    }
     function onOpenComments(event: Event) {
       const detail = (event as CustomEvent<OpenCommentsDetail>).detail;
       if (detail?.pageId !== page.id) return;
-      if (!detail.blockId && detail.activeCommentId && openPageThread(detail.activeCommentId, detail.quiet)) return;
+      if (takePageThread(detail)) return;
       if (detail.all) setUpdatesPanel(false);
       // A new comment on a wide page is written beside its block, where its card will stand.
       setCommentPanel(takeMarginCompose(detail, canComment) ? null : detail);
     }
     window.addEventListener(OPEN_COMMENTS_EVENT, onOpenComments);
     return () => window.removeEventListener(OPEN_COMMENTS_EVENT, onOpenComments);
-  }, [canComment, keptPageId, takeMarginCompose, page.id, page.pageCommentsDisplay, session]);
+  }, [canComment, keptPageId, takeMarginCompose, takePageThread, page.id]);
   // A comment's address ("#comment-…") opens its discussion.
   useCommentLinkOpen(session ? commentServiceFor(session, api) : null, page.id);
   // The page's own open threads show under its title whenever it opens;
@@ -427,7 +415,7 @@ export function PageView({
           <PageCover page={{ ...page, cover: inlineDatabasePage.cover, coverPosition: inlineDatabasePage.coverPosition }}
             onChange={(change) => inlineDatabasePage.onCoverChange?.({ cover: change.cover, coverPosition: change.coverPosition })}
             readOnly={readOnly || headLocked || !inlineDatabasePage.onCoverChange} database />
-        ) : <PageCover page={page} onChange={onPresentationChange} readOnly={readOnly} database={databaseCanvas} />}
+        ) : <PageCover page={page} onChange={onPresentationChange} readOnly={readOnly} database={databaseCanvas} />}<div data-page-outline-slot />
         <div
           ref={docRef}
           className={styles.doc}
@@ -472,7 +460,7 @@ export function PageView({
             databaseName={trashedSourcesHead ? { spans: trashedSourcesHead.spans, onChange: trashedSourcesHead.onChange ?? (() => {}) }
               : databaseDescription?.named && !pageGoesByMadeName(page, databaseDescription.generatedPageTitle) ? {
               spans: databaseDescription.source?.titleSpans as TextSpan[] | undefined,
-              onChange: (title, spans) => nameTypedForPage(page, title, spans, databaseDescription.onNameChange?.(title, spans), onPageChange),
+              onChange: (title, spans, typedOn) => nameTypedForPage(page, title, spans, databaseDescription.onNameChange?.(title, spans, typedOn), onPageChange),
             } : databaseDescription?.pageName && !databaseDescription.linked ? { spans: pageNameSpans, onChange: writePageName ?? (() => {}) } : undefined}
             onTitleChange={onTitleChange}
             onTitleTyped={onTitleTyped}
@@ -540,8 +528,8 @@ export function PageView({
           inline sideOnly={discussionPlace.sideOnly}
           inlineHostId={commentsHostId}
           autoFocus={composingPageComment}
-          activeCommentId={pageDiscussionTarget}
-          activeQuiet={pageDiscussionQuiet}
+          activeCommentId={askedThread.commentId}
+          activeQuiet={askedThread.quiet}
           pageId={page.id}
           workspaceId={page.workspaceId}
           blockId={null}

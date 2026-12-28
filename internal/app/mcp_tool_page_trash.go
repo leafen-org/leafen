@@ -104,6 +104,31 @@ func trashMCPPage(ctx context.Context, app core.App, workspaceID, pageID string,
 	}})
 }
 
+// mcpTrashRefusal is why a page a trash tool was given stays where it is, for
+// one who may not take it from there (pageMetadataPlaceRefusal), as its move
+// to the trash would say: told before the person is asked to confirm it, and
+// before the others named with it go. Nil for one that may go, one in the
+// trash already and a database in a page, whose block its page's editors take.
+func mcpTrashRefusal(app core.App, principalID string, item mcpTrashItem) error {
+	pageID := item.ID
+	if item.Database != nil {
+		pageID = item.PageID
+	}
+	if item.InTrash || pageID == "" {
+		return nil
+	}
+	page, err := app.FindRecordById(pagesCollection, pageID)
+	if err != nil {
+		return mcpRefusedUnlessStorage(errMCPPageMissing, err)
+	}
+	if refusal := pageParentConflictReason(app, principalID, pageID, pageMetadataInput{
+		Title: page.GetString("title"), ParentID: page.GetString("parent_id"), InTrash: true, BaseCursor: page.GetInt("cursor"),
+	}, pageLockEnforced); refusal != nil {
+		return mcpInvalid("the page %s can't go to the trash: %s", pageID, refusal.reason)
+	}
+	return nil
+}
+
 // mcpTrashAnswer gives a trash or restore answer the page's content, which
 // the trash keeps, as replace_content's answer gives it (2026-11-16: an
 // agent read a trashed page's answer as an emptied page).

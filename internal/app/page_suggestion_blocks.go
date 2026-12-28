@@ -403,7 +403,7 @@ func (p *pocketBaseYgoPersistence) resolveBlockSuggestion(
 	}
 	authorization := commentAuthorization{}
 	row, body := storedComment{}, suggestionThreadBody{}
-	blocks, started := []string{}, ""
+	blocks, started, past := []string{}, "", &suggestionPast{}
 	hooks := contentGraphMutationHooks{
 		Authorize: func(txApp core.App) (pageAuthorization, error) {
 			var err error
@@ -452,7 +452,15 @@ func (p *pocketBaseYgoPersistence) resolveBlockSuggestion(
 					ID: id, ParentID: parentID, Position: "p", Type: entry.Type, Content: content,
 				}})
 			}
-			return next, nil
+			settled := []string{}
+			if accept {
+				settled = append(settled, blocks...)
+			}
+			if started != "" {
+				settled = append(settled, started)
+			}
+			past = &suggestionPast{Accepted: accept}
+			return next, past.keep(txApp, pageID, doc, metadata, next.Operations, settled...)
 		},
 		AfterApply: func(txApp core.App, page pageAuthorization, doc *crdt.Doc) error {
 			if accept {
@@ -462,8 +470,11 @@ func (p *pocketBaseYgoPersistence) resolveBlockSuggestion(
 					}
 				}
 			}
-			var err error
-			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, accept)
+			err := past.settled(doc)
+			if err != nil {
+				return err
+			}
+			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, past)
 			return err
 		},
 	}

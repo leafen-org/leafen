@@ -87,11 +87,17 @@ func planLegacyTemplateUse(
 		},
 		Outcomes: []interactiveAutomationOutcome{},
 	}
+	// A button's steps closed to who presses it go as a copy of theirs holds them (copy_closed_settings.go).
+	sight := newSettingsSight(app, authorization.Workspace.PrincipalID)
 	lastSibling := map[string]string{}
 	digestRows := make([]any, 0, len(blocks))
 	for index, block := range blocks {
+		shown, err := sight.rawBlock(block.Type, json.RawMessage(block.Content))
+		if err != nil {
+			return interactiveAutomationPlan{}, "", err
+		}
 		content := map[string]any{}
-		if json.Unmarshal([]byte(block.Content), &content) != nil {
+		if json.Unmarshal(shown, &content) != nil {
 			return interactiveAutomationPlan{}, "", legacyTemplateBlockRefused(block.ID)
 		}
 		rewritePageDuplicationReferences(

@@ -66,6 +66,11 @@
     "exportsOff": "Izvoz je isključila vaša organizacija ili timski prostor ove stranice.",
     "move": "Premještanje ove stranice zahtijeva puni pristup.",
     "moveAbove": "Premještanje ove stranice zahtijeva pravo uređivanja stranice iznad nje.",
+    "moveTeamspace": "Za premještanje ove stranice potreban je pristup za uređivanje njezina timskog prostora.",
+    "moveSome": "Za premještanje nekih od njih potreban je viši pristup: {{names}}",
+    "moveSomeMore_one": "Za premještanje nekih od njih potreban je viši pristup: {{names}} i još {{count}}",
+    "moveSomeMore_few": "Za premještanje nekih od njih potreban je viši pristup: {{names}} i još {{count}}",
+    "moveSomeMore_other": "Za premještanje nekih od njih potreban je viši pristup: {{names}} i još {{count}}",
     "trash": "Premještanje ove stranice u smeće zahtijeva pravo uređivanja nadređene stranice."
   },
   "customize": {

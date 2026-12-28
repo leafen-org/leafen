@@ -102,12 +102,21 @@ export function databaseAutomationBroken(
   automation: DatabaseAutomationDefinition,
   references: DatabaseAutomationReferences,
 ) {
+  // What it names is there, closed to this reader.
+  if (automationUsesClosed(automation)) return false;
   return databaseAutomationDraftBroken(
     triggerDraftFromAutomation(automation),
     storedActions(automation),
     automation.scopeType === "view" ? automation.viewId ?? "" : null,
     references,
   );
+}
+
+/** Whether an automation waits on or uses a property closed to its reader, who is told no more of it: neither theirs to open nor to turn on. */
+export function automationUsesClosed(automation: DatabaseAutomationDefinition) {
+  const closed = (value: unknown) => Array.isArray(value) && value.some((item) => (item as { closed?: boolean } | null)?.closed === true);
+  return closed((automation.trigger as { conditions?: unknown } | null)?.conditions)
+    || closed((automation.actionDocument as { actions?: unknown } | null)?.actions);
 }
 
 type Summary = { t: TFunction; references: DatabaseAutomationReferences; personName: (id: string) => string | null; event: boolean;
@@ -180,6 +189,7 @@ function recipientName(source: InteractiveAutomationRecipientSource, summary: Su
 
 function actionText(action: AutomationAction, summary: Summary) {
   const { t, references } = summary;
+  if (action.closed) return t("databaseView:automationSummary.closedPropertyUsed");
   if (action.type === "edit_property") {
     const edited = property(references, action.propertyId);
     if (!edited) return t("databaseView:automationSummary.deletedPropertyEdit");
@@ -229,7 +239,8 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
       ? t(`databaseView:automationSummary.everyOne.${trigger.frequency}`)
       : t(`databaseView:automationSummary.everyMany.${trigger.frequency}`, { count: interval });
   }
-  return together(trigger.conditions.map((condition) => {
+  return together(closedOnce(trigger.conditions).map((condition) => {
+    if (condition.type === "property_edited" && condition.closed) return t("databaseView:automationSummary.closedPropertyEdited");
     if (condition.type === "row_added") return t("databaseView:automationSummary.pageAdded");
     if (!condition.propertyId) return t("databaseView:automationSummary.anyPropertyEdited");
     const edited = property(references, condition.propertyId);
@@ -242,6 +253,12 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
       (id) => related ? summary.pageName?.(related, id) ?? "" : options.find((option) => option.id === id)?.name ?? (personLabel(id, undefined, false) || summary.personName(id) || id)));
   }), trigger.mode === "all" ? "conjunction" : "disjunction");
 }
+
+// Those closed to the reader read alike: said once.
+const closedOnce = <T extends object>(items: readonly T[]) => {
+  const closed = (item: T) => (item as { closed?: boolean }).closed === true;
+  return items.filter((item, index) => !closed(item) || items.findIndex(closed) === index);
+};
 
 /**
  * The line under an automation's name in its list, its sentence:
@@ -258,7 +275,7 @@ export function databaseAutomationSummary(
 ) {
   const trigger = triggerDraftFromAutomation(automation);
   const summary: Summary = { t, references, personName, event: trigger.type === "events", pageName };
-  const actions = together(storedActions(automation).map((action) => actionText(action, summary)));
+  const actions = together(closedOnce(storedActions(automation)).map((action) => actionText(action, summary)));
   return t(trigger.type === "schedule" ? "databaseView:automationSummary.schedule" : "databaseView:automationSummary.event",
     { trigger: triggerText(trigger, summary), actions });
 }

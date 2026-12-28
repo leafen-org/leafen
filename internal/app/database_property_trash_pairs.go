@@ -179,7 +179,7 @@ func trashDatabaseRelationPartner(
 	app core.App, target databasePropertyTrashTarget, partner databaseRelationPartner,
 	choice, actorID, requestID string, now time.Time,
 ) error {
-	if err := refuseUnderHold(app, partner.PageID); err != nil {
+	if err := refuseUnderHoldOf(app, partner.PageID, partner.DataSourceID); err != nil {
 		return err
 	}
 	if choice == databasePropertyRelatedKeep {
@@ -197,6 +197,7 @@ func trashDatabaseRelationPartner(
 		return err
 	}
 	if other.DeletedAt == 0 {
+		other.Undone = target.Undone
 		if err := trashDatabaseProperty(app, other, actorID, now); err != nil {
 			return err
 		}

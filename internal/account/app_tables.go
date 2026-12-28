@@ -96,6 +96,15 @@ type AppEventRule struct {
 	Table      string
 	Properties []string
 	Where      []AppEventCondition
+	// PerPerson is a rule for the databases each person's run named instead
+	// (AppFollow), wherever in the pages they are: the rest is left empty.
+	PerPerson bool
+}
+
+// AppFollow is a database an app hears change for one of its people: the key
+// of the PerPerson rule it is heard by, the person, and its data source.
+type AppFollow struct {
+	Rule, Person, Source string
 }
 
 // AppEventCondition holds when a row's property is, isn't, or is (not)
@@ -118,6 +127,10 @@ type AppEvent struct {
 	Change json.RawMessage
 	// At is when the pages heard of it.
 	At time.Time
+	// Person and Source are, for a PerPerson rule, whom it is for and the data
+	// source whose rows changed: OrganizationID and Change are empty, and
+	// nothing says which rows did, or by whom.
+	Person, Source string
 	// Last says the pages hand it for the last time: failed once more, it goes.
 	Last bool
 }
@@ -183,6 +196,18 @@ type AppTables struct {
 	// stopped, or the app was — is handed once it watches again. Watching
 	// again replaces the rules and deliver.
 	Watch func(appID string, rules []AppEventRule, deliver func(ctx context.Context, event AppEvent) error) (stop func())
+	// Follow has an app hear, while it watches, that rows of the databases
+	// its people named were added, changed or taken out, in place of those it
+	// followed before; what waited for one no longer named goes. What the app
+	// changed itself, for whomever, isn't told, nor is a change of rows or
+	// values the person doesn't see. Changes a few seconds apart are one
+	// event, and one person hears of one database once a minute at most.
+	// Whether the app still reads it as them is Reads' to say, as it is told.
+	Follow func(ctx context.Context, appID string, follows []AppFollow) error
+	// Reads says whether an app reads a data source's database now as a
+	// person who let it: false where it isn't there, where they or the app as
+	// them can't open it, and where its organization turned the app off.
+	Reads func(ctx context.Context, appID, userID, source string) (bool, error)
 	// End takes everyone out of the app's places and drops the events that
 	// wait for it, as the app is removed: with keep its account, workspaces
 	// and tables stay, for the app installed again; without, its

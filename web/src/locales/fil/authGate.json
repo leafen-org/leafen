@@ -22,7 +22,8 @@
     "wiki": "Ang page na ibinabahagi ng link ng imbitasyong pambisita na ito ay ginagawang wiki o ibinabalik mula sa wiki, kaya hindi ka makakapasok ngayon. Hindi nagamit ang link: buksan ito muli kapag tapos na.",
     "other": "May iba pang pagbabagong ginagawa sa page na ibinabahagi ng link ng imbitasyong pambisita na ito, kaya hindi ka makakapasok ngayon. Hindi nagamit ang link: buksan ito muli kapag tapos na.",
     "movingBack": "Naka-stuck sa pagbalik ang mga block na inilipat sa pagitan ng isang page na ibinabahagi ng link ng imbitasyong pambisita na ito at ng iba pang page, kaya hindi ka muna makakapasok. Hindi nagamit ang link. Sumusubok muli ang server tuwing 5 minuto, kaya buksan itong muli sa ibang pagkakataon; kung ganito pa rin, sabihan ang nagpadala nito.",
-    "workspaceMovingBack": "Naka-stuck sa pagbalik mula sa ibang workspace ang isang page na ibinabahagi ng link ng imbitasyong pambisita na ito, kaya hindi ka muna makakapasok. Hindi nagamit ang link. Sumusubok muli ang server tuwing 5 minuto, kaya buksan itong muli sa ibang pagkakataon; kung ganito pa rin, sabihan ang nagpadala nito."
+    "workspaceMovingBack": "Naka-stuck sa pagbalik mula sa ibang workspace ang isang page na ibinabahagi ng link ng imbitasyong pambisita na ito, kaya hindi ka muna makakapasok. Hindi nagamit ang link. Sumusubok muli ang server tuwing 5 minuto, kaya buksan itong muli sa ibang pagkakataon; kung ganito pa rin, sabihan ang nagpadala nito.",
+    "databaseMovingBack": "Naka-stuck sa pagbalik ang isang database na inilipat sa pagitan ng page na ibinabahagi ng link na ito ng imbitasyon para sa bisita at ng ibang page, kaya hindi ka makakapasok sa ngayon. Hindi nagamit ang link. Sumusubok muli ang server tuwing 5 minuto, kaya buksan itong muli mamaya; kung ganoon pa rin, sabihin sa taong nagpadala nito."
   },
   "nameInvitationUsed": "Ang imbitasyong ito ay nagamit na. Humingi ng bago sa nag-imbita sa iyo.",
   "nameInvitationWithdrawn": "Ang imbitasyong ito ay binawi. Humingi ng bago sa nag-imbita sa iyo.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Inimbitahan ka",
   "invitationLeadBy": "Inimbitahan ka ni {{inviter}} na sumali sa {{place}}.",
   "invitationLeadPageBy": "Inimbitahan ka ni {{inviter}} sa page na {{place}}.",
+  "invitationLeadSharedBy": "Ibinahagi ni {{inviter}} ang {{place}} sa iyo sa {{service}}.",
   "invitationLeadTo": "Isang imbitasyon mula sa {{place}}.",
   "invitationBody": "Pumili ng pangalan at makakapasok ka na.",
   "invitationBodyAsks": "Pumili ng pangalan, pagkatapos ay humiling na sumali sa workspace na ito.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "May pampublikong address ang server, kaya mabubuksan din ito ng telepono mo.",
   "signedInLink": {
     "invitationTitle": "Gumagawa ang imbitasyong ito ng bagong account",
+    "invitationOverTitle": "Hindi magagamit ang imbitasyong ito",
     "guestLinkTitle": "Ito ay link ng imbitasyong pambisita",
     "guestLinkNotTaken": "Hindi natanggap ng {{account}} ang link ng imbitasyong pambisita na ito. Buksan itong muli, at kung hindi pa rin gumana, sabihin sa nagpadala nito.",
     "invitationBodyFor": "Imbitasyon ito para kay {{invited}} na gumawa ng account at sumali. Naka-log in ang browser na ito bilang {{account}}, kaya hindi ito ginamit dito. Buksan ito sa device ng inimbitahang tao, o sa ibang browser o private window.",

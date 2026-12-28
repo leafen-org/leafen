@@ -238,6 +238,7 @@ func decideAccessRequestAs(ctx context.Context, app core.App, deciderID, request
 		return accessRequestResponse{}, err
 	}
 	defer release()
+	ctx = withServerPersonAsked(ctx, app, requestID, approve)
 	response := accessRequestResponse{}
 	err = app.RunInTransaction(func(txApp core.App) error {
 		var err error

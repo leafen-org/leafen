@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CommentIcon, CommentSmallIcon, Copy, Pencil } from "@/icons/leafen";
 import type { LeafenIconProps } from "@/icons/leafen/iconPrimitives";
 import { copyText } from "@/lib/copyText";
-import { phoneScreen } from "@/lib/screenKind";
+import { touchScreen } from "@/lib/screenKind";
 import { useOptionalProductToast } from "@/lib/productToast";
 import styles from "./PropertyValueTools.module.css";
 
@@ -20,8 +20,8 @@ export const COMMENTLESS_PROPERTY_TYPES: ReadonlySet<string> = new Set(["title",
   "created_time", "created_by", "last_edited_time", "last_edited_by", "verification"]);
 export const COPYABLE_PROPERTY_TYPES: ReadonlySet<string> = new Set(["rich_text", "number", "date", "url", "email", "phone",
   "unique_id", "formula", "rollup", "place", "created_time", "last_edited_time"]);
-/** The values whose line on a phone, where no pointer brings the tray, keeps its "클립보드에 복사" in view: an ID's. */
-const PHONE_KEPT_COPY_TYPES: ReadonlySet<string> = new Set(["unique_id"]);
+/** The values whose line on a touch screen, a phone's or a tablet's, where no pointer brings the tray, keeps its "클립보드에 복사" in view: an ID's. */
+const TOUCH_KEPT_COPY_TYPES: ReadonlySet<string> = new Set(["unique_id"]);
 
 /** The link a value's tools open last: where, whether in a new tab, its name and its mark. */
 export type PropertyValueToolsOpen = { href: string; newTab: boolean; label: string; mark: ComponentType<LeafenIconProps> };
@@ -41,7 +41,7 @@ export type PropertyValueToolsOpen = { href: string; newTab: boolean; label: str
 export function PropertyValueTools({ place = "cell", side, type, onConfigure, onComment, commentCount, commentDrafting, commentOpen, copyValue, open }: {
   place?: "cell" | "line" | "box";
   side?: "start";
-  /** The value's kind, on a page's line: an ID's keeps its copy in view on a phone. */
+  /** The value's kind, on a page's line: an ID's keeps its copy in view on a touch screen. */
   type?: string;
   /** A rollup's "롤업 구성". */
   onConfigure?: (button: HTMLElement) => void;
@@ -58,9 +58,9 @@ export function PropertyValueTools({ place = "cell", side, type, onConfigure, on
   const { t } = useTranslation(["propertyCell", "databaseView", "rowProperties"]);
   const toast = useOptionalProductToast();
   if (!onConfigure && !onComment && !copyValue && !open) return null;
-  const kept = place === "line" && Boolean(copyValue) && Boolean(type && PHONE_KEPT_COPY_TYPES.has(type)) && phoneScreen();
+  const kept = place === "line" && Boolean(copyValue) && Boolean(type && TOUCH_KEPT_COPY_TYPES.has(type)) && touchScreen();
   return (
-    <span className={styles.tools} data-place={place} data-side={side} data-cell-value-tools data-phone-kept={kept ? "true" : undefined}>
+    <span className={styles.tools} data-place={place} data-side={side} data-cell-value-tools data-touch-kept={kept ? "true" : undefined}>
       {onConfigure ? (
         <button type="button" className={styles.tool} data-property-configure
           aria-label={t("propertyCell:configureRollup")} title={t("propertyCell:configureRollup")}

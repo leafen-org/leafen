@@ -294,12 +294,14 @@ func forwardFor(request *http.Request) (addressForward, bool) {
 // outside program's call answered there rather than redirected: an app's
 // webhooks and endpoints, whose callers mostly don't follow a
 // redirect (2026-10-20: GitHub's and Stripe's webhooks don't), so a
-// redirect would lose them while the address still forwards; and a SAML
+// redirect would lose them while the address still forwards; what programs
+// call of a service (serviceCalledByProgram); and a SAML
 // sign-in's metadata and the service hub's client metadata document, which
 // say the values of the address they are read at.
-func programServedInPlace(path string) bool {
+func programServedInPlace(request *http.Request) bool {
+	path := request.URL.Path
 	// The page carrying a sign-in over asks for its pass where the sign-in is (address_handoff.go).
-	if strings.HasPrefix(path, appEndpointAddressPrefix) || path == apiRoot+mcpServiceClientMetadataPath || path == apiRoot+addressHandoffIssuePath {
+	if strings.HasPrefix(path, appEndpointAddressPrefix) || path == apiRoot+mcpServiceClientMetadataPath || path == apiRoot+addressHandoffIssuePath || serviceCalledByProgram(request) {
 		return true
 	}
 	if saml, ok := strings.CutPrefix(path, apiRoot+"/auth/saml/"); ok {
@@ -320,7 +322,7 @@ func forwardUseOf(request *http.Request) string {
 	switch {
 	case strings.Contains(path, "/auth/providers/") || strings.Contains(path, "/auth/saml/"):
 		return "signIn"
-	case programServedInPlace(path):
+	case programServedInPlace(request):
 		return "programs"
 	case mcpAgentRequestPath(path):
 		return "agents"

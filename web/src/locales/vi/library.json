@@ -133,6 +133,7 @@
     "partial": {
       "length": "Chỉ phần đầu là tìm kiếm được — phần còn lại vượt quá độ dài mà tính năng tìm kiếm hỗ trợ",
       "size": "Không thể tìm kiếm nội dung — tệp lớn hơn 64 MB",
+      "letters": "Một số từ không thể tìm kiếm — phông chữ của chúng không cho biết đó là những chữ cái nào",
       "unread": "Không thể tìm kiếm nội dung — không đọc được tệp"
     },
     "table": "Tài liệu",

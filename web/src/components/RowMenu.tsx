@@ -32,7 +32,7 @@ import type { PageExportChoice } from "./PageExportDialog";
 import type { PagePresentationChange } from "./page/pagePresentation";
 import { usePageMenu } from "./PageMenu";
 import { useRowMenuGroups } from "./RowMenuActions";
-import { RowMenuApps } from "./RowMenuApps";
+import { useRowMenuApps } from "./RowMenuApps";
 import { RowMenuDeveloper } from "./RowMenuDeveloper";
 import { RowMenuDialogs } from "./RowMenuDialogs";
 import { RowMenuEditedFoot } from "./RowMenuEditedFoot";
@@ -50,6 +50,7 @@ import { confirmDatabasePageTrashWithSprints, readDatabasePageTrashAhead } from 
 import { takeNoticedBack, trashAlong } from "./editor/pageChangeSteps";
 import { requestPageUndo } from "./editor/pageUndo";
 import { requestPageLayoutBuilder } from "@/lib/databasePageLayout";
+import { useDeveloperMode } from "@/lib/developerMode";
 import { canPresentPage, requestPresentation } from "@/lib/pageSlides";
 import { archivesPages, copiesPageContents, pageMenuGuestRows } from "@/lib/pageReaderChrome";
 import { NativeActionMenu, NativeMenuHeader, NativeMenuSection } from "@/lib/nativeActionMenu";
@@ -221,6 +222,9 @@ function PageRowMenu({
   const { edited, lastEditorId, via } = useMenuLastEdit(session, page, inlineDatabase, showMenu && accessKnown);
   // A phone's page menu is the "작업" sheet, which keeps its own layer.
   const { phone: phoneSheet } = useSidebarLayout(true);
+  const apps = useRowMenuApps({ session, query, onOpenPanel: onOpenAppPanel, onClose: close,
+    pageId: variant === "page" && showMenu && !phoneSheet && !trashed ? page.id : undefined });
+  const developer = useDeveloperMode();
 
   useEffect(() => () => {
     operationRef.current?.abort();
@@ -474,7 +478,9 @@ function PageRowMenu({
   // Only whether the reader is a guest there: the whole list, new with each edit's time, drew the bar's
   // menu put away again with each line made (2026-11-15, its React Aria menu new each time).
   const guest = useProductPagesSelect((pages) => pages?.workspaces?.find(({ id }) => id === page.workspaceId)?.guest === true);
-  const { editsAbove, leavesAbove, move, leave, rows: guestRows, turnsWiki, toPrivate, sidebar } = useGuestRowMenu({ session, page, pages, guest, canEdit, fullAccess, favoritesList, close });
+  const { editsAbove, leavesAbove, offersTrash, move, leave, rows: guestRows, turnsWiki, toPrivate, sidebar } = useGuestRowMenu({
+    session, page, pages, guest, canEdit, fullAccess, favoritesList, alone: Boolean(databaseBlock), close });
+  const onTrash = offersTrash ? () => void trashPage() : undefined;
   const groups = useRowMenuGroups({
     guest,
     archiveState,
@@ -488,7 +494,7 @@ function PageRowMenu({
     onArchive: onPageMetadataChange ? toggleArchive : undefined,
     onCopyLink: copyLink, onCopyContents: copyContents, onDuplicate: () => duplicatePage(),
     onDuplicateWithoutContent: databasePage ? () => duplicatePage({ withoutContent: true }) : undefined,
-    // A wiki's page also goes to one's private pages; one under a page closed to the reader only there (duplicatesToPrivate).
+    // A wiki's page also goes to one's private pages; one under a page, or in a teamspace, closed to the reader only there (duplicatesToPrivate).
     onDuplicateToPrivate: (page.wikiDataSourceId && !page.isWiki) || toPrivate ? () => duplicatePage({ toPrivatePages: true }) : undefined,
     onExport: () => setExportOpen(true),
     onHistory: () => { setHistoryVersionId(undefined); setHistoryOpen(true); },
@@ -509,7 +515,7 @@ function PageRowMenu({
     onConnections: true,
     onOffline: toggleOfflinePin,
     onPresentationChange: updatePageStyle,
-    onTrash: trashPage,
+    onTrash,
     suggesting: suggesting?.active,
     onSuggesting: suggesting ? () => { suggesting.onChange(!suggesting.active); close(); } : undefined,
     onUndo: () => { close(); requestPageUndo(page.id); },
@@ -534,7 +540,7 @@ function PageRowMenu({
       onDuplicateWithoutContent: databasePage ? () => duplicatePage({ withoutContent: true }) : undefined,
       onDuplicateToPrivate: (page.wikiDataSourceId && !page.isWiki) || toPrivate ? () => duplicatePage({ toPrivatePages: true }) : undefined,
       move: openMove && { onPress: openMove }, moveDisabled: !move.moves,
-      onTrash: () => void trashPage(), trashDisabled: !editsAbove || !leavesAbove,
+      onTrash, trashDisabled: !editsAbove || !leavesAbove,
       onCustomizeLayout: databasePage ? () => { close(); requestPageLayoutBuilder({ pageId: page.id }); } : undefined,
       lock: {
         on: page.isLocked,
@@ -574,7 +580,7 @@ function PageRowMenu({
       {showMenu && phoneSheet && variant === "sidebar" ? (
         <RowMenuPhoneSidebarSheet onClose={close} actions={{
           canEdit, busy, favoritesList, guestRows, aboveClosed: !leavesAbove, moveDisabled: !move.moves, lockedForMe, onLeave: leave, favorite: { on: Boolean(favorite), onToggle: toggleFavorite },
-          sharedHead: sidebar.sharedHead, onCopyLink: copyLink, onDuplicate: () => duplicatePage(sidebar.toPrivate ? { toPrivatePages: true } : undefined), onMove: openMove, onTrash: () => void trashPage(),
+          sharedHead: sidebar.sharedHead, onCopyLink: copyLink, onDuplicate: () => duplicatePage(sidebar.toPrivate ? { toPrivatePages: true } : undefined), onMove: openMove, onTrash,
           archive: archivesPages(guest) && onPageMetadataChange && archiveState !== "inherited" && !archiveHiddenByLock
             ? { label: t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"), onToggle: toggleArchive } : undefined,
           wiki: wiki && turnsWiki && page.kind !== "database" ? { label: t(page.isWiki && page.wikiRootId === page.id ? "topBar:undoWiki" : "topBar:turnIntoWiki"), onToggle: wiki } : undefined,
@@ -593,7 +599,7 @@ function PageRowMenu({
             lockedForMe={lockedForMe} page={page} guest={guest} guestRows={guestRows} aboveClosed={!leavesAbove} sharedHead={sidebar.sharedHead} move={move} onLeave={leave}
             onCopyLink={copyLink} onDuplicate={() => duplicatePage(sidebar.toPrivate ? { toPrivatePages: true } : undefined)} onFavorite={toggleFavorite} onMove={openMove}
             onDuplicateWithoutContent={page.kind === "database" ? () => duplicatePage({ withoutContent: true }) : undefined}
-            onOpenInNewTab={openInNewTab} onRename={rename} onTrash={trashPage} onWiki={turnsWiki ? wiki : undefined} onTeamspace={turnsWiki ? toTeamspace : undefined}
+            onOpenInNewTab={openInNewTab} onRename={rename} onTrash={onTrash} onWiki={turnsWiki ? wiki : undefined} onTeamspace={turnsWiki ? toTeamspace : undefined}
             onOpenInSidePeek={() => { close(); openPagePeek(page.id); }} />
         ) : (
           <>
@@ -605,8 +611,7 @@ function PageRowMenu({
               marker="page-menu-search" onChange={setQuery} />
           </NativeMenuHeader></NativeMenuSection>
           {pageMenu.list(groups, trashed ? [] : [
-            <RowMenuApps key="apps" session={session} pageId={page.id} query={query} onOpenPanel={onOpenAppPanel} onClose={close} />,
-            query.trim() ? null : <RowMenuDeveloper key="developer" page={page} session={session} busy={busy} onClose={close} />])}
+            apps, developer && !query.trim() ? <RowMenuDeveloper key="developer" page={page} session={session} busy={busy} onClose={close} /> : null])}
           </NativeActionMenu>
           {/* A search lists rows alone, as the database page's menu. */}
           {(canEdit || trashed) && !query.trim() ? <RowMenuEditedFoot name={editorName(lastEditorId, session.user.id)}

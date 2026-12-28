@@ -37,6 +37,7 @@
     "ownAway": "This computer’s server isn’t answering",
     "server": "Connected to {{server}}",
     "serverAway": "{{server}} isn’t answering. Once it does, you can open it.",
+    "serverAwayFiles": "{{server}} isn’t answering. In Drive and Office, the files on this device still open.",
     "thisComputer": "This computer",
     "addServer": "Add another server",
     "openOwnSpace": "Open my own space on this computer",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} updates",
     "more": "More",
     "addApp": "Add app",
-    "featuredInstall": "Install",
-    "featuredAbout": "Once installed, it’s on the start screen of everyone on this server. Only administrators see this.",
-    "setAside": "Dismiss",
+    "offeredAbout": "Still off. Only administrators see it.",
     "praise": {
       "title": "Leave a kind word",
       "about": "It means a lot to us",
@@ -88,6 +87,7 @@
     "about": "App details and permissions",
     "update": "Update",
     "hide": "Hide from my screen",
+    "turnOn": "Turn on…",
     "show": "Show again",
     "turnOff": "Turn off on this server…",
     "removeApp": "Remove from this server…",
@@ -110,6 +110,29 @@
       "restarts": "The server restarts for a moment.",
       "manual": "It applies when the server restarts."
     },
+    "on": {
+      "title": {
+        "messenger": "Turn on the messenger?",
+        "drive": "Turn on the drive?",
+        "office": "Turn on the office?"
+      },
+      "messenger": "Talk in channels and direct messages, and share files.",
+      "drive": "Keep files and folders in one place and share them.",
+      "office": "Create and edit documents, spreadsheets and slides in the browser.",
+      "withDrive": "The drive is turned on too.",
+      "turning": "Turning on…",
+      "slow": "Its data is being updated to this version, which takes a while. It goes on if you close this window.",
+      "failed": {
+        "staysOff": "Couldn’t turn it on. It is off, as before.",
+        "noRoom": "The server’s disk has no room for it.",
+        "noWrite": "The server can’t write to its data folder.",
+        "noCopy": "The server couldn’t keep a copy of its data from before the update.",
+        "newer": "A newer version of Leafen updated its data. Update this server first.",
+        "step": "Its data couldn’t be updated to this version.",
+        "accounts": "It couldn’t take in the accounts that changed while it was off.",
+        "stopping": "The server is stopping or restarting. Turn it on again in a moment."
+      }
+    },
     "remove": {
       "title": "Remove {{name}}?",
       "action": "Remove",
@@ -119,7 +142,7 @@
       "dataStays": "Its data stays, and comes back if you install the same app again.",
       "goes": {
         "allowed": "what people let it do",
-        "logins": "outside logins",
+        "logins": "external logins",
         "secrets": "secrets and credentials",
         "webhooks": "webhooks",
         "schedules": "set times",
@@ -137,6 +160,7 @@
     "installedApp": "Installed app",
     "on": "On",
     "off": "Off",
+    "neverOn": "Never turned on",
     "alwaysOn": "Always on",
     "everyone": "Everyone",
     "everyoneAndGuests": "Everyone, guests too",
@@ -147,7 +171,7 @@
     "remove": "Remove",
     "update": "Update",
     "bySettings": "Turned off by the server’s settings",
-    "needsDrive": "Available once the drive is on",
+    "withDrive": "the drive is turned on too",
     "keptMessenger": "its conversations are kept",
     "keptDrive": "its files are kept",
     "keptOffice": "its documents are kept in the drive",

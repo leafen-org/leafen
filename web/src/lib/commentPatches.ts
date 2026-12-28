@@ -40,6 +40,13 @@ export function suggestionSettled(comment: NativeComment, decision: SuggestionDe
   return { ...comment, resolved: true, body: { ...body, suggestion: { ...body.suggestion, state } } as CommentBody };
 }
 
+/** A suggestion's thread as shown while its settling is being taken back: open again, its suggestion as it was. */
+export function suggestionOpened(comment: NativeComment): NativeComment {
+  const body = comment.body as CommentBody & { suggestion?: Record<string, unknown> };
+  const { state: _settled, ...suggestion } = body.suggestion ?? {};
+  return { ...comment, resolved: false, body: body.suggestion ? { ...body, suggestion } as CommentBody : body };
+}
+
 /** The thread shown as the server last said it, its settling refused. */
 export function suggestionRestored(shown: NativeComment, confirmed: NativeComment): NativeComment {
   return { ...shown, resolved: confirmed.resolved, body: confirmed.body };

@@ -253,6 +253,31 @@ func (server *Server) subscribed(ctx context.Context, in Store, userID, service 
 	return server.config.Relay.Reaches(ctx, userID)
 }
 
+// HasPhone says whether a person has a phone, on the official apps' relay,
+// with the app of the service given signed in: whoever tells them something
+// of the service's by another service's pushes leaves that phone to it.
+func (server *Server) HasPhone(ctx context.Context, userID, service string) (bool, error) {
+	devices := []storedSubscription{}
+	if err := server.config.Devices.DB().NewQuery(`
+		SELECT ` + storedSubscriptionColumns + ` FROM {{leafen_web_push_subscriptions}} AS [[any]]
+		WHERE [[any]].[[user_id]] = {:userId} AND [[any]].[[service]] = {:service} AND {:service} <> ''
+	`).WithContext(ctx).Bind(dbx.Params{"userId": userID, "service": service}).All(&devices); err != nil {
+		return false, err
+	}
+	for _, device := range devices {
+		if !PushRelayEndpoint(device.Endpoint) {
+			continue
+		}
+		if device.Session == "" || server.config.SignedIn == nil {
+			return true, nil
+		}
+		if signedIn, err := server.config.SignedIn(ctx, userID, device.Session); err != nil || signedIn {
+			return signedIn, err
+		}
+	}
+	return false, nil
+}
+
 type storedSubscription struct {
 	ID       string `db:"id"`
 	Endpoint string `db:"endpoint"`

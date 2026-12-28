@@ -55,7 +55,7 @@ export function PropertyTypeInfo({ type, dimmed = false, tip }: { type: Property
   return (
     <span className={styles.info} aria-hidden="true" data-property-type-info
       onMouseEnter={(event) => {
-        if (!mouseBringsTips()) return;
+        if (!mouseBringsTips(event)) return;
         const r = event.currentTarget.getBoundingClientRect();
         tip.show(text, { top: r.top, bottom: r.bottom, left: r.left, right: r.right }, event.currentTarget);
       }}

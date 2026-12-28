@@ -1,4 +1,5 @@
 import type { ContentGraph } from "@/contentGraph";
+import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 
 /**
  * The page/principal histories open now, by scope
@@ -40,6 +41,8 @@ export type NativeEditorHistoryScope = {
   latestStep(): unknown;
   /** A change that comes later to a step: one ⌘Z with it while it is the latest, else a step of its own; null when it was undone. */
   follow(step: unknown, change: () => void): unknown;
+  /** The page as its editor has it now, read anew or not; a reader's has none. */
+  adapter?(): NativeEditorGraphAdapter;
 };
 
 /** The history a page's editor keeps for its reader, by workspace, page and person. */

@@ -108,6 +108,9 @@
     "replyKeptInPageField": "Cette discussion a été supprimée ailleurs entre-temps ; la réponse que vous rédigiez a donc été déplacée vers le champ « Ajouter un commentaire » de la page.",
     "resolvedMeanwhile": "Cette discussion a déjà été résolue ailleurs entre-temps.",
     "reopenedMeanwhile": "Cette discussion a déjà été rouverte ailleurs entre-temps.",
+    "changedMeanwhile": "Ce commentaire a été modifié entre-temps ailleurs : il reste tel quel.",
+    "deletedStays": "Impossible de restaurer un commentaire supprimé.",
+    "settlingStays": "La page ou cette discussion a changé entre-temps : l’action n’a pas pu être annulée. La page est inchangée.",
     "failed": "Impossible de modifier la discussion. Réessayez.",
     "suggestFailed": "Impossible de laisser la suggestion. Réessayez.",
     "loadFailed": "Impossible de charger les commentaires. Réessayez."

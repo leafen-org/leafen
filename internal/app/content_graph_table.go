@@ -260,10 +260,16 @@ type graphTableValidationBlock struct {
 	Content  string `db:"content"`
 }
 
+// validateNativeTableBlockOperations checks the simple tables a change
+// touches: each holds rows alone, as wide as it is, and a row stands nowhere
+// but in a table, however the change puts it elsewhere. A change bringing back
+// blocks as they were stored (storedBlocks) may hold rows an earlier version
+// left outside one (content_graph_loose_table_rows.go).
 func validateNativeTableBlockOperations(
 	app core.App,
 	owner, pageID string,
 	operations []graphOperation,
+	storedBlocks bool,
 ) error {
 	lookupIDs := map[string]struct{}{}
 	for _, operation := range operations {
@@ -339,7 +345,8 @@ func validateNativeTableBlockOperations(
 		}
 	}
 	delete(affectedTableIDs, "")
-	if len(affectedTableIDs) == 0 {
+	placedRows := graphTableRowsPlaced(operations, virtual)
+	if len(affectedTableIDs) == 0 && len(placedRows) == 0 {
 		return nil
 	}
 	blocks, err := loadGraphTableValidationScope(
@@ -348,6 +355,7 @@ func validateNativeTableBlockOperations(
 	if err != nil {
 		return err
 	}
+	looseBefore := looseTableRows(blocks)
 	for _, operation := range operations {
 		switch operation.Kind {
 		case graphOperationKindUpsertBlock:
@@ -394,9 +402,11 @@ func validateNativeTableBlockOperations(
 				}
 			}
 		case graphBlockTypeTableRow:
-			parent, exists := blocks[block.ParentID]
-			if !exists || parent.Type != graphBlockTypeTable {
-				return graphInputError(errorCodeGraphInvalid, "A table row must be a direct child of a table.")
+			held, loose := looseBefore[block.ID]
+			if blocks[block.ParentID].Type != graphBlockTypeTable && !(loose && held == block.ParentID) && !storedBlocks {
+				if err := refuseLooseTableRow(placedRows, block); err != nil {
+					return err
+				}
 			}
 			if len(children[block.ID]) != 0 {
 				return graphInputError(errorCodeGraphInvalid, "A table row can't have child blocks.")

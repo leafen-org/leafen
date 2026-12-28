@@ -138,26 +138,32 @@ func waitingPersonSteps(app core.App, ownerID string, now time.Time, operations 
 	return steps, more, nil
 }
 
-// savePersonStep keeps a new step, ending one the same person's agent left
-// waiting for the same operation: the newer one is what it asks now. It
-// answers the one that waited until then, nil for none.
-func savePersonStep(app core.App, step storedPersonStep) (*storedPersonStep, error) {
-	var replaced *storedPersonStep
+// savePersonStep keeps a new step, ending the ones the same person's agents
+// left waiting for the same thing (personStepOperation.things): the newer one
+// is what they ask now. What waits for another thing — a second account, a
+// second service — stays beside it. It answers the ones that waited until
+// then, newest first.
+func savePersonStep(app core.App, step storedPersonStep, operation personStepOperation) ([]storedPersonStep, error) {
+	replaced := []storedPersonStep{}
 	err := app.RunInTransaction(func(tx core.App) error {
 		waiting := []storedPersonStep{}
 		if err := tx.DB().NewQuery(`SELECT ` + personStepColumns + ` FROM {{leafen_person_steps}}
 			WHERE [[owner_id]] = {:owner} AND [[operation]] = {:operation} AND [[path]] = {:path} AND [[state]] = 'waiting'
-				AND [[expires_at]] > {:now} ORDER BY [[created_at]] DESC, [[id]] DESC LIMIT 1`).
-			Bind(dbx.Params{"owner": step.OwnerID, "operation": step.Operation, "path": step.Path, "now": step.CreatedAt}).All(&waiting); err != nil {
+			ORDER BY [[created_at]] DESC, [[id]] DESC`).
+			Bind(dbx.Params{"owner": step.OwnerID, "operation": step.Operation, "path": step.Path}).All(&waiting); err != nil {
 			return err
 		}
-		if len(waiting) > 0 {
-			replaced = &waiting[0]
-		}
-		if _, err := tx.DB().NewQuery(`UPDATE {{leafen_person_steps}} SET [[state]] = 'canceled', [[updated_at]] = {:now}
-			WHERE [[owner_id]] = {:owner} AND [[operation]] = {:operation} AND [[path]] = {:path} AND [[state]] = 'waiting'`).
-			Bind(dbx.Params{"owner": step.OwnerID, "operation": step.Operation, "path": step.Path, "now": step.CreatedAt}).Execute(); err != nil {
-			return err
+		for _, before := range waiting {
+			if !operation.sameThing(before, step) {
+				continue
+			}
+			if _, err := tx.DB().NewQuery(`UPDATE {{leafen_person_steps}} SET [[state]] = 'canceled', [[updated_at]] = {:now}
+				WHERE [[id]] = {:id} AND [[state]] = 'waiting'`).Bind(dbx.Params{"id": before.ID, "now": step.CreatedAt}).Execute(); err != nil {
+				return err
+			}
+			if before.ExpiresAt > step.CreatedAt {
+				replaced = append(replaced, before)
+			}
 		}
 		_, err := tx.DB().Insert(personStepsTable, dbx.Params{
 			"id": step.ID, "owner_id": step.OwnerID, "connection_id": step.ConnectionID, "connection_name": step.ConnectionName,
@@ -167,7 +173,13 @@ func savePersonStep(app core.App, step storedPersonStep) (*storedPersonStep, err
 		}).Execute()
 		return err
 	})
-	return replaced, err
+	if err != nil {
+		return nil, err
+	}
+	for _, before := range replaced {
+		forgetPersonStepShown(app, before.ID)
+	}
+	return replaced, nil
 }
 
 // endPersonStep sets a waiting step's state, clearing a failure for one done.

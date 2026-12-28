@@ -19,11 +19,11 @@ function byPosition(left: GraphProperty, right: GraphProperty) {
   return left.position < right.position ? -1 : 1;
 }
 
-// The server keeps a property's name without surrounding spaces.
+// A name is its words with the spaces at its ends: "Note" and "Note " are two, as the server has them.
 function referenceNames(properties: readonly GraphProperty[]): ReferenceNames {
   const names: ReferenceNames = { first: new Map(), count: new Map(), names: new Map() };
   for (const property of [...properties].sort(byPosition)) {
-    const name = property.name.trim();
+    const name = property.name;
     if (!names.first.has(name)) names.first.set(name, property.id);
     names.count.set(name, (names.count.get(name) ?? 0) + 1);
     names.names.set(property.id, name);
@@ -124,7 +124,7 @@ export function graphPropertiesAfterCommit(
   for (const property of changed) {
     const stored = previous.get(property.id);
     if (!stored) continue;
-    if (stored.name.trim() !== property.name.trim() || stored.position !== property.position || stored.dataSourceId !== property.dataSourceId) {
+    if (stored.name !== property.name || stored.position !== property.position || stored.dataSourceId !== property.dataSourceId) {
       sources.add(property.dataSourceId);
       sources.add(stored.dataSourceId);
     }
@@ -155,7 +155,7 @@ export function distinctGraphPropertyNames(
   const previous = new Map(current.map((property) => [property.id, property]));
   const moved = new Set(changed.filter((property) => {
     const stored = previous.get(property.id);
-    return !stored || stored.name.trim() !== property.name.trim() || stored.dataSourceId !== property.dataSourceId;
+    return !stored || stored.name !== property.name || stored.dataSourceId !== property.dataSourceId;
   }).map((property) => property.id));
   const saved = new Map(changed.map((property) => [property.id, property]));
   const taken = new Map<string, Set<string>>();
@@ -167,13 +167,13 @@ export function distinctGraphPropertyNames(
   };
   for (const property of [...current, ...changed.filter((candidate) => !previous.has(candidate.id))]) {
     const final = saved.get(property.id) ?? property;
-    if (!moved.has(final.id)) take(final.dataSourceId, final.name.trim());
+    if (!moved.has(final.id)) take(final.dataSourceId, final.name);
   }
   return changed.map((property) => {
     if (!moved.has(property.id)) return property;
     const names = taken.get(property.dataSourceId) ?? take(property.dataSourceId, "");
-    const own = previous.get(property.id)?.name.trim();
-    const name = distinctPropertyName(property.name.trim(), own && own !== property.name.trim() ? new Set([...names, own]) : names);
+    const own = previous.get(property.id)?.name;
+    const name = distinctPropertyName(property.name, own && own !== property.name ? new Set([...names, own]) : names);
     names.add(name);
     return name === property.name ? property : { ...property, name };
   });

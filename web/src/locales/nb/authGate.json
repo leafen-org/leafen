@@ -22,7 +22,8 @@
     "wiki": "En side som denne gjesteinvitasjonslenken deler, konverteres til eller fra en wiki, så du kan ikke komme inn akkurat nå. Lenken ble ikke brukt: åpne den på nytt når det er ferdig.",
     "other": "En side som denne gjesteinvitasjonslenken deler, er opptatt med en annen endring, så du kan ikke komme inn akkurat nå. Lenken ble ikke brukt: åpne den på nytt når det er ferdig.",
     "movingBack": "Blokker som ble flyttet mellom en side som denne gjesteinvitasjonslenken deler, og en annen side, sitter fast på vei tilbake, så du kan ikke komme inn akkurat nå. Lenken ble ikke brukt. Serveren prøver på nytt hvert 5. minutt, så åpne lenken igjen senere. Hvis det fortsetter slik, si fra til den som sendte den.",
-    "workspaceMovingBack": "En side som denne gjesteinvitasjonslenken deler, sitter fast på vei tilbake fra et annet arbeidsområde, så du kan ikke komme inn akkurat nå. Lenken ble ikke brukt. Serveren prøver på nytt hvert 5. minutt, så åpne lenken igjen senere. Hvis det fortsetter slik, si fra til den som sendte den."
+    "workspaceMovingBack": "En side som denne gjesteinvitasjonslenken deler, sitter fast på vei tilbake fra et annet arbeidsområde, så du kan ikke komme inn akkurat nå. Lenken ble ikke brukt. Serveren prøver på nytt hvert 5. minutt, så åpne lenken igjen senere. Hvis det fortsetter slik, si fra til den som sendte den.",
+    "databaseMovingBack": "En database som ble flyttet mellom en side denne gjesteinvitasjonslenken deler og en annen side, sitter fast på vei tilbake, så du kan ikke komme inn akkurat nå. Lenken er ikke brukt opp. Serveren prøver på nytt hvert 5. minutt, så åpne lenken igjen senere. Hvis det ikke endrer seg, si fra til personen som sendte den."
   },
   "nameInvitationUsed": "Denne invitasjonen er allerede brukt. Be den som inviterte deg, om en ny.",
   "nameInvitationWithdrawn": "Denne invitasjonen ble trukket tilbake. Be den som inviterte deg, om en ny.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Du er invitert",
   "invitationLeadBy": "{{inviter}} ba deg om å bli med i {{place}}.",
   "invitationLeadPageBy": "{{inviter}} inviterte deg til siden {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} delte {{place}} med deg i {{service}}.",
   "invitationLeadTo": "En invitasjon fra {{place}}.",
   "invitationBody": "Velg et navn, så er du med.",
   "invitationBodyAsks": "Velg et navn, og be deretter om å bli med i dette arbeidsområdet.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Serveren har en offentlig adresse, så telefonen din kan åpne den også.",
   "signedInLink": {
     "invitationTitle": "Denne invitasjonen oppretter en ny konto",
+    "invitationOverTitle": "Denne invitasjonen kan ikke brukes",
     "guestLinkTitle": "Dette er en gjesteinvitasjonslenke",
     "guestLinkNotTaken": "{{account}} kunne ikke ta imot denne gjesteinvitasjonslenken. Åpne den på nytt, og hvis den fortsatt ikke fungerer, si fra til den som sendte den.",
     "invitationBodyFor": "Dette er en invitasjon til {{invited}} om å opprette en konto og bli med. Denne nettleseren er logget inn som {{account}}, så den ble ikke brukt her. Åpne den på enheten til den inviterte, eller i en annen nettleser eller et privat vindu.",

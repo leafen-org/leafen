@@ -33,7 +33,10 @@ export function timelineLaneHeight(kind: TimelineLaneKind, touch: boolean) {
   return { head: 32, columns: 32, row: 36, more: 33, add: 36, gap: 36, newGroup: 38 }[kind];
 }
 
-/** A table keeps every visible row's lane, even when its date is absent or outside the range; a dated row outside it keeps its lane on the canvas too. */
+/**
+ * A table keeps every visible row's lane, even when its date is absent or outside the range; a dated row outside it keeps its lane on the canvas too.
+ * So do groups without their table, an undated row's lane empty in its group; without either, a row of no date has none.
+ */
 export function projectTimelineLanes({ dated, away: awayRows = [], undated, hierarchy, groupProperty, properties, graphRows,
   pagesById, propsByDatabaseId, config, currentUserId, showTable, collapsed, adds = false, newGroup = false, subitemAddsAfter,
   groupCut }: {
@@ -87,11 +90,11 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
       else if (parent) subitemLinks.push({ row: item.row, lane: at++, first: parent.first });
       addsAfter(item.row.id, () => at++);
     }
-    return { bars, away, table: [], groups: [], kinds: [], addLanes: [], newGroupLane: undefined, laneCount: 0, undated, subitemAdds, subitemLinks, subitemElbows: elbowsOf(bars) };
+    return { bars, away, table: [], undatedLanes: [], groups: [], kinds: [], addLanes: [], newGroupLane: undefined, laneCount: 0, undated, subitemAdds, subitemLinks, subitemElbows: elbowsOf(bars) };
   }
   const byId = new Map(graphRows.map(row => [row.id, row]));
   const readValue = groupProperty ? tableGroupValueReader(groupProperty, properties, graphRows, pagesById, propsByDatabaseId) : undefined;
-  const grouper = groupProperty ? tableGrouper(groupProperty, { config, currentUserId, ...tableGroupPages(properties, graphRows, pagesById) }) : undefined;
+  const grouper = groupProperty ? tableGrouper(groupProperty, { config, currentUserId, ...tableGroupPages(properties, graphRows, pagesById, propsByDatabaseId) }) : undefined;
   // A row goes under each group its value falls in, as a table's (tableGroupsOf: a tag's, a person's).
   const groupsOf = grouper && groupProperty ? tableGroupsOf(groupProperty, grouper) : undefined;
   // A sub-item shown under its row goes in that row's groups, as a table's (projectTableRows): its top row's, whose line comes first.
@@ -114,6 +117,8 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
     : [{ key: "all", count: rows.length }];
   const datedById = new Map(dated.map(row => [row.row.id, row]));
   const bars: TimelineBarLane[] = [], table: TimelineTableLane[] = [], groups: TimelineGroupLane[] = [];
+  /** The rows of no date a grouped timeline without its table keeps a lane for, each in its group and place. */
+  const undatedLanes: TimelineTableLane[] = [];
   const kinds: TimelineLaneKind[] = [], addLanes: TimelineAddLane[] = [];
   const visibleIds = new Set<string>();
   const lane = (kind: TimelineLaneKind) => kinds.push(kind) - 1;
@@ -136,6 +141,7 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
       } else if (bar) bars.push({ ...bar, lane: lane("row"), line });
       else if (far) away.push({ ...far, lane: lane("row") });
       else if (parent) subitemLinks.push({ row: item.row, lane: lane("row"), first: parent.first });
+      else undatedLanes.push({ ...item, lane: lane("row"), line });
       addsAfter(item.row.id, () => lane("row"));
     }
     if (cut?.more) addLanes.push({ key: group.key, lane: lane("more"), more: true });
@@ -143,7 +149,7 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
     if (grouper && showTable) lane("gap");
   }
   const newGroupLane = grouper && newGroup ? lane("newGroup") : undefined;
-  return { bars, away, table, groups, kinds, addLanes, newGroupLane, laneCount: kinds.length, subitemAdds, subitemLinks,
+  return { bars, away, table, undatedLanes, groups, kinds, addLanes, newGroupLane, laneCount: kinds.length, subitemAdds, subitemLinks,
     subitemElbows: elbowsOf(bars), undated: undated.filter(item => visibleIds.has(item.row.id)) };
 }
 

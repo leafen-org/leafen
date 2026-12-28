@@ -23,9 +23,13 @@ export type StepRowsChosen = { rowIds?: readonly string[]; only?: boolean };
 export const VIEW_CHOICE_READ_EVENT = "leafen:view-choice-read";
 export type ViewChoiceRead = { chosen: string[] };
 
-/** Has the views choose `rowIds` (lines or rows) as they show them; `only`, letting go of what else they have chosen. */
+/**
+ * Has the views choose `rowIds` (lines or rows) as they show them; `only`, letting go of what else they have chosen. Each
+ * asking is a list of its own: copies pasted were named as made a moment before by the same list, taken for the one
+ * already chosen, and offline the paste left none chosen.
+ */
 export function chooseStepRows(rowIds: readonly string[], only = false) {
-  window.dispatchEvent(new CustomEvent<StepRowsChosen>(TABLE_ROWS_RESTORED_EVENT, { detail: { rowIds, only } }));
+  window.dispatchEvent(new CustomEvent<StepRowsChosen>(TABLE_ROWS_RESTORED_EVENT, { detail: { rowIds: [...rowIds], only } }));
 }
 
 /**

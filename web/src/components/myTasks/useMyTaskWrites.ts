@@ -3,9 +3,10 @@ import type { GraphRow } from "@/contentGraph";
 import type { DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import type { DatabaseMyTask, DatabaseMyTaskSource } from "@/databaseToolbarConfigWire.generated";
 import { newId } from "@/lib/ids";
-import { sendRowValues, sendTaskStatus } from "@/lib/rowValuesKept";
+import { rowValueOf, sendRowValues, sendTaskStatus } from "@/lib/rowValuesKept";
 import { holdRowTypedIn } from "@/lib/rowTypedIn";
 import { holdTypedRowValue } from "@/lib/rowValuesTyped";
+import type { TitleValue } from "@/lib/titleMerge";
 import { TYPED_VALUE_MS, typingRun } from "@/lib/valueSteps";
 import type { Session } from "@/types";
 import { dueOf, dueValue, dueWritten, sameDue, taskWithDue } from "./myTaskDue";
@@ -14,6 +15,9 @@ import type { MyTasksStep, useMyTasksUndo } from "./useMyTasksUndo";
 import type { useTaskEditsShownAtOnce } from "./useTaskEditsShownAtOnce";
 
 type ShownEdits = ReturnType<typeof useTaskEditsShownAtOnce>;
+
+// A step of one task's row, with the name it was given (`is`) over the one it had (`was`), as it was typed.
+type TaskStep = MyTasksStep & { name?: { was: string; is: string } };
 
 /** Steps made by one press, taken back and made again as one. */
 export const stepsTogether = (steps: readonly MyTasksStep[]): MyTasksStep => ({
@@ -48,8 +52,9 @@ export function useMyTaskWrites({ session, workspaceId, sources, tasks, rows, sh
       ?.find((candidate) => candidate.group === group);
     return first ? `${group}|${first.name}` : option;
   }, [sources]);
-  // `typed`: its name typed into its cell, which goes as a database's typed values do (rowValuesTyped.ts). Gives the step it makes, none for a row that changes nothing.
-  const writeTask = useCallback((row: GraphRow, typed = false): MyTasksStep | null => {
+  // `typed`: its name typed into its cell, which goes as a database's typed values do (rowValuesTyped.ts). `over`: the name it
+  // was typed on, as its field says, or the one a step taken back or made again left, which it goes over, merged with one saved since. Gives the step it makes, none for a row that changes nothing.
+  const writeTask = useCallback((row: GraphRow, typed = false, over?: TitleValue | null): TaskStep | null => {
     const read = tasks.current.get(row.id);
     if (!read) return null;
     const showing = latestShown.current.get(row.id)?.values ?? {};
@@ -88,13 +93,14 @@ export function useMyTaskWrites({ session, workspaceId, sources, tasks, rows, sh
     if (titleTyped) {
       // Kept on the device at each key and sent once, as the typing pauses or ends, over the name it was typed on: one
       // save, which the task's database's automations hear once (each key was one, 2026-11-27).
-      const value = values[titleTyped] as DatabaseRowPageValue, write = (base: DatabaseRowPageValue | null) => sendRowValues(session, task.rowId,
-        { values, ...(base ? { expected: { [titleTyped]: base } } : {}) }, holder).then(() => true);
-      writes.push(() => holdTypedRowValue({ rowId: task.rowId, propertyId: titleTyped, value, hostPageId: holder!, before: { type: "title", value: task.title } },
+      const value = values[titleTyped] as DatabaseRowPageValue, write = (now: DatabaseRowPageValue, base: DatabaseRowPageValue | null, said: boolean) => sendRowValues(session, task.rowId,
+        { values: { [titleTyped]: now }, ...(base ? { expected: { [titleTyped]: base }, overShown: !said } : {}) }, holder).then(() => true);
+      writes.push(() => holdTypedRowValue({ rowId: task.rowId, propertyId: titleTyped, value, hostPageId: holder!, before: { type: "title", value: task.title }, typedOn: over },
         write).then((saved) => { if (!saved) throw new Error("The task's name wasn't saved."); }));
     } else if (Object.keys(values).length) {
-      const mutationId = newId();
-      writes.push(() => sendRowValues(session, task.rowId, { mutationId, values }, holder));
+      const mutationId = newId(), only = Object.keys(values).length === 1 && task.titlePropertyId && values[task.titlePropertyId] ? task.titlePropertyId : "";
+      writes.push(() => sendRowValues(session, task.rowId, { mutationId, values,
+        ...(over && only ? { expected: { [only]: rowValueOf("title", over) } } : {}) }, holder));
     }
     if (!writes.length) return null;
     // What the changed cells showed before, to put back, and them again — the
@@ -105,29 +111,35 @@ export function useMyTaskWrites({ session, workspaceId, sources, tasks, rows, sh
     const back: GraphRow = { ...row, values: Object.fromEntries(Object.keys(shown).map((key) => [key, before[key]])) };
     const again: GraphRow = { ...row, values: { ...shown } };
     writeShown(row.id, shown, writes);
-    return { back: () => { writeTaskRef.current(back); }, again: () => { writeTaskRef.current(again); } };
+    if (!shown[TITLE]) return { back: () => { writeTaskRef.current(back); }, again: () => { writeTaskRef.current(again); } };
+    // Its name goes back over the one it was given, and again over the one it had: another's words saved in it since stay.
+    const name = { was: typed && over ? over.title : task.title, is: String(shown[TITLE].value ?? "") };
+    const named = (task: GraphRow, value: string): GraphRow => ({ ...task, values: { ...task.values, [TITLE]: { type: "title", value } } });
+    return { name, back: () => { writeTaskRef.current(named(back, name.was), false, { title: name.is }); },
+      again: () => { writeTaskRef.current(named(again, name.is), false, { title: name.was }); } };
   }, [ownOption, rows, session, sources, tasks, workspaceId, writeShown]);
   const writeTaskRef = useRef(writeTask);
   writeTaskRef.current = writeTask;
   // The step of the name being typed, which a key typed on joins.
-  const typing = useRef<{ key: string; rowId: string; run: number; at: number; step: MyTasksStep } | null>(null);
+  const typing = useRef<{ key: string; rowId: string; run: number; at: number; step: TaskStep } | null>(null);
   /**
    * Writes the rows a press changed as one step of the page's ⌘Z, put back
    * through this same way. `alongside`: what the press changed besides them —
    * their place in the view — taken back and made again with it. `key` names
    * the step, for another of the same press to join (moveRows).
    */
-  const commitRows = useCallback((changed: readonly GraphRow[], { alongside, typed, key }: { alongside?: MyTasksStep; typed?: boolean; key?: string } = {}) => {
+  const commitRows = useCallback((changed: readonly GraphRow[], { alongside, typed, typedOn, key }: {
+    alongside?: MyTasksStep; typed?: boolean; typedOn?: TitleValue | null; key?: string } = {}) => {
     // The task typed in stands where it is till the typing ends (rowTypedIn.ts).
     if (typed && changed.length === 1) holdRowTypedIn(rows.current.find(({ id }) => id === changed[0].id));
-    const steps = changed.flatMap((row) => writeTask(row, typed) ?? []);
+    const steps: TaskStep[] = changed.flatMap((row) => writeTask(row, typed, typed ? typedOn : null) ?? []);
     if (alongside) steps.push(alongside);
     if (!steps.length) return null;
-    // A name typed on is one step, as a database's value is (valueSteps.ts).
+    // A name typed on, as it was left, is one step, as a database's value is (valueSteps.ts).
     if (typed && steps.length === 1) {
-      const last = typing.current, rowId = changed[0].id, run = typingRun(), at = Date.now();
-      if (last && last.rowId === rowId && last.run === run && at - last.at < TYPED_VALUE_MS && recordStep.isLatest(last.key)) {
-        last.step.again = steps[0].again;
+      const last = typing.current, rowId = changed[0].id, run = typingRun(), at = Date.now(), given = steps[0].name;
+      if (last?.step.name && given?.was === last.step.name.is && last.rowId === rowId && last.run === run && at - last.at < TYPED_VALUE_MS && recordStep.isLatest(last.key)) {
+        last.step.name.is = given.is;
         last.at = at;
         return last.step;
       }

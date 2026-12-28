@@ -73,6 +73,9 @@ func databaseAutomationEventsRefusal(trigger databaseAutomationTrigger) error {
 // or nil.
 func databaseAutomationConditionRefusal(index int, condition databaseAutomationTriggerCondition) error {
 	at := fmt.Sprintf("trigger.conditions[%d].", index)
+	if condition.Closed {
+		return refuse(errDatabaseAutomationPropertyHidden, "%sclosed is a condition's on a property this account can't see: someone who sees it can change the automation", at)
+	}
 	switch condition.Type {
 	case databaseAutomationTriggerRowAdded:
 		if condition.PropertyID != "" || condition.Operator != "" || len(condition.Value) > 0 {

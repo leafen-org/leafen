@@ -21,10 +21,11 @@
 import { windowHasTabs } from "./appWindow";
 import { loadSession } from "./authSessionStore";
 import type { Session } from "./authWire.generated";
+import { makeRoom } from "./cardRoom";
 import { closeMark } from "./closeMark";
 import { openSignOut } from "./commonSignIn";
-import { makeRoom } from "./earlyAccess";
-import { languageRead, wordsFrom } from "./sharedWords";
+import { standCard } from "./languageKnown";
+import { wordsFrom } from "./sharedWords";
 import en from "./locales/en/signedInByLink.json";
 import "./signedInByLink.css";
 
@@ -82,15 +83,13 @@ function sessionToSay(): Session | null {
 export function sayWhoseSignIn(): () => void {
   // A screen framed in another leaves it to the one around it.
   if (typeof window === "undefined" || window.parent !== window) return () => undefined;
-  let card: HTMLElement | null = null, ends = 0;
-  const away = () => { window.clearTimeout(ends); card?.remove(); card = null; };
+  let takeAway: (() => void) | null = null, ends = 0;
+  const away = () => { window.clearTimeout(ends); takeAway?.(); takeAway = null; };
   const follow = () => {
     const session = sessionToSay();
     if (!session) return away();
-    if (card) return;
-    card = drawCard(session, () => { forget(); away(); });
-    document.body.append(card);
-    makeRoom(card);
+    if (takeAway) return;
+    takeAway = standCard((language) => drawCard(session, language, () => { forget(); away(); }), makeRoom);
     ends = window.setTimeout(follow, SAID_FOR_MS);
   };
   // Closed, or signed out, in another tab.
@@ -100,8 +99,8 @@ export function sayWhoseSignIn(): () => void {
   return () => { window.removeEventListener("storage", heard); away(); };
 }
 
-function drawCard(session: Session, close: () => void): HTMLElement {
-  const language = languageRead(), words = wordsIn(language);
+function drawCard(session: Session, language: string, close: () => void): HTMLElement {
+  const words = wordsIn(language);
   const name = session.user.name?.trim() ?? "", email = session.user.email?.trim() ?? "";
   const card = document.createElement("section");
   card.className = "leafen-signed-in-card";

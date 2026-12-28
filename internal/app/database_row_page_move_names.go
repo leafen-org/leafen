@@ -47,7 +47,8 @@ func databaseRowPageMoveNameStem(name string) string {
 // databaseRowPageMoveTargets chooses the target property for each source
 // property but the title: for one the move being undone made (made), the
 // property it was made of, whatever either is named by now, while it takes the
-// value as it is; then those of its own name first.
+// value as it is; then one of its very name, then those whose names read the
+// same.
 func databaseRowPageMoveTargets(
 	sources, targets []databaseRowPageProperty, sourceTitleID, targetTitleID string, made *databaseRowPageMoveMade,
 ) map[string]databaseRowPageProperty {
@@ -63,6 +64,7 @@ func databaseRowPageMoveTargets(
 		}
 	}
 	for _, matches := range []func(source, target databaseRowPageProperty) bool{
+		func(source, target databaseRowPageProperty) bool { return source.Name == target.Name },
 		func(source, target databaseRowPageProperty) bool {
 			return normalizedDatabaseRowPagePropertyName(source.Name) == normalizedDatabaseRowPagePropertyName(target.Name)
 		},

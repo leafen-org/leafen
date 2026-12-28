@@ -143,12 +143,13 @@ func readMCPVersionDatabase(app core.App, authority mcpAuthority, target mcpHist
 	if err != nil {
 		return mcpVersionDatabaseState{}, err
 	}
+	sight := agentSettingsSight(app, authority)
 	for _, sourceID := range database.SourceIDs {
 		held, found := materialized.Databases[sourceID]
 		if !found || held.Source == nil {
 			continue
 		}
-		source, err := mcpVersionSourceOf(app, access, sourceID, held)
+		source, err := mcpVersionSourceOf(app, access, sight, sourceID, held)
 		if err != nil {
 			return mcpVersionDatabaseState{}, err
 		}
@@ -178,6 +179,9 @@ func readMCPVersionDatabase(app core.App, authority mcpAuthority, target mcpHist
 			if json.Unmarshal(view.Config, &config) != nil || config == nil {
 				config = map[string]any{}
 			}
+			if config, _, _, err = sight.viewConfig(sourceID, config); err != nil {
+				return mcpVersionDatabaseState{}, err
+			}
 			position := view.Position
 			if tab, listed := order[view.ID]; listed {
 				position = tab
@@ -197,7 +201,11 @@ func readMCPVersionDatabase(app core.App, authority mcpAuthority, target mcpHist
 	return state, nil
 }
 
-func mcpVersionSourceOf(app core.App, access *pageHistoryPropertyAccess, sourceID string, held pageHistoryDatabaseState) (mcpVersionSource, error) {
+// mcpVersionSourceOf is a data source as a version holds it, its properties'
+// settings as the agent reads them now (settings_as_shown.go).
+func mcpVersionSourceOf(
+	app core.App, access *pageHistoryPropertyAccess, sight *settingsSight, sourceID string, held pageHistoryDatabaseState,
+) (mcpVersionSource, error) {
 	ids, err := loadNotionPropertyIDs(app, sourceID)
 	if err != nil {
 		return mcpVersionSource{}, err
@@ -211,12 +219,16 @@ func mcpVersionSourceOf(app core.App, access *pageHistoryPropertyAccess, sourceI
 				continue
 			}
 		}
+		shown, err := sight.rawPropertyConfig(sourceID, property.Type, property.Config)
+		if err != nil {
+			return mcpVersionSource{}, err
+		}
 		config := map[string]any{}
-		if json.Unmarshal(property.Config, &config) != nil || config == nil {
+		if json.Unmarshal(shown, &config) != nil || config == nil {
 			config = map[string]any{}
 		}
 		source.Properties = append(source.Properties, notionMCPDataSourceProperty{ID: property.ID, Name: property.Name, Type: property.Type, Config: config})
-		source.Configs[property.ID] = string(property.Config)
+		source.Configs[property.ID] = string(shown)
 	}
 	return source, nil
 }
@@ -448,7 +460,13 @@ func (reader mcpVersionRowReader) values(source mcpVersionSource, rowID string, 
 	if err != nil {
 		return nil, "", err
 	}
+	closed := map[string]bool{}
 	if reader.access != nil {
+		for _, property := range source.Properties {
+			if closed[property.ID], err = reader.access.hidesValue(rowID, property.ID, held.Values); err != nil {
+				return nil, "", err
+			}
+		}
 		if err := reader.access.redactValues(rowID, held.Values); err != nil {
 			return nil, "", err
 		}
@@ -461,6 +479,7 @@ func (reader mcpVersionRowReader) values(source mcpVersionSource, rowID string, 
 	for _, property := range mcpSQLiteVisibleProperties(source.Properties) {
 		stored := storedNotionDatabaseRowPageProperty{
 			ID: property.ID, Type: property.Type, Name: property.Name, Config: source.Configs[property.ID], PublicID: source.IDs.publicID(property.ID),
+			Closed: closed[property.ID],
 		}
 		if value, found := held.Values[property.ID]; found && len(value.Value) > 0 && string(value.Value) != "null" {
 			stored.ValueType = sql.NullString{String: value.Type, Valid: true}

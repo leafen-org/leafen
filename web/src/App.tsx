@@ -29,7 +29,7 @@ import { SlowScreenLoadNotice } from "@/components/product/SlowScreenLoadNotice"
 import { PAGES_PATH, replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
 import { fetchRuntimeConfig, refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
-import { clearSessionIfCurrent, followSessionRenewals, followStoredSession, loadSession } from "@/lib/authSessionStore";
+import { clearSessionIfCurrent, followSessionRenewals, followStoredSession, loadSession, signedInAgain } from "@/lib/authSessionStore";
 import { rememberReauthReturnPath, signedInSignInAddressGoesTo, signOutComesBackTo } from "@/lib/reauthReturnPath";
 import { isPackagedClient } from "@/lib/packagedOrigins";
 import { isServicePlace, isSignOutAddress, openSignOut, signInAddress } from "@/components/auth/commonSignIn";
@@ -294,8 +294,10 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
       const byHand = signedOutByHand(session);
       // One that ended with the server's data says so (lib/dataEpoch.ts). The account's tabs wait for it too.
       if (!byHand) rememberReauthReturnPath(session.user.id);
-      if (!byHand) await tabsWaitFor(session.user.id);
-      const ended = byHand ? false : await markEndedByServer(session);
+      // Signed in again in another window meanwhile, the account's tabs wait for nothing, and this page goes on in that sign-in, below.
+      const again = await signedInAgain(session);
+      if (!byHand && !again) await tabsWaitFor(session.user.id);
+      const ended = byHand || again ? false : await markEndedByServer(session);
       await clearSessionIfCurrent(session, true);
       if (heldSession.current?.token !== session.token) return;
       // Ended by the server, what this device keeps of the account goes as at

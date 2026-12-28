@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Cet espace de travail est géré par une application. Les personnes qui peuvent utiliser l’application voient cette page, et le propriétaire ou l’administrateur informatique de l’organisation les choisit.",
   "noAccessOpenApp": "Ouvrir le plugin",
   "noAccessOpenPlatform": "Ouvrir l’application",
+  "noAccessUnproven": "Il n’est pas encore confirmé que <name>{{account}}</name> vous appartient ; une invitation à cette adresse ne vous ouvre donc aucune page. Entrez par le lien d’invitation que vous avez reçu, ou demandez à la personne qui a partagé la page de la partager avec vous nommément.",
   "noAccessAccount": "Connecté en tant que <name>{{account}}</name>",
   "noAccessAddAccount": "Ajouter un autre compte",
   "requestAccess": "Demander l’accès",

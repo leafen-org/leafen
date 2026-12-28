@@ -53,9 +53,10 @@ export function useRowPageTitle({ rowId, cell, write, named, record }: {
   return {
     value,
     spans,
-    rename(title: string, spans?: TextSpan[]) {
+    /** The name its path's rename box typed, over the one typed on there. */
+    rename(title: string, spans: TextSpan[] | undefined, typedOn: TitleValue) {
       setRenamed({ rowId, title, spans });
-      write?.(title, spans);
+      void Promise.resolve(write?.(title, spans, typedOn)).catch(() => undefined);
     },
     /** The row's title as typed, over the title it was typed on, as the heading keeps it on the device. */
     kept: record ? (change: RichTextCellChange): FieldKept => ({ recordKey: rowValueRecord(rowId, record.propertyId), kind: "rowValue",

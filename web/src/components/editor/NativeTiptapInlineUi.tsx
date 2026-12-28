@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { TextSelection, type Transaction } from "@tiptap/pm/state";
+import type { Transaction } from "@tiptap/pm/state";
 import { popoverAnchorOf, type PopoverRect } from "@/lib/popoverPlacement";
+import { caretAfterEquation } from "./caretAfterEquation";
 import { InlineEquationEditor } from "./InlineEquationEditor";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
 import { showEquationDraft, withoutEquationDraft } from "./nativeTiptapEquationDraft";
@@ -60,13 +61,10 @@ export function NativeTiptapInlineUi() {
     onCancel={() => {
       requestRef.current = null; setRequest(null);
       if (editor.isDestroyed) return;
-      // Closed, it leaves the line as it was and the caret after its place,
-      // the words no longer chosen: a word chosen, ⌘⇧E, Escape — a letter
-      // typed goes in right after the word.
+      // Closed, it leaves the line as it was, a chosen word it was made over no longer chosen.
       const range = adapter.isCurrent() ? resolveNativeTiptapRange(editor.state, adapter.collaborationDocument, request) : null;
       const tr = withoutEquationDraft(editor.state.tr).setMeta("addToHistory", false);
-      if (range) tr.setSelection(TextSelection.create(tr.doc, range.to));
-      editor.view.dispatch(tr); editor.view.focus();
+      editor.view.dispatch(range ? caretAfterEquation(tr, range.to) : tr); editor.view.focus();
     }} onDone={tex => {
       requestRef.current = null; setRequest(null);
       if (editor.isDestroyed) return;
@@ -79,8 +77,7 @@ export function NativeTiptapInlineUi() {
           const atom = editor.schema.nodes.nativeAtom.create({ text: tex, payload: JSON.stringify({ equation: tex }) }, null, marks);
           tr.replaceWith(range.from, range.to, atom);
         } else tr.delete(range.from, range.to);
-        tr.setSelection(TextSelection.create(tr.doc, range.from + (tex ? 1 : 0)));
-        editor.view.dispatch(tr); editor.view.focus();
+        editor.view.dispatch(caretAfterEquation(tr, range.from + (tex ? 1 : 0))); editor.view.focus();
       });
     }} />;
 }

@@ -24,7 +24,7 @@ func databaseContainerPickerSketchProperties(table string) string {
 // Read only property definitions of authorized cards: their first three, and
 // the three their sketch shows. The thumbnail uses metadata and option
 // examples, not private row content.
-func fillDatabaseContainerPickerPreviews(app core.App, closer func() searchMentionCloser, response *databaseContainerPickerResponse) error {
+func fillDatabaseContainerPickerPreviews(app core.App, readerID string, closer func() searchMentionCloser, response *databaseContainerPickerResponse) error {
 	ids := []string{}
 	seen := map[string]bool{}
 	for _, item := range response.Items {
@@ -37,11 +37,11 @@ func fillDatabaseContainerPickerPreviews(app core.App, closer func() searchMenti
 		return nil
 	}
 	encoded, _ := json.Marshal(ids)
-	first, err := readDatabaseContainerPickerProperties(app, closer, string(encoded), databaseContainerPickerFirstProperties)
+	first, err := readDatabaseContainerPickerProperties(app, readerID, closer, string(encoded), databaseContainerPickerFirstProperties)
 	if err != nil {
 		return err
 	}
-	sketch, err := readDatabaseContainerPickerProperties(app, closer, string(encoded), databaseContainerPickerSketchProperties)
+	sketch, err := readDatabaseContainerPickerProperties(app, readerID, closer, string(encoded), databaseContainerPickerSketchProperties)
 	if err != nil {
 		return err
 	}
@@ -54,8 +54,9 @@ func fillDatabaseContainerPickerPreviews(app core.App, closer func() searchMenti
 
 // readDatabaseContainerPickerProperties reads each source's first three
 // properties in order (one of the orders above, given the table it reads), by
-// source, a button's steps as the list's reader reads them.
-func readDatabaseContainerPickerProperties(app core.App, closer func() searchMentionCloser, ids string, order func(table string) string) (map[string][]graphProperty, error) {
+// source, a button's steps as the list's reader reads them, but those closed
+// to them, whose place no other takes.
+func readDatabaseContainerPickerProperties(app core.App, readerID string, closer func() searchMentionCloser, ids string, order func(table string) string) (map[string][]graphProperty, error) {
 	properties := []struct {
 		ID           string `db:"id"`
 		DataSourceID string `db:"data_source_id"`
@@ -80,10 +81,20 @@ func readDatabaseContainerPickerProperties(app core.App, closer func() searchMen
 		return nil, err
 	}
 	bySource := map[string][]graphProperty{}
+	settings := newSettingsSight(app, readerID)
 	for _, property := range properties {
+		if closed, err := settings.propertyClosed(property.ID, unnamed); err != nil {
+			return nil, err
+		} else if closed {
+			continue
+		}
+		config, err := settings.rawPropertyConfig(property.DataSourceID, property.Type, json.RawMessage(property.Config))
+		if err != nil {
+			return nil, err
+		}
 		bySource[property.DataSourceID] = append(bySource[property.DataSourceID],
 			graphProperty{ID: property.ID, DataSourceID: property.DataSourceID, Type: property.Type, Name: property.Name,
-				Position: property.Position, Config: propertyConfigAsRead(property.Type, json.RawMessage(property.Config), closer)})
+				Position: property.Position, Config: propertyConfigAsRead(property.Type, config, closer)})
 	}
 	return bySource, nil
 }

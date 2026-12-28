@@ -7,9 +7,9 @@ export type LinkWindowTarget = { from: number; to: number } | null;
 type Marked = { target: LinkWindowTarget; set: DecorationSet };
 const key = new PluginKey<Marked>("nativeLinkTarget");
 
-/** Marks, in `tr`, the words a link window is open on; null takes the mark away. */
+/** Marks, in `tr`, the words a link window is open on, what `tr` writes undone as any change is; null takes the mark away. */
 export function withLinkWindowTarget(tr: Transaction, target: LinkWindowTarget) {
-  return tr.setMeta(key, target).setMeta("addToHistory", false);
+  return tr.setMeta(key, target);
 }
 
 /** Marks the words a link window is open on, or with null takes the mark away. */
@@ -17,7 +17,7 @@ export function markLinkWindowTarget(view: EditorView, target: LinkWindowTarget)
   if (view.isDestroyed) return;
   const current = key.getState(view.state)?.target ?? null;
   if (current === target || (current && target && current.from === target.from && current.to === target.to)) return;
-  view.dispatch(withLinkWindowTarget(view.state.tr, target));
+  view.dispatch(withLinkWindowTarget(view.state.tr, target).setMeta("addToHistory", false));
 }
 
 /**

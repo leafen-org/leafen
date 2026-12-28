@@ -3,30 +3,25 @@ package app
 import (
 	"encoding/json"
 	"strings"
-
-	"ganigeorgiev.com/pocketbase/dbx"
-	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // A page a relation gives knows its data source ("block@<source>"), and its
-// prop() reads that source's property, as Notion's check reads it (seen
-// 2026-11-21 through its API and editor, synthetic databases under
-// a Notion test page): through a relation to the formula's own source,
+// prop() reads that source's property, by one rule for the screen's editor,
+// the public API and an agent's tools (web formulaPropertyTypes.ts):
 // prop("Rel").first().prop("Text") * 2 is math on text and number and
-// prop("Rel").first().prop("Nope") names Nope as a property not found; a
-// formula a request writes can't name a property of another source's page —
-// each such name is not found, as Notion's API refuses it, while a stored
-// formula (one its editor saved) is of what it gives there. A value that
-// isn't a page reading a property is refused as such where its name is
-// valid — its own source's, a list of pages its pages' source's —, and a
-// page's prop() with other than one written name as a function not found.
+// prop("Rel").first().prop("Nope") names Nope as a property not found,
+// whether Rel leads to the formula's own source or another, in a formula
+// written to a data source and in a new database's alike (2026-12-27: until
+// then a request naming another source's property was refused, that name as
+// not found). What the writer can't see has no name here
+// (notion_formula_writer.go). A value that isn't a page reading a property is
+// refused as such where its name is valid — its own source's, a list of pages
+// its pages' source's —, and a page's prop() with other than one written name
+// as a function not found.
 
 // notionFormulaPages gives the type of a page's property in a formula, by the
 // page's source and the property's name, and whether that source has it.
 type notionFormulaPages func(source, name string) (string, bool)
-
-// notionFormulaRelated gives another data source's properties.
-type notionFormulaRelated func(source string) []notionFormulaCheckProperty
 
 const notionFormulaPagePrefix = "block@"
 
@@ -100,43 +95,54 @@ func (checker *notionFormulaChecker) pageProperty(values []*databaseFormulaNode,
 	return kind
 }
 
-// requestPages are the pages a formula a request writes reads: its own
-// source's, by the types properties gives; another source's name none.
-func notionFormulaRequestPages(own string, properties map[string]string) notionFormulaPages {
-	return func(source, name string) (string, bool) {
-		if source != own {
-			return "", false
-		}
-		kind, exists := properties[name]
-		return kind, exists
-	}
-}
-
 // withSources lets the kinds read the pages of their own source (own) and of
-// others (related), each source's kinds worked out once.
-func (kinds *notionFormulaPropertyKinds) withSources(own string, related notionFormulaRelated) *notionFormulaPropertyKinds {
-	kinds.own, kinds.related = own, related
+// others, each source's kinds worked out once, as writer sees them.
+func (kinds *notionFormulaPropertyKinds) withSources(own string, writer *notionFormulaWriter) *notionFormulaPropertyKinds {
+	kinds.own, kinds.writer = own, writer
 	kinds.sources = map[string]*notionFormulaPropertyKinds{own: kinds}
 	return kinds
 }
 
-// storedPage is a page's property as a stored formula reads it: of its own
-// source or another, as that source has it.
-func (kinds *notionFormulaPropertyKinds) storedPage(source, name string) (string, bool) {
-	other, known := kinds.sources[source]
-	if !known {
-		if kinds.related == nil || source == "" {
-			return "", true
-		}
-		other = newNotionFormulaPropertyKinds(kinds.related(source))
-		other.own, other.related, other.sources = source, kinds.related, kinds.sources
-		kinds.sources[source] = other
+// ofPage is a page's property as its own source has it, by its name, or its
+// ID or a name it had (named), and the page's own created and edited fields
+// where no property is called so, as the formula's own page has them (a formula
+// reading a related page's Created Time worked out but was refused where it was
+// written, 2026-12-28); one closed to the writer that the formula named before
+// is there, of a type they aren't told.
+func (kinds *notionFormulaPropertyKinds) ofPage(source, name string) (string, bool) {
+	if kinds.writer != nil && kinds.writer.held[name] {
+		return "", true
 	}
-	index, found := other.byName[name]
-	if !found {
+	other := kinds.source(source)
+	if other == nil {
+		return "", true
+	}
+	if index, found := other.named(name); found && !kinds.writer.closed(other.scope[index].ID) {
+		return other.of(index), true
+	}
+	field, own := databaseFormulaPageFields[name]
+	if !own {
 		return "", false
 	}
-	return other.of(index), true
+	return notionFormulaPropertyType(field), true
+}
+
+// source is the kinds of a source, each worked out once; nil where they
+// aren't known.
+func (kinds *notionFormulaPropertyKinds) source(source string) *notionFormulaPropertyKinds {
+	if other, known := kinds.sources[source]; known && source == kinds.own {
+		return other
+	}
+	if source != "" && kinds.reads != nil {
+		return kinds.reads(source)
+	}
+	if other, known := kinds.sources[source]; known || source == "" || kinds.writer == nil {
+		return other
+	}
+	other := newNotionFormulaPropertyKinds(kinds.writer.related(source))
+	other.own, other.writer, other.sources = source, kinds.writer, kinds.sources
+	kinds.sources[source] = other
+	return other
 }
 
 // notionFormulaPropertyKind is a property's type in a formula; a relation's
@@ -146,31 +152,6 @@ func notionFormulaPropertyKind(nativeType, config string) string {
 		return notionFormulaListOf(notionFormulaPage(notionFormulaRelationTarget(config)))
 	}
 	return notionFormulaPropertyType(nativeType)
-}
-
-// notionFormulaRelatedLoader reads another data source's properties.
-func notionFormulaRelatedLoader(app core.App) notionFormulaRelated {
-	return func(source string) []notionFormulaCheckProperty {
-		rows := []struct {
-			ID     string `db:"id"`
-			Name   string `db:"name"`
-			Type   string `db:"type"`
-			Config string `db:"config"`
-		}{}
-		// dropped read: unread, the related properties read as none and the formula is refused as naming none found, the narrower side
-		if err := app.DB().NewQuery(`
-			SELECT [[id]], [[name]], [[type]], [[config]] FROM {{leafen_database_properties}}
-			WHERE [[data_source_id]] = {:source} AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
-			ORDER BY [[position]], [[id]]
-		`).Bind(dbx.Params{"source": source}).All(&rows); err != nil {
-			return nil
-		}
-		properties := make([]notionFormulaCheckProperty, 0, len(rows))
-		for _, row := range rows {
-			properties = append(properties, notionFormulaCheckProperty{ID: row.ID, Name: row.Name, Type: row.Type, Config: row.Config})
-		}
-		return properties
-	}
 }
 
 // A property a formula names that isn't found leaves every property it names

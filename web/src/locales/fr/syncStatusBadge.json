@@ -107,8 +107,9 @@
     "workspaceMoved": "L’espace de travail de cette page a été déplacé vers un autre serveur, elle ne peut donc pas être modifiée ici.",
     "workspaceSending": "L’espace de travail de cette page est en cours de déplacement vers un autre serveur, elle ne peut donc pas être modifiée ici.",
     "workspaceMoving": "Cette page est en cours de déplacement vers un autre espace de travail, elle ne peut donc pas être ouverte pour le moment. Elle s’ouvrira de nouveau une fois arrivée à destination.",
-    "movingBack": "Cette page est en lecture seule pour le moment, car des blocs déplacés entre elle et une autre page sont bloqués au retour. Rien n’est perdu. Vous pourrez la modifier de nouveau une fois les blocs revenus ; s’ils restent bloqués pendant environ un jour, un administrateur du serveur peut libérer la page dans Administration du serveur → Sauvegardes.",
-    "workspaceMovingBack": "Cette page est en lecture seule pour le moment, car elle est bloquée pendant son retour depuis un autre espace de travail. Rien n’est perdu. Vous pourrez la modifier de nouveau une fois qu’elle sera revenue ; si elle reste bloquée pendant environ un jour, un administrateur du serveur peut la libérer dans Administration du serveur → Sauvegardes."
+    "movingBack": "Ce contenu est en lecture seule pour le moment, car des blocs ou une base de données déplacés vers une autre page sont bloqués au retour. Rien n’est perdu. Vous pourrez le modifier de nouveau une fois qu’ils seront revenus ; s’ils restent bloqués pendant environ un jour, un administrateur du serveur peut les libérer dans Administration du serveur → Sauvegardes.",
+    "workspaceMovingBack": "Cette page est en lecture seule pour le moment, car elle est bloquée pendant son retour depuis un autre espace de travail. Rien n’est perdu. Vous pourrez la modifier de nouveau une fois qu’elle sera revenue ; si elle reste bloquée pendant environ un jour, un administrateur du serveur peut la libérer dans Administration du serveur → Sauvegardes.",
+    "databaseMovingBack": "Une base de données en cours de déplacement est bloquée au retour ; elle ne peut donc pas être modifiée pour le moment, et cette page ne peut pas être déplacée, dupliquée, partagée ni supprimée dans son ensemble. Rien n’est perdu, et vous pouvez toujours modifier le texte et les autres bases de données. Si elle reste bloquée pendant environ un jour, un administrateur du serveur peut la libérer dans Administration du serveur → Sauvegardes."
   },
   "offlinePill": {
     "label": "Hors ligne",
@@ -120,6 +121,13 @@
     "retryHint": "Appuyez pour tenter de vous connecter maintenant",
     "heldLabel": "Non enregistré",
     "heldHint": "Appuyez pour revoir l’avis"
+  },
+  "liveLost": {
+    "label": "Pas de connexion en direct",
+    "tip": "Vous êtes connecté au serveur, mais les connexions en direct ne s’ouvrent pas. Ce que vous saisissez dans cette page est conservé sur cet appareil et envoyé dès qu’une s’ouvre. Votre réseau, ou un proxy devant le serveur, les bloque peut-être.",
+    "tipReadOnly": "Vous êtes connecté au serveur, mais les connexions en direct ne s’ouvrent pas : ce que les autres modifient ne s’affiche pas tout de suite. Votre réseau, ou un proxy devant le serveur, les bloque peut-être.",
+    "notice": "Pas de connexion en direct · Ce que vous saisissez dans cette page est conservé sur cet appareil et envoyé dès qu’une connexion s’ouvre",
+    "noticeReadOnly": "Pas de connexion en direct · Ce que les autres modifient ne s’affiche pas tout de suite"
   },
   "unsavedMark": {
     "saving": "Enregistrement…",

@@ -10,6 +10,7 @@
   "editProperty": "編輯屬性",
   "verified": "已驗證",
   "verifiedUntil": "有效至 {{date}}",
+  "verificationExpiredAgo": "已於 {{ago}} 過期",
   "verifiedForTip": "由 <name>{{name}}</name> 驗證，有效期為 {{start}} 至 {{end}}（{{time}}）",
   "verifiedOnTip": "由 <name>{{name}}</name> 於 {{date}} 驗證",
   "verificationFilterVerified": "已驗證",

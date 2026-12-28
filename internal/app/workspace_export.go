@@ -45,6 +45,8 @@ type workspaceExportJobPayload struct {
 	// LinkedView is the linked database a database export was asked for by
 	// (workspace_export_linked_view.go).
 	LinkedView *workspaceExportLinkedView `json:"linkedView,omitempty"`
+	// Views are what the asker's screen shows of its databases.
+	Views *workspaceExportViews `json:"views,omitempty"`
 	// CarriedPrivateOf are the people whose private pages a workspace move's
 	// bundle carries to their accounts there; such a bundle goes only from
 	// server to server, never to its owner (workspaceExportResponse).
@@ -65,7 +67,10 @@ type workspaceExportAdmissionInput struct {
 	Options     workspaceExportOptions
 	// Scope is the one its request names; a linked database's stands for
 	// its first source at admission (resolveWorkspaceExportLinkedView).
-	Scope       workspaceExportScope
+	Scope workspaceExportScope
+	// Views are what the asker's screen shows of its databases
+	// (workspace_export_chosen_views.go).
+	Views       *workspaceExportViews
 	RequestID   func(sourceRevision string) string
 	NotionAdmin *notionAdminSpaceExportJobMetadata
 	Language    string
@@ -125,8 +130,9 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 	sentTargetID := scope.TargetID
 	scope.TargetID = workspaceExportScopeTargetID(event.App, scope)
 	options, valid := normalizeWorkspaceExportOptions(input.Format, input.Options)
-	if input.RequestID == "" || len([]rune(input.RequestID)) > maxWorkspaceExportRequestIDRunes || !scopeValid || !valid {
-		fields := workspaceExportRefusedFields(input.Format, input.Scope, input.Options)
+	views, wrongViews := normalizeWorkspaceExportViews(input.Format, options, input.Views)
+	if input.RequestID == "" || len([]rune(input.RequestID)) > maxWorkspaceExportRequestIDRunes || !scopeValid || !valid || len(wrongViews) > 0 {
+		fields := append(workspaceExportRefusedFields(input.Format, input.Scope, input.Options), wrongViews...)
 		apiErrorAbout(event, nil, fields...)
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, refusalMessage("Check the export details.",
 			firstNonempty(newIDProblem("requestId", input.RequestID, maxWorkspaceExportRequestIDRunes), strings.TrimPrefix(apiErrorWrongSentence(fields), "Check "))))
@@ -145,7 +151,7 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 	result := workspaceExportAdmissionResult{}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		result, err = admitWorkspaceExportInTransaction(txApp, workspaceExportAdmissionInput{
-			ActorID: user.Id, WorkspaceID: workspaceID, Format: input.Format, Scope: scope, Options: options,
+			ActorID: user.Id, WorkspaceID: workspaceID, Format: input.Format, Scope: scope, Options: options, Views: views,
 			RequestID: func(string) string { return input.RequestID }, Language: language, TellWhenEnded: true,
 		})
 		return err
@@ -189,7 +195,13 @@ func admitWorkspaceExportInTransaction(
 	input workspaceExportAdmissionInput,
 ) (workspaceExportAdmissionResult, error) {
 	result := workspaceExportAdmissionResult{JobID: "workspace-export-" + security.RandomString(15)}
-	scope, linkedView, err := resolveWorkspaceExportLinkedView(app, input.ActorID, input.WorkspaceID, input.Scope)
+	askedViews := workspaceExportViewsKey(input.Views)
+	views, err := workspaceExportViewsHere(app, input.WorkspaceID, input.Views)
+	if err != nil {
+		return result, err
+	}
+	input.Views = views
+	scope, linkedView, err := resolveWorkspaceExportLinkedView(app, input)
 	if err != nil {
 		return result, err
 	}
@@ -207,7 +219,7 @@ func admitWorkspaceExportInTransaction(
 	if requestID == "" || len([]rune(requestID)) > maxWorkspaceExportRequestIDRunes {
 		return result, errors.New(errorCodeWorkspaceExportCreateFailed)
 	}
-	requestHash := workspaceExportRequestHash(input.WorkspaceID, requestID, input.Format, input.Scope, input.Options, "")
+	requestHash := workspaceExportRequestHash(input.WorkspaceID, requestID, input.Format, input.Scope, input.Options, askedViews)
 	sameRequest := func(existing storedJob) bool {
 		return workspaceExportSameRequest(existing, requestHash, func(admittedRevision string) string {
 			return workspaceExportRequestHash(input.WorkspaceID, requestID, input.Format, scope, input.Options, admittedRevision)
@@ -248,7 +260,7 @@ func admitWorkspaceExportInTransaction(
 	payload, err := json.Marshal(workspaceExportJobPayload{
 		AuthorityOwnerID: authorization.OwnerID,
 		WorkspaceName:    authorization.Workspace.GetString("name"),
-		Format:           input.Format, Scope: scope, Options: input.Options, SourceRevision: sourceRevision,
+		Format:           input.Format, Scope: scope, Options: input.Options, Views: views, SourceRevision: sourceRevision,
 		Phase: workspaceExportPhaseScope, CreatedAt: now.Format(time.RFC3339Nano),
 		NotionAdmin: input.NotionAdmin, Language: input.Language, LinkedView: linkedView, CarriedPrivateOf: input.CarriedPrivateOf,
 		TellWhenEnded: input.TellWhenEnded,
@@ -355,13 +367,14 @@ func authorizeWorkspaceExportRequest(event *core.RequestEvent) (*core.Record, st
 }
 
 // workspaceExportRequestHash is a request's identity: its workspace, request
-// ID, format, scope as asked and options, never what the workspace holds —
-// the same request sent again after an edit anywhere in it (People's own
-// sync among them) is still that request and gets its job back (2026-11-18:
-// it was refused as another export). admittedRevision is empty but for the
-// jobs admitted before then, which hashed in the scope they resolved to and
+// ID, format, scope as asked, options and views, never what the workspace
+// holds — the same request sent again after an edit anywhere in it (People's
+// own sync among them) is still that request and gets its job back
+// (2026-11-18: it was refused as another export). last is what the views it
+// names add (workspaceExportViewsKey), nothing for one naming none, and for
+// the jobs admitted before then, which hashed in the scope they resolved to,
 // the workspace's revision at their admission (workspaceExportSameRequest).
-func workspaceExportRequestHash(workspaceID, requestID, format string, scope workspaceExportScope, options workspaceExportOptions, admittedRevision string) string {
+func workspaceExportRequestHash(workspaceID, requestID, format string, scope workspaceExportScope, options workspaceExportOptions, last string) string {
 	encodedScope, _ := json.Marshal(scope)
 	// Options added after the first release are omitted while false so a
 	// replayed request keeps the hash it was admitted with.
@@ -379,7 +392,7 @@ func workspaceExportRequestHash(workspaceID, requestID, format string, scope wor
 		// IncludeLinkedDatabases has an archive take the databases it leads to.
 		IncludeLinkedDatabases bool `json:"includeLinkedDatabases,omitempty"`
 	}(options))
-	digest := sha256.Sum256([]byte(workspaceID + "\x00" + requestID + "\x00" + format + "\x00" + string(encodedScope) + "\x00" + string(encoded) + "\x00" + admittedRevision))
+	digest := sha256.Sum256([]byte(workspaceID + "\x00" + requestID + "\x00" + format + "\x00" + string(encodedScope) + "\x00" + string(encoded) + "\x00" + last))
 	return hex.EncodeToString(digest[:])
 }
 

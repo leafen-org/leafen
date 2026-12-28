@@ -1,4 +1,4 @@
-/* The advanced filter's window: each group a grid of [60px join · property
+/* The advanced filter's window: each group a grid of [join, from 60px · property
    · condition and value · 32px "⋯"], 8px apart and 8px in; 32px controls
    rounded 6px; a group in a faint box with a 1px ring; "+ 필터 규칙 추가"
    rows 32px and "필터 제거" 28px, 4px in, under a line. */
@@ -35,9 +35,11 @@
   width: max-content;
 }
 
+/* The joins' column is as wide as their word needs: at the column's end, a word longer than 60px holds ("그리고")
+   ran out over the window's start edge, where nothing scrolls to it. */
 .grid {
   display: grid;
-  grid-template-columns: 60px max-content minmax(min-content, 1fr) 32px;
+  grid-template-columns: minmax(60px, max-content) max-content minmax(min-content, 1fr) 32px;
   gap: 8px;
   align-items: start;
   padding: 8px 8px 0;

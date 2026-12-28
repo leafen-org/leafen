@@ -107,7 +107,8 @@ function listen() {
     });
   };
   window.addEventListener("keydown", (event) => { if (holding.size && endsTyping(event)) soon(); }, { capture: true, passive: true });
-  window.addEventListener("focusout", soon, { capture: true, passive: true });
+  // A field moved in the page with its row by what is typed in it (useHeldCellEditor) has the focus again in the same drawing: it is typed in on.
+  window.addEventListener("focusout", (event) => queueMicrotask(() => { if (document.activeElement !== event.target) soon(); }), { capture: true, passive: true });
   // Hidden or going, the page sends at once: it may not paint again.
   document.addEventListener("visibilitychange", () => { if (document.hidden) sendHeld(); });
   window.addEventListener("pagehide", () => {

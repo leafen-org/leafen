@@ -329,3 +329,23 @@ func loadDatabaseRowPagePropertyWires(app core.App, authority databaseRowPageAut
 	}
 	return wires, nil
 }
+
+// markDatabaseRowPageProperties tells a row page's read what a database's read
+// tells of the same properties (markSprintDatabases, markVerificationPairs):
+// which its sprints manage, and the other of a Verification and its Owner, so
+// their menus on the page keep and ask what the database's do.
+func markDatabaseRowPageProperties(app core.App, dataSourceID string, properties []databaseRowPagePropertyWire) error {
+	managed, err := databaseSprintManagedProperties(app, []string{dataSourceID})
+	if err != nil {
+		return err
+	}
+	pairs, err := loadVerificationPairs(app, []string{dataSourceID})
+	if err != nil {
+		return err
+	}
+	for index := range properties {
+		properties[index].SprintManaged = managed[properties[index].ID]
+		properties[index].VerificationPair = pairs[dataSourceID].other(properties[index].ID)
+	}
+	return nil
+}

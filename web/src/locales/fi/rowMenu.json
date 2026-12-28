@@ -66,6 +66,10 @@
     "exportsOff": "Organisaatiosi tai tämän sivun tiimitila on poistanut viennit käytöstä.",
     "move": "Tämän sivun siirtäminen edellyttää täysiä käyttöoikeuksia siihen.",
     "moveAbove": "Tämän sivun siirtäminen edellyttää muokkausoikeutta yläpuolella olevaan sivuun.",
+    "moveTeamspace": "Tämän sivun siirtäminen edellyttää muokkausoikeutta sen tiimitilaan.",
+    "moveSome": "Osan siirtäminen edellyttää laajempia käyttöoikeuksia: {{names}}",
+    "moveSomeMore_one": "Osan siirtäminen edellyttää laajempia käyttöoikeuksia: {{names}} ja {{count}} muu",
+    "moveSomeMore_other": "Osan siirtäminen edellyttää laajempia käyttöoikeuksia: {{names}} ja {{count}} muuta",
     "trash": "Tämän sivun siirtäminen roskakoriin vaatii muokkausoikeuden yläpuolella olevaan sivuun."
   },
   "customize": {

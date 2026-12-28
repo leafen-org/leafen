@@ -165,6 +165,8 @@
     "retry": "Opnieuw proberen",
     "openLink": "De plug-in wil {{host}} openen, een site buiten Leafen. Openen?",
     "openLinkAction": "Openen",
+    "openSignIn": "De plug-in wil een loginvenster openen om een account te koppelen. Openen?",
+    "openTab": "De plug-in wil een pagina in een nieuw tabblad openen. Openen?",
     "by": "Door {{developer}}",
     "openWorkspace": "Workspace van plug-in openen",
     "more": "Meer laden",

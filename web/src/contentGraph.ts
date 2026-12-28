@@ -350,7 +350,9 @@ export function blockInPlace(block: GraphBlock): GraphBlock {
  * the same words.
  */
 export function withDataSourceChange<Source extends GraphDataSourceWrite>(source: Source, change: GraphDataSourceWrite): Source {
-  const { title, titleSpans, ...fields } = change;
+  // The words it was typed on are said to the server alone.
+  const { title, titleSpans, base: _typedOn, ...fields } = change;
+  void _typedOn;
   const renamed = title !== undefined && title !== source.title;
   const spans = titleSpans ?? (renamed ? undefined : source.titleSpans);
   const { titleSpans: _written, ...merged } = { ...source, ...fields, ...(title !== undefined ? { title } : {}) };
@@ -363,11 +365,19 @@ export function withDataSourceChange<Source extends GraphDataSourceWrite>(source
  * then changed in the same batch keeps the place it was made at: the later
  * change names no anchor because the block already exists, and without one
  * the new block would be made first on the page. Two writes to one database
- * make one with the fields of both, the later's where both write one.
+ * make one with the fields of both, the later's where both write one, its
+ * name and its description typed on what the first of them was.
  */
 export function coalesceGraphOperation(previous: GraphOperation | undefined, next: GraphOperation): GraphOperation {
   if (previous?.kind === "upsertDataSource" && next.kind === "upsertDataSource") {
-    return { kind: "upsertDataSource", dataSource: withDataSourceChange(previous.dataSource, next.dataSource) };
+    const first = previous.dataSource, base = { ...next.dataSource.base, ...first.base };
+    if (first.title !== undefined && first.base?.title === undefined) { delete base.title; delete base.titleSpans; }
+    if (first.description !== undefined && first.base?.description === undefined) { delete base.description; delete base.descriptionSpans; }
+    if (first.base?.title !== undefined && !first.base.titleSpans) delete base.titleSpans;
+    if (first.base?.description !== undefined && !first.base.descriptionSpans) delete base.descriptionSpans;
+    const { base: _before, ...both } = withDataSourceChange(first, next.dataSource);
+    void _before;
+    return { kind: "upsertDataSource", dataSource: { ...both, ...(Object.keys(base).length ? { base } : {}) } };
   }
   if (previous?.kind === "updateView" && next.kind === "updateView") {
     return { kind: "updateView", viewUpdate: { base: previous.viewUpdate.base, view: next.viewUpdate.view } };

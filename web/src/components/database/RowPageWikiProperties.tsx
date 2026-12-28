@@ -5,6 +5,7 @@ import type { GraphProperty } from "@/contentGraph";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { CommentIcon, DotsHorizontal, VerifiedIcon } from "@/icons/leafen";
 import { placeAround, popoverPlacementStyle, type PopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { Page, TextSpan } from "@/lib/types";
 import sheet from "./databaseSheet";
 import { galleryPresentationProperty } from "./galleryViewModel";
@@ -82,7 +83,7 @@ export function RowPageWikiProperties({ wikiBar, properties, values, valueRow, e
   valueRow: Page;
   editableRow?: Page;
   propertyValueContext: PropertyValueReadContext;
-  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[]) => void;
+  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[], typedOn?: TitleValue | null) => void;
   propertyCellEnvironment?: PropertyCellEnvironment;
   /** The page's other properties, which "⋯" opens; none, no "⋯". */
   more: ReactNode;

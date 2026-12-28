@@ -3,6 +3,7 @@ import { normalizePastedLink } from "./editorInputModel";
 import { linkCopyAddress } from "./linkCopyAddress";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { blocksById } from "./blockOccurrences";
+import { blockTextColor } from "./blockHandleModel";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { BlockType } from "@/lib/types";
@@ -10,7 +11,7 @@ import { copyText } from "@/lib/copyText";
 import { SelectionToolbarView, type SelectionToolbarPage } from "./SelectionToolbarView";
 import { INACTIVE_MARKS, type SelectionToolbarMark } from "./selectionToolbarModel";
 import { storedEditorColor } from "./colorMemory";
-import { colorChosenWords, commentOnChosenWords, reactToChosenWords } from "./chosenWordsActions";
+import { colorChosenWords, commentOnChosenWords, reactToChosenWords, turnLastColorOfWords } from "./chosenWordsActions";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
 import { nativeTiptapSelectionContext, nativeTiptapSelectionIntoTable } from "./nativeTiptapSelectionContext";
 import { projectedBlocks } from "./nativeTiptapBinding";
@@ -246,7 +247,10 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   const chosen = chosenCommentText(editor.state);
   const activeMarks = { ...INACTIVE_MARKS };
   for (const key of Object.keys(markNames) as SelectionToolbarMark[]) activeMarks[key] = editor.isActive(markNames[key]);
-  const activeColor = editor.getAttributes("nativeColor").stringValue ?? "default";
+  // Words with no color of their own are in their block's text color, which
+  // "A" and the color list show; a block's background leaves both as they are.
+  const blockColors = new Set((target ? target.field === "text" ? [block] : [] : ids.map(id => byId.get(id))).map(blockTextColor));
+  const activeColor = editor.getAttributes("nativeColor").stringValue ?? (blockColors.size === 1 ? [...blockColors][0] : null) ?? "default";
   const activeBackground = editor.getAttributes("nativeBackground").stringValue ?? "default_background";
   // The text takes the focus back with its words still chosen, as after its
   // link field's Enter: the toolbar stays and the next letter typed takes the
@@ -290,9 +294,8 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   }
   // The menu stays open and the text keeps its chosen words: after a color
   // the next letter takes their place.
-  function applyColor(token: string) {
-    colorChosenWords(editor, token, { suggest: suggesting.active ? controller.suggestFormat : undefined, writable });
-  }
+  const colors = { suggest: suggesting.active ? controller.suggestFormat : undefined, writable };
+  function applyColor(token: string) { colorChosenWords(editor, token, colors); }
   function clearMarks() {
     if (!writable) return;
     const chain = editor.chain().focus();
@@ -305,9 +308,9 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   function onCommand(command: EditorSelectionCommand) {
     if (command === "comment") comment();
     else if (command === "color") {
-      // ⌘⇧H colors the words with the color last used; before any, it opens the colors.
+      // ⌘⇧H colors the words with the color last used, or takes it off them; before any, it opens the colors.
       const last = storedEditorColor();
-      if (last) applyColor(last); else setColorsOpen(true);
+      if (last) turnLastColorOfWords(editor, last, colors); else setColorsOpen(true);
     }
     else if (command === "clear") clearMarks();
     else if (command === "equation") {

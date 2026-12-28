@@ -3,7 +3,9 @@
 // window it brought. Who says yes to what an app asked has it go on with that,
 // and the app's next step is theirs too; a second one, or one some seconds
 // later, takes a press of its own. A window closed, a no, and the page that
-// asks what an app may do as it opens give it nothing.
+// asks what an app may do as it opens give it nothing. A press opens one page,
+// outside Leafen or of its own, a login's too, and does nothing more then;
+// before that it may save files, print and bring a window.
 import { mayBePressed, pressedInFrame } from "@leafen/shared-web/appPress";
 import { pressStandsMs } from "@leafen/shared-web/framePresses";
 
@@ -29,20 +31,24 @@ export function takesYes(): boolean {
   return carried;
 }
 
-/** Whether the person pressed for what the app asks now; `stood` as pressedInFrame has it. */
-export const pressedInApp = async (stood = false): Promise<boolean> => (await pressedInFrame(appFrame(), stood)) || takesYes();
+/** Whether the person pressed for what the app asks now. */
+export const pressedInApp = async (): Promise<boolean> => (await pressedInFrame(appFrame())) || takesYes();
+
+/** Whether they pressed for a page it asks to open now, which uses their press up; `stood` as pressedInFrame has it. */
+export const pressedToOpen = async (stood = false): Promise<boolean> => (await pressedInFrame(appFrame(), { stood, opens: true })) || takesYes();
 
 const noted = new Set<string>();
 
 /**
- * Does what an app asked for as its person presses, or says in the browser's
- * console, once a page, why it wasn't: by a code, for whoever writes the app.
+ * Does what an app asked for as its person presses, opening a page by it where
+ * `opens`, or says in the browser's console, once a page, why it wasn't: by a
+ * code, for whoever writes the app.
  * It is for what the screen was never answered of, before Leafen 0.10.3, or
  * answered as if its person had closed the window: an app installed since then
  * hears what it did. What came later is refused with its code (not_pressed).
  */
-export async function asPressed(code: string, act: () => void): Promise<boolean> {
-  const pressed = await pressedInApp();
+export async function asPressed(code: string, act: () => void, { opens = false } = {}): Promise<boolean> {
+  const pressed = await (opens ? pressedToOpen() : pressedInApp());
   if (pressed) act();
   else notPressed(code);
   return pressed;

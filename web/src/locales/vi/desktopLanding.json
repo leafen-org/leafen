@@ -36,6 +36,7 @@
     "ownAway": "Máy chủ của máy tính này không phản hồi",
     "server": "Đã kết nối với {{server}}",
     "serverAway": "{{server}} không phản hồi. Khi có phản hồi, bạn có thể mở.",
+    "serverAwayFiles": "{{server}} không phản hồi. Trong Drive và Office, các tệp trên thiết bị này vẫn mở được.",
     "thisComputer": "Máy tính này",
     "addServer": "Thêm máy chủ khác",
     "openOwnSpace": "Mở không gian riêng của tôi trên máy tính này",
@@ -53,9 +54,7 @@
     "updates_other": "{{count}} cập nhật",
     "more": "Tùy chọn khác",
     "addApp": "Thêm ứng dụng",
-    "featuredInstall": "Cài đặt",
-    "featuredAbout": "Sau khi cài đặt, ứng dụng sẽ có trên màn hình bắt đầu của mọi người trên máy chủ này. Chỉ quản trị viên mới thấy nội dung này.",
-    "setAside": "Bỏ qua",
+    "offeredAbout": "Vẫn đang tắt. Chỉ quản trị viên mới thấy.",
     "praise": {
       "title": "Để lại lời tử tế",
       "about": "Điều đó rất có ý nghĩa với chúng tôi",
@@ -84,6 +83,7 @@
     "about": "Chi tiết và quyền ứng dụng",
     "update": "Cập nhật",
     "hide": "Ẩn khỏi màn hình của tôi",
+    "turnOn": "Bật…",
     "show": "Hiển thị lại",
     "turnOff": "Tắt trên máy chủ này…",
     "removeApp": "Xóa khỏi máy chủ này…",
@@ -104,6 +104,29 @@
       "apps": "Các ứng dụng sau không dùng được tệp của mình cho đến khi Drive được bật lại: {{names}}",
       "restarts": "Máy chủ sẽ khởi động lại trong giây lát.",
       "manual": "Thay đổi có hiệu lực khi máy chủ khởi động lại."
+    },
+    "on": {
+      "title": {
+        "messenger": "Bật Messenger?",
+        "drive": "Bật Drive?",
+        "office": "Bật Office?"
+      },
+      "messenger": "Trò chuyện trong kênh và tin nhắn trực tiếp, đồng thời chia sẻ tệp.",
+      "drive": "Lưu tệp và thư mục ở cùng một nơi và chia sẻ chúng.",
+      "office": "Tạo và chỉnh sửa tài liệu, bảng tính và trang trình bày ngay trong trình duyệt.",
+      "withDrive": "Drive cũng được bật.",
+      "turning": "Đang bật…",
+      "slow": "Dữ liệu của dịch vụ đang được cập nhật lên phiên bản này, việc này mất một lúc. Việc bật vẫn tiếp tục nếu bạn đóng cửa sổ này.",
+      "failed": {
+        "staysOff": "Không thể bật. Dịch vụ vẫn tắt như trước.",
+        "noRoom": "Ổ đĩa của máy chủ không đủ chỗ cho dịch vụ.",
+        "noWrite": "Máy chủ không thể ghi vào thư mục dữ liệu của dịch vụ.",
+        "noCopy": "Máy chủ không thể giữ một bản sao dữ liệu của dịch vụ từ trước khi cập nhật.",
+        "newer": "Một phiên bản Leafen mới hơn đã cập nhật dữ liệu của dịch vụ. Hãy cập nhật máy chủ này trước.",
+        "step": "Không thể cập nhật dữ liệu của dịch vụ lên phiên bản này.",
+        "accounts": "Không thể tiếp nhận những tài khoản đã thay đổi trong lúc dịch vụ tắt.",
+        "stopping": "Máy chủ đang dừng hoặc khởi động lại. Hãy bật lại dịch vụ sau giây lát."
+      }
     },
     "remove": {
       "title": "Xóa {{name}}?",
@@ -132,6 +155,7 @@
     "installedApp": "Ứng dụng đã cài đặt",
     "on": "Đang bật",
     "off": "Đang tắt",
+    "neverOn": "Chưa từng bật",
     "alwaysOn": "Luôn bật",
     "everyone": "Tất cả mọi người",
     "everyoneAndGuests": "Tất cả mọi người, cả khách",
@@ -142,7 +166,7 @@
     "remove": "Xóa",
     "update": "Cập nhật",
     "bySettings": "Bị tắt bởi cài đặt của máy chủ",
-    "needsDrive": "Khả dụng khi bật Drive",
+    "withDrive": "Drive được bật cùng lúc.",
     "keptMessenger": "các cuộc trò chuyện vẫn được giữ lại",
     "keptDrive": "các tệp vẫn được giữ lại",
     "keptOffice": "các tài liệu vẫn được giữ trong Drive",

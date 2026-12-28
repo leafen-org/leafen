@@ -11,6 +11,7 @@
 //   leaves full screen at once, and the window's presses wait anew from then.
 // - The focus stays in the window: a frame that takes it has it taken back
 //   before the next key, and what goes on taking it is let go (stop).
+import { fieldEnter, imeComposing } from "./fieldKeyBoundary";
 import { countTakes, focusInOthers } from "./framesOfOthers";
 
 /** How long a window's presses wait once it shows, or shows again. */
@@ -45,11 +46,11 @@ export type Guarded = {
 
 /** Whether this key presses what has the focus: Enter and Space do, but where they are written — and Enter in a one-line field sends its form. */
 function presses(event: KeyboardEvent): boolean {
-  if (event.isComposing || (event.key !== "Enter" && event.key !== " ")) return false;
+  if (imeComposing(event) || (event.key !== "Enter" && event.key !== " ")) return false;
   const at = event.target;
   if (!(at instanceof HTMLElement)) return true;
   if (at.isContentEditable || at.tagName === "TEXTAREA") return false;
-  return event.key === "Enter" || at.tagName !== "INPUT" || /^(button|checkbox|radio|submit|reset|file|color|image)$/u.test((at as HTMLInputElement).type);
+  return fieldEnter(event) || at.tagName !== "INPUT" || /^(button|checkbox|radio|submit|reset|file|color|image)$/u.test((at as HTMLInputElement).type);
 }
 
 // Chrome on a phone that is told to leave full screen while it is still going into it stays in it with no page having

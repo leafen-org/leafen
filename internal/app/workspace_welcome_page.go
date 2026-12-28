@@ -14,10 +14,9 @@ import (
 // A workspace that starts empty, rather than from an import, opens on a
 // short welcome page, in the language
 // the request names or else the account's; a client may send its own. The
-// person may keep, change or delete it. The first run's workspace keeps it
-// among its maker's private pages; one made after it, from the screen's new
-// workspace or an agent's POST /workspaces, shares it with everyone in the
-// workspace (shareWelcomePageWithWorkspace).
+// person may keep, change or delete it. It is its maker's private page in
+// every workspace, as it stands among their private pages: what they write
+// under it is theirs until they share it.
 
 const (
 	maxWorkspaceWelcomeTitleRunes    = 200
@@ -101,27 +100,5 @@ func writeWorkspaceWelcomePage(
 			return hex.EncodeToString(digest[:]), nil
 		},
 	})
-	return err
-}
-
-// shareWelcomePageWithWorkspace opens a welcome page to everyone in its
-// workspace, who can edit it, as a share with the whole workspace in its
-// share window does. A workspace made after the first run is most often made
-// to work in with others, and the page is Leafen's guide rather than the
-// person's own writing: people added later open it (its address, search)
-// without anyone sharing it by hand, which they had to before. As any page
-// shared with the whole workspace, the sidebar keeps it among its maker's
-// private pages and lists it in no one else's shared pages. The page is new,
-// so no share window has it open and its sharing has no revision yet.
-func shareWelcomePageWithWorkspace(app core.App, workspaceID, pageID, ownerID string, at int64) error {
-	_, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_page_permissions}}
-			([[id]],[[workspace_id]],[[page_id]],[[principal_type]],[[principal_id]],[[role]],
-			 [[created_by]],[[created_at]],[[updated_at]],[[invite_message]],[[notify_on_access]])
-		VALUES ({:id},{:workspaceId},{:pageId},{:type},{:workspaceId},{:role},{:ownerId},{:at},{:at},'',0)
-	`).Bind(dbx.Params{
-		"id": securityRandomID(), "workspaceId": workspaceID, "pageId": pageID,
-		"type": publicMutationPrincipalWorkspace, "role": publicMutationRoleEdit, "ownerId": ownerID, "at": at,
-	}).Execute()
 	return err
 }

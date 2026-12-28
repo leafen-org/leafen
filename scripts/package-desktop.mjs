@@ -10,16 +10,21 @@
 // isn't Linux those are built in Docker. `--store` builds the edition for an app
 // store's sandbox, which carries no app platform on its own server
 // (desktop/store_appstore.go, leafen_noapps).
-// It needs the web builds first: the documents' (npm --prefix web run build)
-// and each service's (messenger-web, drive-web, office-web, platform-web).
+// It needs the messenger, the drive and the office in their folders
+// (scripts/apps.sh) and the web builds first: the documents' (npm --prefix web
+// run build) and each service's (serviceScreens, scripts/app-repositories.mjs).
 //
-//	node scripts/package-desktop.mjs [--target darwin-arm64] [--version 1.2.3] [--commit <rev>] [--out dist/desktop] [--store] [--msix] [--development]
+//	node scripts/package-desktop.mjs [--target darwin-arm64] [--version 1.2.3] [--commit <rev>] [--app-commits <file>] [--out dist/desktop] [--store] [--msix] [--development]
 //
 // The server inside says which commit it is built from and what changed
 // since the build before it (internal/app/server_build.go). A release names a
 // commit of the public repository: --commit names the release's public commit,
 // which may be made before it is pushed and must hold this checkout's files
-// (its tree is HEAD's, with no change beside it). Without --commit a package
+// (its tree is HEAD's, with no change beside it). The messenger, the drive
+// and the office are at the commits it names (APP_COMMITS), unchanged, and
+// those are public too, or --app-commits names them before they are pushed, in
+// a file written as APP_COMMITS (scripts/release-commits.mjs has the rule).
+// Without --commit a package
 // names HEAD, as a checkout of the public repository has it; a release from a
 // checkout that has the public repository as a remote but whose HEAD isn't on
 // it is refused, as it would name a commit nobody can fetch.
@@ -64,9 +69,11 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, re
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { serviceScreens } from './app-repositories.mjs'
 import { makeDiskImage } from './dmg-layout.mjs'
 import { macInfoPlist } from './mac-info-plist.mjs'
 import { linuxBuildEnvironment, linuxPackages, linuxPackagesInDocker } from './package-desktop-linux.mjs'
+import { checkReleaseCommits } from './release-commits.mjs'
 import { writeSystemAskStrings } from './system-ask-words.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -86,6 +93,7 @@ const store = args.includes('--store')
 const msix = args.includes('--msix')
 const check = args.includes('--check')
 const releaseCommit = option('--commit', '')
+const releaseAppCommits = option('--app-commits', '')
 const appId = 'org.leafen.app'
 
 if (!['darwin', 'windows', 'linux'].includes(goos) || !['arm64', 'amd64'].includes(goarch)) fail(`unknown target ${target}`)
@@ -95,13 +103,11 @@ if (goos === 'darwin' && process.platform !== 'darwin' && !check) fail('a macOS 
 // it the row would draw the start screen and open nothing.
 if (!check && !['index.html', 'window-tabs.html'].every((page) => existsSync(join(product, 'web', 'dist', page)))) fail('build the web first: npm --prefix web run build')
 // The app's own server serves every service's screens too, each its own web
-// build, which the program embeds: one missing would say so in its place. A
-// release refuses to go without them; a development package only says so.
-for (const screens of ['messenger-web', 'drive-web', 'office-web', 'platform-web']) {
-  if (check || existsSync(join(product, screens, 'dist', 'index.html'))) continue
-  const missing = `build the service's screens first: npm --prefix ${screens} run build`
-  if (development) console.error(`package-desktop: ${missing} (this development package's ${screens.replace(/-web$/u, '')} pages say their build isn't there)`)
-  else fail(missing)
+// build, which the program embeds: without one the program is built all the
+// same and answers its pages with a note that says so. So no package goes
+// without them, a development one neither.
+for (const screens of serviceScreens) {
+  if (!check && !existsSync(join(product, screens, 'dist', 'index.html'))) fail(`build the service's screens first: npm --prefix ${screens} run build`)
 }
 if (goos === 'linux' && store) fail('--store builds for an app store: the Mac or the Windows app')
 if (msix && (goos !== 'windows' || store)) fail('--msix packages the Windows app: --target windows-amd64 or windows-arm64, without --store')
@@ -117,25 +123,25 @@ function git(...gitArgs) {
   return result.status === 0 ? result.stdout.trim() : ''
 }
 
-// The public repository's remotes in this checkout, whatever they are called.
-const publicRepository = /^(?:https:\/\/|git@|ssh:\/\/git@)github\.com[:/]leafen-org\/leafen(?:\.git)?$/u
+// A release's messenger, drive and office are the commits its own commit
+// names, with no change beside them: whoever fetches it gets these.
+function appsAsNamed() {
+  const apps = spawnSync('sh', [join(product, 'scripts', 'apps.sh'), '--check'], { encoding: 'utf8' })
+  if (apps.status !== 0) fail(`the messenger, the drive or the office isn't at the commit APP_COMMITS names:\n${(apps.stderr || apps.error?.message || '').trim()}`)
+}
 
 // stamp-build.mjs's arguments: the commit the package names (see the head).
+// A development package may name any; a release's are public, all four.
 function stampedCommit() {
   if (releaseCommit) {
     const tree = git('rev-parse', '--verify', '--quiet', `${releaseCommit}^{tree}`)
     if (!tree) fail(`--commit ${releaseCommit} is no commit of this repository`)
     if (tree !== git('rev-parse', 'HEAD^{tree}')) fail(`--commit ${releaseCommit} doesn't hold this checkout's files: its tree isn't HEAD's`)
     if (git('status', '--porcelain', '--untracked-files=no') !== '') fail(`this checkout has changes beside HEAD, which --commit ${releaseCommit} doesn't hold`)
-    return ['--commit', releaseCommit]
   }
-  if (development) return []
-  const remotes = [...new Set(git('remote', '-v').split('\n')
-    .map((line) => line.split(/\s+/u)).filter(([, url]) => publicRepository.test(url ?? '')).map(([name]) => name))]
-  if (remotes.length > 0 && !remotes.some((name) => git('for-each-ref', '--contains', 'HEAD', '--format=%(refname)', `refs/remotes/${name}/`) !== '')) {
-    fail(`HEAD isn't a commit of the public repository (${remotes.join(', ')}): a release names its public commit, so pass --commit <the release's public commit>, whose tree is HEAD's`)
-  }
-  return []
+  if (!development) attempt(() => checkReleaseCommits({ repository: product, commit: releaseCommit, appCommits: releaseAppCommits }))
+  if (!development || releaseCommit) appsAsNamed()
+  return [...(releaseCommit ? ['--commit', releaseCommit] : []), ...(development ? [] : ['--release', ...(releaseAppCommits ? ['--app-commits', resolve(releaseAppCommits)] : [])])]
 }
 
 function run(command, commandArgs, options = {}) {

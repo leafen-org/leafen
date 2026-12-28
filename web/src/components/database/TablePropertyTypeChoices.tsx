@@ -13,9 +13,11 @@ import {
   type NewPropertySource,
   type TableAddPropertySpot,
 } from "./tableAddPropertyModel";
-import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
+import { keysMovedHighlight, pointerTakenRow, pointerTakes } from "@/lib/pointerHover";
 import { scrollKeyWalkedRow } from "@/lib/menuKeyScroll";
 import styles from "./TableAddProperty.module.css";
+import heldStyles from "./typeSearchHeld.module.css";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { PropertyTypeInfo, usePropertyTypeTip } from "./PropertyTypeInfo";
 import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
@@ -27,7 +29,6 @@ import { arrowAlongRow } from "@/lib/readingDirection";
 // by group, a search, and the arrow keys moving the one Enter chooses.
 
 const NONE: readonly PropertyType[] = [];
-export const TABLE_PROPERTY_TYPE_MENU_MAX_HEIGHT = 388;
 
 export type TablePropertyTypeChoice = ReturnType<typeof useTablePropertyTypeChoice>;
 
@@ -77,11 +78,12 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
   // The keys move the mark (`tableAddPropertyStep`), which the pointer then
   // takes only as it moves into another type, the list scrolling as the
   // menus do to keep it in sight; `takeKeys` hands the keys to the list, out
-  // of the field typed in.
+  // of the field typed in — while the search is closed, to that search
+  // undrawn, so an input method's first key opens it too (typeSearchHeld.module.css).
   function mark(next: TableAddPropertySpot | null, takeKeys: boolean) {
     keysMovedHighlight(listRef.current);
     setAt(next);
-    if (takeKeys) listRef.current?.focus({ preventScroll: true });
+    if (takeKeys) (search === null && fieldFocusOnOpen() ? searchRef : listRef).current?.focus({ preventScroll: true });
     window.requestAnimationFrame(() => {
       const list = listRef.current;
       scrollKeyWalkedRow(list?.querySelector<HTMLElement>('[data-active="true"]'), list?.parentElement ?? null);
@@ -122,7 +124,7 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
   // The keys in the list: the arrows move the mark, Enter chooses it, Escape
   // chooses nothing; a letter opens the search with it while the search is
   // closed, and goes nowhere while it is open.
-  function onListKeyDown(event: KeyboardEvent<HTMLDivElement>, finish: (type: PropertyType | null) => void) {
+  function onListKeyDown(event: KeyboardEvent<HTMLElement>, finish: (type: PropertyType | null) => void) {
     if (event.target !== event.currentTarget || imeComposing(event)) return;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -136,10 +138,14 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
       // ← and → as the screen shows the two columns.
       mark(tableAddPropertyStep(flatRows, at, arrowAlongRow(event.key, event.currentTarget), search !== null), false);
     } else if (search === null && event.key.length === 1 && event.key.trim() && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      // The undrawn search takes the letter itself.
+      if (event.currentTarget === searchRef.current) return;
       event.preventDefault();
       setSearch(event.key);
       setAt({ row: 0, column: 0 });
       focusOpenedField(() => searchRef.current);
+    } else if (event.key === " " && event.currentTarget === searchRef.current) {
+      event.preventDefault();
     }
   }
 
@@ -187,16 +193,15 @@ export function TablePropertyTypeList({ choice, onFinish }: {
         <span>{t("chooseType")}</span>
         <PropertyTypeSearchToggle label={t("rowProperties:searchPropertyTypes")} open={choice.search !== null} onClick={openSearch} />
       </div>
-      {choice.search !== null && (
-        <input ref={searchRef} className={styles.search} value={choice.search} placeholder={t("pageLayout:searchingTypes")}
-          data-alone={choice.rows.length === 0 || undefined}
-          aria-label={t("rowProperties:searchPropertyTypes")}
-          onChange={(event) => { choice.setSearch(event.target.value); choice.setAt({ row: 0, column: 0 }); }}
-          onKeyDown={(event) => choice.onFieldKeyDown(event, onFinish, "search")} />
-      )}
+      <input ref={searchRef} className={choice.search === null ? heldStyles.held : styles.search} value={choice.search ?? ""}
+        placeholder={t("pageLayout:searchingTypes")} data-alone={choice.rows.length === 0 || undefined}
+        tabIndex={choice.search === null ? -1 : undefined} data-type-keys-held={choice.search === null || undefined}
+        aria-label={t("rowProperties:searchPropertyTypes")}
+        onChange={(event) => { choice.setSearch(event.target.value); choice.setAt({ row: 0, column: 0 }); }}
+        onKeyDown={(event) => choice.search === null ? choice.onListKeyDown(event, onFinish) : choice.onFieldKeyDown(event, onFinish, "search")} />
       {/* The groups as one list the pointer moves over, which takes the keys
           from the fields. */}
-      <div ref={choice.listRef} className={styles.groups} tabIndex={-1} onPointerMove={choice.onPointerMove}
+      <div ref={choice.listRef} className={styles.groups} tabIndex={-1} {...pointerTakes(choice.onPointerMove)}
         onKeyDown={(event) => choice.onListKeyDown(event, onFinish)}>
       {choice.rows.map((group, groupIndex) => (
         <div key={groupIndex} className={styles.group} role="group" data-later-group={!choice.firsts[groupIndex] || undefined}>

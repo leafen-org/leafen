@@ -10,7 +10,8 @@
 // Ids come from SiYuan's own block ids, so the next ZIP carries the same
 // migration on.
 
-import { codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { Losses } from "./losses.js";
 import { readAttributeView, writeAttributeView } from "./siyuan-database.js";
 import { readZip } from "./zip.js";
 
@@ -73,12 +74,8 @@ export async function siyuanBundle(file, { labels, progress = () => undefined })
   const zip = await readZip(file);
   const notebooks = await notebooksIn(zip);
   if (notebooks.length === 0) throw new Error(labels.noSiyuan);
-  const losses = new Map();
-  const lose = (what, why, count = 1) => {
-    const loss = losses.get(what) ?? { what, why, count: 0 };
-    loss.count += count;
-    losses.set(what, loss);
-  };
+  const losses = new Losses();
+  const { lose } = losses;
   // Pictures and files, by the path a document gives ("assets/…").
   const assets = new Map(zip.names.filter((name) => /(^|\/)assets\/[^/]+$/u.test(name)).map((name) => [basename(name), name]));
   // Every document and block, for references to them.
@@ -119,14 +116,15 @@ export async function siyuanBundle(file, { labels, progress = () => undefined })
     for (const document of ordered) {
       const parent = document.chain.length > 1 ? `doc-${document.chain.at(-2)}` : `nb-${notebook.id}`;
       bundle.page({ id: `doc-${document.id}`, parentId: parent, title: document.title });
-      await new DocumentConverter({ bundle, pageId: `doc-${document.id}`, trees, blocks, assets, zip, labels, lose, written, docOf })
+      losses.on({ pageId: `doc-${document.id}` });
+      await new DocumentConverter({ bundle, pageId: `doc-${document.id}`, trees, blocks, assets, zip, labels, losses, lose, written, docOf })
         .convert(trees.get(document.id));
       done += 1;
       progress(done, total);
     }
   }
-  const blob = await bundle.build({ rootIds: [top], losses: [...losses.values()] });
-  return { blob, sourceId, notebooks: notebooks.length, counts: bundle.counts(), losses: [...losses.values()] };
+  const blob = await bundle.build({ rootIds: [top], losses: losses.list() });
+  return { blob, sourceId, notebooks: notebooks.length, counts: bundle.counts(), losses: losses.list() };
 }
 
 class DocumentConverter {
@@ -136,8 +134,8 @@ class DocumentConverter {
 
   block(parentId, node, type, content, text) {
     // SiYuan's block ids stay the same as the document changes.
-    const id = `${this.pageId}-${node.ID ?? `${type}-${this.bundleCount = (this.bundleCount ?? 0) + 1}`}`;
-    return this.bundle.block({ id, pageId: this.pageId, parentId, type, content, text });
+    const id = `${this.pageId}-${node.ID || `${type}-${this.bundleCount = (this.bundleCount ?? 0) + 1}`}`;
+    return this.losses.made(this.bundle.block({ id, pageId: this.pageId, parentId, type, content, text }));
   }
 
   async convert(tree) {
@@ -147,7 +145,9 @@ class DocumentConverter {
   async node(node, parentId) {
     switch (node.Type) {
       case "NodeParagraph": return this.paragraph(node, parentId, "paragraph");
-      case "NodeHeading": return void this.block(parentId, node, `heading_${Math.min(node.HeadingLevel ?? 1, 4)}`, {}, this.runs(node));
+      case "NodeHeading":
+        this.block(parentId, node, `heading_${Math.min(node.HeadingLevel ?? 1, 4)}`, {}, this.runs(node));
+        return this.shown(node, parentId);
       case "NodeList": {
         for (const item of node.Children ?? []) if (item.Type === "NodeListItem") await this.listItem(item, node.ListData?.Typ ?? 0, parentId);
         return undefined;
@@ -155,6 +155,7 @@ class DocumentConverter {
       case "NodeBlockquote": {
         const [first, ...rest] = (node.Children ?? []).filter((child) => child.Type !== "NodeBlockquoteMarker");
         const id = this.block(parentId, node, "quote", {}, first?.Type === "NodeParagraph" ? this.runs(first) : []);
+        if (first?.Type === "NodeParagraph") await this.shown(first, id);
         for (const child of first?.Type === "NodeParagraph" ? rest : [first, ...rest].filter(Boolean)) await this.node(child, id);
         return undefined;
       }
@@ -180,20 +181,20 @@ class DocumentConverter {
       }
       case "NodeAttributeView": {
         const av = await readAttributeView(this.zip, node.AttributeViewID ?? "");
-        if (!av) return this.lose(this.labels.lossAttributeView, this.labels.lossAttributeViewWhy);
+        if (!av) return this.lose(this.labels.lossAttributeView, this.labels.lossAttributeViewWhy, 1, [], "last");
         return void writeAttributeView({ bundle: this.bundle, pageId: this.pageId, parentId, node, av, written: this.written,
-          docOf: this.docOf, labels: this.labels, lose: this.lose });
+          docOf: this.docOf, labels: this.labels, losses: this.losses });
       }
       case "NodeBlockQueryEmbed": {
         const script = (node.Children ?? []).find((child) => child.Type === "NodeBlockQueryEmbedScript")?.Data ?? "";
-        this.lose(this.labels.lossEmbedQuery, this.labels.lossEmbedQueryWhy);
+        this.lose(this.labels.lossEmbedQuery, this.labels.lossEmbedQueryWhy, 1, script);
         return void this.block(parentId, node, "code", { language: "sql" }, script ? [{ insert: script }] : []);
       }
       case "NodeIFrame": case "NodeVideo": case "NodeAudio": case "NodeWidget": case "NodeHTMLBlock": {
         const source = /src="([^"]+)"/u.exec(node.Data ?? "")?.[1] ?? "";
         if (/^https?:/iu.test(source)) this.block(parentId, node, "bookmark", { url: source });
         else if (source && this.assets.has(basename(source))) await this.fileBlock(parentId, node, source);
-        return this.lose(this.labels.lossHtml, this.labels.lossHtmlWhy);
+        return this.lose(this.labels.lossHtml, this.labels.lossHtmlWhy, 1, source ? basename(source) : [], "last");
       }
       default:
         if (/Marker$/u.test(node.Type ?? "")) return undefined;
@@ -205,7 +206,7 @@ class DocumentConverter {
   async paragraph(node, parentId, type) {
     const text = this.runs(node);
     const id = text.length ? this.block(parentId, node, type, {}, text) : null;
-    for (const image of this.images(node)) await this.fileBlock(id && type !== "paragraph" ? id : parentId, image.node, image.path);
+    await this.shown(node, id && type !== "paragraph" ? id : parentId);
     return id;
   }
 
@@ -216,11 +217,11 @@ class DocumentConverter {
     const runs = first?.Type === "NodeParagraph" ? this.runs(first) : [];
     const type = kind === 3 || marker ? "to_do" : kind === 1 ? "numbered_list_item" : "bulleted_list_item";
     const id = this.block(parentId, item, type, type === "to_do" ? { checked: Boolean(marker?.TaskListItemChecked) } : {}, runs);
-    if (first?.Type === "NodeParagraph") for (const image of this.images(first)) await this.fileBlock(id, image.node, image.path);
+    if (first?.Type === "NodeParagraph") await this.shown(first, id);
     for (const child of first?.Type === "NodeParagraph" ? rest : children) await this.node(child, id);
   }
 
-  table(node, parentId) {
+  async table(node, parentId) {
     const rows = [];
     const collect = (children) => {
       for (const child of children ?? []) {
@@ -234,16 +235,24 @@ class DocumentConverter {
     const head = (node.Children ?? []).some((child) => child.Type === "NodeTableHead");
     const id = this.block(parentId, node, "table", { tableWidth: width, hasColumnHeader: head, hasRowHeader: false });
     rows.forEach((row, index) => {
-      const cells = (row.Children ?? []).map((cell) => this.runs(cell).map((run) => {
-        const { mention, pageId, ...marks } = run.attributes ?? {};
-        return { text: run.insert, ...marks };
-      }));
+      const cells = (row.Children ?? []).map((cell) => cellSpans(this.runs(cell)));
       while (cells.length < width) cells.push([]);
-      this.bundle.block({ id: `${id}-row-${row.ID ?? index}`, pageId: this.pageId, parentId: id, type: "table_row", content: { cells } });
+      this.losses.made(this.bundle.block({ id: `${id}-row-${row.ID ?? index}`, pageId: this.pageId, parentId: id, type: "table_row", content: { cells } }));
     });
+    // A cell holds words alone: what it showed stands right after the table.
+    const pictures = this.images({ Children: rows });
+    if (pictures.length) {
+      this.lose(this.labels.lossCellFiles, this.labels.lossCellFilesWhy, pictures.length, pictures.map((picture) => basename(picture.path)), id);
+    }
+    await this.shown({ Children: rows }, parentId);
   }
 
-  /** The pictures a paragraph shows, by their asset paths. */
+  /** What a line's words can't hold, its pictures, under `parentId`. */
+  async shown(node, parentId) {
+    for (const image of this.images(node)) await this.fileBlock(parentId, image.node, image.path);
+  }
+
+  /** The pictures a node shows, by their asset paths. */
   images(node) {
     const found = [];
     const walk = (child) => {
@@ -265,13 +274,13 @@ class DocumentConverter {
     }
     const asset = this.assets.get(basename(decodeURIComponent(path)));
     if (!asset) {
-      this.lose(this.labels.lossMissingMedia, this.labels.lossMissingMediaWhy);
+      this.lose(this.labels.lossMissingMedia, this.labels.lossMissingMediaWhy, 1, basename(path), "last");
       return;
     }
     const name = basename(asset).replace(/-\d{14}-[a-z0-9]{7}(?=\.[^.]+$)/u, "");
     const content = await this.bundle.file({ id: key15(`asset:${basename(asset)}`), name, data: new Blob([await this.zip.bytes(asset)]) });
     if (!content) {
-      this.lose(this.labels.lossKept, this.labels.lossKeptWhy);
+      this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, name, "last");
       return;
     }
     this.block(parentId, node, isPicture(name) ? "image" : "file", content);
@@ -318,14 +327,16 @@ class DocumentConverter {
               } else add(text || title, mention);
               return;
             }
-            this.lose(this.labels.lossBlockRef, this.labels.lossBlockRefWhy);
+            this.lose(this.labels.lossBlockRef, this.labels.lossBlockRefWhy, 1, text);
           }
           if (types.includes("tag")) {
-            this.lose(this.labels.lossSiyuanTag, this.labels.lossSiyuanTagWhy);
+            this.lose(this.labels.lossSiyuanTag, this.labels.lossSiyuanTagWhy, 1, `#${text}#`);
             add(`#${text}#`, marks);
             return;
           }
-          if (types.some((type) => ["sup", "sub", "file-annotation-ref"].includes(type))) this.lose(this.labels.lossTextStyle, this.labels.lossTextStyleWhy);
+          if (types.some((type) => ["sup", "sub", "file-annotation-ref"].includes(type))) {
+            this.lose(this.labels.lossTextStyle, this.labels.lossTextStyleWhy, 1, text);
+          }
           add(text, marks);
           return;
         }

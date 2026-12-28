@@ -2,6 +2,7 @@ package smoke
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -30,7 +31,8 @@ type fakeNotion struct {
 	children map[string][]map[string]any
 	rows     map[string][]string // a data source's row pages
 	sources  map[string]string   // a database's one data source
-	hidden   map[string]bool
+	hidden   map[string]bool     // what reading it answers 404 for
+	unlisted map[string]bool     // what its parent's list leaves out too
 	limited  bool
 	picture  []byte
 	// Whether Notion gives the lost picture's file again.
@@ -46,6 +48,7 @@ const (
 	handbookID  = "0f1e2d3c-4b5a-4968-8778-6a5b4c3d2e1f"
 	plansID     = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
 	lockedID    = "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"
+	absentID    = "3c5d7e9f-1a2b-4c3d-8e4f-5a6b7c8d9e0f"
 	tasksDBID   = "3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f"
 	tasksDSID   = "4d5e6f7a-8b9c-4d0e-9f1a-3b4c5d6e7f80"
 	projectDBID = "5e6f7a8b-9c0d-4e1f-8a2b-4c5d6e7f8091"
@@ -58,11 +61,14 @@ const (
 	summaryID   = "c2f3a4b5-6d7e-4f8a-9b9c-b3c4d5e6f7a8"
 	// The block of the picture whose file Notion no longer gives.
 	lostPictureID = "d0000000-0000-4000-8000-000000000005"
+	planTableID   = "d0000000-0000-4000-8000-000000000006"
 )
 
 const (
 	handbookTitle = "Team handbook"
 	lockedTitle   = "Locked notes"
+	lockedText    = "What the locked notes say."
+	absentTitle   = "Absent notes"
 	// The picture whose file Notion no longer gives.
 	lostPictureName    = "lost-picture.png"
 	lostPictureCaption = "A picture that is gone"
@@ -131,14 +137,18 @@ func fakeBlock(id, parentPage, kind string, body map[string]any, hasChildren boo
 // build makes the workspace: a top page holding a paragraph that mentions
 // its sub-page, the sub-page, a picture, a picture whose file is gone, a
 // database of tasks whose rows relate to a database of projects (a row with
-// a page of its own), and a sub-page the connection wasn't given.
+// a page of its own), and two sub-pages the connection wasn't given: one its
+// parent still lists, and one only the parent's Markdown gives away.
 func (f *fakeNotion) build() {
-	f.objects, f.children, f.rows, f.hidden = map[string]map[string]any{}, map[string][]map[string]any{}, map[string][]string{}, map[string]bool{lockedID: true}
+	f.objects, f.children, f.rows = map[string]map[string]any{}, map[string][]map[string]any{}, map[string][]string{}
+	f.hidden, f.unlisted = map[string]bool{lockedID: true, absentID: true}, map[string]bool{absentID: true}
 	f.sources = map[string]string{}
 	workspace := map[string]any{"type": "workspace", "workspace": true}
 	underHandbook := map[string]any{"type": "page_id", "page_id": handbookID}
 	f.objects[handbookID] = fakePage(handbookID, workspace, fakeTitled(handbookTitle))
 	f.objects[plansID] = fakePage(plansID, underHandbook, fakeTitled(plansTitle))
+	f.objects[lockedID] = fakePage(lockedID, underHandbook, fakeTitled(lockedTitle))
+	f.objects[absentID] = fakePage(absentID, underHandbook, fakeTitled(absentTitle))
 	f.children[handbookID] = []map[string]any{
 		fakeBlock("d0000000-0000-4000-8000-000000000001", handbookID, "paragraph", map[string]any{
 			"rich_text": []any{fakeText("Start here; the plans are in "), fakeMention(plansID, plansTitle), fakeText(".")}, "color": "default",
@@ -154,9 +164,21 @@ func (f *fakeNotion) build() {
 		}, false),
 		fakeBlock(tasksDBID, handbookID, "child_database", map[string]any{"title": tasksTitle}, false),
 		fakeBlock(projectDBID, handbookID, "child_database", map[string]any{"title": "Projects"}, false),
+		fakeBlock(absentID, handbookID, "child_page", map[string]any{"title": absentTitle}, true),
 		fakeBlock(lockedID, handbookID, "child_page", map[string]any{"title": lockedTitle}, true),
 	}
+	f.children[lockedID] = []map[string]any{
+		fakeBlock("d0000000-0000-4000-8000-000000000008", lockedID, "paragraph", map[string]any{"rich_text": []any{fakeText(lockedText)}, "color": "default"}, false),
+	}
+	// A table whose cells mention a page brought in and link outside.
+	table := fakeBlock(planTableID, plansID, "table", map[string]any{"table_width": 2, "has_column_header": false, "has_row_header": false}, true)
+	f.children[planTableID] = []map[string]any{fakeStamps(map[string]any{
+		"object": "block", "id": "d0000000-0000-4000-8000-000000000007", "type": "table_row", "has_children": false,
+		"parent":    map[string]any{"type": "block_id", "block_id": planTableID},
+		"table_row": map[string]any{"cells": []any{[]any{fakeText("See "), fakeMention(handbookID, handbookTitle)}, []any{fakeText("Alone")}}},
+	})}
 	f.children[plansID] = []map[string]any{
+		table,
 		fakeBlock("d0000000-0000-4000-8000-000000000003", plansID, "paragraph", map[string]any{"rich_text": []any{fakeText(plansText)}, "color": "default"}, false),
 	}
 	f.database(projectDBID, projectDSID, "Projects", map[string]any{
@@ -313,7 +335,9 @@ func (f *fakeNotion) serve(w http.ResponseWriter, r *http.Request) {
 	case len(parts) == 4 && parts[1] == "blocks" && parts[3] == "children":
 		items := []any{}
 		for _, child := range f.children[id] {
-			items = append(items, child)
+			if name, _ := child["id"].(string); !f.unlisted[name] {
+				items = append(items, child)
+			}
 		}
 		answer = fakeList(items, cursor)
 	case len(parts) == 4 && parts[3] == "query" && (parts[1] == "data_sources" || parts[1] == "databases") && f.objects[id] != nil:
@@ -339,7 +363,7 @@ func (f *fakeNotion) serve(w http.ResponseWriter, r *http.Request) {
 	case len(parts) == 4 && parts[1] == "data_sources" && parts[3] == "templates":
 		answer = map[string]any{"object": "list", "templates": []any{}, "has_more": false, "next_cursor": nil}
 	case len(parts) == 4 && parts[1] == "pages" && parts[3] == "markdown" && f.objects[id] != nil:
-		answer = map[string]any{"object": "page_markdown", "id": id, "markdown": "", "truncated": false, "unknown_block_ids": []any{}}
+		answer = f.markdown(id)
 	case r.URL.Path == "/v1/comments" || r.URL.Path == "/v1/views":
 		answer = fakeList([]any{}, "")
 	case len(parts) == 3 && slices.Contains([]string{"pages", "databases", "data_sources", "blocks"}, parts[1]) && f.objects[id] != nil:
@@ -359,6 +383,48 @@ func (f *fakeNotion) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(answer)
+}
+
+// markdown is a page as Notion writes it out: a block its list leaves out
+// stands there as an unknown one, by its ID, and says nothing else.
+func (f *fakeNotion) markdown(pageID string) map[string]any {
+	lines, unknown := []string{}, []any{}
+	for _, child := range f.children[pageID] {
+		id, _ := child["id"].(string)
+		address := strings.ReplaceAll(id, "-", "")
+		body, _ := child[child["type"].(string)].(map[string]any)
+		switch {
+		case f.unlisted[id]:
+			unknown = append(unknown, id)
+			lines = append(lines, `<unknown url="https://app.notion.com/p/`+strings.ReplaceAll(pageID, "-", "")+"#"+address+`"/>`)
+		case child["type"] == "child_page":
+			lines = append(lines, fmt.Sprintf(`<page url="https://app.notion.com/p/%s">%s</page>`, address, body["title"]))
+		case child["type"] == "child_database":
+			lines = append(lines, fmt.Sprintf(`<database url="https://app.notion.com/p/%s" inline="true">%s</database>`, address, body["title"]))
+		case child["type"] == "image":
+			lines = append(lines, "![picture]("+f.origin+"/files/picture.png)")
+		default:
+			words := ""
+			// A table, a divider and the like have no words of their own.
+			runs, _ := body["rich_text"].([]any)
+			for _, run := range runs {
+				words += run.(map[string]any)["plain_text"].(string)
+			}
+			lines = append(lines, words)
+		}
+	}
+	return map[string]any{
+		"object": "page_markdown", "id": pageID, "markdown": strings.Join(lines, "\n"),
+		"truncated": len(unknown) > 0, "unknown_block_ids": unknown,
+	}
+}
+
+// open gives the connection what it wasn't given, as adding the connection
+// to those pages in Notion does.
+func (f *fakeNotion) open() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.hidden, f.unlisted = map[string]bool{}, map[string]bool{}
 }
 
 // fakeNotionToken is the connection's made-up token.

@@ -261,24 +261,25 @@ func countWorkspaceExportSharedRows(app core.App, jobID string) (int, error) {
 	return count, err
 }
 
+// validateWorkspaceExportOpenLinks refuses a workspace archive with a linked
+// view or relation that reaches a database the exporter does not open, as a
+// page archive refuses one that leaves its pages, since the archive could not
+// bring it back.
+func validateWorkspaceExportOpenLinks(app core.App, authorization workspaceAuthorization, job storedJob) error {
+	return validateWorkspaceExportLinksInside(app, authorization, job, "",
+		workspaceExportPageIDOpensSQL("[[linked]].[[page_id]]"),
+		workspaceExportPageIDOpensSQL("[[source]].[[page_id]]"),
+	)
+}
+
 // countWorkspaceExportOpenInventory is how many items a workspace export
 // takes, counted as the export reads them: the items of the pages its
 // exporter opens, database pages' bodies and databases among them. A change
 // while the export runs moves the workspace's revision, which the export
-// checks. A workspace archive also refuses a linked view or relation that
-// reaches a database the exporter does not open, as a page archive refuses
-// one that leaves its pages, since the archive could not bring it back.
+// checks.
 func countWorkspaceExportOpenInventory(
 	app core.App, authorization workspaceAuthorization, job storedJob, payload workspaceExportJobPayload,
 ) (int, error) {
-	if payload.Format == workspaceExportFormatNativeArchive {
-		if err := validateWorkspaceExportLinksInside(app, authorization, job, "",
-			workspaceExportPageIDOpensSQL("[[linked]].[[page_id]]"),
-			workspaceExportPageIDOpensSQL("[[source]].[[page_id]]"),
-		); err != nil {
-			return 0, err
-		}
-	}
 	filter := newWorkspaceExportPageFilter(job, payload)
 	count, cursor := 0, ""
 	for {

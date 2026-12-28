@@ -2,6 +2,7 @@ import type { CommentApi } from "@/commentApi";
 import type { CommentReaction, CommentRecord } from "@/commentWire.generated";
 import type { Session } from "@/types";
 import type { NativeComment } from "./commentService";
+import { sendInOrder } from "./ownWritesInFlight";
 
 /**
  * What the comment service lends its reaction writes: the page's comments and
@@ -89,7 +90,8 @@ export async function reactToComment(
   const reactions = reactionsAfter(current.reactions, emoji, store.session.user.id, reacted, places);
   store.replace(pageId, { ...current, reactions, reactionPlaces: reactionPlaces(reactions, places) });
   try {
-    const response = await store.transport.setCommentReaction(store.session, pageId, comment.id, { emoji, reacted });
+    // In the order pressed, so a ⌘Z right after isn't there before what it takes back.
+    const response = await sendInOrder(pageId, () => store.transport.setCommentReaction(store.session, pageId, comment.id, { emoji, reacted }));
     return store.land(pageId, response.comment);
   } catch (error) {
     const latest = store.comments(pageId).find((item) => item.id === comment.id);

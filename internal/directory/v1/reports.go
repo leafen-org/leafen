@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/directory"
 )
 
@@ -12,12 +13,14 @@ import (
 // administrator's activity (activities.list for the application admin): who
 // changed what in the admin console, the newest first. It is the server's
 // administrator's alone, and nothing here changes or deletes it. It answers
-// in the records of the drive's log (contracts/drive-log-wire.json), whose
+// in the records of the drive's log (leafen-drive/contracts/drive-log-wire.json), whose
 // other applications the drive answers.
 
 // listActivities answers activities.list: everyone's, or with a userKey one
-// person's, narrowed by eventName, startTime and endTime, and, Leafen's own, by
-// query, a text in what the events name.
+// person's, narrowed by eventName, startTime and endTime, by actorIpAddress,
+// where they did it from, and, Leafen's own, by query, a text in what the events
+// name. The addresses are told to an administrator signed in alone
+// (directory.AddressTold).
 func (api *API) listActivities(response http.ResponseWriter, request *http.Request) {
 	ctx, query := request.Context(), request.URL.Query()
 	if request.PathValue("applicationName") != "admin" {
@@ -34,6 +37,12 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 		size = min(asked, 1000)
 	}
 	wanted := directory.EventsWanted{Name: query.Get("eventName"), Text: query.Get("query"), Most: size + 1}
+	who, _ := account.FromRequest(request)
+	var err error
+	if wanted.Address, err = api.directory.AddressAsked(who, query.Get("actorIpAddress")); err != nil {
+		writeRefusal(response, err)
+		return
+	}
 	if token := query.Get("pageToken"); token != "" {
 		before, err := strconv.ParseInt(token, 10, 64)
 		if err != nil || before < 1 {
@@ -71,17 +80,19 @@ func (api *API) listActivities(response http.ResponseWriter, request *http.Reque
 		writeBackendError(response)
 		return
 	}
-	answer := logActivitiesWire{Items: []logActivityWire{}, Kind: "admin#reports#activities"}
+	answer := logActivitiesWire{AddressesHidden: api.directory.AddressesHidden(ctx), Items: []logActivityWire{}, Kind: "admin#reports#activities"}
 	if len(events) > size {
 		events = events[:size]
 		answer.NextPageToken = strconv.FormatInt(events[size-1].ID, 10)
 	}
 	for _, event := range events {
+		address, hidden := api.directory.AddressTold(who, event.Address)
 		answer.Items = append(answer.Items, logActivityWire{
-			Actor:  logActorWire{CallerType: event.Caller, DisplayName: event.ActorName, Email: event.ActorEmail, ProfileID: event.ActorID},
-			Events: acted(event.Acts),
-			ID:     logActivityIDWire{ApplicationName: "admin", CustomerID: organization.ID, Time: event.Time, UniqueQualifier: strconv.FormatInt(event.ID, 10)},
-			Kind:   "admin#reports#activity"})
+			Actor:     logActorWire{CallerType: event.Caller, DisplayName: event.ActorName, Email: event.ActorEmail, ProfileID: event.ActorID},
+			Events:    acted(event.Acts),
+			ID:        logActivityIDWire{ApplicationName: "admin", CustomerID: organization.ID, Time: event.Time, UniqueQualifier: strconv.FormatInt(event.ID, 10)},
+			IPAddress: address, IPAddressHidden: hidden,
+			Kind: "admin#reports#activity"})
 	}
 	writeJSON(response, http.StatusOK, answer)
 }

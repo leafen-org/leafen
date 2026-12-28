@@ -217,6 +217,7 @@ func revokeViewLink(event *core.RequestEvent) error {
 	if changed, _ := result.RowsAffected(); changed != 1 {
 		return apiError(event, http.StatusNotFound, errorCodeViewLinkNotFound, "View link not found.")
 	}
+	publicPagesHearViewLinks(event.App)
 	return event.NoContent(http.StatusNoContent)
 }
 

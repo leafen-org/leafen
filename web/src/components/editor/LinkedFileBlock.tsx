@@ -42,8 +42,8 @@ export function LinkedFileBlock({ adapter, block, url, name }: {
           onClick={event => requestEditorBlockCommand(block.id, "mediaReplace", undefined, event.currentTarget)}>{blockItemText("common.replace")}</button> : null}
         {url ? <><a href={url} target="_blank" rel="noreferrer" aria-label={blockItemText("file.openNamed", { fileName: name })}
           data-editor-file-action={inMenu}>{blockItemText("common.open")}</a>
-        <a href={url} download aria-label={blockItemText("file.downloadNamed", { fileName: name })}
-          data-editor-file-action={inMenu}>{blockItemText("common.download")}</a></> : null}
+        <button type="button" aria-label={blockItemText("file.downloadNamed", { fileName: name })}
+          data-editor-file-action={inMenu} onClick={actions.download}>{blockItemText("common.download")}</button></> : null}
       </span>
     </div>
   </figure>;

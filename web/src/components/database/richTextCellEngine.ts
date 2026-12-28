@@ -18,6 +18,7 @@ import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmO
 import { coalesce, safeUrl, spansToHtml } from "../editor/richtext";
 import { showCustomEmojiPictures } from "../editor/InlineCustomEmoji";
 import { CELL_RICHTEXT_BOUNDS, cellMarkShortcut, cellValueFromSpans, linkCellRange, toggleCellMark } from "./richTextCellModel";
+import { onWordsLetGo, wordsHeldOver } from "./cellFieldWords";
 import { registerIndependentTiptapFocus } from "../editor/nativeTiptapFocus";
 import { fieldWordsTyped } from "../editor/fieldTypedSpaces";
 import { typedWordsShown } from "./typedWordsShown";
@@ -42,7 +43,7 @@ import { mergeTitleValues, sameTitle, textChanges, titleFromUnits, titleUnitText
 import { pastedFiles } from "@/lib/pastedFiles";
 import { followSpelling, spellcheckAttribute } from "@/lib/spellingSwitch";
 
-/** A value written; a title that follows (`follows`) says the value from the server it was typed on. */
+/** A value written; a field that follows (`follows`) says the value it was typed on. */
 export type RichTextCellChange = { value: string; spans?: TextSpan[]; typedOn?: { value: string; spans?: TextSpan[] } };
 const projection = "native-property-projection";
 // One value whatever shape its spans come in (sameTitle): a field left as it
@@ -202,7 +203,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   /** Its links open at a press while it is edited, as a page's text: a database's value (RichTextCellEditor). */
   opensLinks?(): boolean;
   /**
-   * A title being written takes a value saved elsewhere at once, merged with
+   * A title or a text being written takes a value saved elsewhere at once, merged with
    * what is typed here, and says what it was typed on when it is written (see `follow`).
    */
   follows?(): boolean;
@@ -220,7 +221,11 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   /** What a field saved as it is left keeps on this device at each key, given its change as it would save it (fieldTypedSave.ts). */
   kept?(change: RichTextCellChange): FieldKept | null | undefined;
 }) {
+  // `saved` is the value its owner holds as far as the field knows, the last it gave (publish) or took (sync): what is typed
+  // next is typed on it. `projected` is the last its owner drew it with.
   let saved = cellValueFromSpans(initial), projected = saved, dirty = false;
+  // The values it gave, not drawn back yet: one drawn a render behind the keys is its own, not saved elsewhere.
+  let given: RichTextCellChange[] = [];
   // The words `shown` named the page by, not saved yet, each in its turn: given back where the page
   // is named, at once or a render behind the keys, they are the field's own, not a value saved (sync).
   const named = typedWordsShown();
@@ -240,7 +245,11 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   const publish = () => {
     const next = cellValueFromSpans(typed());
     if (same(next, saved)) { typing.unchanged(); return false; }
-    saved = next; dirty = true; named.clear(); typing.send(() => options.changed(options.follows?.() ? { ...next, typedOn: projected } : next));
+    const typedOn = saved, follows = options.follows?.() === true;
+    // Published with a value saved elsewhere still waiting (a composition's, as its field goes), it is merged with that as it is saved.
+    saved = next; dirty = true; behind = false; named.clear();
+    if (follows) given.push(next);
+    typing.send(() => options.changed(follows ? { ...next, typedOn } : next));
     // Saved, it is the page's name: no title stands typed over it.
     show(); return true;
   };
@@ -248,7 +257,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   const typing = fieldTypedSave(() => {
     if (!disposed && !editor.isDestroyed && !imeComposing(editor.view) && options.commitOn() === "blur") publish();
   });
-  const typedAgain = () => typing.typed(options.kept?.({ ...cellValueFromSpans(typed()), typedOn: projected }));
+  const typedAgain = () => typing.typed(options.kept?.({ ...cellValueFromSpans(typed()), typedOn: saved }));
   const update = () => {
     if (disposed) return;
     if (options.commitOn() !== "input") typedAgain();
@@ -260,7 +269,8 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
     editor.view.dispatch(closeHistory(tr));
     editor.view.dispatch(closeHistory(editor.state.tr));
   }
-  function replace(spans: readonly TextSpan[], start: number, end = start, remote = false) {
+  // The caret goes at `start`, or `start` to `end` is chosen; `stays`, what is chosen stays so among the words around it.
+  function replace(spans: readonly TextSpan[], start: number, end = start, remote = false, stays = false) {
     const next = nativeRichTextToFragment(coalesce([...spans], CELL_RICHTEXT_BOUNDS), editor.schema);
     const current = editor.state.doc.firstChild!.content, from = current.findDiffStart(next), tr = editor.state.tr;
     if (from !== null) {
@@ -269,25 +279,25 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       if (overlap > 0) { to.a += overlap; to.b += overlap; }
       tr.replaceWith(from + 1, to.a + 1, next.cut(from, to.b));
     }
-    tr.setSelection(TextSelection.create(tr.doc, 1 + pmOffsetAt(tr.doc.firstChild!.content, start), 1 + pmOffsetAt(tr.doc.firstChild!.content, end)));
+    if (!stays) tr.setSelection(TextSelection.create(tr.doc, 1 + pmOffsetAt(tr.doc.firstChild!.content, start), 1 + pmOffsetAt(tr.doc.firstChild!.content, end)));
     if (remote) tr.setMeta(projection, true).setMeta("addToHistory", false);
     if (remote) editor.view.dispatch(tr); else dispatchAction(tr);
     if (!remote) editor.view.focus();
   }
-  // A title being written takes a title saved elsewhere — this person's other
-  // window, another person — as it comes, caret in it or not, merged with
-  // what is typed here and not saved yet, as a page's title does
-  // (pageTitleFollow.ts): neither's typing is lost, and the merge is saved
-  // as typing is. `followFrom` is the server's title the typing here was
-  // made on; a composition (Korean, Japanese …) is left to end first.
-  let followFrom: RichTextCellChange | null = null;
+  // A title or a text being written takes a value saved elsewhere — this person's other window, another person, an
+  // agent — as it comes, caret in it or not, merged with what is typed here and not saved yet, as a page's title does
+  // (pageTitleFollow.ts): neither's typing is lost, and the merge is saved as typing is. `behind`, one (`projected`) waits
+  // to be taken: a composition (Korean, Japanese …) is left to end first, one held over the field by its chosen cell too.
+  let behind = false;
+  const composing = () => imeComposing(editor.view) || wordsHeldOver(editor.view.dom);
   const titleOf = (change: RichTextCellChange): TitleValue => ({ title: change.value, ...(change.spans ? { spans: change.spans } : {}) });
   function follow() {
-    if (!followFrom || disposed || editor.isDestroyed || imeComposing(editor.view)) return;
-    const base = followFrom, mine = cellValueFromSpans(typed());
-    followFrom = null;
+    if (!behind || disposed || editor.isDestroyed || composing()) return;
+    behind = false;
+    // What it holds past `saved` it gave no one yet: it stays whole beside the other's words.
+    const mine = cellValueFromSpans(typed());
     // Change by change, a mention whole, so the caret keeps its place among the words around it.
-    const before = titleUnits(titleOf(mine)), after = titleUnits(mergeTitleValues(titleOf(base), titleOf(mine), titleOf(projected)));
+    const before = titleUnits(titleOf(mine)), after = titleUnits(mergeTitleValues(titleOf(saved), titleOf(mine), titleOf(projected), true));
     const places = [1];
     for (const unit of before) { const { text, atom } = titleUnitText(unit); places.push(places[places.length - 1] + (atom ? 1 : text.length)); }
     const tr = editor.state.tr;
@@ -297,15 +307,15 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
         ? nativeRichTextToFragment(inserted.spans ?? [{ text: inserted.title }], editor.schema) : Fragment.empty);
     }
     if (tr.docChanged) editor.view.dispatch(tr.setMeta(projection, true).setMeta("addToHistory", false));
-    saved = projected; pending = null;
+    saved = projected; pending = null; given = [];
     if (same(cellValueFromSpans(typed()), projected)) { dirty = false; return; }
     if (options.commitOn() === "input") publish();
     else typedAgain();
   }
-  // What a composition finished is published before the next one starts
-  // (fieldKeyBoundary.ts): a frame later, macOS Chrome's Korean was composing
-  // the next syllable already and the words stopped at the last pause.
-  const composition = compositionEnds(() => disposed || editor.isDestroyed ? null : editor.view, () => { update(); follow(); show(); });
+  // What a composition finished is published before the next one starts (fieldKeyBoundary.ts): a frame later, macOS
+  // Chrome's Korean was composing the next syllable already and the words stopped at the last pause. A value that came
+  // meanwhile is taken first: published without it, what was composed would be written as those words taken away.
+  const composition = compositionEnds(() => disposed || editor.isDestroyed ? null : editor.view, () => { follow(); update(); show(); });
   const opening = openingDocument(initial);
   const editor = new Editor({ element: { mount }, editable: options.editable?.() ?? true, extensions: [
     ...nativeInlineFieldExtensions(fieldAtomView),
@@ -456,6 +466,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
   // The app's spelling switch turned while it is shown (lib/spellingSwitch.ts).
   const unfollow = followSpelling(() => { if (!editor.isDestroyed) editor.setOptions({ editorProps: { attributes } }); });
   fieldSchema ??= editor.schema;
+  onWordsLetGo(editor.view.dom, follow);
   if (!opening) replace(initial, 0, 0, true);
   return { editor, read, selection, replace,
     /** Publishes the words shown now, a composition's too: a send button reads them next (fieldKeyBoundary.ts). */
@@ -466,19 +477,21 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       editor.setOptions({ editable: options.editable?.() ?? true, editorProps: { attributes } });
       const next = cellValueFromSpans(spans);
       if (named.has(next.value) && !same(next, saved)) return;
-      if (same(next, cellValueFromSpans(typed()))) { projected = next; saved = next; pending = null; dirty = false; followFrom = null; return; }
+      if (same(next, cellValueFromSpans(typed()))) { projected = next; saved = next; pending = null; dirty = false; behind = false; given = []; return; }
       // A render of the same canonical value is not a new remote change.
       // In particular, blur must not replace a just-admitted local draft
       // with the value from before its native receipt arrives.
       if (same(next, projected)) return;
-      const before = projected;
       projected = next;
-      if (editorHoldsPageFocus(editor) || imeComposing(editor.view) || dirty) {
-        if (options.follows?.()) { followFrom ??= before; follow(); } else pending = spans;
+      const own = given.findIndex((value) => same(value, next));
+      if (own >= 0) { given = given.slice(own + 1); return; }
+      if (editorHoldsPageFocus(editor) || composing() || dirty) {
+        if (options.follows?.()) { behind = true; follow(); } else pending = spans;
         return;
       }
-      saved = next; pending = null;
-      const at = selection(); replace(spans, at.start, at.end, true);
+      // Its link window open, the field is without the focus: a link goes on the words chosen for it, not on their old places.
+      saved = next; pending = null; given = [];
+      replace(spans, 0, 0, true, true);
     },
     // A field that saves on leaving saves what was typed when it goes too, as
     // its page closes or another opens: no blur comes then.

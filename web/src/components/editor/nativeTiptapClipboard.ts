@@ -4,6 +4,7 @@ import { Plugin, Selection, TextSelection, type EditorState, type Transaction } 
 import type { EditorView } from "@tiptap/pm/view";
 import type { GraphBlockType } from "@/contentGraph";
 import { sanitizeTextSpans } from "@/lib/textOperations";
+import type { TextSpan } from "@/lib/types";
 import { clipboardHtmlForEngine } from "@/lib/clipboardHtml";
 import { composedWords } from "@/lib/composedPastes";
 import { LEAFEN_WORDS_MIME, readTextWithMime } from "@/lib/clipboard";
@@ -16,9 +17,10 @@ import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTipt
 import { singleLineCaptionSpans } from "./blockCaptionModel";
 import { graphWireBounds } from "@/contentGraphWire.generated";
 import { PASTE_CHARACTERS, firstSpanCharacters, fitsField } from "@/lib/pasteBound";
-import { dispatchPastedBlocksMenu, dispatchPastedUrlMenu, pastedUrl } from "./textBlockClipboardModel";
-import { internalPasteSource, type InternalPasteSource } from "./internalBlockPaste";
-import { pastesServerBlocks } from "./blockClipboard";
+import { dispatchPastedBlocksMenu, dispatchPastedUrlMenu, pastedAddress } from "./textBlockClipboardModel";
+import { internalPasteSource } from "./internalBlockPaste";
+import { pastesServerBlocks } from "./serverPastedBlocks";
+import type { ServerPastePlace } from "./nativeTiptapServerPaste";
 import { readPastedLine } from "./pastedLine";
 import { typedRuleAfter } from "./nativeTiptapInputRules";
 import { notionCopy, pastesTextOverHtml } from "./pastedHtmlChoice";
@@ -26,6 +28,7 @@ import { LINE_KINDS, pastedLineSpans } from "./pastedHtmlLine";
 import { queueBroughtFile, withFilesBroughtTo } from "./pastedFileCopies";
 import { admitPasteLines } from "./pasteSizeLimit";
 import { givesItsPlace } from "./leafBlockLines";
+import { blockKindTurns } from "./blockTurnRule";
 
 function inlineFieldSlice(slice: Slice, schema: Schema, caption: boolean) {
   const parts: Fragment[] = [];
@@ -109,7 +112,7 @@ export function pasteAtDocStart(state: EditorState, blocks: readonly PastedBlock
 
 /** Existing native import policy creates a PM slice; PM owns paste/selection. */
 export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeError): void; onBlocksPasted?(ids: readonly string[], copied: boolean): void;
-  onDatabasesPasted?(blocks: readonly PastedBlock[], afterId: string, emptyLine: boolean, source: InternalPasteSource | null): void;
+  onDatabasesPasted?(blocks: readonly PastedBlock[], place: ServerPastePlace): void;
   /** The workspace of the page pasted in, which files of blocks copied in another are brought to (pastedFileCopies.ts). */
   workspaceId?(): string; }>({
   name: "nativeClipboard",
@@ -207,9 +210,19 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           const container = point.depth > 1 ? point.node(point.depth - 1) : null;
           const instance = nativeTiptapInstance(container);
           const here = this.options.workspaceId?.();
-          const internal = here ? withFilesBroughtTo(parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS), here)
+          const copied = here ? withFilesBroughtTo(parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS), here)
             : parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS);
-          const url = pastedUrl(text);
+          const address = pastedAddress(text), url = address?.href ?? null;
+          // A page's link its keys copied here goes in as the page's mention where the caret is, the caret after
+          // it; over chosen words it links them, as any link does.
+          const mention = url ? pageLinkMention(copied) : null;
+          if (mention && view.state.selection.empty && point.parent.inlineContent) {
+            const slice = new Slice(nativeRichTextToFragment(mention, view.state.schema), 0, 0);
+            if (!captionTakes(view.state, slice)) { refuse(new RangeError("The caption can't hold the paste.")); return true; }
+            view.dispatch(view.state.tr.replaceSelection(slice).setMeta("uiEvent", READ_PASTE).scrollIntoView());
+            return true;
+          }
+          const internal = mention ? [] : copied;
           // One line of outside text is read as a pasted line (pastedLine.ts).
           const field = point.parent.type.name === "nativeTableCell" || point.parent.type.name === "nativeCaption";
           const read = !internal.length && !html && !text.trimEnd().includes("\n") && point.parent.inlineContent
@@ -218,7 +231,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           // words; at the caret, words around it, a space even, make it a
           // link among words with no menu.
           const spaced = !html && view.state.selection.empty && /^\s|\s$/u.test(text.replace(/[\r\n]+$/u, ""));
-          const link = !internal.length && url && !spaced ? { text: url, href: url, url } : read?.kind === "link" ? read : null;
+          const link = !internal.length && address && !spaced ? { text: address.words, href: address.href, url: address.href } : read?.kind === "link" ? read : null;
           // It goes in at the caret in a line of text or a table's cell, at
           // its start, its end or between words, as a link whose "붙여넣기
           // 형식" menu opens (PastedLinkMenu); not in a caption or code, a
@@ -287,13 +300,12 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           // Several lines read as Markdown, a plain line going on the block
           // before it.
           if (!internal.length && !html && !read && !text.trimEnd().includes("\n")) return false;
-          // Chosen words stay and the copy goes after their last line (chosenEnd).
-          if (pastesServerBlocks(internal) && this.options.onDatabasesPasted && container?.type.name === "nativeBlock") {
-            const line = chosenEnd(view.state.selection).block;
-            const after = line?.type.name === "nativeBlock" ? line : container;
-            this.options.onDatabasesPasted(internal, String(after.attrs.sourceId || after.attrs.id),
-              view.state.selection.empty && givesItsPlace(container),
-              internalPasteSource(data, EDITOR_PASTE_BOUNDS));
+          // Chosen words stay and the copy goes after their last line (chosenEnd); a body with no line yet takes it.
+          if (pastesServerBlocks(internal) && this.options.onDatabasesPasted) {
+            const line = chosenEnd(view.state.selection).block, after = line?.type.name === "nativeBlock" ? line : container;
+            const own = after?.type.name === "nativeBlock" ? after : null;
+            this.options.onDatabasesPasted(internal, { afterId: own ? String(own.attrs.sourceId || own.attrs.id) : null,
+              emptyLine: !!own && view.state.selection.empty && givesItsPlace(container), source: internalPasteSource(data, EDITOR_PASTE_BOUNDS) });
             return true;
           }
           const blocks = internal.length ? internal : html ? parsePastedHtml(html, EDITOR_PASTE_BOUNDS, text, notionCopy(data))
@@ -327,14 +339,7 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             // after outside text too.
             const chosenStay = !selection.empty && selection instanceof TextSelection;
             const tr = view.state.tr;
-            // Copies of synced blocks take an empty line's place.
-            const syncedCopies = blocks.every(block => block.type === "synced_block"
-              && typeof (block.content as Record<string, unknown> | undefined)?.syncedBlockId === "string");
-            if (emptyLine && internal.length && syncedCopies) {
-              const from = point.before(point.depth - 1), fragment = Fragment.fromArray(nodes);
-              tr.replaceWith(from, point.after(point.depth - 1), fragment).setMeta(blocksWithOwnIdsMeta, true);
-              tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
-            } else if (selection.empty && !emptyLine || chosenStay) {
+            if (selection.empty && !emptyLine || chosenStay) {
               // After the line, which stays whole wherever the caret is in it;
               // a body with no line
               // yet (a page just made) takes them where the caret stands
@@ -377,11 +382,15 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
  * keeping its own kind, with the line's identity: put in at
  * the caret, the first one's words were joined into the line and took its
  * kind (a heading, a list item, a to-do or a quote pasted first came back a
- * plain paragraph). The caret goes to the end of the last.
+ * plain paragraph). One of a kind that turns into no other (a linked view, a
+ * file, a synced block) keeps its own identity, the line going: its Undo
+ * turned a block that holds a database into a line, which the server
+ * refuses, and the paste stayed. The caret goes to the end of the last.
  */
 function takeEmptyLine(tr: Transaction, nodes: Node[]) {
   const point = tr.selection.$from, container = point.node(point.depth - 1), first = nodes[0];
-  const blocks = [first.type.create({ ...first.attrs, id: container.attrs.id, sourceId: container.attrs.sourceId }, first.content), ...nodes.slice(1)];
+  const blocks = blockKindTurns(first.attrs.kind as GraphBlockType)
+    ? [first.type.create({ ...first.attrs, id: container.attrs.id, sourceId: container.attrs.sourceId }, first.content), ...nodes.slice(1)] : [...nodes];
   const from = point.before(point.depth - 1), fragment = Fragment.fromArray(blocks);
   tr.replaceWith(from, point.after(point.depth - 1), fragment);
   tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
@@ -448,4 +457,13 @@ function pasteDivider(view: EditorView, rest: string, instance: string) {
   tr.setSelection(TextSelection.create(tr.doc, from + divider.nodeSize + next.nodeSize - 2));
   view.dispatch(tr.setMeta("uiEvent", READ_PASTE).scrollIntoView());
   return true;
+}
+
+/** The mention a page's link copied by its keys holds (copyPageLinkAsMention): one line of nothing but a page's, or a database's, mention. */
+function pageLinkMention(blocks: readonly PastedBlock[]): TextSpan[] | null {
+  if (blocks.length !== 1) return null;
+  const [{ type, content, children }] = blocks, rich = content?.rich as TextSpan[] | undefined;
+  if (type !== "paragraph" || children?.length || !Array.isArray(rich) || rich.length !== 1) return null;
+  const [{ mention, pageId, databaseId }] = rich;
+  return mention === "page" && pageId || mention === "database" && databaseId ? rich : null;
 }

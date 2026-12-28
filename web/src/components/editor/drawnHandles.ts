@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { keyCameLast, lastPressedControl } from "@/lib/lastPress";
 import { caretMenuOpen, watchCaretMenus } from "@/lib/pageHoverShield";
 import { raisesKeyboard, touchScreen } from "@/lib/screenKind";
+import { standHandlesClearOfMarks } from "./columnMarks";
 import { framedPast } from "./framedBlockReach";
 import { touchTypedRow, watchTouchTyping } from "./touchTypingHandles";
 
@@ -40,6 +41,8 @@ type Watch = { root: Element | null; setters: Set<(drawn: boolean) => void> };
 const watched = new Map<HTMLElement, Watch>();
 const roots = new Map<Element, number>();
 let drawn = new Set<HTMLElement>();
+/** The rows at the pointer or holding the focus as last drawn, an awake handle's among them. */
+let near: ReadonlySet<HTMLElement> = new Set();
 let pointer: { x: number; y: number } | null = null;
 let tracking = false;
 let again = 0;
@@ -170,6 +173,7 @@ function watchPersonFocus() {
     if (row !== pressedRow) {
       pressedRow?.removeAttribute("data-person-pressed");
       row?.setAttribute("data-person-pressed", "");
+      if (row) standHandlesClearOfMarks(row);
       pressedRow = row;
     }
     const showing = rowsShowingHandles();
@@ -298,13 +302,15 @@ function measure() {
 
 function draw(next: Set<HTMLElement>) {
   pending = null;
+  const came = [...next].filter((row) => !near.has(row));
+  near = next;
   const changed: [HTMLElement, boolean][] = [];
   for (const row of next) if (!drawn.has(row) && watched.has(row)) changed.push([row, true]);
   for (const row of drawn) if (!next.has(row)) changed.push([row, false]);
   drawn = new Set([...next].filter((row) => watched.has(row)));
-  if (!changed.length) return;
   // Drawn before the pointer's next press is tested against the page.
-  flushSync(() => { for (const [row, on] of changed) watched.get(row)?.setters.forEach((set) => set(on)); });
+  if (changed.length) flushSync(() => { for (const [row, on] of changed) watched.get(row)?.setters.forEach((set) => set(on)); });
+  came.forEach(standHandlesClearOfMarks);
 }
 
 /** The rows of the editor's blocks at the pointer's height, at every depth, beside it or not. */

@@ -227,6 +227,7 @@ export function DatabaseTaskSettings({
     if (feature === "dependencies") setDependencyDraft(dependencySettings(disposition === "keep" ? kept : {}));
   }
 
+  const writableRow = writable ? styles.turnOffRow : `${styles.turnOffRow} ${styles.readOnlyRow}`;
   if (screen === "overview") {
     return (
       <div className={styles.panel} data-database-task-settings data-task-screen="overview">
@@ -264,9 +265,9 @@ export function DatabaseTaskSettings({
       <div className={styles.panel} data-database-task-settings data-task-screen="subitems" aria-busy={busy}>
         <DatabaseTaskSettingsHeader title={words.subitems} backLabel={startLabel} onBack={toStart} />
         <div className={styles.body}>
-          {/* Turned on, the screen sets how this view shows sub-items; a reader reads only what they
-              are, "고급 설정" dimmed. */}
-          {subitems.enabled === true && view && onUpdateView && writable
+          {/* Turned on, the screen sets how this view shows sub-items; a reader sees it as set, its
+              choices and "고급 설정" dimmed. */}
+          {subitems.enabled === true && view && onUpdateView
             ? <DatabaseSubitemViewOptions view={view} writable={writable} parent={pictureParent} child={pictureChild}
               childNumbered={words.childNumbered} onUpdateView={onUpdateView} />
             : <>
@@ -282,13 +283,13 @@ export function DatabaseTaskSettings({
             </>}
           {subitems.enabled === true && <hr className={styles.divider} />}
           {subitems.enabled === true && (
-            <button type="button" className={styles.turnOffRow} data-subitem-advanced disabled={!writable} onClick={() => setScreen("subitemsAdvanced")}>
+            <button type="button" className={writableRow} data-subitem-advanced disabled={!writable} onClick={() => setScreen("subitemsAdvanced")}>
               <Settings size="regular" aria-hidden="true" /><span>{labels.advancedSettings}</span>
               <ChevronRight size="small" aria-hidden="true" className={styles.rowChevron} />
             </button>
           )}
           {!writable ? null : subitems.enabled === true ? (
-            <button type="button" className={styles.turnOffRow} disabled={!writable || busy} onClick={() => void turnOff("subitems")}>
+            <button type="button" className={writableRow} disabled={!writable || busy} onClick={() => void turnOff("subitems")}>
               <Trash size="regular" aria-hidden="true" /><span>{words.turnOff}</span>
             </button>
           ) : (
@@ -412,13 +413,13 @@ export function DatabaseTaskSettings({
             </button>
             {/* A timeline view hides or shows its arrows; other views draw none. */}
             {view?.type === "timeline" && onUpdateView ? (
-              <button type="button" className={styles.turnOffRow} data-dependency-view-visibility={hiddenInView ? "hidden" : "shown"} disabled={!writable}
+              <button type="button" className={writableRow} data-dependency-view-visibility={hiddenInView ? "hidden" : "shown"} disabled={!writable}
                 onClick={() => onUpdateView({ ...view, config: { ...view.config, timelineHideDependencies: hiddenInView ? undefined : true } })}>
                 {hiddenInView ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
                 <span>{hiddenInView ? labels.showDependenciesInView : labels.hideDependenciesInView}</span>
               </button>
             ) : null}
-            <button type="button" className={styles.turnOffRow} disabled={!writable || busy} onClick={() => void turnOff("dependencies")}>
+            <button type="button" className={writableRow} disabled={!writable || busy} onClick={() => void turnOff("dependencies")}>
               <Trash size="regular" aria-hidden="true" /><span>{labels.turnOffDependencies}</span>
             </button>
           </>

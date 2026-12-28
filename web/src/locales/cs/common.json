@@ -169,6 +169,8 @@
     "retry": "Zkusit znovu",
     "openLink": "Plugin chce otevřít {{host}}, stránku mimo Leafen. Otevřít ji?",
     "openLinkAction": "Otevřít",
+    "openSignIn": "Plugin chce otevřít přihlašovací okno pro připojení účtu. Otevřít ho?",
+    "openTab": "Plugin chce otevřít stránku v nové kartě. Otevřít ji?",
     "by": "Autor: {{developer}}",
     "openWorkspace": "Otevřít pracovní prostor pluginu",
     "more": "Více",

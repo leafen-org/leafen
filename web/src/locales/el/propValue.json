@@ -8,6 +8,7 @@
   },
   "openRelation": "Άνοιγμα {{title}}",
   "openOrDownloadFile": "Άνοιγμα ή λήψη {{name}}",
+  "computing": "Υπολογισμός",
   "noAccess": "Χωρίς πρόσβαση",
   "formulaError": "Σφάλμα"
 }

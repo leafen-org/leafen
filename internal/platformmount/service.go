@@ -18,6 +18,7 @@ import (
 	"leafen.org/leafen/internal/agenttools"
 	"leafen.org/leafen/internal/appfiles"
 	"leafen.org/leafen/internal/appupdate"
+	"leafen.org/leafen/internal/bugreport"
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/directory"
 )
@@ -32,6 +33,8 @@ type Service struct {
 	Methods          []string
 	// OpenToAnyone says a request is to an app's public endpoint an administrator opened.
 	OpenToAnyone func(*http.Request) bool
+	// ShortAddress is where an app's short address leads (platform.Service's; app.Service's).
+	ShortAddress func(ctx context.Context, name string) string
 	Routes       func(account.Checks) http.Handler
 	Answers      func(context.Context) bool
 	Changes      func(*http.Request) bool
@@ -81,16 +84,36 @@ type Service struct {
 	// versions (platform.Service's): the program hands them to the server's
 	// one list of apps (app.Service.AppsInstalled).
 	AppsInstalled func(ctx context.Context) map[string]string
+	// OpenToCompany counts the apps for every account but the server's
+	// guests (account.Standings' Opens).
+	OpenToCompany func(ctx context.Context) (int, error)
 	// UpdateApp brings one of them to the version Leafen's list has, where it
 	// may come by itself (platform.Service's): the server's look for new
 	// versions asks it (app.Service.UpdateApp).
 	UpdateApp func(ctx context.Context, listed appupdate.Listed) appupdate.Outcome
 	// UpdateWaits says why that version waits for the administrator (platform.Service's; app.Service.UpdateWaits).
 	UpdateWaits func(ctx context.Context, listed appupdate.Listed) appupdate.Wait
+	// ServerSet answers who waited for something of the server's own as it is set (platform.Service's; app.Service.ServerSet).
+	ServerSet func(ctx context.Context, by string)
+	// AddressAtOutside is what of the apps' keeps the server's address at outside services, and
+	// CalledFromOutside says a request is to a webhook of theirs (platform.Service's; app.Service's).
+	AddressAtOutside  func(ctx context.Context) (account.AddressAtOutside, error)
+	CalledFromOutside func(*http.Request) bool
 	// AppNames are the installed apps by their manifest id, named in a
 	// person's language (platform.Service's): the program hands them to the
 	// person's list of apps working as them (app.Service.AppNames).
 	AppNames func(ctx context.Context, userID string) map[string]string
+	// AppOutgrown says an app could send what it sees further now than a
+	// person was told as they let it (platform.Service's Outgrown): the server
+	// lets it do nothing as them until they are asked again (app.Service.AppOutgrown).
+	AppOutgrown func(ctx context.Context, appID, userID string) (bool, error)
+	// AppPictures says why an app may not have people read pictures at addresses outside
+	// (platform.Service's PicturesOutside): the server tells its other services (app.Service.AppPictures).
+	AppPictures func(ctx context.Context, person account.Identity, addresses []string) (string, error)
+	// AppsReported are the installed apps a report of a problem may be of,
+	// with where its reports go (platform.Service's): the program hands them
+	// to the server's bug report (app.Service.AppsReported).
+	AppsReported func(ctx context.Context, userID string, all bool) []bugreport.InstalledApp
 	// AppSlugs are the installed apps' slugs by their manifest id
 	// (platform.Service's): the program hands them to the pages, whose
 	// "Open app" on an app's own workspace goes to its screen

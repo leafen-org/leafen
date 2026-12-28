@@ -3,7 +3,7 @@ import { collaborationLost } from "@/lib/collaborationStatus";
 import { useDLPHeldPage } from "@/lib/dlpHeldText";
 import { inlineDatabaseOpenedAlone } from "@/lib/inlineDatabaseFullPage";
 import { useOpenPageBody, type OpenPageBody } from "@/lib/openPageBody";
-import { usePageBusy } from "@/lib/pageBusy";
+import { pageBusyDatabaseMovingBack, usePageBusy } from "@/lib/pageBusy";
 import { pageHref } from "@/lib/navigation";
 import { knownPathHref, knownPathPage, pathParent, pathPieceIsSource } from "@/lib/pagePathPieces";
 import { usePageNames } from "@/lib/pageNames";
@@ -61,7 +61,8 @@ export function useDrawnPage(selectedPage: Page | null, routePageId: string | nu
 export function useDrawnPageSync(drawn: DrawnPage | null, viewBody: OpenPageBody, viewPageId: string | null) {
   const body = useOpenPageBody(drawn && drawn.id === viewPageId ? viewBody : null, drawn?.id ?? null);
   const held = useDLPHeldPage(drawn?.id ?? null);
-  const takesNoLiveEdits = Boolean(usePageBusy(drawn?.id ?? null)) || drawn?.inTrash === true || held !== null;
+  const busy = usePageBusy(drawn?.id ?? null);
+  const takesNoLiveEdits = Boolean(busy) && busy !== pageBusyDatabaseMovingBack || drawn?.inTrash === true || held !== null;
   return {
     realtimeLost: Boolean(drawn) && !takesNoLiveEdits && collaborationLost(body.state),
     readOnly: Boolean(drawn) && !body.canEdit && !body.canSuggest,
@@ -85,6 +86,8 @@ export function drawnPageParent(drawn: DrawnPage | null, pages: readonly Page[],
   if (!drawn) return null;
   const local = (id: string) => pages.find((page) => page.id === id);
   const alone = inlineDatabaseOpenedAlone();
+  // The page holding it may be a database's own, which no list holds.
+  if (alone && !local(alone) && !local(drawn.id)) return drawn.inTrash ? null : { href: pageHref(drawn.id) };
   const above = alone && !local(alone) ? local(drawn.id) : pathParent({ id: drawn.id, parentId: drawn.parentId ?? "" }, local);
   const parent = above && pathPieceIsSource(above.id) ? local(above.parentId) ?? knownPathPage(above.parentId) ?? above : above;
   if (!parent || parent.inTrash) return null;

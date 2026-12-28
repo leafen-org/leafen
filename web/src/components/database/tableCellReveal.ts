@@ -1,4 +1,4 @@
-import { inlineSign } from "@/lib/readingDirection";
+import { inlineScrolled, inlineSign } from "@/lib/readingDirection";
 
 // How far in from the table's end a cell the table rolls to stands (from its start too, an opened cell; the page's ends too).
 const END_ROOM = 64;
@@ -33,6 +33,32 @@ export function chooseCellByKey(cell: HTMLElement) {
   const { at, roomStart, roomEnd, cellStart, cellEnd, roll } = alongRoom(scroller, cell);
   if (at(cellStart) >= at(roomEnd) - END_ROOM) roll(at(cellEnd) - (at(roomEnd) - END_ROOM));
   else if (at(cellEnd) <= at(roomStart)) roll(at(cellStart) - (at(roomStart) - 1));
+}
+
+/**
+ * Brings the moving end of a range the keys grow or shrink into view: up and
+ * down as a chosen cell comes, 64px in from the foot of the box the page
+ * scrolls in; across, once it ends past the table's end or stands before its
+ * start, as a chosen cell comes too, but no further than brings the range's
+ * chosen cell (in `column`) to where the table starts at rest, its first
+ * column's place, or past its frozen ones: a range wider than the table keeps
+ * that one there, its moving end past the edge.
+ */
+export function showRangeEnd(cell: HTMLElement, column: number) {
+  const scroller = cell.closest<HTMLElement>("[data-table-scroll]");
+  rollPageToCell(cell, KEY_TOP_ROOM, END_ROOM);
+  if (!scroller || cell.dataset.frozen === "true") return;
+  const { at, roomStart, roomEnd, cellStart, cellEnd, roll } = alongRoom(scroller, cell);
+  const inRow = (index: number) => cell.parentElement?.querySelector<HTMLElement>(`:scope > [data-table-cell][data-col-index="${index}"]:not([data-frozen="true"])`);
+  const from = inRow(column), first = from ? alongRoom(scroller, from) : null, leading = inRow(0);
+  if (at(cellEnd) > at(roomEnd)) {
+    const start = Math.max(at(roomStart), leading ? at(alongRoom(scroller, leading).cellStart) + inlineScrolled(scroller) : -Infinity);
+    const by = at(cellEnd) - (at(roomEnd) - END_ROOM);
+    roll(first ? Math.min(by, Math.max(0, at(first.cellStart) - start)) : by);
+  } else if (at(cellStart) < at(roomStart)) {
+    const by = at(cellStart) - (at(roomStart) - 1);
+    roll(first ? Math.max(by, Math.min(0, at(first.cellEnd) - at(roomEnd))) : by);
+  }
 }
 
 /**
@@ -128,7 +154,7 @@ function alongRoom(scroller: HTMLElement, cell: HTMLElement) {
  * the page's, ending at the bar, so where it runs to the page's edge on a
  * side, its room runs on to the page's box there, over the bar.
  */
-function tableRoom(scroller: HTMLElement): [number, number] {
+export function tableRoom(scroller: HTMLElement): [number, number] {
   const box = scroller.getBoundingClientRect();
   let left = box.left + scroller.clientLeft, right = left + scroller.clientWidth;
   const page = scroller.closest<HTMLElement>('[data-database-page="true"]')?.closest<HTMLElement>("[data-page-scroll]")

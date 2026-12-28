@@ -6,6 +6,7 @@ import { i18next } from "@/i18n";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import { dayOrderOf, type DayOrder } from "@/lib/dayOrder";
 export type { DayOrder };
+import { fullYear } from "@/lib/fullYear";
 import { asciiDigitsText } from "@/lib/typedDigits";
 
 // A picker heads its weeks with date-fns's "short" day names ('cccccc': "Su
@@ -179,7 +180,12 @@ function languageDayWords(): LanguageDayWords {
  * wherever a person types a day (a date cell, a form, a date mention's
  * editor): its numbers in the language's order ("3/12/2026" and "3/12" are
  * December 3 in Arabic, German or French, March 12 in English), or in
- * `order`, a property's numeric format; a four-digit first number its year;
+ * `order`, a property's numeric format; a four-digit first number its year,
+ * a two-digit year fullYear's ("12/31/99" is 1999); three numbers that make
+ * no day in that order the one they make month, day or year first
+ * ("21/11/02" is November 21, 2002 and "99.12.31" 1999-12-31 in Korean; in a
+ * year/month/day format "21/11/02" is 2021-11-02); a year and month alone
+ * ("2019-02") the month's first day;
  * its month by name in the language ("4 ديسمبر 2026", "4. Dezember 2026",
  * "4 de diciembre de 2026") or with the words its dates write ("2026年12月4日",
  * "12月4日", "2026년 7월 9일", "3월 5일" — a month by its number and word ends
@@ -209,25 +215,34 @@ export function readTypedDay(text: string, order?: DayOrder,
   const leftover = rest.replace(/\d+/gu, " ").split(/[\s\p{P}]+/u).filter((word) => word && !literals.has(plainWord(word)));
   if (leftover.length || !numbers.length || numbers.length > 3 || (month === undefined && numbers.length < 2)) return undefined;
   const values = numbers.map(Number), dayOrder = order ?? dayOrderOf(activeDateLocale());
-  let year: number | undefined, day: number;
+  const on = (year: number, month: number, day: number) => order ? [year, month, day] as [number, number, number] : languageCalendarDay(year, month, day);
+  // The day those numbers make, the year the one at `yearAt`.
+  const at = (yearAt: number, month: number, day: number) => on(fullYear(numbers[yearAt], order ? 0 : languageCalendarYear(2000) - 2000), month, day);
+  if (month !== undefined && numbers.length > 2) return undefined;
+  if (numbers.length < (month === undefined ? 3 : 2)) {
+    if (month === undefined && /^\d{4}-\d{2}$/u.test(rest.trim())) return at(0, values[1], 1);
+    const [monthOf, day] = month !== undefined ? [month, values[0]] : dayOrder === "dmy" ? [values[1], values[0]] : [values[0], values[1]];
+    const yearless = typeof fallbackYear === "number" ? fallbackYear : fallbackYear(monthOf, day);
+    return on(order ? yearless : languageCalendarYear(yearless), monthOf, day);
+  }
+  let days: Array<[number, number, number] | null>;
   if (month !== undefined) {
-    if (numbers.length > 2) return undefined;
-    const yearAt = numbers.length < 2 ? -1 : numbers[0].length > 2 ? 0 : numbers[1].length > 2 || dayOrder !== "ymd" ? 1 : 0;
-    year = yearAt < 0 ? undefined : values[yearAt];
-    day = values[yearAt === 0 ? 1 : 0];
-  } else if (numbers.length === 2) {
-    [month, day] = dayOrder === "dmy" ? [values[1], values[0]] : [values[0], values[1]];
+    // Of two short numbers beside a month's name the year is the language's ("99년 12월 31일"), else the other ("Dec 31, 99" in Korean).
+    const yearAt = numbers[0].length > 2 ? 0 : numbers[1].length > 2 || dayOrder !== "ymd" ? 1 : 0;
+    days = [at(yearAt, month, values[1 - yearAt]), numbers[0].length > 2 || numbers[1].length > 2 ? null : at(1 - yearAt, month, values[yearAt])];
   } else {
     // A four-digit first number is a year ("2026/12/4"), and a four-digit
     // last one after a year-first language's month and day ("12/4/2026").
-    const shape = numbers[0].length > 2 ? "ymd" : dayOrder === "ymd" ? "mdy" : dayOrder;
-    const [first, second, third] = values;
-    [year, month, day] = shape === "ymd" ? [first, second, third] : shape === "dmy" ? [third, second, first] : [third, first, second];
-    if (year < 100 && numbers[shape === "ymd" ? 0 : 2].length <= 2) year += 2000;
+    const written = (shape: DayOrder) => shape === "dmy" ? at(2, values[1], values[0]) : shape === "mdy" ? at(2, values[0], values[1])
+      : numbers[0].length > 1 ? at(0, values[1], values[2]) : null;
+    const first = dayOrder === "ymd" ? "mdy" : dayOrder, others: DayOrder[] = order ? order === "ymd" ? ["ymd"] : [] : ["mdy", "dmy", "ymd"];
+    days = (numbers[0].length > 2 ? ["ymd" as const] : [first, ...others]).map(written);
   }
-  const yearless = typeof fallbackYear === "number" ? fallbackYear : fallbackYear(month, day);
-  if (order) return [year ?? yearless, month, day];
-  return languageCalendarDay(year ?? languageCalendarYear(yearless), month, day);
+  return days.find((day) => day && isRealDay(day)) ?? days[0];
+}
+
+function isRealDay([year, month, day]: [number, number, number]) {
+  return month >= 1 && month <= 12 && new Date(year, month - 1, day).getDate() === day;
 }
 
 /**
@@ -248,14 +263,14 @@ export function nearestYear(month: number, day: number, today = new Date()): num
  * in the format's `order`, or as the language writes one where that order
  * makes no day ("11/20" in a day/month/year field), a day without its year in
  * the year nearest today (nearestYear). Undefined for text that isn't a day so
- * written; null for one the calendar hasn't.
+ * written; null for one the calendar hasn't. Text that came from elsewhere
+ * (`whole`: a paste, a fill) names a day by a whole word alone.
  */
-export function readFieldDay(text: string, order?: DayOrder, today = new Date()): [number, number, number] | null | undefined {
-  const named = typedDayName(text, today);
+export function readFieldDay(text: string, order?: DayOrder, today = new Date(), whole = false): [number, number, number] | null | undefined {
+  const named = typedDayName(text, today, whole);
   if (named) return named;
   const near = (month: number, day: number) => nearestYear(month, day, today), day = readTypedDay(text, order, near);
-  const real = (found: [number, number, number]) => new Date(found[0], found[1] - 1, found[2]).getDate() === found[2] && found[1] >= 1 && found[1] <= 12;
-  return day && order && !real(day) ? readTypedDay(text, undefined, near) ?? null : day;
+  return day && order && !isRealDay(day) ? readTypedDay(text, undefined, near) ?? null : day;
 }
 
 /**
@@ -269,16 +284,21 @@ export function readFieldDay(text: string, order?: DayOrder, today = new Date())
  * the first of it this month or after ("dec" December 1, "nov" and "jan" the
  * next year's, "ma" March). Words alone: text with a digit is not
  * one. Undefined for other text.
+ * With `whole` the word names it whole, or as a date shortens it ("Nov",
+ * "Mon", "Sept", "월"): a beginning is a person's shorthand in a field that
+ * shows them the day it makes, while a word pasted into a date column — a
+ * box's "Yes", "No" — became yesterday and November 1 unseen.
  */
-function typedDayName(text: string, today: Date): [number, number, number] | undefined {
+function typedDayName(text: string, today: Date, whole: boolean): [number, number, number] | undefined {
   const typed = plainWord(text);
   if (!typed || /\p{N}/u.test(typed)) return undefined;
   const at = (year: number, month: number, day: number): [number, number, number] => {
     const date = new Date(year, month, day);
     return [date.getFullYear(), date.getMonth() + 1, date.getDate()];
   };
-  for (const locale of new Set([activeDateLocale(), "en"])) {
-    const names = dayNamesIn(locale), found = (list: string[]) => list.findIndex((name) => name.startsWith(typed));
+  for (const locale of new Set([activeDateLocale(), "en", ...(whole ? ["en-GB"] : [])])) {
+    const names = dayNamesIn(locale), found = (list: DayNames) => whole
+      ? list.findIndex(({ name, short }) => name === typed || short === typed) : list.findIndex(({ name }) => name.startsWith(typed));
     const fromToday = found(names.fromToday);
     if (fromToday >= 0) return at(today.getFullYear(), today.getMonth(), today.getDate() + DAYS_FROM_TODAY[fromToday]);
     const weekday = found(names.weekdays);
@@ -294,17 +314,21 @@ function typedDayName(text: string, today: Date): [number, number, number] | und
 
 // Today's, tomorrow's and yesterday's names, in that order.
 const DAYS_FROM_TODAY = [0, 1, -1];
-const dayNamesByLocale = new Map<string, { fromToday: string[]; weekdays: string[]; months: string[] }>();
+type DayNames = Array<{ name: string; short?: string }>;
+const dayNamesByLocale = new Map<string, { fromToday: DayNames; weekdays: DayNames; months: DayNames }>();
 function dayNamesIn(locale: string) {
   let names = dayNamesByLocale.get(locale);
   if (!names) {
     const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }), month = new Intl.DateTimeFormat(locale, { month: "long" });
+    const namesOf = (part: "weekday" | "month", days: readonly Date[]) => {
+      const [long, short] = (["long", "short"] as const).map((style) => new Intl.DateTimeFormat(locale, { [part]: style }));
+      return days.map((day) => ({ name: plainWord(long.format(day)), short: plainWord(short.format(day)) }));
+    };
     names = {
-      fromToday: DAYS_FROM_TODAY.map((days) => plainWord(relative.format(days, "day"))),
+      fromToday: DAYS_FROM_TODAY.map((days) => ({ name: plainWord(relative.format(days, "day")) })),
       // 2000-01-02 was a Sunday.
-      weekdays: Array.from({ length: 7 }, (_, index) => plainWord(weekday.format(new Date(2000, 0, 2 + index)))),
-      months: Array.from({ length: 12 }, (_, index) => plainWord(month.format(new Date(2000, index, 15)))),
+      weekdays: namesOf("weekday", Array.from({ length: 7 }, (_, index) => new Date(2000, 0, 2 + index))),
+      months: namesOf("month", Array.from({ length: 12 }, (_, index) => new Date(2000, index, 15))),
     };
     dayNamesByLocale.set(locale, names);
   }

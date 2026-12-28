@@ -57,7 +57,7 @@ export function CardPreviewMedia({
   // "페이지 콘텐츠" draws the page's first block small (cardPreviewLine), or the
   // official API's page_content the first picture in the page's first blocks,
   // else its first lines (cardPreviewOfPage) — read once the card comes near
-  // the screen; a viewer without the reader (a published view) keeps the
+  // the screen; a viewer without the reader (a view link) keeps the
   // page's first image.
   const pageContent = useCardPageContent();
   const contentMode = pageContentMode && pageContent !== null;

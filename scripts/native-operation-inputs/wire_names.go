@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"leafen.org/leafen/scripts/apprepositories"
 )
 
 // Records are named as the wire contracts name them (contracts/*.json, a
@@ -34,14 +36,27 @@ type contractNames struct {
 	held map[string]string
 }
 
-// readContractNames reads every contract's records' names.
+// readContractNames reads every contract's records' names, Leafen's own and
+// the messenger's, the drive's and the office's, in the order of the
+// contracts' names.
 func readContractNames() (contractNames, error) {
 	names := contractNames{wire: map[string]string{}, held: map[string]string{}}
+	repositories, err := apprepositories.Read()
+	if err != nil {
+		return names, err
+	}
 	files, err := filepath.Glob(filepath.Join(contractsRoot, "*.json"))
 	if err != nil {
 		return names, err
 	}
-	sort.Strings(files)
+	for _, repository := range repositories {
+		theirs, err := filepath.Glob(filepath.Join(filepath.FromSlash(repository.Contracts), "*.json"))
+		if err != nil {
+			return names, err
+		}
+		files = append(files, theirs...)
+	}
+	sort.Slice(files, func(i, j int) bool { return filepath.Base(files[i]) < filepath.Base(files[j]) })
 	type named struct {
 		GoName string `json:"goName"`
 		TSName string `json:"tsName"`

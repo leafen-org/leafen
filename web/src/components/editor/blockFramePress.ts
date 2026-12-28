@@ -1,3 +1,6 @@
+import { graphLeafBlockTypes } from "@/contentGraphWire.generated";
+import { caretInMarginOf } from "./caretBesideLine";
+import { requestEditorBlockSelection } from "./editorCommands";
 import { focusEditable, getEditable } from "./focus";
 import { dropTextRangeIn } from "./editorScope";
 import styles from "./editorStyles.generated.module.css";
@@ -44,9 +47,10 @@ function tableRoomAt(block: HTMLElement, y: number): FrameRoomPress | null {
 // their column, in the page's margin at its height — the press on the page
 // or in a column puts the caret before or after the block by the side it is
 // on, and in a block, a toggle's, is that block's press, which chooses it.
-// A file row takes no such press: a letter typed after one from either
-// margin goes nowhere.
-const FRAMED_BLOCKS = new Set(["embed", "image", "video", "bookmark"]);
+// A divider, an equation and a sub-page's line are such blocks in the page's
+// margin and beside their handles. A file row takes no such press: a letter
+// typed after one from either margin goes nowhere.
+const FRAMED_BLOCKS = new Set(["embed", "image", "video", "bookmark", "divider", "equation", "child_page"]);
 
 /** A framed block's own box: an embed's frame when narrower than its row, else the block's; null for any other block. */
 function framedBox(block: HTMLElement) {
@@ -58,20 +62,60 @@ function framedBox(block: HTMLElement) {
   return own.width < row.width - 1 ? own : block.getBoundingClientRect();
 }
 
-/** The framed block `target` is in at `x` off its own box — beside an embed's frame, under its handles — or null. */
-export function besideFrame(target: Element, x: number): HTMLElement | null {
+// The column a block's "+ ⋮⋮" stand in, off the two: between them and the
+// block's words, and under them. It lies beside the block, not in it, and is
+// drawn there only for the handles to stay as the pointer crosses to them. It
+// reaches the block's row, though, 6px into the block's own box: of a block
+// with no words of its own — a picture, an equation, a file's row, a divider —
+// a press there is the block's, as at its box's other edges. A line's words
+// start at its row, and the room before them stays the margin's.
+const WITH_THEIR_OWN = new Set(["code", "inline_database", "table_row"]);
+const WORDLESS_BLOCKS: ReadonlySet<string> = new Set(graphLeafBlockTypes.filter((type) => !WITH_THEIR_OWN.has(type)));
+function besideHandles(target: Element, x: number) {
+  if (!target.classList.contains(styles.gutter)) return false;
   const block = target.closest<HTMLElement>(`.${styles.blockGroup}`);
-  if (!block || target.closest("figure, button, a, [data-native-caption], [data-rt-editable]")) return null;
-  const box = framedBox(block);
-  return box && (x < box.left || x > box.right) ? block : null;
+  if (!block || !WORDLESS_BLOCKS.has(block.dataset.blockType ?? "")) return true;
+  const box = framedBox(block) ?? block.getBoundingClientRect();
+  return x < box.left || x > box.right;
 }
 
 /** The block a press beside `block`'s box is a press on: the block it stands in, or null when that is the page or its columns. */
-export function blockAroundFrame(block: HTMLElement): HTMLElement | null {
-  const outer = block.parentElement?.closest<HTMLElement>(`.${styles.blockGroup}`);
-  return outer && outer.closest("[data-editor-drop-layer]") === block.closest("[data-editor-drop-layer]")
-    && outer.dataset.blockType !== "column_list" ? outer : null;
+function blockAroundFrame(block: HTMLElement): HTMLElement | null {
+  const outer = outerBlock(block);
+  return outer?.dataset.blockType === "column_list" ? null : outer;
 }
+
+function outerBlock(block: HTMLElement) {
+  const outer = block.parentElement?.closest<HTMLElement>(`.${styles.blockGroup}`);
+  return outer && outer.closest("[data-editor-drop-layer]") === block.closest("[data-editor-drop-layer]") ? outer : null;
+}
+
+/**
+ * The block a press beside `block`'s "+ ⋮⋮" is on: the one it stands in, as
+ * a toggle's or a callout's line, and the columns' for a line of any column
+ * but the first, whose handles stand on the gap before it; or null, the page's
+ * margin.
+ */
+function blockUnderHandles(block: HTMLElement): HTMLElement | null {
+  const outer = outerBlock(block);
+  if (outer?.dataset.blockType !== "column_list") return outer;
+  return outer.querySelector("[data-native-column]") === block.closest("[data-native-column]") ? blockUnderHandles(outer) : outer;
+}
+
+/** A press off a block's own box: that block, and the one the press is on instead, null for the page's (blockAroundFrame, blockUnderHandles). */
+export type BesidePress = { block: HTMLElement; on: HTMLElement | null };
+
+/** The press at `x` on `target` beside a block's "+ ⋮⋮" and off its box, or off a framed block's own box — beside an embed's frame — or null. */
+export function pressBeside(target: Element, x: number): BesidePress | null {
+  const block = target.closest<HTMLElement>(`.${styles.blockGroup}`);
+  if (block && besideHandles(target, x)) return { block, on: blockUnderHandles(block) };
+  if (!block || target.closest("figure, button, a, [data-native-caption], [data-rt-editable]")) return null;
+  const box = framedBox(block);
+  return box && (x < box.left || x > box.right) ? { block, on: blockAroundFrame(block) } : null;
+}
+
+/** Whether a press at `x` beside a block's "+ ⋮⋮" is the page's, as one further out in its margin at that height: the caret goes to the start of the line there. */
+export const pageMarginBeside = (target: Element, x: number) => besideHandles(target, x) && pressBeside(target, x)?.on === null;
 
 /** Which side of a framed block's own box `x` is on, in its reading direction. */
 function sideOf(block: HTMLElement, x: number): "before" | "after" {
@@ -92,8 +136,9 @@ function sideOf(block: HTMLElement, x: number): "before" | "after" {
 export function pressedFrameRoom(target: Element, point: Point): FrameRoomPress | null {
   const block = target.closest<HTMLElement>(`.${styles.blockGroup}`);
   if (block?.dataset.blockType === "table") return tableRoomAt(block, point.y);
-  const framed = besideFrame(target, point.x);
-  return framed && !blockAroundFrame(framed) ? { block: framed, over: false, way: sideOf(framed, point.x) } : null;
+  const beside = pressBeside(target, point.x);
+  return beside && !beside.on && framedBox(beside.block)
+    ? { block: beside.block, over: false, way: besideHandles(target, point.x) ? "before" : sideOf(beside.block, point.x) } : null;
 }
 
 /**
@@ -102,8 +147,8 @@ export function pressedFrameRoom(target: Element, point: Point): FrameRoomPress 
  * under it, over it and from the page's margin at that height. Beside a
  * framed block it goes before the block — the end of the last line before
  * it — from the side its words start on, and after it from the other
- * (beside an embed's frame and in the page's margin at an embed's, a
- * picture's, a player's or a bookmark's height). With no line that way, the nearest the other way, past
+ * (beside an embed's frame and in the page's margin at the height of one of
+ * FRAMED_BLOCKS). With no line that way, the nearest the other way, past
  * a divider between too; with no line at all, the page's title — its end when pressed past the title's
  * words, else its start — when the block is the page's own and not in an
  * editor inside a block. In the room over a table's grid the press leaves no
@@ -151,10 +196,36 @@ function framedBlockAt(root: HTMLElement, point: Point) {
   return blocks.sort((left, right) => across(left.rect) - across(right.rect))[0]?.block ?? null;
 }
 
+/** The page's block drawn level with `point`, at the side of the column the point is on: the outermost, and of this editor. */
+function pageBlockAt(root: HTMLElement, point: Point) {
+  const column = root.getBoundingClientRect(), x = Math.min(Math.max(point.x, column.left + 8), column.right - 8);
+  const at = document.elementFromPoint(x, point.y);
+  let found: HTMLElement | null = null;
+  for (let block = at?.closest<HTMLElement>(`.${styles.blockGroup}`); block && root.contains(block); block = block.parentElement?.closest<HTMLElement>(`.${styles.blockGroup}`)) {
+    if (block.dataset.blockType !== "column_list" && block.closest("[data-editor-drop-layer]") === root) found = block;
+  }
+  return found;
+}
+
+/** A press in the page's margin level with a synced block, on either side, chooses that block: its lines are other pages' too. */
+export function chooseSyncedBeside(root: HTMLElement | null, point: Point) {
+  const block = root && pageBlockAt(root, point);
+  return block?.dataset.blockType === "synced_block" && requestEditorBlockSelection(block.dataset.blockId!, false, block);
+}
+
+/** The line nearest `point`'s height in the page's block level with it, whose own room over or under its words it is beside (a callout's); null beside one with none. */
+function lineOfBlockAt(root: HTMLElement, point: Point) {
+  const block = pageBlockAt(root, point);
+  if (!block) return null;
+  const off = ({ rect }: { rect: DOMRect }) => Math.max(rect.top - point.y, point.y - rect.bottom, 0);
+  return shownEditorLines(root).filter(({ field }) => block.contains(field)).sort((left, right) => off(left) - off(right))[0]?.field ?? null;
+}
+
 /**
  * A press beside the blocks, in the page's margin, off any line: at the
  * height of a table's frame of this editor it is one in that frame; at a
- * framed block's, it goes before or after that block by its side.
+ * framed block's, it goes before or after that block by its side; and level
+ * with another block's own room, on the nearest of its lines.
  */
 export function caretBesideMarginFrame(root: HTMLElement | null, point: Point, pageId: string) {
   if (!root) return false;
@@ -163,5 +234,7 @@ export function caretBesideMarginFrame(root: HTMLElement | null, point: Point, p
   const framed = framedBlockAt(root, point);
   const room = tables.map((table) => tableRoomAt(table, point.y)).find((found) => found && !found.over)
     ?? (framed ? { block: framed, over: false, way: sideOf(framed, point.x) } : null);
-  return room ? pressFrameRoom(room, shownEditorLines(root), pageId, point.x) : false;
+  if (room) return pressFrameRoom(room, shownEditorLines(root), pageId, point.x);
+  const line = lineOfBlockAt(root, point);
+  return line ? caretInMarginOf(line, point) : false;
 }

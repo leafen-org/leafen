@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · nur ansehen",
       "shared": "Gemeinsame Daten",
-      "kept": "Von der App aufbewahrte Daten",
+      "kept": "Daten, die das Plugin speichert",
       "mine": "{{name}} · meine Daten"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Erneut versuchen",
     "openLink": "Das Plugin möchte {{host}} öffnen, eine Seite außerhalb von Leafen. Öffnen?",
     "openLinkAction": "Öffnen",
+    "openSignIn": "Das Plugin möchte ein Anmeldefenster öffnen, um ein Konto zu verbinden. Öffnen?",
+    "openTab": "Das Plugin möchte eine Seite in einem neuen Tab öffnen. Öffnen?",
     "by": "Von {{developer}}",
     "openWorkspace": "Workspace des Plugins öffnen",
     "more": "Mehr",

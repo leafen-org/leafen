@@ -353,8 +353,17 @@ func readConfiguredForm(
 		if !strings.EqualFold(link.TokenDigest, formTokenDigest(token)) {
 			return errFormConflict
 		}
+		// Whoever sets it up reads it as they read its view (settings_as_shown.go).
+		sight, err := settingsSightFor(txApp, principalID)
+		if err != nil {
+			return err
+		}
+		form, err := sight.form(source.Form)
+		if err != nil {
+			return err
+		}
 		response = formConfigureResponse{
-			Form: source.Form,
+			Form: form,
 			FormLink: formLinkResponse{
 				ID: link.ID, PageID: link.PageID, DataSourceID: link.DataSourceID,
 				ViewID: link.ViewID, Token: token, Audience: link.Audience, Enabled: link.Enabled,

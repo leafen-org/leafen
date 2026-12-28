@@ -134,7 +134,7 @@ func mcpCommentToChange(app core.App, authority mcpAuthority, raw, kind string) 
 	if err != nil {
 		return storedComment{}, mcpCommentTargetAuthorization{}, err
 	}
-	row, err := loadCommentForTarget(app, target.Authorization.Target, target.CommentID)
+	row, err := loadCommentShownTo(app, authority.PrincipalID, target.Authorization.Target, target.CommentID)
 	if err != nil {
 		return storedComment{}, mcpCommentTargetAuthorization{}, mcpCommentError(err)
 	}

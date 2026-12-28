@@ -4,6 +4,7 @@ import * as Y from "yjs";
 import { api } from "./api";
 import { requestBinaryResponse } from "./apiTransport";
 import { notePageTextDocument } from "./lib/pageTextStored";
+import { LiveSocket } from "../../shared-web/src/liveSocket";
 import { serverWebSocketUrl } from "./lib/serverOrigin";
 import { afterPageMade } from "./lib/pagesNotYetMade";
 import { afterKeptChangesWent, holdRoomTextBehindKeptChanges } from "./lib/pageTextBehindKeptChanges";
@@ -111,6 +112,7 @@ export function openCopyRoom(session: Session, pageId: string, document: Y.Doc, 
     connect: false,
     ...roomSignIn(session),
     disableBc: true,
+    WebSocketPolyfill: LiveSocket,
   });
   provider.awareness.setLocalState(null);
   let open = true;
@@ -320,7 +322,8 @@ export function usePageCollaboration(
 
       // The connection names the history the page's copy is from; a
       // restored server refuses it, so the copy can't carry that back.
-      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, { connect: false, ...roomSignIn(signIn()), disableBc: true, maxBackoffTime: 2500, shouldReconnect: roomReconnects });
+      provider = new WebsocketProvider(collaborationUrl(), pageId, ydoc, { connect: false, ...roomSignIn(signIn()), disableBc: true, maxBackoffTime: 2500, shouldReconnect: roomReconnects,
+        WebSocketPolyfill: LiveSocket });
       const roomMayLackOwnText = followRoomOwnText(ydoc, provider);
       // What is written here goes after the block changes made with it (lib/textBehindBlockChanges.ts), each connection's text behind
       // those kept here (lib/pageTextBehindKeptChanges.ts); the words read with the blocks go in as drawn (lib/pageWordsWithBlocks.ts).

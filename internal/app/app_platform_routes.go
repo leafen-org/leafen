@@ -427,8 +427,12 @@ func projectAppInstall(app core.App, install storedAppInstall) (appInstallWire, 
 	if err != nil {
 		return appInstallWire{}, err
 	}
+	languages, err := appLanguages(app, install.PackageHash, manifest.Name)
+	if err != nil {
+		return appInstallWire{}, err
+	}
 	wire := appInstallWire{
-		InstallID: install.ID, AppID: install.AppID, Slug: install.Slug, Version: manifest.Version, Name: manifest.Name,
+		InstallID: install.ID, AppID: install.AppID, Slug: install.Slug, Version: manifest.Version, Name: manifest.Name, Languages: languages,
 		Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint), Trust: stored.Trust,
 		Status: install.Status, Permissions: appPackagePermissions(app, install.PackageHash, manifest), PermissionsHash: install.PermissionsHash,
 		PackageHash: install.PackageHash, Grants: grants, InstalledAt: install.InstalledAt, InstalledBy: install.InstalledBy,

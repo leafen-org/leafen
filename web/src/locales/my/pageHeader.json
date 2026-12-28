@@ -23,6 +23,7 @@
     "pickDate": "ရက်စွဲ ရွေးရန်",
     "untilAction": "ဤရက်အထိ အတည်ပြုရန်",
     "verified": "အတည်ပြုပြီး",
+    "expired": "အတည်ပြုပြီး သက်တမ်းကုန်သွားသည်",
     "someone": "တစ်ဦးဦး",
     "verifiedUntil": "{{date}} အထိ",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> က သက်တမ်းကုန်ဆုံးရက်မရှိဘဲ အတည်ပြုထားသည်",

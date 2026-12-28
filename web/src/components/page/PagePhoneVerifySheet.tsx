@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { AlarmIcon, CalendarIcon, CheckIcon, InfinityIcon, UserIcon, VerifiedIcon, X } from "@/icons/leafen";
+import { AlarmIcon, CalendarIcon, CheckIcon, InfinityIcon, UserIcon, VerificationExpiredIcon, VerifiedIcon, X } from "@/icons/leafen";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { ReadFailed } from "@/components/ReadFailed";
@@ -9,12 +9,15 @@ import type { PageVerification } from "@/wikiWire.generated";
 import { PageVerificationOwners } from "./PageVerificationOwners";
 import { VerifiedDateView } from "./PageVerifiedMenu";
 import styles from "./PageVerification.module.css";
-import { type PageVerificationChange, type PageVerificationFields, readVerification, useVerificationWrite, verifiedNow } from "./pageVerificationWrite";
+import {
+  type PageVerificationChange, type PageVerificationFields, type PageVerificationStanding, readVerification, usePageVerificationStanding,
+  useVerificationWrite,
+} from "./pageVerificationWrite";
 import { formatDate, formatMenuDay, localDayAfter, localDayOf, periodOf, VERIFY_PERIOD_DAYS, verifiedUntilDay } from "./verifyPeriods";
 import { useVerifyOfferedInSheet } from "./verifyOffered";
 
 /** What a page's head offers its phone "…" sheet for its verification: its row, and the sheet it opens. */
-type PhoneVerifyOffer = { verified: boolean; open(): void };
+type PhoneVerifyOffer = { standing: PageVerificationStanding; open(): void };
 
 const offers = new Map<string, PhoneVerifyOffer>();
 const listeners = new Set<() => void>();
@@ -46,11 +49,11 @@ type View = "main" | "expiry" | "date" | "owners";
  */
 export function usePhoneVerifySheet(page: PageVerificationFields, session: Session, onChange?: (change: PageVerificationChange) => void) {
   const offered = useVerifyOfferedInSheet(page.workspaceId);
-  const verified = verifiedNow(page);
+  const standing = usePageVerificationStanding(page);
   const [view, setView] = useState<View | null>(null);
   useEffect(() => {
     if (!offered) return undefined;
-    const offer: PhoneVerifyOffer = { verified, open: () => setView("main") };
+    const offer: PhoneVerifyOffer = { standing, open: () => setView("main") };
     offers.set(page.id, offer);
     changed();
     return () => {
@@ -58,7 +61,7 @@ export function usePhoneVerifySheet(page: PageVerificationFields, session: Sessi
       offers.delete(page.id);
       changed();
     };
-  }, [offered, page.id, verified]);
+  }, [offered, page.id, standing]);
   return offered && view ? <PhoneVerifySheets page={page} session={session} onChange={onChange} view={view} onView={setView} /> : null;
 }
 
@@ -84,8 +87,10 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
       .catch(() => { if (!controller.signal.aborted) setReadFailed(true); });
     return () => controller.abort();
   }, [attempt, page.databaseBlockId, page.id, session]);
-  const verified = verifiedNow(page);
-  const expiresAt = verified ? page.verificationExpiresAt ?? "" : "";
+  const standing = usePageVerificationStanding(page);
+  // One that ran out stays on the page, to verify again from or take away.
+  const verified = standing === "verified", held = standing !== "none";
+  const expiresAt = held ? page.verificationExpiresAt ?? "" : "";
   const revision = () => state?.revision ?? page.wikiRevision ?? 0;
   const closeAll = () => onView(null);
   // A period verifies it from now, by the one who chose it, at once; the sheet stays (the server's verify keeps its owners).
@@ -115,7 +120,7 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
   const ownerNames = owners.length > 1 ? t("verify.ownersMore", { name: first, count: owners.length - 1 }) : first;
   const verifier = owners.find((owner) => owner.userId === page.verifiedBy);
   const verifierName = verifier?.name || verifier?.email || (page.verifiedBy === session.user.id ? session.user.name : "") || t("verify.someone");
-  const foot = verified ? (
+  const foot = held ? (
     <div className={styles.phoneFoot} data-page-verified-last>
       <div>{t("verify.lastVerified", { name: verifierName })}</div>
       <div>{formatDate(page.verifiedAt ?? "")}</div>
@@ -126,7 +131,7 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
     {failed ? <p className={styles.error} role="alert">{failed}</p> : null}
   </>;
   const done = (to: View | null) => ({ label: t("common:actions.done"), onPress: () => onView(to) });
-  const removeRow = <PhoneSheetRow more={false} danger icon={<X size="regular" />} label={t("verify.remove")} disabled={!verified} onPress={remove}
+  const removeRow = <PhoneSheetRow more={false} danger icon={<X size="regular" />} label={t("verify.remove")} disabled={!held} onPress={remove}
     data={{ "data-page-verification-remove": "" }} />;
   const main = (
     <PhoneSheet size="screen" bodyClassName={styles.phoneScreen} title={t("verify.configure")} onClose={closeAll} action={done(null)} foot={foot} data={{ "data-page-verify-sheet": "main" }}>
@@ -145,7 +150,7 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
     <PhoneSheet size="screen" bodyClassName={styles.phoneScreen} title={t("verify.owners")} onClose={closeAll} action={done("main")} data={{ "data-page-verify-sheet": "owners" }}>
       <div ref={menuRef}>
         <PageVerificationOwners session={session} organizationId={organizationId} workspaceId={page.workspaceId} pageId={page.id}
-          owners={owners} editable={verified && state !== null && !state.byProperty} menuRef={menuRef} onOwners={setOwners} />
+          owners={owners} editable={held && state !== null && !state.byProperty} menuRef={menuRef} onOwners={setOwners} />
       </div>
     </PhoneSheet>
   </>;
@@ -153,10 +158,11 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
   const tick = (key: string) => checked === key ? <CheckIcon size="regular" /> : undefined;
   const expiry = (
     <PhoneSheet size="screen" bodyClassName={styles.phoneScreen} title={t("verify.expiry")} onClose={closeAll} action={done("main")} foot={foot} data={{ "data-page-verify-sheet": "expiry" }}>
-      {verified ? (
+      {held ? (
         <PhoneSheetGroup>
-          <PhoneSheetRow more={false} icon={<VerifiedIcon size="regular" weight="fill" className={styles.phoneVerified} />} label={t("verify.verified")}
-            onPress={() => {}} data={{ "data-page-verified-now": "" }} />
+          <PhoneSheetRow more={false} icon={verified ? <VerifiedIcon size="regular" weight="fill" className={styles.phoneVerified} />
+            : <VerificationExpiredIcon size="regular" />} label={t(verified ? "verify.verified" : "verify.expired")}
+            onPress={() => {}} data={{ "data-page-verified-now": standing }} />
         </PhoneSheetGroup>
       ) : null}
       <PhoneSheetGroup label={t(verified ? "verify.again" : "verify.title")}>
@@ -170,7 +176,7 @@ function PhoneVerifySheets({ page, session, onChange, view, onView }: {
         <PhoneSheetRow more={false} icon={<CalendarIcon size="regular" />} label={t("verify.pickDate")} onPress={() => onView("date")}
           data={{ "data-verify-period": "choose" }} />
       </PhoneSheetGroup>
-      {verified ? <PhoneSheetGroup>{removeRow}</PhoneSheetGroup> : null}
+      {held ? <PhoneSheetGroup>{removeRow}</PhoneSheetGroup> : null}
       {notes}
     </PhoneSheet>
   );

@@ -30,8 +30,9 @@ export type Managed = {
   storage: { dataBytes: number; filesKept?: boolean; filesBytes?: number; trashBytes?: number };
   /** Whom it lets in with no account, null for an app that asks for none; `files` are megabytes, of one and of all theirs. */
   guests?: { on: boolean; address: boolean; acts: { name: string; address?: boolean }[]; files?: { each: number; all: number } | null } | null;
-  settings: { key: string; name: string; value: string }[];
-  secrets: { name: string; to: string[]; set: boolean; unread?: boolean }[];
+  /** The addresses the administrator gives it: one each, or a list of them. */
+  settings: { key: string; name: string; value: string; lines?: { number: number; name: string; address: string }[] }[];
+  secrets: { name: string; to: string[]; set: boolean; unread?: boolean; spare?: boolean }[];
   accounts: { key: string; name: string; help?: string; fields: { key: string; name: string; secret?: boolean }[]; given: boolean; unread?: boolean }[];
 };
 
@@ -47,7 +48,10 @@ export type Managing = {
   send: (route: string, body: object) => Promise<unknown>;
   /** Runs a press's work: its buttons wait, and what went wrong is said beside them. */
   run: (buttons: HTMLButtonElement[], problem: HTMLElement, work: () => Promise<void>) => void;
-  /** Reads the app anew and draws the window again, the keyboard kept on what is marked data-at so. */
+  /**
+   * Reads the app anew and draws the window again, the keyboard kept on what is marked data-at so. A part someone is in
+   * the middle of (data-unsaved in it), a token half typed while another was saved say, stays as it stands.
+   */
   again: (at?: string) => Promise<void>;
   close: () => void;
 };
@@ -66,11 +70,37 @@ export function problemLine(): HTMLElement {
   return line;
 }
 
+/**
+ * Holds buttons while what a press on one of them began is under way; what it
+ * answers lets them go, and gives the keyboard back to the one that was
+ * pressed: a browser takes it from a button that can't be pressed.
+ */
+export function heldBack(buttons: HTMLButtonElement[]): () => void {
+  const were = buttons.map((button) => button.disabled), pressed = buttons.find((button) => button === document.activeElement);
+  for (const button of buttons) button.disabled = true;
+  return () => {
+    buttons.forEach((button, at) => { button.disabled = were[at] ?? false; });
+    if (pressed?.isConnected && !document.querySelector(":focus")) pressed.focus({ preventScroll: true });
+  };
+}
+
 /** The window's name and its way out, which stay in sight as its parts scroll under them. */
 function head(title: string, done: HTMLButtonElement): HTMLElement {
   const line = element("div", undefined, "manage-head");
   line.append(element("h2", title), done);
   return line;
+}
+
+/** What marks the part of the window someone is in the middle of. */
+const unsaved = "[data-unsaved]";
+/** Puts the parts as read anew where they stand, but for what someone is in the middle of; a secret by itself, beside another being typed. */
+function renew(card: HTMLElement, drawn: HTMLElement[]) {
+  const anew = element("div");
+  anew.append(...drawn);
+  for (const each of anew.querySelectorAll<HTMLElement>("[data-manage]")) {
+    const stands = card.querySelector(`[data-manage="${CSS.escape(each.dataset.manage ?? "")}"]`);
+    if (stands && stands !== each && !stands.querySelector(unsaved)) stands.replaceWith(each);
+  }
 }
 
 /** A part of the window under its name. */
@@ -115,8 +145,9 @@ function addressesSection({ app, text }: Managing): HTMLElement[] {
   if (!app.settings.length) return [];
   const list = element("ul", undefined, "manage-list");
   for (const setting of app.settings) {
-    const row = element("li");
-    row.append(ownWords(element("strong", setting.name)), ownWords(element("span", setting.value || text.addressNone, setting.value ? undefined : "muted")));
+    const row = element("li"), lines = (setting.lines ?? []).map((line) => withNames(text.addressListed, { name: line.name, address: line.address }));
+    const values = lines.length ? lines : [setting.value].filter(Boolean);
+    row.append(ownWords(element("strong", setting.name)), ...(values.length ? values.map((value) => ownWords(element("span", value))) : [element("span", text.addressNone, "muted")]));
     list.append(row);
   }
   return [part("addresses", text.addresses, list, element("p", text.addressesWhose, "muted"))];
@@ -136,7 +167,7 @@ export async function showManage(app: { slug: string; name: string }, session: S
   let done: HTMLButtonElement | null = null;
   return openWindow({ asked: false, language, label: title, name: { manage: app.slug }, first: () => done, draw: (over) => {
     const problemOf = (error: unknown) => (error instanceof Refused ? refusalIn(text, error.code) ?? unsaid(error.code, text.failed) : text.unreachable);
-    const draw = () => {
+    const parts = (): HTMLElement[] => {
       const managing: Managing = {
         app: held, session, language, text,
         send: async (route, body) => {
@@ -146,27 +177,32 @@ export async function showManage(app: { slug: string; name: string }, session: S
         },
         run: (buttons, problem, work) => {
           problem.textContent = "";
-          const were = buttons.map((button) => button.disabled);
-          for (const button of buttons) button.disabled = true;
-          void work().catch((error: unknown) => { problem.textContent = problemOf(error); }).finally(() => buttons.forEach((button, at) => { button.disabled = were[at] ?? false; }));
+          const letGo = heldBack(buttons);
+          void work().catch((error: unknown) => { problem.textContent = problemOf(error); }).finally(letGo);
         },
         again: async (at) => {
           held = await read(app.slug, session);
           const top = over.card.scrollTop;
-          draw();
+          if (over.card.querySelector(unsaved)) renew(over.card, parts());
+          else draw();
+          // The keys stay where something is typed.
+          if (document.activeElement?.closest(unsaved)) return;
           over.shown();
           if (at) over.card.querySelector<HTMLElement>(`[data-at="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
           over.card.scrollTop = top;
         },
         close: () => over.close(true),
       };
-      done = press(text.close);
-      done.addEventListener("click", () => over.close(true));
       const admin = press(text.inServerAdmin);
       admin.addEventListener("click", () => window.location.assign(serverPath(`/server/apps?part=installed&app=${encodeURIComponent(held.slug)}`)));
+      return [audienceSection(managing), ...guestsSection(managing), ...secretsSection(managing), ...addressesSection(managing),
+        storageSection(managing), exportSection({ app: held.id, session, language, text }), managersSection(managing), managedLog(managing), ...(held.administrator ? [admin] : [])];
+    };
+    const draw = () => {
+      done = press(text.close);
+      done.addEventListener("click", () => over.close(true));
       over.card.classList.add("manage-window");
-      over.card.replaceChildren(head(title, done), audienceSection(managing), ...guestsSection(managing), ...secretsSection(managing), ...addressesSection(managing),
-        storageSection(managing), exportSection({ app: held.id, session, language, text }), managersSection(managing), managedLog(managing), ...(held.administrator ? [admin] : []));
+      over.card.replaceChildren(head(title, done), ...parts());
     };
     draw();
   } });

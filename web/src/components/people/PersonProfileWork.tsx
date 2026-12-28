@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { listedPageIcon, PageIconGlyph } from "@/components/page/PageIcon";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { PagesStackIcon, Search } from "@/icons/leafen";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { activeDateLocale } from "@/lib/i18n";
 import { pageHref } from "@/lib/navigation";
 import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
@@ -68,7 +69,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
         {searching ? (
           <input className={styles.workSearch} autoFocus={fieldFocusOnOpen()} value={query} placeholder={t("searchPages")} aria-label={t("searchPages")}
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Escape") { setSearching(false); setQuery(""); } }} />
+            onKeyDown={(event) => { if (fieldEscape(event)) { setSearching(false); setQuery(""); } }} />
         ) : null}
         {pages.length ? (
           <div className={styles.gallery}>

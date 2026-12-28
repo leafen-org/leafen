@@ -323,6 +323,10 @@
       "lossCanvasWhy": "As lêers gehou",
       "lossExcalidraw": "Excalidraw-tekeninge",
       "lossExcalidrawWhy": "As lêers gehou",
+      "lossCellFiles": "Prente en lêers in tabelselle",
+      "lossCellFilesWhy": "Reg ná die tabel geplaas",
+      "lossTitleFiles": "Prente en lêers in die titel van ’n uitligblok",
+      "lossTitleFilesWhy": "Bo-in die uitligblok geplaas",
       "lossKept": "Lêers wat Leafen nie bewaar nie (SVG, HTML, leë lêers)",
       "lossKeptWhy": "Nie geskuif nie"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Dokument word oopgemaak…",
+    "opening": "Maak tans die redigeerder oop… Wat jy tik, gaan in sodra dit oop is.",
     "failed": "Hierdie dokument kon nie oopgemaak word nie.",
     "none": "Tik op 'n HWP- of HWPX-lêer op 'n bladsy om dit hier oop te maak.",
     "page": "Bladsy {{at}} van {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Kon nie die lêer stoor nie. Probeer weer.",
     "printFailed": "Kon nie druk nie. Probeer weer.",
     "downloadFailed": "Kon nie die lêer aflaai nie. Probeer weer.",
+    "linkNowhere": "Hierdie skakel gaan nie na ’n webblad of ’n e-posadres nie, so dit kan nie hier oopgemaak word nie.",
     "savedAsHwpx": "Hierdie HWP kon nie in sy geheel teruggeskryf word nie, daarom is dit as HWPX gestoor.",
     "noEditor": "Die redigeerder kon nie hier begin nie, daarom word die dokument net om te lees gewys.",
     "touch": "Op 'n raakskerm word dit eers om te lees gewys.",
@@ -403,7 +409,11 @@
       "open": "Maak oop",
       "unknown": "Hangul-lêers wat op hierdie manier beskerm is, kan nog nie hier oopgemaak word nie. Verwyder die wagwoord in Hancom Office, stoor die lêer en heg dit weer aan.",
       "distribution": "Hierdie .hwpx-lêer is vir verspreiding gestoor, so dit kan nie hier oopgemaak word nie. Laai dit af en maak dit in Hancom Office oop.",
-      "short": "Hierdie lêer is net oop om te lees: dit kan nie weer met sy wagwoord gestoor word nie, want dié is korter as vyf karakters."
+      "short": "Hierdie lêer is net oop om te lees: dit kan nie weer met sy wagwoord gestoor word nie, want dié is korter as vyf karakters.",
+      "leftOff": "Dit sal sonder sy wagwoord gestoor word",
+      "leftOffWhat": "Hierdie formaat kan nie met ’n wagwoord gesluit word nie, dus kan enigiemand wat die gestoorde lêer het, dit oopmaak.",
+      "cancel": "Kanselleer",
+      "download": "Laai af"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown-gereedskap — 'n Obsidian-kluis, of Markdown-uitvoer van Bear, Joplin, Craft, Roam en ander"
     },
     "markdownPick": "Laai 'n Markdown-uitvoer (.zip) op",
-    "markdownLead": "Vir ’n Obsidian-kluis, zip die kluisvouer en kies dit. Van ander gereedskap af, voer jou notas as Markdown uit (Bear: Export Notes › Markdown of TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), zip die vouer en kies dit.",
+    "markdownLead": "Vir ’n Obsidian-kluis, zip die kluisvouer en kies dit. Van ander gereedskap af, voer jou notas as Markdown uit (Bear: Export Notes → Markdown of TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), zip die vouer en kies dit.",
     "markdownReading": "Notas word gelees… {{done}} van {{total}}",
     "markdownAgain": "Hierdie uitvoer is al vantevore hierheen geskuif: net wat sedertdien verander het, word ingevoer.",
     "obsidianAgain": "Hierdie kluis is al vroeër hierheen geskuif: net wat sedertdien verander het, word ingelees.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "As teks bewaar, nie as ’n veelkeuse nie"
     },
     "siyuanPick": "Laai SiYuan-notaboeke (.zip) op",
-    "siyuanLead": "ZIP die werkruimte se datavouer (SiYuan › Settings › About wys waar dit is), of kies ’n notaboek se Export › SiYuan .sy.zip. Elke notaboek word ’n bladsy met sy dokumente daaronder.",
+    "siyuanLead": "ZIP die werkruimte se datavouer (SiYuan → Settings → About wys waar dit is), of kies ’n notaboek se Export → SiYuan .sy.zip. Elke notaboek word ’n bladsy met sy dokumente daaronder.",
     "siyuanReading": "Lees tans die dokumente… {{done}} van {{total}}",
     "siyuanAgain": "Hierdie notaboeke is vroeër hierheen geskuif: net wat sedertdien verander het, kom in.",
     "noSiyuan": "Geen SiYuan-dokumente (.sy) in hierdie ZIP nie.",
@@ -476,7 +486,7 @@
     "evernotePick": "Laai Evernote-uitvoere (.enex) op",
     "evernoteChosen_one": "{{count}} lêer",
     "evernoteChosen_other": "{{count}} lêers",
-    "evernoteLead": "In Evernote: ’n notaboek se ⋯ › Export notebook… › ENEX. Kies verskeie notaboeke se lêers gelyktydig, of ’n ZIP daarvan. Elke notaboek word ’n databasis.",
+    "evernoteLead": "In Evernote: ’n notaboek se ⋯ → Export notebook… → ENEX. Kies verskeie notaboeke se lêers gelyktydig, of ’n ZIP daarvan. Elke notaboek word ’n databasis.",
     "evernoteReading": "Lees tans die notas… {{done}}",
     "evernoteAgain": "Vantevore vanaf Evernote hierheen geskuif: hierdie notaboeke sit daardie skuif voort.",
     "noEnex": "Geen ENEX-lêers tussen dié nie.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Lees tans die werf se ruimtes…",
     "noSpaces": "Hierdie rekening kan geen ruimtes op die werf lees nie.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Maak ’n API-token by id.atlassian.com › Security › API tokens — ’n token met beperkte bereik wat Confluence kan lees, werk ook. Bladsye, hul boom, aanhegsels en kommentaar word oorgedra.",
+    "apiLead": "Maak ’n API-token by id.atlassian.com → Security → API tokens — ’n token met beperkte bereik wat Confluence kan lees, werk ook. Bladsye, hul boom, aanhegsels en kommentaar word oorgedra.",
     "siteMissing": "Tik eers die werf se adres.",
     "authFailed": "Confluence het nie die e-posadres en API-token aanvaar nie.",
     "siteFailed": "Kon nie daardie Confluence-werf bereik nie.",
@@ -512,7 +522,7 @@
     "pick": "Laai ’n Confluence-uitvoer (.zip) op",
     "choose": "Kies lêer",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "In Confluence: Space settings › Export space › HTML. Blogplasings en kommentaar is nie in daardie uitvoer nie.",
+    "confluenceLead": "In Confluence: Space settings → Export space → HTML. Blogplasings en kommentaar is nie in daardie uitvoer nie.",
     "go": "Voer in",
     "reading_one": "Lees tans die uitvoer… {{done}} van {{count}} bladsy",
     "reading_other": "Lees tans die uitvoer… {{done}} van {{count}} bladsye",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Die uitvoer het dit nie ingesluit nie",
     "lossOutsideImage": "Prente van ander werwe",
     "lossOutsideImageWhy": "Behou as boekmerke na hul adres",
-    "lossCellBlocks": "Prente, lyste en kode in tabelselle",
-    "lossCellBlocksWhy": "Selle behou net hul teks",
+    "lossCellBlocks": "Lyste, kode en tabelle in tabelselle",
+    "lossCellBlocksWhy": "Lyste en kode as die sel se teks behou, tabelle reg ná die tabel geplaas",
+    "lossCellFiles": "Prente en lêers in tabelselle",
+    "lossCellFilesWhy": "Reg ná die tabel geplaas",
+    "lossTitleFiles": "Prente en lêers in die titel van ’n uitligblok",
+    "lossTitleFilesWhy": "Bo-in die uitligblok geplaas",
     "lossOtherPage": "Skakels na bladsye buite die ruimte",
     "lossOtherPageWhy": "As teks behou",
     "lossResolvedComments": "Opgeloste kommentaar",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Dokument word oopgemaak…",
-    "opening": "Die redigeerder open… Tot dan kan jy net lees.",
+    "opening": "Maak tans die redigeerder oop… Wat jy tik, gaan in sodra dit oop is.",
     "failed": "Hierdie dokument kon nie oopgemaak word nie.",
     "none": "Klik op 'n docx-, xlsx- of pptx-lêer op 'n bladsy om dit hier oop te maak.",
     "reading": "Leesalleen",
@@ -663,6 +677,7 @@
     "downloadFailed": "Kon nie aflaai nie",
     "undo": "Maak ongedaan",
     "redo": "Herhaal",
+    "font": "Lettertipe",
     "openElsewhere": "Ander lêers word vanaf hul bladsye oopgemaak: hierdie venster redigeer die lêer wat jy hier oopgemaak het.",
     "pressWhere": "Die plek waar jy gedruk het, kon nie gevind word nie. Druk waar jy wil skryf.",
     "newElsewhere": "Nuwe dokumente word in Leafen se Biblioteek → Dokumente met “Nuwe dokument” gemaak: hierdie venster wysig die lêer wat jy hier oopgemaak het.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Daardie wagwoord is nie reg nie. Probeer weer.",
     "sealedPassword": "Wagwoord",
     "sealedOpen": "Maak oop",
-    "sealedUnknown": "Lêers wat op hierdie manier beskerm is, kan nog nie hier oopgemaak word nie. Verwyder die wagwoord in Word, Excel of PowerPoint, stoor die lêer en heg dit weer aan."
+    "sealedUnknown": "Lêers wat op hierdie manier beskerm is, kan nog nie hier oopgemaak word nie. Verwyder die wagwoord in Word, Excel of PowerPoint, stoor die lêer en heg dit weer aan.",
+    "sealedLeftOff": "Dit sal sonder sy wagwoord gestoor word",
+    "sealedLeftOffWhat": "Hierdie formaat kan nie met ’n wagwoord gesluit word nie, dus kan enigiemand wat die gestoorde lêer het, dit oopmaak.",
+    "sealedCancel": "Kanselleer",
+    "sealedDownload": "Laai af",
+    "refuses": {
+      "other": "Dit kan nie hier gedoen word nie.",
+      "protected": "Hierdie blad is beskerm, so dit kan nie gewysig word nie.",
+      "workbook": "Die blaaie van hierdie lêer is beskerm, so dit kan nie bygevoeg, geskuif of hernoem word nie.",
+      "array": "Jy kan nie ’n deel van ’n skikkingformule se resultaat verander nie. Kies die hele skikking om dit te verander.",
+      "arrayInTable": "’n Tabel kan nie ’n skikkingformule bevat wat verskeie selle vul nie.",
+      "name": "Dit is nie ’n geldige naam of seladres nie.",
+      "nameTaken": "Daardie naam word reeds gebruik. Voer ’n ander een in.",
+      "cutSize": "Die gesnyde selle en die reeks waarin jy plak, het verskillende groottes. Kies ’n enkele sel of ’n reeks van dieselfde grootte.",
+      "cutHidden": "Gesnyde selle kan nie in rye wat deur ’n filter versteek is, geplak word nie.",
+      "cutInside": "Gesnyde rye of kolomme kan nie binne-in hulself ingevoeg word nie.",
+      "merged": "Dit werk net wanneer al die saamgevoegde selle dieselfde grootte het.",
+      "pushedOff": "Dit sou selle met inhoud van die blad af stoot.",
+      "tableShift": "Dit sou selle van ’n tabel op hierdie blad verskuif.",
+      "several": "Dit werk nie wanneer verskeie reekse gekies is nie.",
+      "tooLarge": "Die reeks is te groot om te vul.",
+      "longFormula": "Die formule is te lank.",
+      "unchecked": "Net Engels word hier vir spelling nagegaan. Teks in ander tale is nie nagegaan nie."
+    },
+    "unlike": {
+      "gone": "By stoor word weggelaat wat hierdie redigeerder nie ondersteun nie: {{things}}.",
+      "some": "Hierdie lêer gebruik funksies wat hierdie redigeerder nie ondersteun nie, so stoor kan sommige daarvan weglaat.",
+      "kept": "Hierdie dinge werk nie in hierdie redigeerder nie, maar bly in die lêer: {{things}}.",
+      "things": {
+        "slicers": "snyers",
+        "timelines": "tydlyne",
+        "model": "die datamodel en dataverbindings",
+        "formatting": "sommige voorwaardelike formatering",
+        "pivots": "sommige draaitabelle (hul waardes bly)",
+        "macros": "makro's",
+        "controls": "vormbeheer en ingebedde voorwerpe",
+        "headerPictures": "prente in kop- en voettekste",
+        "links": "skakels na ander lêers",
+        "sheets": "sommige blaaie",
+        "charts": "sommige grafieke",
+        "objects": "voorwerpe soos gegroepeerde vorms en SmartArt",
+        "formulas": "sommige formules (hul waardes bly)",
+        "values": "selwaardes wat nie gelees kon word nie",
+        "other": "ander funksies"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Skakel Tailscale (gratis openbare adres) aan onder Bedieneradministrasie → Toegang van buite: Leafen kry ’n https-adres, en dié kom in die plek van hierdie een.",
     "member": "Sodra ’n bedieneradministrateur Bedieneradministrasie → Toegang van buite aanskakel, het Leafen ’n https-adres, en dié kom in die plek van hierdie een. Vra ’n administrateur om dit te doen.",
     "turnOn": "Skakel toegang van buite aan"
+  },
+  "typedAhead": {
+    "notYet": "Maak tans die redigeerder oop… Jy kan plak sodra dit oop is.",
+    "where": "Dit is nie duidelik waar “{{words}}” moet kom nie. Druk waar jy dit wil hê, en dit gaan daar in.",
+    "field": "Wat ingevoer word sodra die redigeerder oop is"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Die lêer is beskadig of is nie 'n PowerPoint-aanbieding nie.",
       "hangul": "Die lêer is beskadig of is nie 'n Hangul-dokument nie."
     },
-    "next": "Laai dit af om dit met 'n ander app oop te maak."
+    "next": "Laai dit af om dit met 'n ander app oop te maak.",
+    "partly": "Deel van die lêer is beskadig, so dit word leesalleen gewys. Die beskadigde deel wys dalk nie."
   },
   "appFailure": {
     "codes": {

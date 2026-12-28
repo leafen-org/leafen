@@ -86,6 +86,9 @@ func serveNotionDatabaseUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersi
 		return notionCompatibilityError(event, http.StatusForbidden, notionErrorRestrictedResource,
 			"Moving the database to another page takes full access to the page it is on.")
 	}
+	if placed := (*notionPagePlaceConflict)(nil); errors.As(err, &placed) {
+		return notionPageParentRefused(event, notionDatabasePageUnchanged, placed.refusal)
+	}
 	if err != nil {
 		return notionDataSourceMutationError(event, err)
 	}
@@ -363,7 +366,7 @@ func updateNotionDatabasePage(
 	app core.App, identity notionOAuthBearerIdentity, pageID string, presentation notionPagePresentationRequest,
 	metadata func(current *core.Record) pageMetadataInput,
 ) error {
-	status := pageMetadataApplied
+	status, input := pageMetadataApplied, pageMetadataInput{}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		current, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
@@ -374,7 +377,7 @@ func updateNotionDatabasePage(
 		); err != nil {
 			return err
 		}
-		input := metadata(current)
+		input = metadata(current)
 		input.Icon, input.IconType, input.Cover = presentation.Icon, presentation.IconType, presentation.Cover
 		_, status, err = applyPageMetadataTransaction(
 			txApp, identity.PrincipalID, pageID, input, pageMetadataRequestHash(pageID, input),
@@ -387,10 +390,16 @@ func updateNotionDatabasePage(
 	case status == pageMetadataPageMissing:
 		return errDatabaseRowPageNotFound
 	case status != pageMetadataApplied:
-		return graphConflictError(errorCodeGraphRevisionConflict, "The database page could not be changed in its current state.")
+		conflict := graphConflictError(errorCodeGraphRevisionConflict, notionDatabasePageUnchanged)
+		if status == pageMetadataParentConflict {
+			return &notionPagePlaceConflict{error: conflict, refusal: pageParentConflictReason(app, identity.PrincipalID, pageID, input, pageLockIgnored)}
+		}
+		return conflict
 	}
 	return nil
 }
+
+const notionDatabasePageUnchanged = "The database page could not be changed in its current state."
 
 // moveNotionInlineDatabase moves the database block to the end of another
 // page, as the editor's block move does, and waits a bounded time for it.

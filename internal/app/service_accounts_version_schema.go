@@ -18,14 +18,18 @@ import (
 
 const serviceAccountsVersionTable = "leafen_service_accounts_version"
 
+// serviceAccountsVersionSource is a table whose rows move the number, and
+// what its triggers are named by.
+type serviceAccountsVersionSource struct {
+	table, name string
+	columns     []string
+}
+
 // serviceAccountsVersionSources are the tables whose rows move the number,
 // each with the columns whose change does: none for any. A company group's
 // last sync and a domain's last check change often and tell nothing of the
 // accounts.
-var serviceAccountsVersionSources = []struct {
-	table, name string
-	columns     []string
-}{
+var serviceAccountsVersionSources = []serviceAccountsVersionSource{
 	{"leafen_account_profile_state", "profile_state", []string{"revision"}},
 	{"leafen_sso_people", "sso_people", nil},
 	{"leafen_company_groups", "company_groups", []string{"connection_id", "source", "display_name", "normalized_name", "external_id",
@@ -41,11 +45,12 @@ var serviceAccountsVersionSources = []struct {
 }
 
 // serviceAccountsVersionTriggers are the triggers' names with their
-// statements.
-func serviceAccountsVersionTriggers() [][2]string {
+// statements; a table that came later has its own from the migration that
+// makes it (account_belongings_schema.go).
+func serviceAccountsVersionTriggers(sources ...serviceAccountsVersionSource) [][2]string {
 	moved := "BEGIN UPDATE `" + serviceAccountsVersionTable + "` SET `revision` = `revision` + 1 WHERE `id` = 1; END"
 	triggers := [][2]string{}
-	for _, source := range serviceAccountsVersionSources {
+	for _, source := range sources {
 		for _, change := range []string{"insert", "update", "delete"} {
 			name := "leafen_service_accounts_version_" + source.name + "_" + change
 			event := strings.ToUpper(change)
@@ -66,7 +71,7 @@ func ensureNativeServiceAccountsVersionSchema(app core.App) error {
 			"\t\t)",
 		"INSERT OR IGNORE INTO `" + serviceAccountsVersionTable + "` (`id`, `revision`) VALUES (1, 0)",
 	}
-	for _, trigger := range serviceAccountsVersionTriggers() {
+	for _, trigger := range serviceAccountsVersionTriggers(serviceAccountsVersionSources...) {
 		statements = append(statements, trigger[1])
 	}
 	for _, statement := range statements {
@@ -83,7 +88,7 @@ func validateNativeServiceAccountsVersionSchema(app core.App) error {
 		return err
 	}
 	names := []string{}
-	for _, trigger := range serviceAccountsVersionTriggers() {
+	for _, trigger := range serviceAccountsVersionTriggers(serviceAccountsVersionSources...) {
 		names = append(names, "'"+trigger[0]+"'")
 	}
 	var triggers int

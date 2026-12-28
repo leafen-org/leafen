@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { AspectRatioIcon, CheckIcon, ChevronDown } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { ownPresses } from "@/lib/ownPresses";
+import { CornerMark } from "./BlockCornerHandles";
 import { FULL_IMAGE_CROP, cropToAspect, imageCrop, type ImageCrop } from "./imageCropModel";
 import styles from "./ImageCropDialog.module.css";
 
@@ -102,7 +103,7 @@ export function ImageCropDialog({ src, initial, onClose, onSave, busy = false, e
           onPointerDown={event => start("move", event)} onKeyDown={event => keys("move", event)}>
           {HANDLES.filter(handle => ratio === "free" || handle.length === 2).map(handle => <button key={handle} type="button"
             data-crop-handle={handle} className={styles.handle} aria-label={t(`blockHandle:crop.handles.${handle}`)}
-            onPointerDown={event => start(handle, event)} onKeyDown={event => keys(handle, event)} />)}
+            onPointerDown={event => start(handle, event)} onKeyDown={event => keys(handle, event)}>{handle.length === 2 ? <CornerMark /> : null}</button>)}
         </div>
       </div></div>
       {status ? <div className={styles.status} role="status">{status}</div> : null}

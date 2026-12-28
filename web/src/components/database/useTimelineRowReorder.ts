@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
 import { useDragReorder } from "@/lib/useDragReorder";
-import { landingBesideRows } from "@/lib/dragReorderReach";
+import { landingBesideRows, landingInGroups } from "@/lib/dragReorderReach";
 import { sidePastOwnPlace } from "@/lib/dragReorderOwnPlace";
 import { carriedCopy } from "@/lib/dragReorderLine";
 import { carryChosen } from "@/lib/carriedChoice";
 import { useViewingArchivedRows } from "./databaseArchivedRowsContext";
-import { chosenLinesCarried, lineRowId, linesMoved } from "./viewGroupLines";
+import { chosenLinesCarried, groupPlace, lineGroup, lineRowId, linesMoved } from "./viewGroupLines";
+import type { BarPointer } from "./timelineBarDrag";
 
 type Side = "before" | "after";
 type Input = { clientX: number; clientY: number };
@@ -15,7 +16,9 @@ type Landing = { id: string; side: Side };
 
 /** A row the timeline draws in a lane — its table's row, its bar, or both — under its parent, in its group; `id` names its line (viewGroupLines.ts). */
 export type TimelineRowLane = { id: string; lane: number; parentId: string | null; group?: string };
-/** Where a dragged row would land: before or after the row in that lane. */
+/** A grouped timeline's lane but a row's, in its group: its head's (`head`), its "+ 새로 만들기", its space. */
+export type TimelineZoneLane = { lane: number; group: string; head: boolean };
+/** Where a dragged row would land: before or after the row in that lane, or, after a group's head, in the group. */
 export type TimelineDropLine = { lane: number; side: Side };
 export type TimelineRowReorder = ReturnType<typeof useTimelineRowReorder>;
 
@@ -31,29 +34,36 @@ const BAR_LIFT = 4;
  * shows where it lands (TimelineCanvas, under the table), a row is landed on by its nearer half, never on itself,
  * and among the rows of its own parent — the row right after it takes it after itself, either half
  * (sidePastOwnPlace); landed in another group it takes that group's value, from the group of the lane it left (a
- * row under two tags'). A chosen row's ⠿ carries the other chosen rows of its parent along (chosenLinesCarried).
+ * row under two tags'), and over what a group draws around its rows it lands in that group (landingInGroups), on its own
+ * place where none of its rows are drawn — empty, or collapsed (groupPlace). A chosen row's ⠿ carries the other chosen rows of its parent along (chosenLinesCarried).
  * Let go, it moves through the one
  * way a view's rows move (moveShownRows), a step of ⌘Z that in a sorted view
  * asks whether the sort goes. Not while the view only reads, its structure is
  * locked or it shows its archived rows; the view's rows move by the order it
  * keeps, which a reader may not change.
  */
-export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, move }: {
+export function useTimelineRowReorder({ viewId, rootRef, rows, zones, enabled, chosen, groupTakes, move }: {
   viewId: string;
   rootRef: RefObject<HTMLElement | null>;
   /** The rows with lanes, in their lanes' order. */
   rows: readonly TimelineRowLane[];
+  zones: readonly TimelineZoneLane[];
   enabled: boolean;
   /** The lines chosen (rows, where the timeline isn't grouped), which a chosen row's ⠿ carries along under its parent (chosenLinesCarried). */
   chosen?: () => ReadonlySet<string>;
-  /** Puts the rows beside the target; `group` is the target's group, `groupOf` each row's own; `withDates`, the bar moved along the days too; `landed`, their lines there (linesMoved). */
+  /** Whether rows let go on a group with none of its rows drawn take something there. */
+  groupTakes(moved: ReturnType<typeof linesMoved>): boolean;
+  /** Puts the rows beside the target, or, its `id` "", in the group alone; `group` is the target's group, `groupOf` each row's own; `withDates`, the bar moved along the days too; `landed`, their lines there (linesMoved). */
   move(rowIds: readonly string[], target: Landing, group: string | undefined, groupOf: (rowId: string) => string | undefined, withDates?: boolean, landed?: readonly string[]): void;
 }) {
   const moves = !useViewingArchivedRows() && enabled;
-  const latest = useRef({ rows, chosen, move });
-  latest.current = { rows, chosen, move };
+  const latest = useRef({ rows, zones, chosen, groupTakes, move });
+  latest.current = { rows, zones, chosen, groupTakes, move };
   const rowOf = (id: string) => latest.current.rows.find((row) => row.id === id);
-  const takes = (sourceId: string, targetId: string) => lineRowId(sourceId) !== lineRowId(targetId) && rowOf(sourceId)?.parentId === rowOf(targetId)?.parentId;
+  const enters = (sourceId: string, group: string) => rowOf(sourceId)?.parentId === null && latest.current.groupTakes(linesMoved(carriedBy(sourceId), groupPlace(group)));
+  const takes = (sourceId: string, targetId: string) => !lineRowId(targetId) ? enters(sourceId, lineGroup(targetId)!)
+    : lineRowId(sourceId) !== lineRowId(targetId) && rowOf(sourceId)?.parentId === rowOf(targetId)?.parentId;
+  const placeOf = (id: string) => { const group = rowOf(id)?.group; return group === undefined ? undefined : groupPlace(group); };
   const next = (sourceId: string) => timelineRowAfter(latest.current.rows, sourceId);
 
   // A row's bar in its lane, as the canvas draws it.
@@ -72,20 +82,20 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
   };
 
   // The bars of the rows a bar carries, its own among them, moved as far as the pointer from where it was pressed, both ways,
-  // not by whole days (the days they land on are marked over the bars, TimelineRangePill); a row it carries with no bar, a
+  // and as far as the lanes have scrolled under it, not by whole days (the days they land on are marked over the bars, TimelineRangePill); a row it carries with no bar, a
   // faint copy of its table row going with the pointer instead.
   const carried = useRef<HTMLElement[]>([]);
   const rowCopies = useRef<HTMLElement[] | null>(null);
   const tableRowOf = (id: string) => rootRef.current?.querySelector<HTMLElement>(
     `[data-timeline-table-row-id="${CSS.escape(lineRowId(id))}"][data-timeline-lane="${rowOf(id)?.lane ?? -1}"]`) ?? null;
-  const carry = (ids: readonly string[], input: Input, start: Input) => {
+  const carry = (ids: readonly string[], input: BarPointer, start: Input) => {
     const bars = ids.flatMap((id) => { const bar = barOf(id); return bar ? [bar] : []; });
     if (carried.current.some((bar) => !bars.includes(bar))) settle();
     carried.current = bars;
     for (const bar of bars) {
       bar.dataset.rowCarried = "";
-      bar.style.setProperty("--timeline-carried-x", `${input.clientX - start.clientX}px`);
-      bar.style.setProperty("--timeline-carried-y", `${input.clientY - start.clientY}px`);
+      bar.style.setProperty("--timeline-carried-x", `${input.onLanes.clientX - start.clientX}px`);
+      bar.style.setProperty("--timeline-carried-y", `${input.onLanes.clientY - start.clientY}px`);
     }
     rowCopies.current ??= ids.flatMap((id) => { const row = barOf(id) ? null : tableRowOf(id), copy = row && carriedCopy(row); return copy ? [copy] : []; });
     for (const copy of rowCopies.current) copy.style.transform = `translate(${input.clientX - start.clientX}px, ${input.clientY - start.clientY}px)`;
@@ -106,12 +116,13 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
     // Gone from where it was carried in the frame the row is drawn in its new lane.
     settle();
     dropCopies();
-    const to = rowOf(target.id), moved = linesMoved(carried, target.id);
-    if (rowOf(sourceId) && to && takes(sourceId, target.id)) latest.current.move(moved.rowIds, { ...target, id: moved.targetId }, to.group, moved.groupOf, withDates, moved.landed);
+    const moved = linesMoved(carried, target.id);
+    if (!rowOf(sourceId) || moved.targetId && !rowOf(target.id) || !takes(sourceId, target.id)) return;
+    latest.current.move(moved.rowIds, { ...target, id: moved.targetId }, moved.to, moved.groupOf, withDates, moved.landed);
   };
 
   const table = useDragReorder(`timeline-row:${viewId}`, (sourceId, targetId, side, carried) => land(sourceId, { id: targetId, side }, false, carried),
-    { band: true, next, onMove: copyBars, carry: carriedBy });
+    { band: true, next, onMove: copyBars, carry: carriedBy, placeOf: zones.length ? placeOf : undefined });
   useEffect(() => { if (!table.dragging) dropCopies(); }, [table.dragging]);
 
   // A bar pressed to move: where it began, whether it carries its rows yet and has gone up or down, the rows it carries and the rows right after them, which take them after themselves.
@@ -131,15 +142,17 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
     let top = box.top;
     const heights = getComputedStyle(lanes).gridTemplateRows.split(" ").map((track) => parseFloat(track) || 0);
     for (const height of heights) { tops.push(top); top += height; }
-    const placed = latest.current.rows.flatMap(({ id, lane }) => lane < heights.length
-      ? [{ id, box: new DOMRect(box.left, tops[lane], box.width, heights[lane]) }] : []);
-    const landing = landingBesideRows(placed, box.left, input);
+    const boxOf = (lane: number) => new DOMRect(box.left, tops[lane], box.width, heights[lane]);
+    const placed = latest.current.rows.flatMap(({ id, lane }) => lane < heights.length ? [{ id, place: placeOf(id), box: boxOf(lane) }] : []);
+    const zones = latest.current.zones.flatMap(({ lane, group }) => lane < heights.length ? [{ place: groupPlace(group), box: boxOf(lane) }] : []);
+    const landing = zones.length ? landingInGroups({ rows: placed, zones, carried: new Set(carried), placeOf,
+      takes: (id) => takes(sourceId, id) && !carried.includes(id) }, box.left, input) : landingBesideRows(placed, box.left, input);
     return landing && takes(sourceId, landing.target) && !carried.includes(landing.target)
       ? { id: landing.target, side: sidePastOwnPlace(landing.side, next.has(landing.target)) } : null;
   };
 
   const over = table.over ?? barLanding;
-  const overLane = over ? rowOf(over.id)?.lane : undefined;
+  const overLane = !over ? undefined : lineRowId(over.id) ? rowOf(over.id)?.lane : zones.filter(({ group, head }) => head && group === lineGroup(over.id)).at(-1)?.lane;
   return {
     /** Whether its rows move now. */
     moves,
@@ -149,6 +162,11 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
     line: overLane === undefined ? null : { lane: overLane, side: over!.side } as TimelineDropLine,
     /** A table row's drop target, among its parent's rows. */
     row: (id: string) => table.row(id, (sourceId) => takes(sourceId, id)),
+    /** Part of what the table draws around a group's rows, on which a row lands in the group. */
+    zone(key: string, group: string) {
+      table.zone(key, groupPlace(group), (sourceId) => enters(sourceId, group));
+      return table.zoneElementRef(key);
+    },
     /** A table row's ⠿; Alt+↑↓ moves its row past the row before or after it, as a table's handle does. */
     handle: (id: string) => ({
       ...table.handle(id, moves, {}),
@@ -168,14 +186,14 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
      * it lands among the rows only once it has gone up or down, and only
      * where the view's rows move (`moves`).
      */
-    barFollow(input: Input) {
+    barFollow(input: BarPointer) {
       const pressed = bar.current;
       if (!pressed) return false;
-      const dy = input.clientY - pressed.start.clientY;
+      const dy = input.onLanes.clientY - pressed.start.clientY;
       const lifted = pressed.lifted || Math.abs(dy) >= BAR_LIFT;
       // The rows it carries and the rows right after them, asked once the bar first goes; carried, they wear no chosen look (carriedChoice).
       if (!pressed.carrying) {
-        if (!lifted && Math.abs(input.clientX - pressed.start.clientX) <= BAR_LIFT) return false;
+        if (!lifted && Math.abs(input.onLanes.clientX - pressed.start.clientX) <= BAR_LIFT) return false;
         const carried = carriedBy(pressed.id);
         pressed.carrying = true;
         pressed.carried = carried;

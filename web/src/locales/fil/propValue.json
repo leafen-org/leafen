@@ -8,6 +8,7 @@
   },
   "openRelation": "Buksan ang {{title}}",
   "openOrDownloadFile": "Buksan o i-download ang {{name}}",
+  "computing": "Kinukuwenta",
   "noAccess": "Walang access",
   "formulaError": "Error"
 }

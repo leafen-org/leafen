@@ -103,6 +103,13 @@ func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMi
 		return notionMigrationVerify{}, err
 	}
 	v.verify.Unchecked = append([]notionMigrationFormatsLeftKind{}, unchecked...)
+	// Nothing says a page Notion didn't give is as it was there
+	// (notion_import_not_given_words.go).
+	notWhole, err := notionImportNotWholeOf(app, jobID, migrationID)
+	if err != nil {
+		return notionMigrationVerify{}, err
+	}
+	_, _, v.verify.NotGiven = splitNotionImportNotGiven(notWhole)
 	v.verify.RemainingTotal = len(v.remaining)
 	v.verify.RemainingGroups = notionMigrationVerifyGroupCounts(v.remaining)
 	v.verify.Remaining = notionMigrationVerifyKept(v.remaining)

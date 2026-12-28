@@ -2,9 +2,9 @@ import { LeafenTransportError } from "../apiTransport";
 import { i18next } from "@/i18n";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
 import { isDeviceStoreOut } from "./deviceStoreLock";
-import { isPageBusyRefusal } from "./pageBusy";
-import { laterChangeStandsText } from "./productErrorHeldMeaning";
-import { productErrorMessage, productErrorPresentation, type ProductErrorContext } from "./productErrorPresentation";
+import { heldBackRefusal, isPageBusyRefusal } from "./pageBusy";
+import { heldBackText, laterChangeStandsText } from "./productErrorHeldMeaning";
+import { productErrorMessage, productErrorPresentation, productLockRefusalReason, type ProductErrorContext } from "./productErrorPresentation";
 import type { ProductStatusSink } from "./productStatus";
 import { appToastStack } from "./productToast";
 import { errorField } from "@/lib/errorField";
@@ -19,7 +19,10 @@ import { joinSentences } from "./sentenceGap";
  * a restart, a proxy), or signed the reader out, or the server was restored
  * from a backup since this device's copies (the write stays here until its
  * person lets the copies go — lib/dataEpoch.ts), or the page is held by an
- * operation for now (isPageBusyRefusal — it takes the write once done).
+ * operation for now (isPageBusyRefusal — it takes the write once done; not
+ * one a move stuck on its way back holds, heldBackRefusal: that lasts a day
+ * and more, and while one change to such a page waited, every change made
+ * after it on this device, on any page, waited with it).
  * Not reached means no answer came: the request failed on its way, was
  * given up at the wait for its answer or by its signal, or its outcome is
  * not known (requestGivenUp) — and so does one this device's store failed,
@@ -46,7 +49,7 @@ export function graphWriteWaitsForServer(error: unknown): boolean {
   const status = errorField(error, "status");
   if (typeof status !== "number") return false;
   if (status === 409 && errorField(error, "code") === workspaceMembershipErrorCodes.dataEpochChanged) return true;
-  return status === 401 || status === 408 || isPageBusyRefusal(error) || status === 429 || status >= 502;
+  return status === 401 || status === 408 || isPageBusyRefusal(error) && !heldBackRefusal(error) || status === 429 || status >= 502;
 }
 
 /**
@@ -70,7 +73,18 @@ function requestGivenUp(error: unknown): boolean {
  */
 export function keptChangeRefusedMessage(error: unknown): string {
   return laterChangeStandsText(error)
-    || joinSentences([i18next.t("syncStatusBadge:keptChangeRefused"), productErrorPresentation(error, "contentGraph.update").cause]);
+    || joinSentences([i18next.t("syncStatusBadge:keptChangeRefused"), heldBackText(error) || productErrorPresentation(error, "contentGraph.update").cause]);
+}
+
+/**
+ * Why what holds a page till someone or something lets it go refused a change
+ * kept here (`written`): a lock, or a move stuck on its way back; "" for any
+ * other failure. What was written goes with it and is said once, to copy
+ * (refusedEditsNotice.ts) — but a form's, which the hold leaves with its
+ * draft (formDraftsRefused.ts).
+ */
+export function keptChangeHeldOffReason(error: unknown, written: unknown): string {
+  return productLockRefusalReason(error) || (errorField(written, "formSave") ? "" : heldBackText(error));
 }
 
 /**

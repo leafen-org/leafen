@@ -53,7 +53,7 @@ export function createPageActionAccess(session: Session) {
     canComment: (pageId: string) => reads.get(pageId)?.editable === true || reads.get(pageId)?.suggests === true || own(pageId),
     /** Full access, which moving the page asks. */
     canManage: (pageId: string) => reads.get(pageId)?.manages === true || own(pageId),
-    /** Whether its answer said the page it is in isn't theirs to edit, so it neither moves nor goes to the trash (the server's pageAboveClosedTo). */
+    /** Whether its answer said the page it is in, or the teamspace it tops, isn't theirs to edit, so it neither moves nor goes to the trash (the server's pageAboveClosedTo). */
     aboveClosed: (pageId: string) => reads.get(pageId)?.aboveClosed === true,
     /** What is running on the page and holds its changes back for now, as its answer named it. */
     busy: (pageId: string) => reads.get(pageId)?.busy ?? "",

@@ -334,6 +334,7 @@ func projectStandby(app core.App, stored storedScheduledBackup) administratorSta
 			status := runner.standbyStatus()
 			projected.PeerOrigin = firstNonEmpty(status.PrimaryOrigin, stored.StandbyPrimaryOrigin)
 			projected.PeerVersion, projected.TakingOver, projected.ErrorCode = status.PrimaryVersion, status.TakingOver, status.ErrorCode
+			projected.PrimaryUntold = status.PrimaryUntold
 			projected.PeerSilentSeconds = int(status.PrimaryStill.Seconds())
 			projected.Followed = int64(status.Followed)
 			projected.DirectCheck = status.DirectCheck

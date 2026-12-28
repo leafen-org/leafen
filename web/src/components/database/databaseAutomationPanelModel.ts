@@ -22,6 +22,7 @@ import type {
 import type { DatabaseAutomationDraft } from "@/databaseAutomationApi";
 import type { AutomationEditorBounds } from "@/components/automation/AutomationActionEditor";
 import { MAX_RECIPIENTS } from "@/components/automation/automationActionModel";
+import { propertyValuesClosed } from "@/lib/propertyAccess";
 // What a condition or "속성 편집" offers lives in a leaf of its own, so the action
 // model can read it without importing this model back.
 export { isDatabaseAutomationEditableProperty, isDatabaseAutomationListedProperty } from "./automationPropertyKinds";
@@ -61,6 +62,8 @@ export type EventTriggerConditionDraft = {
   type: "property_edited";
   /** "" for any property's edit ("편집된 모든 속성"). */
   propertyId: string;
+  /** A property closed to the reader, who isn't told which. */
+  closed?: true;
   /** What the edit leaves in it (automationTriggerConditions.ts); none for any edit. */
   operator?: TriggerOperator;
   value?: unknown;
@@ -222,6 +225,7 @@ export function triggerDraftFromAutomation(
   const conditions = rawConditions.flatMap((value): EventTriggerConditionDraft[] => {
     const condition = recordValue(value);
     if (condition?.type === "row_added") return [{ id: newId(), type: "row_added" }];
+    if (condition?.closed === true) return [{ id: newId(), type: "property_edited", propertyId: "", closed: true }];
     if (condition?.type === "property_edited" && typeof condition.propertyId === "string") {
       const operator = (databaseAutomationTriggerConditionOperators as readonly string[]).includes(String(condition.operator))
         ? condition.operator as TriggerOperator : undefined;
@@ -386,6 +390,7 @@ export function databaseAutomationEditorProperties(
     type: property.type,
     config: property.config,
     position: index,
+    ...propertyValuesClosed(property),
   } as DbProperty));
 }
 

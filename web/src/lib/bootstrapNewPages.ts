@@ -105,10 +105,10 @@ function pagesChangedInPlace(listed: Bootstrap["pages"], changed: Bootstrap["pag
   return pages;
 }
 
-/** The pages whose favorite alone the changes bring: database pages the list doesn't carry. */
+/** The pages whose favorites alone the changes bring, their own or their databases': database pages the list doesn't carry. */
 function rowFavoriteIds(changes: Bootstrap): string[] {
   const pages = new Set(changes.pages.map(({ id }) => id));
-  return (changes.pageFavorites ?? []).map(({ pageId }) => pageId).filter((id) => !pages.has(id));
+  return [...changes.pageFavorites ?? [], ...changes.databaseFavorites ?? []].map(({ pageId }) => pageId).filter((id) => !pages.has(id));
 }
 
 /** Whether the list already shows the changed pages as read, with their favorites, sharing and databases. */

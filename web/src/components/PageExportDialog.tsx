@@ -4,6 +4,7 @@ import { SwitchInput } from "@/components/Switch";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { NumberBox } from "../../../shared-web/src/numberBox";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
@@ -88,7 +89,7 @@ export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPa
   choice: PageExportChoice; update: (change: Partial<PageExportChoice>) => void; formats: readonly PageExportFormat[];
   archiveNote: string; everyPage?: boolean;
 }) {
-  const { t } = useTranslation("pageExport");
+  const { t, i18n } = useTranslation("pageExport");
   const readable = choice.format === "html" || choice.format === "markdown_csv";
   // Each choice's list: 180px
   // wide at its button's end, 4px under it, its rows unmarked and none lit.
@@ -139,8 +140,8 @@ export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPa
         </label>
         <label className={styles.row}>
           <span>{t("scale")}</span>
-          <input type="number" className={styles.scale} data-arrows="none" min={PRINT_SCALE_BOUNDS.min} max={PRINT_SCALE_BOUNDS.max} value={choice.scale}
-            onChange={(event) => update({ scale: Number(event.target.value) })} />
+          <NumberBox whole className={styles.scale} least={PRINT_SCALE_BOUNDS.min} most={PRINT_SCALE_BOUNDS.max} language={i18n.language} value={choice.scale}
+            onNumber={(scale) => update({ scale: scale ?? NaN })} />
         </label>
       </> : null}
       {everyPage ? null : toggle("includeSubpages", t("includeSubpages"))}
@@ -294,7 +295,7 @@ export function PageExportDialog({
           <button type="button" className={styles.secondary} onClick={onClose} disabled={busy}>
             {t("pageExport:cancel")}
           </button>
-          <button type="button" className={styles.primary} onClick={() => void submit()} disabled={busy || turnedOff}>
+          <button type="button" className={styles.primary} onClick={() => void submit()} disabled={busy || turnedOff || (choice.format === "pdf" && Number.isNaN(choice.scale))}>
             {t(together ? "pageExport:exportTogether" : "pageExport:export")}
           </button>
         </footer>

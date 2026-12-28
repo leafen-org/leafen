@@ -54,9 +54,9 @@ type workspaceImportJobPayload struct {
 	// ArchivePages is the pages and database pages the bundle brings, said as
 	// its size on the import's card (workspaceImportArchivePages).
 	ArchivePages int `json:"archivePages,omitzero"`
-	// ArchiveLeftOut are the places of the bundle that couldn't come in as
-	// they were (workspace_import_archive_left_out.go).
-	ArchiveLeftOut workspaceImportLeftOuts `json:"archiveLeftOut,omitzero"`
+	// LeftOut are the places of what is imported that couldn't come in as
+	// they were (import_left_out.go).
+	LeftOut workspaceImportLeftOuts `json:"archiveLeftOut,omitzero"`
 	// MissingFiles is what the bundle named and doesn't hold, left empty and
 	// said in the import's answer (workspace_import_archive_missing_files.go).
 	MissingFiles *workspaceImportAbsentFiles `json:"missingFiles,omitempty"`

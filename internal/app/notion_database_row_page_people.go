@@ -134,7 +134,9 @@ func notionDatabaseRowPagePeople(
 		if validImportedPeopleSourceID(internalID) {
 			people = append(people, map[string]any{"object": "user", "id": internalID})
 		}
-		if !validNotionCompatibleInternalID(internalID) {
+		// What no account made — a form's answer sent without one, a page
+		// Leafen made — reads by the ID its page's created_by has.
+		if !validNotionCompatibleInternalID(internalID) && !authorWithoutAccount(internalID) {
 			continue
 		}
 		user, inWorkspace := known[internalID]

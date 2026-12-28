@@ -168,12 +168,20 @@ func planDatabaseRelationPairWork(
 					Bind(dbx.Params{"id": oldPair.PairPropertyID}).Row(&trashed); err != nil {
 					return nil, err
 				}
-				// Made another type it only ends the sync.
+				// Made another type it only ends the sync, unless that undoes its making.
+				unpair := next.Type != graphValueTypeRelation
+				if unpair {
+					undone, err := databaseRelationMakingUndone(app, property.ID, next.Type)
+					if err != nil {
+						return nil, err
+					}
+					unpair = !undone
+				}
 				if trashed == 0 {
 					work = append(work, databaseRelationPairWork{Kind: databaseRelationPairDelete, Payload: databaseRelationPairPayload{
 						SourceDataSourceID: old.DataSourceID, PropertyID: property.ID,
 						TargetDataSourceID: oldPair.TargetDataSourceID, PairPropertyID: oldPair.PairPropertyID,
-						Unpair: next.Type != graphValueTypeRelation,
+						Unpair: unpair,
 					}})
 				}
 				oldName = ""

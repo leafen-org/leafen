@@ -29,7 +29,7 @@ export function codeMenu(adapter: NativeEditorGraphAdapter, block: GraphBlock, o
   return {
     onCopy: () => {
       onDone();
-      const text = adapter.collaborationDocument?.getText(BLOCK_TEXT_ROOT_PREFIX + block.id).toString() ?? "";
+      const text = adapter.collaborationDocument?.getText(BLOCK_TEXT_ROOT_PREFIX + block.id).toString() ?? adapter.text(block);
       void copyText(text).then((copied) => notify(String(i18next.t(copied ? "blockHandle:notifications.copiedToClipboard" : "blockHandle:notifications.couldNotCopy")),
         copied ? "success" : "error"));
     },

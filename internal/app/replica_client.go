@@ -58,12 +58,13 @@ type replicaStoreClient struct {
 
 	mu      sync.Mutex
 	lastErr error
-	// going counts the files on their way now, goingBytes their bytes, and
-	// movedAt is when one of them last moved.
-	going               atomic.Int32
-	goingBytes, movedAt atomic.Int64
-	// goneBytes is how much of those on their way has gone.
-	goneBytes atomic.Int64
+	// movedAt is when a file on its way last moved.
+	movedAt atomic.Int64
+	// Of the files of changes alone, not of what is put together of those there:
+	// going counts those on their way now, goingBytes their bytes and goneBytes
+	// how much of them has gone, and changeAt is when one of them last moved.
+	going                           atomic.Int32
+	goingBytes, goneBytes, changeAt atomic.Int64
 }
 
 // onItsWay is whether a file is on its way and moves, however long it takes:
@@ -74,7 +75,29 @@ type replicaStoreClient struct {
 // that doesn't move for a minute isn't on its way.
 func (client *replicaStoreClient) onItsWay(now time.Time) bool {
 	still := time.Duration(client.goingBytes.Load()/replicaSlowPace) * time.Second
-	return client.going.Load() > 0 && now.Sub(time.Unix(0, client.movedAt.Load())) < min(max(still, replicaFailingAfter), replicaStuckAfter)
+	return client.going.Load() > 0 && now.Sub(time.Unix(0, client.changeAt.Load())) < min(max(still, replicaFailingAfter), replicaStuckAfter)
+}
+
+// sends has a file of a level be on its way: moved is told each time some of it
+// went, and over as it is done.
+func (client *replicaStoreClient) sends(level int, size int64) (moved func(bytes int), over func()) {
+	if level > 0 {
+		moved = func(int) { client.movedAt.Store(time.Now().UnixNano()) }
+		moved(0)
+		return moved, func() {}
+	}
+	gone := int64(0)
+	moved = func(bytes int) {
+		now := time.Now().UnixNano()
+		client.movedAt.Store(now)
+		client.changeAt.Store(now)
+		client.goneBytes.Add(int64(bytes))
+		gone += int64(bytes)
+	}
+	moved(0)
+	client.going.Add(1)
+	client.goingBytes.Add(size)
+	return moved, func() { client.going.Add(-1); client.goingBytes.Add(-size); client.goneBytes.Add(-gone) }
 }
 
 // percentGone is how much of a hundred of the files on their way has gone.
@@ -212,16 +235,8 @@ func (client *replicaStoreClient) writeLTXFile(ctx context.Context, level int, m
 	if _, err := local.Seek(0, io.SeekStart); err != nil {
 		return nil, err
 	}
-	gone := int64(0)
-	moved := func(bytes int) {
-		client.movedAt.Store(time.Now().UnixNano())
-		client.goneBytes.Add(int64(bytes))
-		gone += int64(bytes)
-	}
-	moved(0)
-	client.going.Add(1)
-	client.goingBytes.Add(size)
-	defer func() { client.going.Add(-1); client.goingBytes.Add(-size); client.goneBytes.Add(-gone) }()
+	moved, over := client.sends(level, size)
+	defer over()
 	store := countingBackupStore{client.store, moved}
 	if err := store.MakeDir(client.levelFolder(level)); err != nil {
 		return nil, err

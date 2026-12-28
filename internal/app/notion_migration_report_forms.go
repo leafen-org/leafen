@@ -48,8 +48,9 @@ var notionMigrationReportFormsText = map[string]map[string]string{
 	},
 }
 
-// renderNotionMigrationReportForms writes the line for each why there is.
-func renderNotionMigrationReportForms(line func(string, ...any), language string, forms notionMigrationReportForms) {
+// renderNotionMigrationReportForms writes the line for each why there is and
+// counts the forms they say.
+func renderNotionMigrationReportForms(line func(string, ...any), language string, forms notionMigrationReportForms) int {
 	text := notionMigrationReportFormsText[language]
 	if text == nil {
 		text = notionMigrationReportFormsText[accountLanguageEn]
@@ -67,6 +68,7 @@ func renderNotionMigrationReportForms(line func(string, ...any), language string
 		}
 		line("- %s", strings.Replace(words, "%d", fmt.Sprint(why.count), 1))
 	}
+	return forms.NotRead + forms.Unbrought + forms.Refused + forms.Unsaved
 }
 
 // loadNotionMigrationReportForms counts a run's imported forms without

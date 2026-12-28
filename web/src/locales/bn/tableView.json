@@ -10,6 +10,7 @@
   "editProperty": "প্রপার্টি সম্পাদনা করুন",
   "verified": "যাচাইকৃত",
   "verifiedUntil": "{{date}} পর্যন্ত",
+  "verificationExpiredAgo": "মেয়াদোত্তীর্ণ হয়েছে {{ago}}",
   "verifiedForTip": "<name>{{name}}</name> যাচাই করেছেন, মেয়াদ {{start}} থেকে {{end}} ({{time}})",
   "verifiedOnTip": "<name>{{name}}</name> {{date}}-এ যাচাই করেছেন",
   "verificationFilterVerified": "যাচাইকৃত",

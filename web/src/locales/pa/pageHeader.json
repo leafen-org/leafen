@@ -25,6 +25,7 @@
     "pickDate": "ਤਾਰੀਖ ਚੁਣੋ",
     "untilAction": "ਇਸ ਦਿਨ ਤੱਕ ਪੁਸ਼ਟੀ ਕਰੋ",
     "verified": "ਪ੍ਰਮਾਣਿਤ",
+    "expired": "ਪ੍ਰਮਾਣਿਤ ਦੀ ਮਿਆਦ ਖਤਮ",
     "someone": "ਕਿਸੇ",
     "verifiedUntil": "{{date}} ਤੱਕ",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> ਵੱਲੋਂ ਬਿਨਾਂ ਸਮਾਪਤੀ ਤਾਰੀਖ ਦੇ ਪ੍ਰਮਾਣਿਤ",

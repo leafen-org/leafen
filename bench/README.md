@@ -7,9 +7,11 @@ the port a production Leafen listens on (49163); run them on a computer with
 nothing else to do, never against a server people use.
 
 You need Node 22 or later, Go (to build the server), `curl` and `sqlite3`.
-From the repository's top folder:
+From the repository's top folder, the first line once after cloning (it
+fetches the messenger, the drive and the office):
 
 ```sh
+sh scripts/apps.sh
 go build -o bench-run/leafen ./desktop
 ```
 
@@ -70,15 +72,15 @@ BENCH_DIR=bench-run node bench/report.mjs
 
 ## The messenger's scale
 
-`bench/messenger` makes a synthetic company's messenger file and times what
+`leafen-messenger/bench/messenger` makes a synthetic company's messenger file and times what
 people wait for in it, reading and writing through the messenger's own store
-(`internal/messenger/store`), so what it times is what the server does. The
-program it builds links Leafen's messenger code and so is under Leafen's
-license (AGPL-3.0-only); its source here is Apache-2.0 like the rest of this
-folder.
+(`leafen-messenger/messenger/store`), so what it times is what the server does.
+It is kept with the messenger, in that repository. The program it builds links
+Leafen's messenger code and so is under Leafen's license (AGPL-3.0-only); its
+source is Apache-2.0, like this folder. From this repository's top folder:
 
 ```sh
-go build -o bench-run/messenger-bench ./bench/messenger
+go build -o bench-run/messenger-bench leafen.org/leafen/leafen-messenger/bench/messenger
 bench-run/messenger-bench make -file bench-run/messenger.db -people 300 -days 1825 -per-day 100
 bench-run/messenger-bench measure -file bench-run/messenger.db -json bench-run/messenger.json
 ```

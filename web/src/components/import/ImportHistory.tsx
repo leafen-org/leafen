@@ -17,12 +17,14 @@ import {
 } from "../../lib/notionMigrationProgress";
 import { nativeNotionImportErrorCodes, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigration } from "../../notionImportWire.generated";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
+import { NotionImportNotGiven } from "./NotionImportNotGiven";
 import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
 import {
   workspaceImportBatchShortfall, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportJobHeading, workspaceImportJobItems,
 } from "./directLeafenArchiveImportModel";
 import { ImportFailureLine } from "./ImportFailureLine";
+import { ImportEnded } from "./ImportLeftOutKinds";
 import { ImportNotWholeLines } from "./ImportNotWholeLines";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { IMPORTED_PEOPLE_PART } from "@/lib/importedPeopleMappingView";
@@ -389,12 +391,13 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
         {!running && migration.runState === "done" && (report.peopleMailUnsent ?? 0) > 0 ? (
           <PeopleMailLine text={t("history.peopleMailUnsent", { count: report.peopleMailUnsent })} />
         ) : null}
+        {!running && migration.runState === "done" ? <ImportEnded ended={migration.ended} tool={migration.source ?? ""} /> : null}
         {/* Another tool's next state comes as a new bundle, from its card. */}
         {migration.source && !running ? <small>{t(bundleSourceWord(migration.sourceTool, "importAgain"), { name: migration.source })}</small> : null}
       </span>
       {/* A canceled run's are not in the report; its window says what it left. */}
-      {!running && !canceled && job && job.report.blockIssues + job.report.propertyIssues + job.report.viewIssues > 0 ? (
-        <div className={historyStyles.issues}><NotionImportBlockIssues job={job} source={migration.source ?? ""} /></div>
+      {!running && !canceled && job && (job.report.notGivenIssues ?? 0) + job.report.blockIssues + job.report.propertyIssues + job.report.viewIssues > 0 ? (
+        <div className={historyStyles.issues}><NotionImportNotGiven job={job} /><NotionImportBlockIssues job={job} source={migration.source ?? ""} /></div>
       ) : null}
     </li>
   );

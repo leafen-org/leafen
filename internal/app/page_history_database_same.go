@@ -54,7 +54,7 @@ func pageHistorySameSource(then, now *pageHistoryDatabaseSource) bool {
 
 func pageHistorySameProperty(then, now pageHistoryDatabaseProperty) bool {
 	return then.Type == now.Type && then.Name == now.Name && then.Position == now.Position &&
-		pageHistorySamePropertyConfig(string(then.Config), string(now.Config))
+		pageHistorySamePropertyConfig(then, now)
 }
 
 func pageHistorySameView(then, now pageHistoryDatabaseView) bool {
@@ -63,13 +63,19 @@ func pageHistorySameView(then, now pageHistoryDatabaseView) bool {
 }
 
 // pageHistorySamePropertyConfig compares two settings of a property apart
-// from the former names the server keeps on its own.
-func pageHistorySamePropertyConfig(left, right string) bool {
+// from the former names the server keeps on its own, and a button's name that
+// is its property's.
+func pageHistorySamePropertyConfig(left, right pageHistoryDatabaseProperty) bool {
 	var a, b map[string]any
-	if json.Unmarshal([]byte(left), &a) != nil || json.Unmarshal([]byte(right), &b) != nil {
-		return pageHistorySameJSON(left, right)
+	if json.Unmarshal(left.Config, &a) != nil || json.Unmarshal(right.Config, &b) != nil {
+		return pageHistorySameJSON(string(left.Config), string(right.Config))
 	}
-	delete(a, databasePropertyFormerNamesKey)
-	delete(b, databasePropertyFormerNamesKey)
+	for name, config := range map[*string]map[string]any{&left.Name: a, &right.Name: b} {
+		if databaseButtonGivenLabel(*name, config) == "" {
+			delete(config, databaseButtonLabelKey)
+		}
+		delete(config, databaseButtonLabelGivenKey)
+		delete(config, databasePropertyFormerNamesKey)
+	}
 	return len(a) == 0 && len(b) == 0 || reflect.DeepEqual(a, b)
 }

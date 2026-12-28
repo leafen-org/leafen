@@ -1,6 +1,7 @@
 import { SwitchInput } from "@/components/Switch";
 import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 import { useWaitingNote } from "@/lib/pendingChoice";
+import { useFullAccessReason } from "@/lib/pageActionAccessContext";
 import { writeUncertainMark } from "@/lib/settingsErrors";
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
@@ -30,13 +31,15 @@ import { choiceWords } from "@/lib/textDirection";
  * switch under its name, as on a phone. The panel it was opened from stays
  * under it, and takes the keys back in its search when it closes.
  */
-export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, invalid = false, busy, error, databaseName, databaseIcon, draftActions, draftName, namePlaceholder,
+export function DatabaseAutomationDialog({ isNew, changed, readOnly, pageId = "", broken, invalid = false, busy, error, databaseName, databaseIcon, draftActions, draftName, namePlaceholder,
   draftSurface, draftTrigger, draftScope, setDraftScope, active, onToggleActive, editorPages, properties, triggerProperties, editsItsPage, serializedDraftTrigger,
   triggerPropertyLabels, views, onClose, onSave, setDraftActions, setDraftName, setDraftTrigger, selectSchedule, returnFocusRef, restoresFocus }: {
   isNew: boolean;
   /** Whether the draft differs from where it began: an open one unchanged has nothing to save. */
   changed: boolean;
   readOnly: boolean;
+  /** The page holding the database, whose hold, if any, is why it is read only (useFullAccessReason). */
+  pageId?: string;
   broken: boolean;
   /** An open one as saved names what the database no longer has: its switch hides until then. */
   invalid?: boolean;
@@ -78,6 +81,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   restoresFocus?: () => boolean;
 }) {
   const { t } = useTranslation(["databaseView", "common"]);
+  const readOnlyReason = useFullAccessReason(pageId, t("databaseView:automationReadOnly"));
   const ref = useRef<HTMLDivElement>(null);
   const [scopeFrom, setScopeFrom] = useState<HTMLElement | null>(null);
   const [warned, setWarned] = useState(false);
@@ -150,7 +154,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
         <div className={styles.body}>
           {readOnly ? (
             <p className={styles.readOnly} data-automation-read-only>
-              <LockIcon size="small" aria-hidden="true" />{t("databaseView:automationReadOnly")}
+              <LockIcon size="small" aria-hidden="true" />{readOnlyReason}
             </p>
           ) : null}
           <AutomationDialogConditions draftTrigger={draftTrigger} setDraftTrigger={setDraftTrigger} properties={properties} offered={triggerProperties}

@@ -167,6 +167,8 @@
     "retry": "Încearcă din nou",
     "openLink": "Pluginul vrea să deschidă {{host}}, un site din afara Leafen. Îl deschizi?",
     "openLinkAction": "Deschide",
+    "openSignIn": "Pluginul vrea să deschidă o fereastră de conectare pentru a conecta un cont. O deschizi?",
+    "openTab": "Pluginul vrea să deschidă o pagină într-o filă nouă. O deschizi?",
     "by": "De {{developer}}",
     "openWorkspace": "Deschide spațiul de lucru al pluginului",
     "more": "Mai multe",

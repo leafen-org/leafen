@@ -272,14 +272,26 @@ func signupAddressAdmission(app core.App, email string, asked serviceInvitations
 	if !admitted {
 		return signupAdmission{Away: asked.err}, nil
 	}
-	join, err := addressAccountJoin(app, normalizePageShareEmail(email))
+	join, err := admittedAddressJoin(app, email, asked)
 	if err != nil {
 		return signupAdmission{}, err
 	}
-	if invitation, waits := asked.forAddress(normalizePageShareEmail(email)); waits && join.Kind == "" {
+	return signupAdmission{Invited: true, NeedsProof: true, Join: join}, nil
+}
+
+// admittedAddressJoin is the invitation that admits an address
+// signupAddressAdmitted says is admitted: the documents' own first, then a
+// service's.
+func admittedAddressJoin(app core.App, email string, asked serviceInvitationsAsked) (accountJoin, error) {
+	email = normalizePageShareEmail(email)
+	join, err := addressAccountJoin(app, email)
+	if err != nil {
+		return accountJoin{}, err
+	}
+	if invitation, waits := asked.forAddress(email); waits && join.Kind == "" {
 		join = invitation.join()
 	}
-	return signupAdmission{Invited: true, NeedsProof: true, Join: join}, nil
+	return join, nil
 }
 
 // administratorSignupContactRunes is how long the sign-up contact may be.

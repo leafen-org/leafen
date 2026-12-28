@@ -1,12 +1,9 @@
 package app
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -192,6 +189,11 @@ func admitPageDuplicationWith(
 		if err := enforceSharingSecurityCrossWorkspaceCopy(txApp, workspace, target); err != nil {
 			return err
 		}
+		// input stays as asked, whose hash the job keeps.
+		input, kept, err := pageDuplicationTopPlaced(txApp, actorID, workspace, target, source.Page, publicLinkID, input)
+		if err != nil {
+			return err
+		}
 		if err := pageDuplicationTargetTeamspaceFailure(txApp, actorID, workspace, target, input, source.Page); err != nil {
 			return err
 		}
@@ -227,10 +229,11 @@ func admitPageDuplicationWith(
 		// A page duplicated in its workspace, from its menu, its block's or a
 		// connection, is named as a copy (pageDuplicationCopyTitle); one sent to
 		// another workspace, or one a copy of blocks carries unless numbered
-		// says (copyBlockCopySubPages), keeps its name.
+		// says (copyBlockCopySubPages), keeps its name; so does one that goes
+		// to private pages for want of leave beside the page.
 		title := input.Title
 		if title == "" {
-			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID == "" || numbered, target.WorkspaceID == workspace.WorkspaceID); err != nil {
+			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, !kept && (placeholderID == "" && !input.Carried || numbered), target.WorkspaceID == workspace.WorkspaceID); err != nil {
 				return err
 			}
 		}
@@ -255,7 +258,7 @@ func admitPageDuplicationWith(
 			"kind": pageDuplicationJobKind, "pageId": sourcePageID,
 			"notBefore": now, "created": now, "updated": now,
 			"maxAttempts": pageDuplicationDefaultRetries,
-			"payloadJSON": pageDuplicationPayload(input.WithoutContent, placeholderID, numbered, input.DestinationTeamspaceID, input.ToPrivatePages,
+			"payloadJSON": pageDuplicationPayload(input, placeholderID, numbered,
 				surface != pageDuplicationFromApp || pageHistoryConnectionOf(app).Name != "", pageHistoryConnectionOf(app)),
 		}).Execute()
 		if err != nil {
@@ -396,25 +399,6 @@ func pageDuplicationResponseForJob(
 		TargetRootPageID: job.TargetRootPageID, Status: status, Phase: job.Phase,
 		Progress: progress, ErrorCode: job.ErrorCode, Duplicate: duplicate,
 	}, nil
-}
-
-func pageDuplicationRequestHash(sourcePageID string, input pageDuplicationInput) string {
-	parts := []string{pageDuplicationJobKind, sourcePageID, input.DestinationParentID, input.Title}
-	if input.WithoutContent {
-		parts = append(parts, "without-content")
-	}
-	if input.DestinationWorkspaceID != "" {
-		parts = append(parts, "workspace", input.DestinationWorkspaceID)
-	}
-	if input.DestinationTeamspaceID != "" {
-		parts = append(parts, "teamspace", input.DestinationTeamspaceID)
-	}
-	if input.ToPrivatePages {
-		parts = append(parts, "private")
-	}
-	value := strings.Join(parts, "\x00")
-	digest := sha256.Sum256([]byte(value))
-	return hex.EncodeToString(digest[:])
 }
 
 // pageDuplicationCopyOpenSQL says a page is the top of a copy under way: it

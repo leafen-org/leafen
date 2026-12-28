@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useContext, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
+import { useContext, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { commitRelationProperty, RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
 import { madeAfterPaint } from "./madeAfterPaint";
 import type { GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
@@ -29,7 +29,7 @@ import { markFreshRow, watchFreshTableRow } from "./freshRows";
 import type { SelectedRowsMenu } from "./useRowContextMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { rowsUnderParents } from "./tableViewModel";
-import { HeldRowSourceContext, heldRowIn } from "./heldRowSource";
+import { HeldRowSourceContext, useHeldRowSource } from "./heldRowSource";
 import type { ViewRowsTrash } from "./cardSelection";
 
 type NativeTableViewMountProps = {
@@ -149,7 +149,7 @@ export function NativeTableViewMount({
   // A filter or sort on a formula or a rollup reads through the related
   // databases, placed with the rows (they change with each edit too).
   const readsRelated = properties.some(({ type }) => type === "formula" || type === "rollup");
-  const placing = useDeferredPlacing(rows, view, readsRelated ? filterGraph : undefined);
+  const placing = useDeferredPlacing(rows, view, properties, readsRelated ? filterGraph : undefined);
   // With sub-items, the rows shown around those the filter keeps fade.
   const { placedRows, fadedRowIds } = useMemo(() => {
     const scope = subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
@@ -241,17 +241,10 @@ export function NativeTableViewMount({
         bounds: RELATION_CREATION_BOUNDS,
         identity: contextIdentity,
         notifyFailure: onError,
-        // A relation picked for a property turned into one updates it; any
-        // other makes a new property.
-        commit: (command) => madeAfterPaint(async () => {
-          const existing = command.existingPropertyId
-            ? properties.find((candidate) => candidate.id === command.existingPropertyId)
-            : undefined;
-          if (!existing) return onAddProperty("relation", command.name, command.propertyConfig);
-          const updated = { ...existing, type: "relation" as const, name: command.name, config: command.propertyConfig };
-          await adapter?.commitProperties([updated], () => true);
-          return updated;
-        }),
+        commit: (command) => madeAfterPaint(() => commitRelationProperty(command, properties, {
+          change: (property) => adapter?.commitProperties([property], () => true),
+          make: () => onAddProperty("relation", command.name, command.propertyConfig),
+        })),
         searchDatabases: searchRelationDatabases,
       },
     } : undefined,
@@ -303,7 +296,7 @@ export function NativeTableViewMount({
         if (row && !shown) along(row);
         return row;
       },
-      commitRows: (changed, context, typed) => adapter?.commitRows(changed, () => isCurrent(context), typed) ?? Promise.resolve(),
+      commitRows: (changed, context, typed, typedOn) => adapter?.commitRows(changed, () => isCurrent(context), typed, typedOn) ?? Promise.resolve(),
       // A paste's rows made past those it fills are named among the rows made here, as createRow's are.
       pasteRows: adapter?.pasteRows ? async (changed, made, context) => {
         const ids = await adapter.pasteRows!(dataSource, changed, made, () => isCurrent(context), subitemPairRef.current);
@@ -341,9 +334,7 @@ export function NativeTableViewMount({
     onOpenProperties, onOpenRow, openRowContextMenu, openRowContextMenuFromElement, openRowsContextMenuAt, pageId, rowContextMenu,
     trashRows]);
   // A row whose value's editor is open, gone from these rows, closes it (useHeldCellEditor).
-  const drawnFrom = useRef(rows);
-  drawnFrom.current = rows;
-  const inSource = useCallback((rowId: string) => heldRowIn(drawnFrom.current, rowId), []);
+  const inSource = useHeldRowSource(rows);
   return <HeldRowSourceContext.Provider value={inSource}>
     <TableView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} staticReadOnlySemantics={staticReadOnlySemantics} />
   </HeldRowSourceContext.Provider>;

@@ -3,6 +3,7 @@ package servicemount
 import (
 	"context"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/platformmount"
 )
@@ -28,8 +29,12 @@ func mountPlatform() {
 	app.RegisterService(app.Service{Name: service.Name, Title: service.Title, Always: true, Prefix: service.Prefix, Routes: service.Routes,
 		Answers: service.Answers, Changes: service.Changes, Delivery: service.Delivery, Departure: service.Departure,
 		AgentAsks: service.AgentAsks, AppQuestion: service.AppQuestion, ToolGroups: service.ToolGroups, AppsInstalled: service.AppsInstalled, UpdateApp: service.UpdateApp,
-		UpdateWaits: service.UpdateWaits,
-		Shutdown:    service.Shutdown, AppNames: service.AppNames, AppSlugs: service.AppSlugs, Methods: service.Methods, OpenToAnyone: service.OpenToAnyone,
+		Standings:   account.Standings{Opens: service.OpenToCompany},
+		UpdateWaits: service.UpdateWaits, ServerSet: service.ServerSet,
+		AddressAtOutside: service.AddressAtOutside, CalledFromOutside: service.CalledFromOutside,
+		Shutdown: service.Shutdown, AppNames: service.AppNames, AppsReported: service.AppsReported,
+		AppOutgrown: service.AppOutgrown, AppPictures: service.AppPictures, AppSlugs: service.AppSlugs, Methods: service.Methods,
+		OpenToAnyone: service.OpenToAnyone, ShortAddress: service.ShortAddress,
 		FrameRoutes: service.FrameRoutes, BuildFiles: service.BuildFiles, Guest: service.Guest,
 		BodyLimits: func() []app.BodyLimit {
 			limits := []app.BodyLimit{}
@@ -69,7 +74,8 @@ func mountPlatform() {
 		Lines: func(ctx context.Context, userID string) []app.ServiceLine {
 			lines := []app.ServiceLine{}
 			for _, line := range service.Lines(ctx, userID) {
-				lines = append(lines, app.ServiceLine(line))
+				lines = append(lines, app.ServiceLine{ID: line.ID, Name: line.Name, Path: line.Path, Icon: line.Icon,
+					People: line.People, StorageBytes: line.StorageBytes})
 			}
 			return lines
 		}})

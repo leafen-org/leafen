@@ -35,9 +35,6 @@ type calledBy struct {
 	until time.Time
 }
 
-// callerMargin is what is left to a calling run once the action it called is out of time.
-const callerMargin = time.Second
-
 // callRefusal is why another app's action isn't run.
 type callRefusal struct {
 	status        int
@@ -237,11 +234,11 @@ func (service *Service) runCalled(ctx context.Context, run performance, callee *
 	if !bounded {
 		until = time.Now().Add(appCallWait)
 	}
-	until = until.Add(-callerMargin)
+	until = until.Add(-appengine.WrapUp)
 	if time.Until(until) <= 0 {
 		return refusedCall(http.StatusGatewayTimeout, "app_too_slow", "Too little of the calling action's time is left."), requestLeft
 	}
-	called := performance{app: callee, person: run.person, action: action, by: byCaller, as: run.kind(), reaches: run.reaches, made: run.made, asks: &asksOfRun{},
+	called := performance{app: callee, person: run.person, action: action, by: byCaller, as: run.kind(), reaches: run.reachesOfOthers(), made: run.made, asks: &asksOfRun{},
 		told: map[string]any{"input": input, "caller": map[string]string{"app": run.app.manifest.ID,
 			"name": run.app.manifest.NameIn(service.language(ctx, run.person.UserID)), "request": request}},
 		called: &calledBy{app: run.app, request: request, until: until},

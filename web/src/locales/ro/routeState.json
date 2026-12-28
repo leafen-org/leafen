@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Acest spațiu de lucru este administrat de o aplicație. Pagina o văd persoanele care pot folosi aplicația, iar acestea sunt alese de proprietarul organizației sau de administratorul IT.",
   "noAccessOpenApp": "Deschide pluginul",
   "noAccessOpenPlatform": "Deschide aplicația",
+  "noAccessUnproven": "Nu s-a confirmat încă faptul că adresa <name>{{account}}</name> îți aparține, așa că o invitație la acea adresă nu îți deschide paginile. Intră prin linkul de invitație pe care l-ai primit sau cere persoanei care a partajat pagina să o partajeze nominal cu tine.",
   "noAccessAccount": "Ești conectat ca <name>{{account}}</name>",
   "noAccessAddAccount": "Adaugă alt cont",
   "requestAccess": "Solicită acces",

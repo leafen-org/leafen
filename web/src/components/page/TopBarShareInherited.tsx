@@ -1,4 +1,4 @@
-import { titleWithClosedMentions } from "@/lib/closedMentions";
+import { isClosedName } from "@/lib/closedMentions";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
@@ -15,7 +15,8 @@ import type {
 import { sharePermissionLabel, TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
 import { ShareRowTip, ShareRowTipPage } from "./ShareRowTip";
 import { SharePersonMark } from "./SharePersonMark";
-import { shareParentTitle, sharePrincipalNote } from "./topBarShareModel";
+import { shareParentTitle, sharePrincipalNote, shareTeamspaceName } from "./topBarShareModel";
+import { UnseenPageIcon } from "./PageNamed";
 import { styles } from "./topBarStyles";
 import inherited from "./TopBarShareInherited.module.css";
 import access from "./TopBarShareAccess.module.css";
@@ -31,7 +32,9 @@ import { ownWords } from "@/lib/textDirection";
  * 사용자 N명 · 〈role〉", which opens to its people. A person's menu heads with
  * the role they have from that page; choosing another changes it here. A
  * database item's page has one row, named for its database with a table
- * icon, and each person's menu names the page above that gives their role
+ * icon, and each person's menu names the page above that gives their role.
+ * One closed to the reader has the mark and words of a page out of their
+ * sight in its place.
  */
 export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIcon, teamspaceIcon = "", teamspaceMemberRole, onChange, loadPeople }: {
   groups: readonly PublicMutationInheritedGroup[]; disabled: boolean; readOnly: boolean;
@@ -64,10 +67,12 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
   // the teamspace's row (TopBarShareTeamspace) says.
   const groupRole = (group: PublicMutationInheritedGroup) => group.mixed ? t("teamspaceMixedAccess") : sharePermissionLabel(group.role, t);
   return <>{groups.map(group => {
-    const title = shareParentTitle({ title: group.pageTitle, database: group.database }), expanded = open.has(group.pageId);
+    const title = group.teamspace ? shareTeamspaceName(group.pageTitle) : shareParentTitle({ title: group.pageTitle, database: group.database });
+    const expanded = open.has(group.pageId);
     // The tips name the page above, with its icon.
     // The teamspace's members with roles of their own go under its mark.
-    const icon = group.teamspace ? <KeptIconGlyph icon={teamspaceIcon} fallback={nameInitial(group.pageTitle)} />
+    const icon = group.teamspace ? <KeptIconGlyph icon={teamspaceIcon} fallback={nameInitial(title)} />
+      : isClosedName(group.pageTitle) ? <UnseenPageIcon box={20} />
       : group.database ? <TableIcon size="small" aria-hidden="true" /> : pageIcon(group.pageId);
     const page = <ShareRowTipPage icon={icon} />;
     return <Fragment key={group.pageId}>
@@ -115,7 +120,7 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
         <TopBarSharePermissionPicker value={person.role} disabled={disabled} readOnly={readOnly} note={t("teamspaceRoleNote")}
           {...(group.teamspace && teamspaceMemberRole && teamspaceMemberRole !== "none"
             ? { minimumRole: teamspaceMemberRole, removeDisabled: true } : {})}
-          current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: titleWithClosedMentions(person.fromTitle ?? "").trim() || title }}
+          current={<Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: person.fromTitle?.trim() ? shareParentTitle({ title: person.fromTitle }).trim() : title }}
             components={{ b: <strong /> }} />}
           onChange={next => { if (next !== person.role && next !== "none") onChange(person, next, group.teamspace); }}
           onRemove={() => onChange(person, null, group.teamspace)} />

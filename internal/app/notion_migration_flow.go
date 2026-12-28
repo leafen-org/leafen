@@ -194,9 +194,10 @@ func notionMigrationDoneNext(migration notionMigration, runRead bool) string {
 			"; what moved is runReport.moved, the counts Leafen's import window and the report say" + notionMigrationMovedSaid(migration.RunReport) +
 			", with the comments it moved (runReport.commentsImported, 0 where Notion gave none left to move)." + notionMigrationAfterNext
 	}
-	return report + "grouped as that page is — " +
-		"first what didn't move at all (files not copied, as file_groups says them; comments Notion didn't give; a people mapping that failed; values sent aside), " +
-		"then what didn't come whole, as not_whole says it — the three counts Leafen's finish screen and the report show, each item by its say and count — " +
+	return report + "its first sentence ended as given (how it ended), then grouped as that page is — " +
+		"first what Notion didn't give the connection (not_whole.not_given, each with its notion_url in import_issues), to look at before they close Notion, " +
+		"then what didn't move at all (files not copied, as file_groups says them; comments Notion didn't give; a people mapping that failed; values sent aside), " +
+		"then what didn't come whole, as not_whole says it — the counts Leafen's finish screen and the report show, each item by its say and count — " +
 		"then what still differs from Notion (check_groups; a view's says what of its Notion setting didn't come, which list differences gives under dropped, as Notion gives it and as read) and what stays at Leafen's defaults (formats_left_groups, forms), then what moved " +
 		"(runReport.moved, the counts Leafen's import window and the report say" + notionMigrationMovedSaid(migration.RunReport) +
 		") with the comments it moved (runReport.commentsImported, 0 where Notion gave none left to move), " +

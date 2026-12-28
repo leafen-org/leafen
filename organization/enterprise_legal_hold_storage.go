@@ -239,7 +239,9 @@ func findDirectActiveLegalHoldScope(
 		params["pageKind"] = leafen.LegalHoldScopePage
 		pages := strings.Join(bindLegalHoldIDs(params, "page", target.PageIDs), ", ")
 		conditions = append(conditions,
-			`([[scope]].[[kind]] = {:pageKind} AND [[scope]].[[target_id]] IN (`+pages+`))`,
+			// A hold on a page keeps the pages under it (legal_hold_page_path.go).
+			`([[scope]].[[kind]] = {:pageKind} AND [[scope]].[[target_id]] IN (`+
+				leafen.LegalHoldPagePathSQL(pages)+`SELECT [[id]] FROM [[held_path]]))`,
 			// A custodian keeps the pages that are theirs, judged from the
 			// pages themselves, as every hold check judges them.
 			`([[scope]].[[kind]] = {:custodianKind} AND EXISTS (

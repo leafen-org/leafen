@@ -13,6 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"golang.org/x/text/unicode/norm"
 
+	"leafen.org/leafen/internal/agenttools"
 	"leafen.org/leafen/internal/commandline"
 )
 
@@ -43,7 +44,7 @@ const (
 	// Leafen's own longest, notion-query-multiple-data-sources, and no app's
 	// listed by its own name is longer (agent_tool_name_room.go).
 	agentToolNameLimit   = 64
-	agentLongestToolName = 34
+	agentLongestToolName = agenttools.NameMost
 	// agentEntryNameRoom is what that leaves an entry's name: mcp__ + name + __ + tool.
 	agentEntryNameRoom = agentToolNameLimit - len("mcp__") - len("__") - agentLongestToolName
 	// A person's part is at most this long, so with the code it always fits.

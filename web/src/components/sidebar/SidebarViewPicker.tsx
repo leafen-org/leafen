@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
@@ -9,6 +9,7 @@ import type { Session } from "@/types";
 import { popoverAnchorOf, popoverPlacementStyle, popoverRectOf, usePopoverPlacement, type PopoverRect } from "@/lib/popoverPlacement";
 import { styles } from "./sidebarStyles";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { offeredFor, type FoundFor } from "../../../../shared-web/src/foundFor";
 import { plainTitleOf } from "@/lib/closedMentions";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { sidebarDatabasePlace } from "@/lib/pagePath";
@@ -70,7 +71,7 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
   const inputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [sources, setSources] = useState<DatabaseContainerSource[] | null>(null);
+  const [sources, setSources] = useState<FoundFor<DatabaseContainerSource> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pagesById = pagesByIdOf(useProductPages()?.pages ?? []);
 
@@ -87,9 +88,10 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
     // search waits for the typing to rest.
     const timer = window.setTimeout(() => {
       void api.databaseContainerSources(session, workspaceId, query.trim(), { limit: LISTED, signal: controller.signal, ...SOURCES_TO_BUILD_ON })
-        .then(response => { if (!controller.signal.aborted) setSources(response.items); })
+        // A section lists a view's pages: a source with no view left (databaseViewDeletion.tsx) has none to list.
+        .then(response => { if (!controller.signal.aborted) setSources({ words: query, all: response.items.filter(({ viewId }) => viewId) }); })
         .catch(() => {
-          if (!controller.signal.aborted) setSources([]);
+          if (!controller.signal.aborted) setSources({ words: query, all: [] });
         });
     }, query.trim() ? SEARCH_DELAY_MS : 0);
     return () => {
@@ -98,7 +100,9 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
     };
   }, [query, session, workspaceId]);
 
-  const listed = sources ?? [];
+  // Null while the search of the words typed now is out and none found before says them.
+  const searched = useMemo(() => offeredFor(sources, query, (source) => [pickerSourceName(source)]), [query, sources]);
+  const listed = searched ?? [];
   const collection = useNativeAutocomplete({ items: listed, query, onQuery: setQuery, inputRef, listRef,
     popoverRef: pickerRef, label: t("searchDataSources"), keyOf: source => `${source.id}:${source.dataSourceId}`,
     textOf: pickerSourceName, onPick: onChoose, onClose,
@@ -133,7 +137,7 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
           </NativePickerOption>
           );
         })}
-        {sources && listed.length === 0 ? <p className={styles.customizeEmpty}>{t("noDataSources")}</p> : null}
+        {searched && listed.length === 0 ? <p className={styles.customizeEmpty}>{t("noDataSources")}</p> : null}
       </div>
     </div>
   );

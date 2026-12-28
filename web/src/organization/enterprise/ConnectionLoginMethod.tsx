@@ -44,7 +44,7 @@ export function ConnectionLoginMethod({ session, connection, administrator, ...s
   const other = shown === "oidc" ? connection.provider?.enabled : connection.oidc?.enabled;
   return (
     <>
-      <section className={styles.section} role="region" aria-label={t("ssoLogin.title")} data-connection-login={used}>
+      <section className={styles.section} role="region" aria-label={t("ssoLogin.title")} data-connection-login={used} data-settings-part="saml">
         <div className={styles.sectionTitle}>{t("ssoLogin.title")}</div>
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>

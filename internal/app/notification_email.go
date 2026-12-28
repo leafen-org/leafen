@@ -146,7 +146,7 @@ func notificationEmailLetter(
 			seen = acknowledged > 0
 		}
 		if found && !seen {
-			if authErr := authorizeNotificationSubject(app, userID, item.PageID, item.Target); authErr != nil {
+			if authErr := authorizeStoredNotice(app, userID, notificationSubjectRef{ID: item.ID, PageID: item.PageID, Target: item.Target}); authErr != nil {
 				if !isPermissionDenied(authErr) {
 					return delivery.Letter{}, authErr
 				}

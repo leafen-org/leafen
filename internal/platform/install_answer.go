@@ -26,6 +26,9 @@ type installAnswers struct {
 	// who is who may use an app installed for the first time, nil to leave
 	// it: everyone but guests, or those who could before it was removed.
 	who *audience
+	// credentials says whether people may give the app accounts of theirs, nil
+	// for an install that says nothing of it (people_give.go).
+	credentials *bool
 	// over is the digest of the version installed that a version coming by
 	// itself was held against (self_update.go), "" for an install a person asked for.
 	over string
@@ -84,7 +87,9 @@ func (said installAnswers) opens(next Manifest, now *installed) opened {
 	}
 	is := openedWhole(next, closed)
 	for _, name := range said.withheld {
-		_ = takePart(is.parts, name)
+		for _, each := range append([]string{name}, doorsIn(name)...) {
+			_ = takePart(is.parts, each)
+		}
 	}
 	if now != nil && (said.guests == nil || !said.guests.Address && opensFirst(next, now)) {
 		// Whom it lets in with no account, and to what, waits for the administrator's
@@ -95,13 +100,16 @@ func (said installAnswers) opens(next Manifest, now *installed) opened {
 }
 
 // answeredFor completes what an install says by the package it is of: the
-// boxes left empty, and who may use it.
+// boxes left empty, who may use it, and whether people may give it accounts of
+// theirs.
 func (service *Service) answeredFor(ctx context.Context, query url.Values, identity account.Identity, pack Package, from source, said installAnswers) (installAnswers, *account.AppRefusal) {
 	boxes := service.boxesOf(ctx, pack, from, service.askedOf(ctx, pack.Manifest, "en", func(name string) []byte { return pack.Files[name] }))
 	said.withheld = shutBoxes(boxes, said.let)
 	said.joined, said.cut = linkedApps(boxes, said.let)
 	who, refusal := service.firstAudience(ctx, query, identity, pack)
-	said.who = who
+	if said.who = who; refusal == nil {
+		said.credentials, refusal = service.peopleGiveAnswered(ctx, query, pack.Manifest)
+	}
 	return said, refusal
 }
 
@@ -161,6 +169,11 @@ func (service *Service) installReviewed(response http.ResponseWriter, request *h
 	if said := service.guestsInstalled(request.Context(), pack.Manifest); said != "" {
 		beside["guests"] = said
 	}
+	if said := service.peopleGiveInstalled(request.Context(), pack.Manifest.Slug); said != "" {
+		beside["credentials"] = said
+	}
+	// The drive comes on with an app that uses it, as its review said.
+	service.driveComes(request.Context(), pack.Manifest, identity.UserID, beside)
 	if len(said.withheld)+len(said.cut) > 0 {
 		beside["off"] = append(append([]string{}, said.withheld...), said.cut...)
 	}

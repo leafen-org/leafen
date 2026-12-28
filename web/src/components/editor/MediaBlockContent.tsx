@@ -13,7 +13,7 @@ import { isManagedFileBlock } from "@/contentGraph";
 import { VideoUnplayableIcon, WarningCircleIcon } from "@/icons/leafen";
 import { emptyRowMark } from "./emptyRowMarks";
 import { blockItemText } from "./blockItemLabels";
-import { BlockCornerHandles, frameShareStyle, PictureHandlePlace } from "./BlockCornerHandles";
+import { BlockCornerHandles, frameShareStyle, PictureHandlePlace, type BlockBoxSize } from "./BlockCornerHandles";
 import { ImageBlockTools } from "./ImageBlockTools";
 import { ImageAltBadge, ImageAltTextWindow } from "./ImageAltText";
 import { ImageLinkAnchor, ImageLinkLabel } from "./ImageLinkLabel";
@@ -35,6 +35,7 @@ import { blockUploadRunning, useBlockUploadJob, useTakeFinishedBlockUpload } fro
 import { PdfBlock } from "./PdfBlock";
 import { PdfEmbed } from "./PdfEmbed";
 import { embedShowsPdf } from "./pdfEmbedRule";
+import { openStreetMapPageAlone } from "./openStreetMapFrame";
 import { fileBlockAlignment, uploadedFrameBox } from "./blockFileMenuModel";
 import { imageAlignPlaces, uploadSpansColumn } from "./imagePlacement";
 import { keptFullWidth, keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
@@ -55,7 +56,7 @@ import { useCaptionUnder } from "./mediaCaptionPlace";
 import { useBlockFileActions } from "./useBlockFileActions";
 import { BlockEmptyRow } from "./BlockEmptyPopover";
 import { BlockImagePreview } from "./BlockImagePreview";
-import { pressShowsPicture } from "./pictureViewPress";
+import { doublePressShowsPicture, pressShowsPicture } from "./pictureViewPress";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { BookmarkBlock, LinkPreviewBlock } from "./BookmarkBlock";
 import { GuidePlateLink } from "@/components/GuideHelp";
@@ -82,7 +83,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   // Its width as its side handles left it, a share of its column as drawn now (useKeptFrameShare).
   const storedWidth = useKeptFrameShare(figureRef, block.content, "image", PICTURE_MOST);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [draggedWidth, setDraggedWidth] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<BlockBoxSize | null>(null), draggedWidth = dragged?.width ?? null;
   // Never sized, an uploaded picture shows 32px narrower than it is, the column
   // at most (40 → 8, 300 → 268, 480 → 448), or across it once
   // wider (uploadSpansColumn). A preview comes at least twice the column wide, so its own width serves.
@@ -132,7 +133,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const [altOpen, setAltOpen] = useState(false);
   // A single press on the picture shows it full screen where the page can't be edited, and a phone's tap
   // where it can (pressShowsPicture; the caption opens nothing on a locked page). Elsewhere
-  // where it can be edited, the press chooses the block.
+  // where it can be edited, the press chooses the block and two quick ones show it.
   const [pictureShown, setPictureShown] = useState(false);
   const altBadgeRef = useRef<HTMLButtonElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -147,8 +148,11 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   // before that, or put in another's place, keeps its size once drawn.
   const pixelWidth = keptPixelSide(block.content.pixelWidth), pixelHeight = keptPixelSide(block.content.pixelHeight);
   const pixelSized = pixelWidth > 0 && pixelHeight > 0;
+  // Within its own size in the width another picture left (replacedPictureSize), what stands on it stands at its own end.
+  const withinOwn = block.content.withinOwnSize === true && imageWidth !== undefined;
   const heldPlace = {
-    ...(waiting && pixelSized ? { aspectRatio: `${pixelWidth} / ${pixelHeight}`, minHeight: 0,
+    ...(withinOwn && naturalWidth ? { "--picture-own": `${naturalWidth}px` } : {}),
+    ...(waiting && pixelSized ? { aspectRatio: `${pixelWidth} / ${pixelHeight}`, minHeight: 0, ...(withinOwn ? { maxHeight: pixelHeight } : {}),
       ...(imageWidth ? {} : { width: Math.max(1, ownSize ? pixelWidth : pixelWidth - 32) }) } : {}),
     ...(box ? { marginInlineStart: 2, marginInlineEnd: "auto" } : {}),
   };
@@ -180,9 +184,10 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const places = imageAlignPlaces({ sized: imageWidth, ownSize, shown: naturalShown, column: figureRef.current?.clientWidth ?? 0 });
   const image = url && previewWidth ? <img ref={imageRef} src={url} alt={alt} onError={failure.fail} data-picture-view={link ? undefined : ""}
     onClick={link ? undefined : () => { if (pressShowsPicture(Boolean(adapter.readOnly))) setPictureShown(true); }}
+    onDoubleClick={link || adapter.readOnly ? undefined : (event) => doublePressShowsPicture(event, block.id, () => setPictureShown(true))}
     onLoad={(event) => { setNaturalWidth(event.currentTarget.naturalWidth); setLoadedUrl(url); keepPixelSize(event.currentTarget); }}
     style={!imageWidth && naturalShown ? { width: naturalShown } : undefined} /> : null;
-  return <figure ref={figureRef} className={styles.imageBlock} data-sized={imageWidth ? "true" : undefined} data-align={imageAlign}
+  return <figure ref={figureRef} className={styles.imageBlock} data-sized={imageWidth ? "true" : undefined} data-align={imageAlign} data-within-own={withinOwn || undefined}
     data-resizing={draggedWidth !== null ? "true" : undefined} data-image-fit={places.menu ? "true" : undefined}
     style={frameShareStyle(imageWidth) ?? (box ? { width: `min(${box - 12}px, 100%)` } : undefined)}><div ref={frameRef}
       className={styles.imageFrame} aria-busy={waiting || undefined}
@@ -208,8 +213,9 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
         {/* Its side pills size it, its block's px kept once the drag ends (BlockCornerHandles, keptBlockWidth); a picture
             that couldn't be loaded or a reader's has none, its tools alone. */}
         {failure.failed || adapter.readOnly ? null : <BlockCornerHandles kind="image" figureRef={figureRef} boxRef={frameRef} grips="sides"
-          onSize={(size) => setDraggedWidth(size.width)} onEnd={(size) => {
-            setDraggedWidth(null);
+          fromRef={withinOwn ? imageRef : undefined}
+          onSize={setDragged} onEnd={(size) => {
+            setDragged(null);
             const patch = keptWidthPatch(size, block.content); if (patch) adapter.updateBlock(block, patch);
           }} />}
         {/* One at its own size keeps its alignment choice even as wide as its column (a 1600px link or
@@ -483,6 +489,8 @@ export function MediaBlockContent({ adapter, block, nested = false }: { adapter:
     // An app's block.
     if (block.content.service === "app") return <AppEmbedBlock adapter={adapter} block={block} />;
     if (embedShowsPdf(block)) return <PdfEmbed adapter={adapter} block={block} nested={nested} />;
+    // A map site's page with no map to frame, which refuses a frame: its card, as a bookmark's.
+    if (!block.content.service && openStreetMapPageAlone(block.content.url)) return <BookmarkBlock adapter={adapter} block={block} />;
     // An uploaded HTML file, or an empty "HTML" block.
     if (isManagedFileBlock(block)) {
       return normalizedFileContentType(String(block.content.contentType ?? "")) === sandboxedHtmlContentType

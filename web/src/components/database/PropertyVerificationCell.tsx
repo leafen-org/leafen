@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { AlarmIcon, CalendarIcon, CheckIcon, InfinityIcon, VerifiedIcon, X } from "@/icons/leafen";
+import { useContext, useEffect, useRef, useState } from "react";
+import { AlarmIcon, CalendarIcon, CheckIcon, InfinityIcon, VerificationExpiredIcon, VerifiedIcon, X } from "@/icons/leafen";
 import { useTranslation } from "react-i18next";
 import { getLocalTimeZone, today, type CalendarDate } from "@internationalized/date";
 import { activeDateLocale } from "@/lib/i18n";
@@ -7,10 +7,11 @@ import type { DbProperty } from "@/lib/types";
 import { useWeekStartDay } from "@/lib/displayPreferences";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
+import { useRedrawAt } from "@/lib/useRedrawAt";
 import { verificationDays, verificationEnd, verificationEndIn } from "@/lib/verificationEnd";
 import { unverifiedPropertyValue, verificationPropertySummary, verificationPropertyValue, verifiedPropertyValue } from "./structuredPropertyValues";
-import { CellMenuPortal } from "./PropertyCellMenu";
+import { CellMenuPortal, CellPickerHostContext } from "./PropertyCellMenu";
 import { parseDateDraftIn } from "./dateUtils";
 import { personLabel } from "./people";
 import { restoreFocusUnlessChosen } from "./tableCellKeys";
@@ -35,13 +36,16 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
   const { t } = useTranslation(["propertyCell", "tableView", "topBar", "wikiView"]);
   const [open, setOpen] = useState(false);
   const readOnly = useCellReadOnly();
+  // Its "날짜 선택" window, what is typed in it and the day its calendar stands on: each opening starts at the list anew,
+  // whatever closed it — Escape, a press elsewhere, a choice — and wherever it stood.
+  const [picking, setPicking] = useState(false);
   const [typed, setTyped] = useState("");
   const [focusedDay, setFocusedDay] = useState<CalendarDate | null>(null);
   const weekStart = useWeekStartDay();
   usePeopleDirectoryRevision();
+  const host = useContext(CellPickerHostContext);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [picking, setPicking] = useState(false);
   // A length or day chosen leaves the focus on nothing, the cell unchosen; Escape gives it back to the cell.
   const chose = useRef(false);
   // "날짜 선택" holds the focus in its window, on no field, so a key typed lands nowhere.
@@ -50,6 +54,7 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
     verified: t("tableView:verified"),
     expired: t("topBar:expired"),
     verifiedUntil: (date: string) => t("tableView:verifiedUntil", { date }),
+    expiredAgo: (ago: string) => t("tableView:verificationExpiredAgo", { ago }),
   };
   // The day a verification for so many days ends: its year only when not this one ("12월 3일", "2027년 2월 1일").
   const endsOn = (days: number) => {
@@ -60,14 +65,19 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
   };
   const current = verificationPropertyValue(value);
   const currentState = current?.state ?? "unverified";
+  useRedrawAt(currentState === "verified" ? current?.date?.end : null);
+  // The blue seal of a page verified, a dashed one once that ran out.
+  const mark = currentState === "verified" ? <VerifiedIcon size="small" weight="fill" className={styles.verifiedBadge} aria-hidden="true" />
+    : currentState === "expired" ? <VerificationExpiredIcon size="small" className={`${styles.verifiedBadge} ${styles.verificationExpired}`} aria-hidden="true" />
+    : null;
   // Who verified it and on which day, at the foot of the menu.
   const verifier = typeof current?.verified_by === "string" ? personLabel(current.verified_by, currentUserId ?? undefined, false) : "";
   const verifiedOn = current?.date && typeof current.date === "object" && current.date.start
     ? new Date(current.date.start).toLocaleDateString(activeDateLocale(), { year: "numeric", month: "long", day: "numeric" }) : "";
   // The length it was verified for is ticked: indefinitely, or a preset's days from
-  // when it was verified; a day picked is none of them.
+  // when it was verified; a day picked is none of them, and one that ran out has none.
   const chosen = (() => {
-    if (currentState === "unverified" || !current?.date || typeof current.date !== "object") return null;
+    if (currentState !== "verified" || !current?.date || typeof current.date !== "object") return null;
     if (!current.date.end) return "indefinite";
     const length = verificationDays(current.date.start, current.date.end);
     return VERIFICATION_PRESET_DAYS.find((days) => days === length) ?? null;
@@ -77,10 +87,16 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
   const valueTip = useHoverTip();
   const ariaLabel = t("propertyCell:edit", { name: prop.name });
 
-  function close() {
-    setOpen(false);
+  function opens() {
+    chose.current = false;
     setTyped("");
     setPicking(false);
+    setFocusedDay(null);
+    setOpen((current) => !current && !readOnly);
+  }
+
+  function close() {
+    setOpen(false);
     restoreFocusUnlessChosen(triggerRef.current);
   }
 
@@ -88,8 +104,6 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
     onCommit(next);
     chose.current = true;
     setOpen(false);
-    setTyped("");
-    setPicking(false);
   }
 
   // Tomorrow is the first day it can end on; today and before can't be picked.
@@ -119,11 +133,11 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
         aria-haspopup="dialog"
         aria-expanded={open}
         {...readOnlyStop(readOnly)}
-        onClick={() => { chose.current = false; setOpen((current) => !current && !readOnly); }}
+        onClick={opens}
         onMouseEnter={(event) => { if (!open) valueTip.enter(event.currentTarget, verificationValueTip(value, verifier)); }}
         onMouseLeave={valueTip.leave}
       >
-        {currentState === "verified" ? <VerifiedIcon size="small" weight="fill" className={styles.verifiedBadge} aria-hidden="true" /> : null}
+        {mark}
         {verificationPropertySummary(value, labels)}
       </button>
       {valueTip.tip}
@@ -141,14 +155,14 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
           backdropClassName={styles.menuBackdrop}
           scroll={false}
           // Over its cell, from the cell's top left, as the "페이지 인증" menu and a value's
-          // other editors.
-          cover
+          // other editors; from the chosen rows' bar, under its button, as a date's window.
+          cover={!host}
+          under={host !== null}
           rise
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            if (!fieldEscape(event)) return;
             event.preventDefault();
-            setOpen(false);
-            restoreFocusUnlessChosen(triggerRef.current);
+            close();
           }}
         >
           {picking ? (
@@ -174,11 +188,11 @@ export function VerificationCell({ prop, value, currentUserId, onCommit }: {
           <div className={`${styles.selectList} ${menuStyles.list}`} data-verification-list>
             {currentState !== "unverified" ? (
               <div className={styles.verificationNow} data-verification-now>
-                {currentState === "verified" ? <VerifiedIcon size="small" weight="fill" className={styles.verifiedBadge} aria-hidden="true" /> : null}
+                {mark}
                 <span>{verificationPropertySummary(value, labels)}</span>
               </div>
             ) : null}
-            <div className={`${styles.verificationHead} ${menuStyles.head}`}>{t(currentState === "unverified" ? "wikiView:verifyPage" : "wikiView:verifyAgain")}</div>
+            <div className={`${styles.verificationHead} ${menuStyles.head}`}>{t(currentState === "verified" ? "wikiView:verifyAgain" : "wikiView:verifyPage")}</div>
             {VERIFICATION_PRESET_DAYS.map((days, index) => (
               <button type="button" className={`${styles.summaryMenuItem} ${styles.verificationChoice} ${menuStyles.choice}`} key={days} data-verification-choice={days}
                 autoFocus={index === 0} onClick={() => verifyForDays(days)}>

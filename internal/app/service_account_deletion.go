@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -35,7 +36,9 @@ var errServiceKeepsAccount = errors.New("a service keeps the account")
 // keeps the account for.
 type serviceKeepsAccountError struct {
 	service, title string
-	keep           account.Keep
+	// off: an administrator has the service off (service_account_deletion_off.go).
+	off  bool
+	keep account.Keep
 }
 
 func (kept serviceKeepsAccountError) Error() string {
@@ -51,7 +54,7 @@ func (kept serviceKeepsAccountError) Is(target error) bool {
 // and what the service says beside it, and the refusal's body alike.
 func (kept serviceKeepsAccountError) keeping() *accountDeletionKeeping {
 	keeping := &accountDeletionKeeping{Service: kept.service, ServiceName: kept.title,
-		Blocker: accountDeletionBlockerServiceOwnership, Count: kept.keep.Count, Where: kept.keep.Where}
+		Blocker: accountDeletionBlockerServiceOwnership, Count: kept.keep.Count, Where: kept.keep.Where, Off: kept.off}
 	if kept.keep.Why == account.ForLegalHold {
 		keeping.Blocker = accountDeletionBlockerServiceLegalHold
 	}
@@ -69,6 +72,8 @@ func keptAccountRefusal(keeping *accountDeletionKeeping) (status int, code, mess
 	case keeping.Blocker == accountDeletionBlockerServiceLegalHold:
 		return http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete,
 			"A legal hold in " + service + " keeps your account. Ask your organization to release it first."
+	case keeping.Blocker == accountDeletionBlockerServiceUnread:
+		return http.StatusServiceUnavailable, errorCodeAccountDeletionFailed, serviceUnreadMessage(keeping, "your account")
 	case keeping.Count > 0:
 		message = fmt.Sprintf("You still own %s in %s. Hand %s to someone else%s before you delete your account.",
 			keptItems(keeping.Count), service, keptThem(keeping.Count), keptAccountPlace(keeping))
@@ -76,7 +81,7 @@ func keptAccountRefusal(keeping *accountDeletionKeeping) (status int, code, mess
 		message = "You're a primary owner in " + service + ". Hand that role to someone else" + keptAccountPlace(keeping) +
 			" before you delete your account."
 	}
-	return http.StatusConflict, errorCodeAccountDeletionBlocked, message
+	return http.StatusConflict, errorCodeAccountDeletionBlocked, message + serviceOffMessage(keeping)
 }
 
 // serviceKeepsAccountMessage is how a server administrator's deletion of an
@@ -87,16 +92,16 @@ func serviceKeepsAccountMessage(err error) string {
 		return "Another service keeps this account for now."
 	}
 	keeping := kept.keeping()
-	service := keptAccountServiceName(keeping)
+	service, off := keptAccountServiceName(keeping), serviceOffMessage(keeping)
 	switch {
 	case keeping.Blocker == accountDeletionBlockerServiceLegalHold:
-		return "A legal hold in " + service + " names this person. Their organization releases it before their account goes."
+		return "A legal hold in " + service + " names this person. Their organization releases it before their account goes." + off
 	case keeping.Count > 0:
 		return fmt.Sprintf("This person still owns %s in %s. Hand %s to someone else%s before their account goes.",
-			keptItems(keeping.Count), service, keptThem(keeping.Count), keptAccountPlace(keeping))
+			keptItems(keeping.Count), service, keptThem(keeping.Count), keptAccountPlace(keeping)) + off
 	}
 	return "This person is a primary owner in " + service + ". They hand that role to someone else" + keptAccountPlace(keeping) +
-		" before their account goes."
+		" before their account goes." + off
 }
 
 // keptAccountServiceName is the service a refusal names, as the server calls
@@ -137,7 +142,7 @@ func keptThem(count int) string {
 // refusalKeeping is the service a refusal's cause says keeps an account, for
 // the refusal's body to name (writeAPIErrorWithReference): none for any other.
 func refusalKeeping(cause error) *accountDeletionKeeping {
-	kept, blocked := serviceKeepsAccountError{}, accountDeletionBlockedError{}
+	kept, blocked, unread := serviceKeepsAccountError{}, accountDeletionBlockedError{}, serviceUnreadError{}
 	switch {
 	case cause == nil:
 		return nil
@@ -145,6 +150,8 @@ func refusalKeeping(cause error) *accountDeletionKeeping {
 		return kept.keeping()
 	case errors.As(cause, &blocked):
 		return blocked.keeping
+	case errors.As(cause, &unread):
+		return unread.keeping()
 	}
 	return nil
 }
@@ -155,39 +162,36 @@ func assertNothingKeepsAccount(ctx context.Context, app core.App, userID string)
 	if err := assertNoLegalHoldOnAccount(app, userID); err != nil {
 		return err
 	}
-	return serviceKeepingAccount(ctx, userID)
+	return serviceKeepingAccount(ctx, app, userID)
 }
 
 // serviceKeepingAccount is the first service that keeps an account from
-// being deleted, nil when none does.
-func serviceKeepingAccount(ctx context.Context, userID string) error {
-	for _, service := range services {
+// being deleted, nil when none does; one that can't say keeps it too
+// (serviceUnreadError). Those on are asked first, then those off.
+func serviceKeepingAccount(ctx context.Context, app core.App, userID string) error {
+	for _, service := range servicesOn() {
 		if service.Departure.Keep == nil {
 			continue
 		}
 		keep, err := service.Departure.Keep(ctx, userID)
 		if err != nil {
-			return fmt.Errorf("asking the %s service before deleting an account: %w", service.Name, err)
+			return serviceUnread(app, service, false, err)
 		}
 		if keep.Keeps() {
 			// It leads only to an address of its own.
 			if !strings.HasPrefix(keep.Where, service.Prefix) {
 				keep.Where = ""
 			}
-			title := service.Title
-			if title == "" {
-				title = service.Name
-			}
-			return serviceKeepsAccountError{service: service.Name, title: title, keep: keep}
+			return serviceKeepsAccountError{service: service.Name, title: serviceCalled(service), keep: keep}
 		}
 	}
-	return nil
+	return offServiceKeepingAccount(ctx, app, userID)
 }
 
 // previewServiceKeeping puts a service that keeps the account into a
 // deletion's preview, as its blocker and with what the service says.
-func previewServiceKeeping(preview *accountDeletionPreviewResponse, userID string) error {
-	err := serviceKeepingAccount(context.Background(), userID)
+func previewServiceKeeping(app core.App, preview *accountDeletionPreviewResponse, userID string) error {
+	err := serviceKeepingAccount(context.Background(), app, userID)
 	kept := serviceKeepsAccountError{}
 	if errors.As(err, &kept) {
 		preview.Keeping = kept.keeping()
@@ -200,13 +204,7 @@ func previewServiceKeeping(preview *accountDeletionPreviewResponse, userID strin
 // tellServicesAccountLeaves tells each service an account is going, with the
 // name and photo it shows, before the deletion's last step clears them.
 func tellServicesAccountLeaves(ctx context.Context, app core.App, userID string) error {
-	leaving := []Service{}
-	for _, service := range services {
-		if service.Departure.Leave != nil {
-			leaving = append(leaving, service)
-		}
-	}
-	if len(leaving) == 0 && len(offServicesHearing(serviceWaitDeparted)) == 0 {
+	if !slices.ContainsFunc(mountedServices, func(service Service) bool { return service.Departure.Leave != nil }) {
 		return nil
 	}
 	user, err := app.FindRecordById("users", userID)
@@ -232,10 +230,17 @@ func tellServicesAccountLeaves(ctx context.Context, app core.App, userID string)
 		}
 	}
 	// A service off now is told when it is on again (service_switch_waits.go).
-	if err := waitAccountLeaves(ctx, app, departed); err != nil {
+	serviceAccountNews.RLock()
+	on := servicesHearing(app)
+	err = waitAccountLeaves(ctx, app, departed)
+	serviceAccountNews.RUnlock()
+	if err != nil {
 		return fmt.Errorf("keeping an account's leaving for the services that are off: %w", err)
 	}
-	for _, service := range leaving {
+	for _, service := range on {
+		if service.Departure.Leave == nil {
+			continue
+		}
 		if err := service.Departure.Leave(ctx, departed); err != nil {
 			return fmt.Errorf("telling the %s service an account leaves: %w", service.Name, err)
 		}

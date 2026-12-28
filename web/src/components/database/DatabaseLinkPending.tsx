@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { GraphDataSource, GraphView, GraphViewType } from "@/contentGraph";
 import { useInlineDatabaseRequests } from "@/lib/inlineDatabaseRequests";
 import { placeAround, POPOVER_MARGIN, popoverPlacementStyle, popoverRectOf, type PopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
+import type { TitleValue } from "@/lib/titleMerge";
+import type { TextSpan } from "@/lib/types";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { ChevronDown, FolderIcon, PaintBrushIcon, Plus, Trash } from "@/icons/leafen";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
@@ -24,7 +26,7 @@ export type DatabaseLinkPendingName = {
   blockId: string; workspaceId: string; pageId: string; source: GraphDataSource;
   /** Drawn alone (in a peek, on its own page): the copy that answers while a peek draws it (shownBlockCopy). */
   alone?: boolean;
-  onTitleChange(title: string): void;
+  onTitleChange(title: string, spans?: TextSpan[], typedOn?: TitleValue): void;
   onIconChange(icon: string, iconType: NonNullable<GraphDataSource["iconType"]>): void;
 };
 

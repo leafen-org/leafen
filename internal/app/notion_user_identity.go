@@ -35,7 +35,7 @@ func projectNotionUserIdentity(internalID string) (string, error) {
 }
 
 func encodeNotionCompatibleUserID(internalID notionInternalUserID) (notionPublicUserID, error) {
-	if internalID == leafenSystemAuthorID || internalID == leafenAnonymousAuthorID {
+	if authorWithoutAccount(string(internalID)) {
 		return notionSystemUserID, nil
 	}
 	if len(internalID) != notionUserIdentityLength {

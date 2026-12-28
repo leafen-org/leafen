@@ -23,7 +23,7 @@ import menuStyles from "./TablePropertyMenu.module.css";
 import sheetStyles from "./PageLayoutNewPropertySheet.module.css";
 
 /**
- * A new property on a phone, a "새 속성" sheet wherever one is made by
+ * A new property on a touch screen, a "새 속성" sheet wherever one is made by
  * name and type — a database page's "속성 추가" and a layout's title or property
  * group's: the name's row starts with the boxed button that picks its icon,
  * then "유형" with its 🔍 over the types, their marks bare. The name waits for a
@@ -57,7 +57,8 @@ export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose,
     : propertyTypesInParts(offered, (type) => type);
   const chosenIcon = icon ? parseNativeIconValue(icon) : undefined;
   return (
-    <PhoneSheet title={label} onClose={onClose} data={data}>
+    // With its icons open over it, an Escape goes back from them to the sheet, the name typed kept.
+    <PhoneSheet title={label} onClose={iconAnchor ? () => setIconAnchor(null) : onClose} data={data}>
       <PhoneSheetGroup>
         <div className={`${phoneStyles.searchRow} ${sheetStyles.nameRow}`}>
           <button type="button" className={`${menuStyles.headIcon} ${propertyNameButtonClass} ${sheetStyles.iconButton}`}
@@ -76,7 +77,7 @@ export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose,
           <PropertyTypeSearchToggle label={t("searchTypes")} open={typeQuery !== null}
             onClick={() => setTypeQuery((current) => current === null ? "" : null)} data={{ "data-layout-type-search-button": "" }} />
         </div>}
-        {part.title ? menuPartTitle(part.title) : null}
+        {part.title ? <div>{menuPartTitle(part.title)}</div> : null}
       </>}>
         {typeQuery === null || index > 0 ? null : (
           <label className={phoneStyles.searchRow}>

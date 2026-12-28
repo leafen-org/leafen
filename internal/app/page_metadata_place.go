@@ -233,3 +233,13 @@ func notionPageParentRefused(event *core.RequestEvent, message string, refusal *
 	}
 	return notionPageValidationError(event, pageParentRefusalMessage(message, refusal))
 }
+
+// notionPagePlaceConflict is a full-page database's page change its place
+// refuses, for why, which the database's route answers as a page's
+// (notionPageParentRefused); to anyone else it is the conflict it carries.
+type notionPagePlaceConflict struct {
+	error
+	refusal *pageParentRefusal
+}
+
+func (conflict *notionPagePlaceConflict) Unwrap() error { return conflict.error }

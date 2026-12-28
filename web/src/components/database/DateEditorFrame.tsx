@@ -24,7 +24,7 @@ export function DateEditorFrame({ label, triggerRef, onClose, children }: {
   children: ReactNode;
 }) {
   const { touch } = useSidebarLayout(true);
-  if (touch) return <DateEditorSheet label={label} help onClose={onClose}>{children}</DateEditorSheet>;
+  if (touch) return <DateEditorSheet label={label} triggerRef={triggerRef} help onClose={onClose}>{children}</DateEditorSheet>;
   return (
     <CellMenuPortal rise under triggerRef={triggerRef} onClose={onClose} ariaLabel={label} className={styles.dateMenu}
       backdropClassName={styles.menuBackdrop} width={248} widestLine searchKeys="p-over">
@@ -40,8 +40,10 @@ export function DateEditorFrame({ label, triggerRef, onClose, children }: {
  * the calendar, the settings (data-date-options) and "삭제" (data-date-clear),
  * DateEditorSheet.module.css.
  */
-export function DateEditorSheet({ label, help = false, onClose, children }: {
+export function DateEditorSheet({ label, triggerRef, help = false, onClose, children }: {
   label: string;
+  /** What opened it, whose cell's row it holds. */
+  triggerRef?: RefObject<HTMLElement | null>;
   /** A date with reminders: the head's start has the "?" to the guide on them, where a window has its foot row (DateReminderGuide). */
   help?: boolean;
   onClose(): void;
@@ -54,7 +56,7 @@ export function DateEditorSheet({ label, help = false, onClose, children }: {
         start={help ? <GuidePhoneHeadButton place="reminders" /> : undefined}>
         <div className={sheet.sheet}>{children}</div>
       </PhoneSheet>
-      <PickerOpened />
+      <PickerOpened triggerRef={triggerRef} />
     </TouchSheetLayout>
   );
 }

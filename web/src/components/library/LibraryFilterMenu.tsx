@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { databaseViewLabels } from "@/components/database/databaseViewLabels";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import panelStyles from "./LibraryPanel.module.css";
 import { Backdrop } from "@/lib/overlayLayer";
 
@@ -76,7 +77,7 @@ export function LibraryToolMenu({ label, end, marker, onClose, children }: {
       <div className={panelStyles.filterMenu} style={{ insetInlineEnd: end }} role="dialog" aria-label={label} {...{ [marker]: "" }}
         data-property-picker-window=""
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
+          if (!fieldEscape(event)) return;
           event.preventDefault();
           onClose();
         }}>

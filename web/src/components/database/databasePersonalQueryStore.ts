@@ -1,11 +1,11 @@
 import type { GraphView } from "@/contentGraph";
 import { deviceValue, parseStored, personValue, storeDeviceValue, storePersonValue } from "@/lib/browserStorage";
-import { viewQuery, type PersonalQuery } from "./databasePersonalQuery";
+import { ownOfWholeQuery, viewQuery, type OwnQuery } from "./databasePersonalQuery";
 
-// A viewer's own filters and sorts on a view: in this browser, for that
-// person and view, so a reload keeps them while others see the view as
-// saved; resetting them forgets them here. The most recently changed views
-// are kept.
+// What a viewer changed of a view's filters and sorts for themselves: in
+// this browser, for that person and view, so a reload keeps it while others
+// see the view as saved; resetting it forgets it here. The most recently
+// changed views are kept.
 
 const KEY = "leafen:v2:database-personal-queries";
 const LIMIT = 200;
@@ -37,21 +37,46 @@ function readAll(userId: string | undefined): Queries {
   return mine;
 }
 
-/** The filters and sorts this person keeps for a view here, if any. */
-export function readPersonalQuery(userId: string | undefined, viewId: string): PersonalQuery | undefined {
-  const stored = readAll(userId)[viewId];
-  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return undefined;
-  const query = viewQuery(stored as GraphView["config"]);
-  return Object.keys(query).length ? query : undefined;
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+function asOwnQuery(value: Record<string, unknown>): OwnQuery | null {
+  const own: OwnQuery = {};
+  if (Array.isArray(value.sorts)) own.sorts = value.sorts;
+  if (isRecord(value.advanced)) own.advanced = value.advanced;
+  if (isRecord(value.quick)) own.quick = Object.fromEntries(Object.entries(value.quick).filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1])));
+  if (Array.isArray(value.quickOrder)) own.quickOrder = value.quickOrder.filter((key): key is string => typeof key === "string");
+  return Object.keys(own).length ? own : null;
 }
 
-/** Keeps, or with null forgets, the filters and sorts this person applies to a view here. */
-export function writePersonalQuery(userId: string | undefined, viewId: string, query: PersonalQuery | null) {
+/**
+ * What this person changed here of a view's filters and sorts, if anything.
+ * One kept before as the whole of them is read against the view as saved now
+ * (ownOfWholeQuery), and kept as their own changes from then on.
+ */
+export function readOwnQuery(userId: string | undefined, view: GraphView): OwnQuery | undefined {
+  const stored = readAll(userId)[view.id];
+  if (!isRecord(stored)) return undefined;
+  if (isRecord(stored.own)) return asOwnQuery(stored.own) ?? undefined;
+  const own = ownOfWholeQuery(view.config, viewQuery(stored as GraphView["config"]));
+  writeOwnQuery(userId, view.id, own);
+  return own ?? undefined;
+}
+
+/** What this person changed here of every view's filters and sorts, by view, the latest changed last. */
+export function ownQueriesKept(userId: string | undefined): Record<string, OwnQuery> {
+  return Object.fromEntries(Object.entries(readAll(userId)).flatMap(([viewId, stored]) => {
+    const own = isRecord(stored) && isRecord(stored.own) ? asOwnQuery(stored.own) : null;
+    return own ? [[viewId, own]] : [];
+  }));
+}
+
+/** Keeps, or with null forgets, what this person changed of a view's filters and sorts here. */
+export function writeOwnQuery(userId: string | undefined, viewId: string, own: OwnQuery | null) {
   if (!userId) return;
   const all = readAll(userId);
-  if (!query && !(viewId in all)) return;
+  if (!own && !(viewId in all)) return;
   delete all[viewId];
-  if (query) all[viewId] = query;
+  if (own) all[viewId] = { own };
   const keys = Object.keys(all);
   for (const old of keys.slice(0, Math.max(0, keys.length - LIMIT))) delete all[old];
   // Without storage the filters and sorts still apply for this visit.

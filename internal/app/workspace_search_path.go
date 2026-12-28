@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -22,12 +23,52 @@ const workspaceSearchPathUnits = 32
 // once: the pages whose path and words hold every keyword — those whose
 // titles hold some first ("W388 fd row Brindavo" before "W388 fd body
 // row") — and those whose path holds
-// some of them, each by page.
+// some of them, each by page. Their paths are as the index has them, whoever
+// asks: how each stands to the search's reader is asked of the pages about to
+// be listed alone (workspace_search_path_reader.go), so a page whose path may
+// come to hold only some of them to a reader is in both lists.
 type workspaceSearchPathRead struct {
-	read     bool
-	all      []workspaceSearchCandidate
-	some     []workspaceSearchCandidate
+	read bool
+	all  []workspaceSearchCandidate
+	some []workspaceSearchCandidate
+	// complete is the pages of all, listed those of both; unread are those the
+	// index says hold some keywords in their own words, of which their reader
+	// reads none.
 	complete map[string]bool
+	listed   map[string]bool
+	unread   map[string]bool
+	// titled and own are the keywords the titled pages' titles and the pages'
+	// own words hold, from the places a place is reached from.
+	titled map[string]uint64
+	own    map[string]uint64
+	from   map[string][]string
+	// units is how they are held.
+	units workspaceSearchPathUnitsRead
+	// opened is what the titles judged for the reader hold, of those open to
+	// them, by place.
+	opened map[string]uint64
+	judged map[string]bool
+	// told is the titled places judged where there are more than are read
+	// (workspace_search_path_crowded.go).
+	told map[string]bool
+}
+
+// workspaceSearchPathUnitsRead is the keywords a path is read for as bits:
+// all of them, the quoted phrases, and for a word before the last typed the
+// unit past the others that holds it whole.
+type workspaceSearchPathUnitsRead struct {
+	every   uint64
+	phrases uint64
+	whole   map[int]int
+}
+
+// some is the units held as the pages matching some hold them, a word before
+// the last typed by its whole unit.
+func (units workspaceSearchPathUnitsRead) some(bits uint64) uint64 {
+	for unit, at := range units.whole {
+		bits = bits&^(1<<unit) | (bits>>at&1)<<unit
+	}
+	return bits & units.every
 }
 
 // of is the pages a path tier lists, in order.
@@ -43,14 +84,16 @@ func (path *workspaceSearchPathRead) of(tier int64) []workspaceSearchCandidate {
 // under it too — its sub-pages, the databases in its body, its database's
 // templates and items, an item's sub-pages — and passes on the keywords its
 // path and title hold, an item those of its database's name besides. A page
-// holding every keyword in its own words isn't one: its words find it.
+// holding every keyword in its own words, as the search's reader reads them,
+// isn't one: its words find it.
 func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error) {
 	path := tiers.path
 	if path.read {
 		return path, nil
 	}
 	defer tiers.rows.timed()()
-	path.read, path.complete = true, map[string]bool{}
+	path.read, path.complete, path.listed, path.unread = true, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	path.opened, path.judged, path.told = map[string]uint64{}, map[string]bool{}, map[string]bool{}
 	units := tiers.match.TitleTerms
 	if len(units) == 0 || len(units) > workspaceSearchPathUnits || len(units) != len(tiers.match.LooseTerms) {
 		return path, nil
@@ -68,26 +111,18 @@ func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error
 			}
 		}
 	}
-	titled := map[string]uint64{}
-	for unit, term := range titledTerms {
-		ids := []string{}
-		if err := tiers.app.DB().NewQuery(`
-			SELECT [[projection]].[[page_id]]
-			FROM {{leafen_search_pages_fts}} [[fts]]
-			CROSS JOIN {{leafen_search_pages}} [[projection]] INDEXED BY [[idx_leafen_search_pages_fts_row]]
-				ON [[projection]].[[fts_row]] = [[fts]].[[rowid]]
-			WHERE {{leafen_search_pages_fts}} MATCH {:titled}
-			LIMIT {:bound}
-		`).Bind(dbx.Params{
-			"titled": workspaceSearchScopedMatch(tiers.workspaceID, workspaceSearchTitleMatch(term)), "bound": workspaceSearchPathMatches,
-		}).Column(&ids); err != nil {
-			return nil, err
-		}
-		for _, id := range ids {
-			titled[id] |= 1 << unit
+	hidden := map[string]bool{}
+	titled, err := tiers.titledPlaces(titledTerms, hidden)
+	if err != nil {
+		return nil, err
+	}
+	above, from, crowded, err := tiers.pathsUnder(titled, hidden)
+	if err == nil && crowded {
+		var closed bool
+		if closed, err = tiers.closedLeftOut(hidden); err == nil && closed {
+			above, from, _, err = tiers.pathsUnder(titled, hidden)
 		}
 	}
-	above, err := tiers.pathsUnder(titled)
 	if err != nil || len(above) == 0 {
 		return path, err
 	}
@@ -123,34 +158,30 @@ func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error
 			}
 		}
 	}
-	indexed := make([]string, 0, len(places))
+	path.units = workspaceSearchPathUnitsRead{
+		every: uint64(1)<<len(units) - 1, phrases: uint64(1)<<tiers.match.Phrases - 1, whole: wholeUnits,
+	}
+	path.titled, path.own, path.from = titled, own, from
+	if err := tiers.ownAsRead(path); err != nil {
+		return nil, err
+	}
+	every := path.units.every
 	for _, place := range places {
-		indexed = append(indexed, place.PageID)
-	}
-	every := uint64(1)<<len(units) - 1
-	phrases := uint64(1)<<tiers.match.Phrases - 1
-	// The units held as the pages matching some hold them, a word before the
-	// last typed by its whole unit.
-	someHeld := func(bits uint64) uint64 {
-		for unit, at := range wholeUnits {
-			bits = bits&^(1<<unit) | (bits>>at&1)<<unit
+		id := place.PageID
+		if own[id]&every == every {
+			continue
 		}
-		return bits & every
-	}
-	for _, id := range indexed {
-		held := above[id] | own[id]
-		some := someHeld(held)
-		switch {
-		case own[id]&every == every:
-		case held&every == every:
+		if (above[id]|own[id])&every == every {
 			titledFirst := int64(1)
 			if titled[id]&every != 0 {
 				titledFirst = 0
 			}
 			path.all = append(path.all, workspaceSearchCandidate{PageID: id, Score: workspaceSearchTierPath, Row: titledFirst})
-			path.complete[id] = true
-		case tiers.match.Some != "" && someHeld(own[id]) == 0 && some != 0 && some&phrases == phrases:
+			path.complete[id], path.listed[id] = true, true
+		}
+		if tiers.bySomePath(above[id], own[id]) {
 			path.some = append(path.some, workspaceSearchCandidate{PageID: id, Score: workspaceSearchTierSomePath})
+			path.listed[id] = true
 		}
 	}
 	for _, found := range [][]workspaceSearchCandidate{path.all, path.some} {
@@ -164,12 +195,22 @@ func (tiers workspaceSearchTiers) pathMatches() (*workspaceSearchPathRead, error
 // another way holds those of both. Each way down is read from the level's
 // places one by one, each found by its key: kept as a list to look in, the
 // level's two thousand places were sorted into one five times a level, a
-// third of a search's reading of paths on a NAS (2026-11-13).
-func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64) (map[string]uint64, error) {
-	above := map[string]uint64{}
+// third of a search's reading of paths on a NAS (2026-11-13). from is the
+// places each is reached from, every way kept: one may be closed to a reader
+// where another is open. A title hidden names is passed on to none, nor is
+// one certainly closed to the search's reader (titlesHidden). crowded is
+// whether there were more places than are read
+// (workspace_search_path_crowded.go).
+func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64, hidden map[string]bool) (
+	above map[string]uint64, from map[string][]string, crowded bool, err error,
+) {
+	above, from = map[string]uint64{}, map[string][]string{}
+	// What each place of a level passes on from above it, its title besides.
 	passes := map[string]uint64{}
-	for id, held := range titled {
-		passes[id] = held
+	for id := range titled {
+		if !hidden[id] {
+			passes[id] = 0
+		}
 	}
 	for len(passes) > 0 {
 		// In order, so the places past the bound left out are the same at
@@ -181,7 +222,7 @@ func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64) (map[stri
 		sort.Strings(parents)
 		encoded, err := json.Marshal(parents)
 		if err != nil {
-			return nil, err
+			return nil, nil, false, err
 		}
 		held := []struct {
 			ID       string `db:"id"`
@@ -218,23 +259,43 @@ func (tiers workspaceSearchTiers) pathsUnder(titled map[string]uint64) (map[stri
 				AND [[row_page]].[[workspace_id]] = {:workspaceId} AND [[row_page]].[[container_page_id]] = [[container]].[[page_id]]
 				AND [[row_page]].[[data_source_id]] = [[member]].[[data_source_id]]
 		`).Bind(dbx.Params{"workspaceId": tiers.workspaceID, "ids": string(encoded)}).All(&held); err != nil {
-			return nil, err
+			return nil, nil, false, err
+		}
+		holding := make([]string, 0, len(held))
+		for _, place := range held {
+			holding = append(holding, place.ParentID)
+		}
+		if err := tiers.titlesHidden(titled, holding, hidden); err != nil {
+			return nil, nil, false, err
 		}
 		next := map[string]uint64{}
 		for _, place := range held {
 			// An item is under its database's page and its database, whose
 			// name its path names.
 			reached := passes[place.ParentID]
+			if !hidden[place.ParentID] {
+				reached |= titled[place.ParentID]
+			}
 			before, seen := above[place.ID]
-			if seen && before|reached == before || !seen && len(above) >= workspaceSearchPathMatches {
+			if reached == 0 {
+				continue
+			}
+			if !seen && len(above) >= workspaceSearchPathMatches {
+				crowded = true
+				continue
+			}
+			if !slices.Contains(from[place.ID], place.ParentID) {
+				from[place.ID] = append(from[place.ID], place.ParentID)
+			}
+			if seen && before|reached == before {
 				continue
 			}
 			above[place.ID] = before | reached
 			if place.Opens {
-				next[place.ID] = above[place.ID] | titled[place.ID]
+				next[place.ID] = above[place.ID]
 			}
 		}
 		passes = next
 	}
-	return above, nil
+	return above, from, crowded, nil
 }

@@ -180,7 +180,8 @@ func databaseRowPageMoveValueEmpty(raw json.RawMessage) bool {
 // target data source, on the rows' container page or another page of their
 // workspace. Options added for one row serve the rows after it. A target
 // locked for the rows' mover takes no new property or option
-// (database_move_lock.go).
+// (database_move_lock.go). A row holding a value of a property the mover may
+// not edit goes nowhere (database_row_move_uneditable.go).
 func planDatabaseRowPageMoveValues(
 	app core.App,
 	authority databaseRowPageAuthority,
@@ -253,6 +254,7 @@ func planDatabaseRowPageMoveValues(
 		return result, err
 	}
 	chosen := databaseRowPageMoveTargets(sourceProperties, targetProperties, sourceTitle.ID, targetTitle.ID, undone)
+	sight := newDatabaseValueSight(app, authority.mover.principalID)
 	for _, rowID := range rowIDs {
 		values := map[string]graphRowValue{}
 		cells := cellsByRow[rowID]
@@ -269,11 +271,31 @@ func planDatabaseRowPageMoveValues(
 				databaseRowPageMoveValueEmpty(raw) {
 				continue
 			}
+			if err := refuseUneditableValueMoved(sight, rowID, source.ID); err != nil {
+				return result, err
+			}
 			target, found := targetTitle, source.ID == sourceTitle.ID
 			if !found {
 				target, found = chosen[source.ID]
 			}
-			if !found && !held && !authority.mover.addsNone {
+			// A property of the target's whose values the mover may not change
+			// takes none but the one the row left there.
+			shut := false
+			if found {
+				takes, err := sight.edits("", target.ID)
+				if err != nil {
+					return result, err
+				}
+				if shut = !takes; shut {
+					if waits, err := databaseRowPageKeeps(app, rowID, target.ID); err != nil {
+						return result, err
+					} else if waits {
+						continue
+					}
+				}
+				found = !shut
+			}
+			if !found && !shut && !held && !authority.mover.addsNone {
 				var added *graphProperty
 				if added, err = databaseRowPageMoveAddedProperty(app, source, targetProperties, targetDataSourceID); err != nil {
 					return result, err

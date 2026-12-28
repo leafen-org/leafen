@@ -1,14 +1,20 @@
 import type { GraphProperty, GraphRow, GraphRowValue, GraphView } from "@/contentGraph";
+import { graphWireBounds } from "@/contentGraphWire.generated";
 import { copyTextWithMime, LEAFEN_TABLE_ROWS_MIME } from "@/lib/clipboard";
-import type { Page, TextSpan } from "@/lib/types";
+import { spansToPlainText, type Page, type TextSpan } from "@/lib/types";
 import { dateOnWritersClock } from "@/lib/writerClock";
+import { fitsField } from "@/lib/pasteBound";
 import { appToastStack } from "@/lib/productToast";
 import { i18next } from "@/i18n";
+import { copiedSpansWords } from "@/components/editor/addressWords";
+import { graphFilePropertyValue } from "./files";
 import type { PropertyValueReadContext } from "./PropValue";
-import { tableCellFromText, tableCellText, tableColumnTakesPaste } from "./tableCellClipboard";
+import type { NamedThings } from "./pastedNames";
+import type { PastedNames } from "./pasteNamesAsked";
+import { columnNames, pastedFiles, tableCellFromText, tableCellText, tableColumnTakesPaste } from "./tableCellClipboard";
 import { serializeTableClipboard, TABLE_CLIPBOARD_BOUNDS, tableClipboardCellKept, tableClipboardCellSpans, tableClipboardCopiedDate,
   tableClipboardEntry } from "./tableClipboardModel";
-import { pastedDateColumnDayFirst } from "./tablePasteDates";
+import { pastedDateColumnOrder } from "./tablePasteDates";
 import type { TablePaste } from "./tableCellPaste";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { lineGroup, lineRowId } from "./viewGroupLines";
@@ -22,7 +28,10 @@ import { viewKeepsOwnRowOrder, viewRowOrderPlacing } from "./viewRowOrder";
 export function tableCellsClipboard(databaseId: string, rows: readonly GraphRow[], shown: readonly GraphProperty[], context?: PropertyValueReadContext) {
   const pages = { pagesById: context?.pagesById ?? {}, propsByDatabaseId: context?.propsByDatabaseId, bounds: context?.bounds };
   return serializeTableClipboard({ databaseId, rowIds: rows.map((row) => row.id),
-    values: rows.map((row) => shown.map((property) => tableCellText(property, row, pages))),
+    values: rows.map((row) => shown.map((property) => {
+      const text = tableCellText(property, row, pages), spans = row.values[property.id]?.spans as TextSpan[] | undefined;
+      return spans?.length && spansToPlainText(spans) === text ? copiedSpansWords(spans) : text;
+    })),
     spans: rows.map((row) => shown.map((property) => (row.values[property.id]?.spans as TextSpan[] | undefined) ?? null)),
     propertyIds: shown.map((property) => property.id), kept: rows.map((row) => shown.map((property) => row.values[property.id] ?? null)) });
 }
@@ -43,9 +52,14 @@ export function copyTableCells(databaseId: string, rows: readonly GraphRow[], sh
  * makes as on those it writes over: a pasted time kept on no clock, its
  * record holding the text pasted, would let a reader in another zone and
  * an agent read other moments than the screen shows. Text of several lines
- * writes only a title or a text (multiLineCell).
+ * writes only a title or a text (multiLineCell), and a files column takes
+ * addresses alone (pastedFiles), its cell keeping its files under other words.
+ * The people and the pages the text names that aren't found go to `names`
+ * (pasteNamesAsked.ts), and so do the lines with words longer than a cell
+ * holds, whose cells keep what they hold: sent, the server refused them with
+ * every line that went with them.
  */
-export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[], pagesById: Readonly<Record<string, Page>>) {
+export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[], pagesById: Readonly<Record<string, Page>>, names?: PastedNames) {
   // A hole, where the copy had no cell, writes nothing (map keeps it a hole and forEach passes it over).
   const copied = paste.lines.map((cells, line) => cells.map((value, delta) => copiedValue(paste, line, delta, columns[delta], value)));
   // Text read here, a cell's lines with nowhere to go left out.
@@ -53,25 +67,43 @@ export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[]
     const value = paste.lines[line][delta], property = columns[delta];
     return value !== undefined && !copied[line][delta] && (!property || multiLineCell(property) || !/[\r\n]/u.test(value.trim()));
   };
-  const dayFirst = columns.map((property, delta) => property?.type === "date" && pastedDateColumnDayFirst(
+  const dayOrders = columns.map((property, delta) => property?.type === "date" ? pastedDateColumnOrder(
     paste.lines.flatMap((cells, line) => read(line, delta) ? [cells[delta]] : []),
-    (property.config as { dateFormat?: string } | undefined)?.dateFormat));
-  let linesLeft = false;
+    (property.config as { dateFormat?: string } | undefined)?.dateFormat) : undefined);
+  let linesLeft = false, wordsLeft = false;
+  const things = new Map<string, NamedThings>();
+  const known = (property: GraphProperty) => () => {
+    const read = things.get(property.id) ?? columnNames(property, { pagesById });
+    things.set(property.id, read);
+    return read;
+  };
   const lines = paste.lines.map((cells, line) => {
     const values: Record<string, GraphRowValue> = {};
     cells.forEach((value, delta) => {
       const property = columns[delta];
       if (!property || !tableColumnTakesPaste(property)) return;
       if (!copied[line][delta] && !read(line, delta)) { linesLeft = true; return; }
-      values[property.id] = onWritersClock(copied[line][delta] ?? tableCellFromText(property, value, { pagesById }, dayFirst[delta]));
+      if (property.type === "files" && !copied[line][delta]) {
+        const files = pastedFiles(value);
+        if (files) values[property.id] = { type: "files", value: graphFilePropertyValue(files) };
+        else wordsLeft ||= Boolean(value.trim());
+        return;
+      }
+      if (multiLineCell(property) && value.length > graphWireBounds.textCharacters && !fitsField("", value.trim(), graphWireBounds.textCharacters)) {
+        names?.tooLong.add(line + 1);
+        return;
+      }
+      values[property.id] = onWritersClock(copied[line][delta] ?? tableCellFromText(property, value, { pagesById }, dayOrders[delta], names, known(property)));
     });
     return values;
   });
   // A paste that writes nothing for its lines says so: a column copied as
   // plain lines onto a number cell left the
   // person wondering, a spreadsheet's copy of it filling the cells below
-  // (tableCellPaste.ts spreadsheetCells).
-  if (linesLeft && lines.every((values) => !Object.keys(values).length)) appToastStack()?.notify(i18next.t("databaseView:pasteLinesStayOut"));
+  // (tableCellPaste.ts spreadsheetCells). So does one of words on files cells.
+  if ((linesLeft || wordsLeft) && lines.every((values) => !Object.keys(values).length)) {
+    appToastStack()?.notify(i18next.t(linesLeft ? "databaseView:pasteLinesStayOut" : "databaseView:pasteFilesTakeAddresses"));
+  }
   return lines;
 }
 
@@ -102,7 +134,7 @@ function copiedValue(paste: TablePaste, line: number, delta: number, property: G
     ?? (property.type === "date" ? tableClipboardCopiedDate(paste.entry, row, column) : undefined);
   if (kept && kept.type === property.type) return kept;
   const spans = property.type === "title" || property.type === "rich_text" ? tableClipboardCellSpans(paste.entry, row, column, value) : undefined;
-  return spans ? { type: property.type, value, spans } : undefined;
+  return spans ? { type: property.type, value: spansToPlainText(spans), spans } : undefined;
 }
 
 /**

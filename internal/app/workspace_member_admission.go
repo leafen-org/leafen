@@ -261,7 +261,18 @@ func admitOrganizationWorkspaceMember(app core.App, organizationID, actorID, use
 // the actor's change to People — their row added, or for a guest People
 // already lists, their Membership Type edited (people_automation_events.go).
 func joinWorkspaceAsMember(app core.App, workspaceID, userID, actorID string, now int64) error {
+	return joinWorkspaceLetIn(app, workspaceID, userID, actorID, now, func() error {
+		return keepWorkspaceLetIn(app, workspaceID, userID, actorID, now)
+	})
+}
+
+// joinWorkspaceLetIn is joinWorkspaceAsMember where keep keeps by whom they
+// were let in, who may be another than the actor.
+func joinWorkspaceLetIn(app core.App, workspaceID, userID, actorID string, now int64, keep func() error) error {
 	if err := insertWorkspaceMembership(app, workspaceID, userID, now); err != nil {
+		return err
+	}
+	if err := keep(); err != nil {
 		return err
 	}
 	notePeopleChange(app, workspaceID, userID, actorID)

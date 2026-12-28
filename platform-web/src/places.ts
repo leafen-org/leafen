@@ -1,10 +1,11 @@
 // A place in an app, in the app's own words ("request/42"): the address of the
 // app's page says it (/a/<slug>/?open=…), so it can be handed on, come back to
-// by the browser's back button and loaded again. The words are the app's to
-// read; here they are text and nothing else, put in the address as a value of
-// its own and handed to the screen as they came. The server makes the same
-// address for the app's worker and its notices (internal/platform/notices.go
-// appLink).
+// by the browser's back button and loaded again. One that is the app's guests'
+// too (guests.places in its manifest) is in the path, /a/booking/book/alice,
+// short enough to say and to type, and opens written either way. The words are
+// the app's to read; here they are text and nothing else, handed to the screen
+// as they came. The server makes the same address for the app's worker and its
+// notices (internal/platform/notices.go appLink).
 import type { Session } from "@leafen/shared-web/authWire.generated";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
@@ -19,16 +20,35 @@ const most = 200;
 export const placeNamed = (open: unknown): string | undefined =>
   typeof open === "string" && new TextEncoder().encode(open).length <= most ? open : undefined;
 
-/** The app's page, opened at a place; "" is its first. */
-export const placePath = (slug: string, open: string): string => `/a/${slug}/${open ? `?open=${encodeURIComponent(open)}` : ""}`;
+/** What a path says as it is (internal/platform/guest_places.go plainPlace). */
+const plain = /^[A-Za-z0-9][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9][A-Za-z0-9._~-]*)*$/u;
 
-const placeHere = () => new URLSearchParams(window.location.search).get("open") ?? "";
+/** The app's page, opened at a place; "" is its first. guests are the places that are its guests' too, one ending in "/" for each that begins so. */
+export function placePath(slug: string, open: string, guests: string[] = []): string {
+  const short = plain.test(open) && guests.some((each) => open === each || (each.endsWith("/") && open.startsWith(each)));
+  return `/a/${slug}/${short || !open ? open : `?open=${encodeURIComponent(open)}`}`;
+}
+
+/** The place the address says, by its value or in its path; Leafen's own under "_/" are none. */
+function placeHere(): string {
+  const { pathname, search } = window.location;
+  const asked = new URLSearchParams(search).get("open"), rest = pathname.split("/").slice(3).join("/").replace(/\/+$/u, "");
+  if (asked || !rest || rest.startsWith("_")) return asked ?? "";
+  try {
+    return placeNamed(decodeURIComponent(rest)) ?? "";
+  } catch {
+    // An address cut in the middle of a letter says no place.
+    return "";
+  }
+}
 
 export type Places = {
   /** Where in the app its person is now. */
   now: () => string;
   /** Goes to another place, its address in the address bar. */
   go: (open: string) => void;
+  /** Tells which places are the app's guests' too, whose addresses are short. */
+  guests: (places?: string[]) => void;
 };
 
 /**
@@ -38,7 +58,7 @@ export type Places = {
  * stands in for the last, so no app fills the way back.
  */
 export function followPlaces(slug: string, heard: (open: string) => void): Places {
-  let now = placeHere(), went = Promise.resolve();
+  let now = placeHere(), went = Promise.resolve(), guests: string[] | undefined;
   window.addEventListener("popstate", () => {
     const open = placeHere();
     if (open === now) return;
@@ -47,11 +67,12 @@ export function followPlaces(slug: string, heard: (open: string) => void): Place
   });
   return {
     now: () => now,
+    guests: (places) => { guests = places; },
     go: (open) => {
       // One after another, as the screen went: each waits for word of its press.
       went = went.then(async () => {
         const pressed = open !== now && await pressedInApp();
-        if (open !== now) history[pressed ? "pushState" : "replaceState"](null, "", serverPath(placePath(slug, open)));
+        if (open !== now) history[pressed ? "pushState" : "replaceState"](null, "", serverPath(placePath(slug, open, guests)));
         now = open;
         heard(open);
       });

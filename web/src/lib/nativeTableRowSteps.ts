@@ -3,17 +3,19 @@ import type { Dispatch, SetStateAction } from "react";
 import { i18next } from "@/i18n";
 import type { ContentGraph, GraphDataSource, GraphOperation, GraphRow } from "@/contentGraph";
 import { newId } from "@/lib/ids";
+import { graphChangeParts } from "@/lib/graphChangeParts";
 import { graphPositionBetween } from "@/lib/graphPosition";
+import { rowsWithinLimits } from "@/lib/nativeGraphAuthority";
 import type { NativeTableProductAdapter, ValueChange } from "@/lib/nativeTableProductAdapter";
 import type { Session } from "@/types";
 import { newRowStart } from "@/lib/newRowStart";
 import { holdRowsGone, rowsDrawn, rowsHolderPage, withoutRows, withRowsAsDrawn } from "@/lib/rowsShownAtPress";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
-import { makeRowHere } from "@/lib/rowMadeHere";
-import { sameCell } from "@/lib/valueSteps";
-import { storedTimeZone, writtenDateRange } from "@/components/database/dateUtils";
-import { spliceItems } from "@/lib/rowsReplaced";
+import { makeRowHere, makeRowsHere } from "@/lib/rowMadeHere";
+import { sameHeld } from "@/lib/datesShownAhead";
+import { rowPlace } from "@/lib/rowPlaceKept";
+import { replaceItems, spliceItems } from "@/lib/rowsReplaced";
 import { saveViewShown, viewOrderStepWrite, type ViewOrderStep } from "@/lib/nativeRowMoveSteps";
 import { createTableRowCopies } from "@/lib/nativeTableRowCopies";
 import { chooseAsAtUndo, chooseStepRows, keepChoiceForRedo } from "@/lib/stepRowChoice";
@@ -30,22 +32,27 @@ import { chooseAsAtUndo, chooseStepRows, keepChoiceForRedo } from "@/lib/stepRow
  * made carry the values it gave the rows it filled (`values`), taken back and
  * given again with them (nativeTableProductAdapter pasteRows).
  */
-export type RowStep = { key: string; kind: "made" | "trashed" | "copied" | "discarded"; rowIds: readonly string[]; made?: GraphRow["values"];
+export type RowStep = { key: string; kind: "made" | "trashed" | "copied" | "discarded"; rowIds: readonly string[];
+  /** Rows made, as they were made. */ made?: readonly GraphRow[];
   from?: readonly string[]; drawn?: readonly GraphRow[]; view?: ViewOrderStep; values?: readonly ValueChange[]; /** A row made's values its making may move (dates by its link). */ moves?: readonly string[];
   /** Rows a press keeps hidden until the server has them in the trash (useDatabaseRowActions): a step of them taken meanwhile lets them go first. */
   letGo?: () => void };
 
 /** A table's row steps: rows made, trashed and brought back, taken away as made, and duplicated. */
-export type TableRowSteps = Pick<NativeTableProductAdapter, "createRow" | "publishCreatedRow" | "deleteRows" | "discardRow" | "rowsTrashed"
+export type TableRowSteps = Pick<NativeTableProductAdapter, "createRow" | "publishCreatedRow" | "fillCreatedRow" | "deleteRows" | "discardRow" | "rowsTrashed"
   | "stepRows" | "duplicateRows"> & { makeRows: MakeRows };
 
 /**
  * Rows made after a row among its parent's, in order — each with the values
  * `seeds` give (written as a new row's are) and its own — shown together, no
- * step of their own; `saved` says whether the server took them all.
+ * step of their own: `make` shows and sends them, and gives those the server
+ * didn't take, which leave again.
  */
 type MakeRows = (source: GraphDataSource, parentId: string | null, afterRowId: string | null, seeds: Readonly<Record<string, unknown>>,
-  rows: readonly GraphRow["values"][], subitemPair?: { parentPropertyId: string; childrenPropertyId: string }) => { rows: GraphRow[]; saved: Promise<boolean> };
+  rows: readonly GraphRow["values"][], subitemPair?: { parentPropertyId: string; childrenPropertyId: string }) => { rows: GraphRow[]; make(): Promise<string[]> };
+
+/** How many rows made together one change carries: the server takes a change whole, and one of its rows at a time waits for no other writer long. */
+const ROWS_MADE_BY_ONE_CHANGE = 200;
 
 export type RowStepOptions = {
   graph: ContentGraph;
@@ -62,8 +69,11 @@ export type RowStepOptions = {
   store?: PageGraphStore | null;
 };
 
-/** Records a step of rows as it shows; what it gives takes the step out again: the save refused, or a notice's button took back what it did (`taken`). */
-export type RecordRows = (step: RowStep) => ((taken?: boolean) => void) | void;
+/**
+ * Records a step of rows as it shows; what it gives takes the step out again: the save refused, or a notice's button took back what it did (`taken`).
+ * Dates shown moved just before are the same step (`withDates`, useDatabaseDateCommandHistory recordWithDates).
+ */
+export type RecordRows = (step: RowStep, withDates?: boolean) => ((taken?: boolean) => void) | void;
 
 /** The key of the step of the page's ⌘Z that made a row (recordRowMade). */
 export const rowMadeStepKey = (rowId: string) => `rows/made/${rowId}`;
@@ -78,7 +88,7 @@ export const rowMadeStepKey = (rowId: string) => `rows/made/${rowId}`;
  * step out again.
  */
 export function recordRowMade(recordRows: RecordRows | undefined, row: GraphRow, saved: Promise<boolean>, moves?: readonly string[]) {
-  const drop = recordRows?.({ key: rowMadeStepKey(row.id), kind: "made", rowIds: [row.id], made: row.values, moves });
+  const drop = recordRows?.({ key: rowMadeStepKey(row.id), kind: "made", rowIds: [row.id], made: [row], moves });
   if (drop) void saved.then((ok) => { if (!ok) drop(); });
 }
 
@@ -86,16 +96,6 @@ export function recordRowMade(recordRows: RecordRows | undefined, row: GraphRow,
 // when and by whom a row was made or changed).
 const VALUES_SET_BY_PEOPLE = new Set(["title", "rich_text", "number", "url", "email", "phone", "select", "multi_select", "status", "person",
   "relation", "date", "files", "checkbox"]);
-// A value as a row was made with it, however it is written: a date range
-// made here as "start/end" comes back from the server as its start and end
-// (2026-11-14: a timeline bar brought back with ⌘⇧Z read as changed, and the
-// next ⌘Z kept it).
-function sameMade(shown: GraphRow["values"][string] | undefined, made: GraphRow["values"][string] | undefined) {
-  if (sameCell(shown, made) || shown?.type !== "date" || made?.type !== "date") return sameCell(shown, made);
-  const left = writtenDateRange(shown.value), right = writtenDateRange(made.value);
-  return left.start === right.start && left.end === right.end && storedTimeZone(shown.value) === storedTimeZone(made.value);
-}
-
 // The values Leafen works out and writes itself, which a row's write never
 // carries: the server refuses a row sent with them. An ID's number goes with
 // a row brought back as made, which keeps it (database_unique_id_allocation.go).
@@ -197,7 +197,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
   }
 
   // ⌘Z takes a row made here to the trash only as it was left: one changed
-  // since by someone else stays, the table saying so.
+  // since by someone else stays, the table saying so, and a paste's others go.
   async function stepRows(step: RowStep, forward: boolean) {
     // ⌘Z brings trashed rows back chosen; ⌘⇧Z gives back what was chosen at that ⌘Z (stepRowChoice.ts).
     if (step.kind === "trashed") {
@@ -235,14 +235,13 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     }
     // A row made again with ⌘⇧Z is chosen as it shows.
     if (forward) return moveRows(step, step.rowIds, false, () => chooseStepRows(step.rowIds));
-    const shown = graph.rows.find(({ id }) => id === step.rowIds[0]);
-    const made = step.made ?? {};
-    const setByPeople = (id: string) => VALUES_SET_BY_PEOPLE.has(graph.properties.find((property) => property.id === id)?.type ?? "") && !step.moves?.includes(id);
-    if (!shown || Object.keys({ ...made, ...shown.values }).filter(setByPeople).some((id) => !sameMade(shown.values[id], made[id]))) {
-      setMessage(i18next.t("databaseView:status.undoChanged"), "default");
-      return true;
-    }
-    return moveRows(step, step.rowIds, true);
+    const people = new Set(graph.properties.filter(({ id, type }) => VALUES_SET_BY_PEOPLE.has(type) && !step.moves?.includes(id)).map(({ id }) => id));
+    const asMade = (step.made ?? []).filter(({ id, values }) => {
+      const shown = graph.rows[rowPlace(graph.rows, id)];
+      return shown && Object.keys({ ...values, ...shown.values }).every((propertyId) => !people.has(propertyId) || sameHeld(shown.values[propertyId], values[propertyId]));
+    }).map(({ id }) => id);
+    if (asMade.length < step.rowIds.length) setMessage(i18next.t("databaseView:status.undoChanged"), "default");
+    return !asMade.length || moveRows(step, asMade, true);
   }
 
   function publishCreatedRow(row: GraphRow, isCurrent: () => boolean) {
@@ -253,10 +252,10 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     return row;
   }
 
-  // Each made at once as createRow makes one (makeRowHere), shown in one drawing.
+  // Made at once as createRow makes one, by one change (makeRowsHere) or as many as they fill (graphChangeParts), shown in one drawing.
   const makeRows: MakeRows = (source, parentId, afterRowId, seeds, rowsValues, subitemPair) => {
     const title = graph.properties.find((property) => property.dataSourceId === source.id && property.type === "title");
-    if (!title || !rowsValues.length) return { rows: [], saved: Promise.resolve(true) };
+    if (!title || !rowsValues.length) return { rows: [], make: () => Promise.resolve([]) };
     const siblings = graph.rows.filter((row) => row.dataSourceId === source.id && row.subitemParentId === parentId);
     const at = afterRowId ? siblings.findIndex((row) => row.id === afterRowId) : -1;
     const next = at < 0 ? siblings.length : at + 1, after = siblings[next]?.position;
@@ -268,26 +267,36 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     const made = rowsValues.map((values) => {
       const start = newRowStart(source, title.id, graph.properties);
       before = graphPositionBetween(before, after);
-      const row: GraphRow = { id: newId(), dataSourceId: source.id, subitemParentId: parentId, position: before,
-        values: { [title.id]: { type: "title", value: "" }, ...start?.values, ...seeded, ...values } as GraphRow["values"] };
-      const { saved } = makeRowHere(row, session?.user.id, () => persist([{ kind: "upsertRow", row }]),
-        () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
+      const [row] = rowsWithinLimits(graph, [{ id: newId(), dataSourceId: source.id, subitemParentId: parentId, position: before,
+        values: { [title.id]: { type: "title", value: "" }, ...start?.values, ...seeded, ...values } as GraphRow["values"] }]);
       const parent = parentId && subitemPair ? { [subitemPair.parentPropertyId]: { type: "relation" as const, value: [parentId] } } : {};
-      return { saved, shown: { ...row, values: { ...row.values, ...parent }, hasContent: false, ...(start ? { icon: start.icon, iconType: start.iconType } : {}) } as GraphRow };
+      return { row, shown: { ...row, values: { ...row.values, ...parent }, hasContent: false, ...(start ? { icon: start.icon, iconType: start.iconType } : {}) } as GraphRow };
     });
     const ids = made.map(({ shown }) => shown.id);
-    setGraph((current) => ({ ...current, rows: made.reduce((rows, { shown }) => withRowPlaced(rows, shown), current.rows).map((candidate) => {
-      if (!parentId || !subitemPair || candidate.id !== parentId) return candidate;
-      const held = candidate.values[subitemPair.childrenPropertyId]?.value;
-      const children = Array.isArray(held) ? held.filter((id) => !ids.includes(id)) : [];
-      return { ...candidate, values: { ...candidate.values, [subitemPair.childrenPropertyId]: { type: "relation", value: [...children, ...ids] } } };
-    }) }));
-    setMessage(i18next.t("databaseView:status.saved"));
-    return { rows: made.map(({ shown }) => shown), saved: Promise.all(made.map(({ saved }) => saved)).then((oks) => oks.every(Boolean)) };
+    return { rows: made.map(({ shown }) => shown), make() {
+      const rowsMade = new Map(made.map(({ row }) => [row.id, row]));
+      const saves = graphChangeParts(made.map(({ row }) => ({ kind: "upsertRow", row })), ROWS_MADE_BY_ONE_CHANGE).map((part) => {
+        const partIds = part.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []);
+        return makeRowsHere(partIds.map((id) => rowsMade.get(id)!), session?.user.id, () => persist(part),
+          () => setGraph(withoutRows(new Set(partIds)))).saved.then((ok) => ok ? [] : partIds);
+      });
+      setGraph((current) => ({ ...current, rows: made.reduce((rows, { shown }) => withRowPlaced(rows, shown), current.rows).map((candidate) => {
+        if (!parentId || !subitemPair || candidate.id !== parentId) return candidate;
+        const held = candidate.values[subitemPair.childrenPropertyId]?.value;
+        const children = Array.isArray(held) ? held.filter((id) => !ids.includes(id)) : [];
+        return { ...candidate, values: { ...candidate.values, [subitemPair.childrenPropertyId]: { type: "relation", value: [...children, ...ids] } } };
+      }) }));
+      setMessage(i18next.t("databaseView:status.saved"));
+      return Promise.all(saves).then((refused) => refused.flat());
+    } };
   };
 
   return {
     publishCreatedRow,
+    fillCreatedRow: (rowId, fill) => setGraph((current) => {
+      const at = rowPlace(current.rows, rowId);
+      return at < 0 ? current : { ...current, rows: replaceItems(current.rows, new Map([[at, fill(current.rows[at])]])) };
+    }),
     makeRows,
     async createRow(source, parentId, afterRowId, isCurrent, seedValues = {}, beforeRowId, subitemPair, _atOnce = false, opensPage = false, alongside) {
       const title = graph.properties.find((property) => property.dataSourceId === source.id && property.type === "title");
@@ -323,14 +332,16 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       // A row made where it shows is a step of the page's ⌘Z (recordRowMade); one whose page
       // opens as it is made ("새로 만들기") is not (⌘Z after closing that page
       // keeps the row, and takes a row typed in under the table away).
-      if (!opensPage) recordRowMade(recordRows, row, saved);
+      // A sub-item is made naming its parent, which its page shows it with: told without, ⌘Z took the name for someone else's change and left the row.
+      const nested: GraphRow["values"] = parentId && subitemPair ? { [subitemPair.parentPropertyId]: { type: "relation", value: [parentId] } } : {};
+      if (!opensPage) recordRowMade(recordRows, { ...row, values: { ...row.values, ...nested } }, saved);
       // A page opening next opens from what is kept here.
       if (opensPage) await pageReady;
       if (!isCurrent()) return null;
       // An empty page, under its parent in the sub-item relations, which name it in theirs too.
       const shown: GraphRow = { ...row, hasContent: false, ...(start ? { icon: start.icon, iconType: start.iconType } : {}) };
       if (parentId && subitemPair) {
-        shown.values = { ...row.values, [subitemPair.parentPropertyId]: { type: "relation", value: [parentId] } };
+        shown.values = { ...row.values, ...nested };
         setGraph((current) => ({ ...current, rows: current.rows.map((candidate) => {
           if (candidate.id !== parentId) return candidate;
           const held = candidate.values[subitemPair.childrenPropertyId]?.value;

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { accessRequestKind, accessRequestWords, type AccessRequestOutcome } from "@/lib/accessRequests";
 import { SendIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { api } from "@/api";
 import { loadSession } from "@/lib/authSessionStore";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { PAGES_PATH, replaceRoute } from "@/lib/router";
 import { openWorkspaceApp, type WorkspaceApp } from "@/components/apps/workspaceApp";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { usePageFloat } from "@/lib/pageFloats";
+import { takeWholeWindow } from "@/lib/wholeWindowScreen";
 import styles from "./PageNoAccess.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 import { nameInitial } from "@/lib/nameInitial";
@@ -25,11 +27,14 @@ import { useServerNewerHint } from "./ServerNewerHint";
  * the focus as a new tab's page showed this a moment before its page came,
  * and what was typed meanwhile went nowhere (the Windows VM, 2026-12-06).
  * Drawn in the page area, it lies over the sidebar as the page area's own
- * stacking is let go meanwhile (pageFloats.ts).
+ * stacking is let go meanwhile (pageFloats.ts). What floats over a page goes
+ * while it stands (wholeWindowScreen.ts): a phone's search and new page lay
+ * over the line at its foot, taking no press.
  */
 function WholeWindowScreen({ children, ...data }: { children: ReactNode; [key: `data-${string}`]: unknown }) {
   const screen = useRef<HTMLDivElement>(null);
   usePageFloat(screen, true);
+  useLayoutEffect(takeWholeWindow, []);
   useEffect(() => {
     const behind: Element[] = [];
     const over = (element: Element) => element.getAttribute("aria-modal") === "true" || Boolean(element.querySelector("[aria-modal=true]"));
@@ -101,6 +106,7 @@ export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount
   const { t } = useTranslation("routeState");
   const [outcome, setOutcome] = useState<AccessRequestOutcome | "busy" | "">("");
   const requested = outcome === "requested";
+  const unproven = useUnprovenAddress(account);
   // A page they lost keeps no name in the window.
   useEffect(() => { resetDocumentChrome(); }, []);
   // Access may come while the card is up: coming back to the window looks, and
@@ -151,11 +157,33 @@ export function PageNoAccess({ pageId, workspaceName, app, account, onAddAccount
               this card: it says so under the request at every page's address, so it tells no one which pages have such a
               link (Leafen's own, as the links are). */}
           <p className={styles.inviteHint} data-route-no-access-invite-hint>{t("noAccessInviteHint")}</p>
+          {unproven ? <p className={styles.inviteHint} data-route-no-access-unproven><Trans t={t} i18nKey="noAccessUnproven" values={{ account: unproven }}
+            components={{ name: <span className={styles.accountName} /> }} /></p> : null}
         </>}
       </div>}
       <SignedInAs account={account} onAddAccount={onAddAccount} />
     </WholeWindowScreen>
   );
+}
+
+/**
+ * The address the signed-in person's account goes by while nobody has proven
+ * it theirs, "" once it is or before it is known. An invitation to it opens
+ * nothing to them, though the card says they are signed in under it: it says
+ * so at every page's address, as whether this page was shared with it isn't
+ * theirs to know.
+ */
+function useUnprovenAddress(account: string) {
+  const [unproven, setUnproven] = useState("");
+  useEffect(() => {
+    const session = loadSession(), controller = new AbortController();
+    setUnproven("");
+    if (session && account.includes("@")) void api.readAccountEmails(session, controller.signal).then(({ emails }) => {
+      if (!controller.signal.aborted && emails.some((address) => address.email === account && address.proven === false)) setUnproven(account);
+    }, () => undefined);
+    return () => controller.abort();
+  }, [account]);
+  return unproven;
 }
 
 /** The window a page's screen takes while what it is — closed to the reader, or gone — is read: its outline alone. */

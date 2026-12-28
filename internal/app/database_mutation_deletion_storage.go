@@ -73,8 +73,10 @@ func admitDatabaseMutationDeletionBy(
 	result := databaseMutationDeletionAdmission{}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		var err error
-		result, err = admitDatabaseMutationDeletionInTransactionBy(txApp, subject, pageID, input)
-		return err
+		if result, err = admitDatabaseMutationDeletionInTransactionBy(txApp, subject, pageID, input); err != nil || result.Duplicate {
+			return err
+		}
+		return refuseHeldDatabaseTargetGone(txApp, result.Job)
 	})
 	return result, err
 }

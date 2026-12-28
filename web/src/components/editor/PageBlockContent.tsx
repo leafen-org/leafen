@@ -42,7 +42,7 @@ import { selectBlockWithoutCaret } from "./slashBlockPlacement";
 import { childPageBlockPageId } from "./pageBlock";
 import { asOneStep } from "./pageUndo";
 import styles from "./editorStyles.generated.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 
 type LinkedPages = Readonly<Record<string, Pick<Page, "title" | "icon" | "iconType">>>;
@@ -314,7 +314,7 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
           onKeyDown={(event) => {
             event.stopPropagation();
             if (fieldEnter(event)) event.currentTarget.blur();
-            if (event.key === "Escape") rename(null);
+            if (fieldEscape(event)) rename(null);
           }} />
       ) : <NamedWithMark page={link.inTrash ? undefined : link.workspacePage}>
         <span className={styles.childPageTitle} {...ownWords()}><TitleWithCustomEmoji text={link.title} named={link.titled} workspaceId={adapter?.workspaceId} /></span>

@@ -1,7 +1,7 @@
 // Daily Briefing's screens: the page (the briefing and the morning notice's
 // settings), the side panel beside any page and the block in a page. The
 // briefing and the settings are the app's worker's, run as the person.
-import { context, openPage, recall, remember, resize, run } from "./leafen.js";
+import { context, on, openPage, recall, remember, resize, run } from "./leafen.js";
 import { formatDay, fullDay } from "./dates.js";
 import { wordsIn } from "./words.js";
 
@@ -12,7 +12,9 @@ const w = await wordsIn(here.language);
 const reader = { locale: here.language, dateFormat: here.dateFormat, dateWords: w.days };
 document.documentElement.lang = here.language;
 document.title = w.title;
-if (here.theme) document.documentElement.dataset.theme = here.theme;
+const look = ({ theme }) => { if (theme) document.documentElement.dataset.theme = theme; };
+look(here);
+on("context", look);
 const root = document.getElementById("app");
 
 function h(tag, attributes = {}, ...children) {

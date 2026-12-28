@@ -447,16 +447,18 @@
   box-shadow: inset 0 0 0 2px var(--accent-blue);
   outline: none;
 }
+/* The other months' days, then those that can't be chosen, then today: each rule as strong as the one before, the later
+   one's words shown. */
+.dateGrid button[data-outside="true"] {
+  color: var(--date-outside-text);
+}
 .dateGrid button[aria-disabled="true"] {
   background: transparent;
   box-shadow: none;
-  color: var(--date-disabled-text); /* the disabled days, over the other months' grey */
+  color: var(--date-disabled-text);
   cursor: default;
 }
-.dateGrid button[data-outside="true"]:not([aria-disabled="true"]) {
-  color: var(--date-outside-text);
-}
-/* Its words white in either theme. */
+/* Today's words white on its circle in either theme, in another month's view too. */
 .dateGrid button[data-today="true"] {
   color: #fff;
 }

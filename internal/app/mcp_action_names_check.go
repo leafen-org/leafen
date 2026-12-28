@@ -24,9 +24,11 @@ import (
 // doesn't say, and a kind in it no route is; and a route an installed app
 // may ask its person for whose action has no meaning the screens know
 // (person_app_ask_lines.go): their window would show a Japanese reader the
-// server's English.
+// server's English. And a route a person is asked about whose path has a
+// value the question doesn't name (mcp_action_held_names.go): it asked
+// whether to "delete a webhook" with nothing but an ID to say which.
 func checkAskedActionNames(app core.App, routes []nativeRoute) error {
-	unnamed, unsaid, unmeant := []string{}, []string{}, []string{}
+	unnamed, unsaid, unmeant, untold := []string{}, []string{}, []string{}, []string{}
 	kindsAsked := map[string]bool{}
 	for _, route := range routes {
 		rule, named := userKeyRuleOfRoute(route.Method, route.Path)
@@ -36,6 +38,13 @@ func checkAskedActionNames(app core.App, routes []nativeRoute) error {
 		operation := route.Method + " " + rule.path
 		if personAppAsksFor(rule) && !mcpActionCalled(operation, nil, accountLanguageEn).Known() {
 			unmeant = append(unmeant, operation)
+		}
+		if rule.confirm || rule.asksWhereItOpens || personAppAsksFor(rule) {
+			for _, value := range mcpActionPathValues(operation, rule.path) {
+				if !mcpActionPathSays(operation, value[0]) {
+					untold = append(untold, operation+" {"+value[0]+"}")
+				}
+			}
 		}
 		if !rule.confirm {
 			continue
@@ -79,6 +88,8 @@ func checkAskedActionNames(app core.App, routes []nativeRoute) error {
 		{unnamed, "routes a key asks its person about have no words to ask in: name each in mcp_action_approval_names.go"},
 		{unsaid, "routes the token's switch asks about aren't in its list: give each its kind in mcp_asked_kinds.go"},
 		{unused, "kinds in the token's switch's list no route is: take each out of mcp_asked_kinds.go"},
+		{untold, "values in the paths of routes a person is asked about aren't named in the question: " +
+			"name each in mcp_action_held_names.go, only to who is shown it, or say there why it needs none"},
 		{unmeant, "routes an installed app may ask its person for have no line the screens know: give each one in person_app_ask_lines.go"},
 	} {
 		if len(list.found) > 0 {

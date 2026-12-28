@@ -289,7 +289,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     // a file or bytes go as their caller, or else the browser, names them.
     nameJSONBody(headers, init.body);
     // The sign-in goes as every app's does (shared-web signedInRequests.ts).
-    signRequest(headers, session);
+    signRequest(headers, session, init.method);
     // A sign-in from a page in Leafen's app's window says so, which its user agent
     // can't (internal/app/sign_in_app_window.go); it only names where it came from.
     if (isSignInRequest(path) && inAppWindow()) headers.set("x-leafen-app-window", "1");

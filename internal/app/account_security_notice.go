@@ -221,8 +221,6 @@ func accountSecurityWhat(change accountSecurityChange, korean bool, detail strin
 	return text
 }
 
-var leafenAppDeviceName = mcpWords{"리펜 앱", "Leafen app"}
-
 // clientDeviceSummary names the device a request came from as its person
 // reads it, in their language: Leafen's own app on its system ("macOS · 리펜
 // 앱") when the request comes from the app's window — the desktop (macOS,
@@ -233,10 +231,15 @@ var leafenAppDeviceName = mcpWords{"리펜 앱", "Leafen app"}
 // nothing (2026-11-23: an agent asked its person to approve the desktop
 // app's sign-in as "macOS · Safari").
 func clientDeviceSummary(agent, origin, language string) string {
+	return clientDeviceSaid(agent, origin).in(language)
+}
+
+// clientDeviceSaid is that for a notice, which says it in each language.
+func clientDeviceSaid(agent, origin string) saidWords {
 	if !isPackagedClientOrigin(origin) {
-		return userAgentSummary(agent)
+		return saidText(userAgentSummary(agent))
 	}
-	return strings.Trim(userAgentSystem(agent)+" · "+leafenAppDeviceName.in(language), " ·")
+	return saidBeside(saidText(userAgentSystem(agent)), saysLeafenApp)
 }
 
 // userAgentSystem names a browser's system ("macOS"), or nothing.

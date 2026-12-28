@@ -29,6 +29,7 @@
     "pickDate": "Vybrat datum",
     "untilAction": "Ověřit do tohoto dne",
     "verified": "Ověřeno",
+    "expired": "Platnost ověření vypršela",
     "someone": "někdo",
     "verifiedUntil": "Do {{date}}",
     "verifiedIndefinitelyTip": "Ověřeno: <name>{{name}}</name>, bez data konce",

@@ -43,6 +43,7 @@ var workspaceDeletionDirectAuthorities = []workspaceDeletionDirectAuthority{
 	{Table: "leafen_custom_emojis", Key: "workspace_id", Disposition: workspaceDeletionAuthorityFile},
 	{Table: "leafen_people_rule_waits", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_workspace_left_members", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
+	{Table: workspaceLetInTable, Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_page_rule_closings", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_people_value_invitees", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_data_sources", Key: "workspace_id", Disposition: workspaceDeletionAuthorityPage},

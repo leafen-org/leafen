@@ -1,6 +1,7 @@
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import { embedServiceFrame } from "./embedServices";
 import { googleMapsPageLink } from "./googleMapsFrame";
+import { openStreetMapFrame } from "./openStreetMapFrame";
 import { safeUrl } from "./richtextUrlPolicy";
 import { endsAsVideoFile, endsOnlyAsVideoFile } from "@/lib/videoFiles";
 import { focusNotTaken } from "../../../../shared-web/src/typingKept";
@@ -62,9 +63,10 @@ export function embedWindowBlockType(url: string): PastedAssetBlockType | null {
 /**
  * Convert a common provider share/watch URL into its embeddable iframe URL.
  * Returns null when the URL isn't a recognized provider (caller falls back to
- * the raw URL for already-embeddable links).
+ * the raw URL for already-embeddable links). A map is drawn for a frame this
+ * high (openStreetMapFrame).
  */
-export function providerEmbedUrl(raw: string): string | null {
+export function providerEmbedUrl(raw: string, height?: number): string | null {
   const safe = safeUrl(raw.trim());
   if (!safe || !/^https?:/i.test(safe)) return null;
   let u: URL;
@@ -81,7 +83,7 @@ export function providerEmbedUrl(raw: string): string | null {
     embed.searchParams.set("rel", "0");
     return embed.toString();
   }
-  return otherProviderEmbedUrl(u, host, safe);
+  return otherProviderEmbedUrl(u, host, safe, height);
 }
 
 function youTubeEmbed(u: URL, host: string, safe: string): string | null {
@@ -104,7 +106,7 @@ function youTubeEmbed(u: URL, host: string, safe: string): string | null {
   return null;
 }
 
-function otherProviderEmbedUrl(u: URL, host: string, safe: string): string | null {
+function otherProviderEmbedUrl(u: URL, host: string, safe: string, height?: number): string | null {
   // Vimeo
   if (host === "vimeo.com") {
     const id = u.pathname.split("/").filter(Boolean)[0];
@@ -120,6 +122,10 @@ function otherProviderEmbedUrl(u: URL, host: string, safe: string): string | nul
 
   // Google Maps, drawn as its service's embed draws it.
   if (googleMapsPageLink(u)) return embedServiceFrame(safe, "google_maps");
+
+  // An OpenStreetMap link, the map it shows.
+  const map = openStreetMapFrame(u, height);
+  if (map) return map;
 
   // SoundCloud (audio) — uses its player widget.
   if (host === "soundcloud.com") {

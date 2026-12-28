@@ -10,6 +10,7 @@
   "editProperty": "Gyara sifa",
   "verified": "An tabbatar",
   "verifiedUntil": "Har zuwa {{date}}",
+  "verificationExpiredAgo": "Ta ƙare {{ago}}",
   "verifiedForTip": "An tabbatar ta hannun <name>{{name}}</name>, yana aiki daga {{start}} zuwa {{end}} ({{time}})",
   "verifiedOnTip": "An tabbatar a {{date}} ta hannun <name>{{name}}</name>",
   "verificationFilterVerified": "An tabbatar",

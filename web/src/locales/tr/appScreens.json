@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Dosya olarak korunur",
       "lossExcalidraw": "Excalidraw çizimleri",
       "lossExcalidrawWhy": "Dosya olarak korunur",
+      "lossCellFiles": "Tablo hücrelerinin içindeki resimler ve dosyalar",
+      "lossCellFilesWhy": "Tablonun hemen ardına yerleştirilir",
+      "lossTitleFiles": "Bilgi kutusunun başlığındaki resimler ve dosyalar",
+      "lossTitleFilesWhy": "Bilgi kutusunun içinde en üste yerleştirilir",
       "lossKept": "Leafen'in saklamadığı dosyalar (SVG, HTML, boş dosyalar)",
       "lossKeptWhy": "Taşınmaz"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Belge açılıyor…",
+    "opening": "Düzenleyici açılıyor… Açıldığında yazdıklarınız eklenir.",
     "failed": "Bu belge açılamadı.",
     "none": "Burada açmak için sayfadaki bir HWP veya HWPX dosyasına tıklayın.",
     "page": "Sayfa {{at}} / {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Dosya kaydedilemedi. Tekrar deneyin.",
     "printFailed": "Yazdırılamadı. Tekrar deneyin.",
     "downloadFailed": "Dosya indirilemedi. Tekrar deneyin.",
+    "linkNowhere": "Bu bağlantı bir web sayfasına veya e-posta adresine gitmiyor, bu yüzden burada açılamaz.",
     "savedAsHwpx": "Bu HWP tam olarak geri yazılamadı, bu yüzden HWPX olarak kaydedildi.",
     "noEditor": "Düzenleyici burada açılamadığı için belge salt okunur olarak gösteriliyor.",
     "touch": "Dokunmatik ekranda önce salt okunur olarak gösterilir.",
@@ -403,7 +409,11 @@
       "open": "Aç",
       "unknown": "Bu şekilde korunan Hangul dosyaları henüz burada açılamıyor. Hancom Office'te şifreyi kaldırın, dosyayı kaydedin ve yeniden ekleyin.",
       "distribution": "Bu .hwpx dosyası dağıtım için kaydedilmiş, bu yüzden burada açılamaz. Dosyayı indirip Hancom Office ile açın.",
-      "short": "Bu dosya salt okunur olarak açıldı: şifresi beş karakterden kısa olduğu için yeniden aynı şifreyle kaydedilemez."
+      "short": "Bu dosya salt okunur olarak açıldı: şifresi beş karakterden kısa olduğu için yeniden aynı şifreyle kaydedilemez.",
+      "leftOff": "Dosya şifresi olmadan kaydedilecek",
+      "leftOffWhat": "Bu biçim şifreyle kilitlenemez, bu yüzden kaydedilen dosyaya sahip olan herkes onu açabilir.",
+      "cancel": "İptal",
+      "download": "İndir"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown araçları — bir Obsidian kasası veya Bear, Joplin, Craft, Roam ve diğerlerinin Markdown dışa aktarımları"
     },
     "markdownPick": "Markdown dışa aktarımı yükle (.zip)",
-    "markdownLead": "Bir Obsidian kasası için kasa klasörünü ZIP olarak sıkıştırıp seçin. Diğer araçlardan notlarınızı Markdown olarak dışa aktarın (Bear: Notları Dışa Aktar › Markdown veya TextBundle; Joplin: Dışa Aktar › MD; Craft: Dışa Aktar › Markdown; Roam: Tümünü Dışa Aktar › Markdown), klasörü ZIP olarak sıkıştırıp seçin.",
+    "markdownLead": "Bir Obsidian kasası için kasa klasörünü ZIP olarak sıkıştırıp seçin. Diğer araçlardan notlarınızı Markdown olarak dışa aktarın (Bear: Notları Dışa Aktar → Markdown veya TextBundle; Joplin: Dışa Aktar → MD; Craft: Dışa Aktar → Markdown; Roam: Tümünü Dışa Aktar → Markdown), klasörü ZIP olarak sıkıştırıp seçin.",
     "markdownReading": "Notlar okunuyor… {{done}} / {{total}}",
     "markdownAgain": "Bu dışa aktarım daha önce buraya taşınmış: yalnızca o zamandan bu yana değişenler içe aktarılır.",
     "obsidianAgain": "Bu kasa daha önce buraya taşındı: yalnızca o zamandan beri değişenler içeri alınır.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Çoklu seçim olarak değil, metin olarak korunur"
     },
     "siyuanPick": "SiYuan not defterlerini yükle (.zip)",
-    "siyuanLead": "Çalışma alanının data klasörünü (nerede olduğunu SiYuan › Ayarlar › Hakkında gösterir) ZIP olarak sıkıştırın veya bir not defterinin Dışa Aktar › SiYuan .sy.zip seçeneğini seçin. Her not defteri bir sayfa olur; belgeleri bu sayfanın altında yer alır.",
+    "siyuanLead": "Çalışma alanının data klasörünü (nerede olduğunu SiYuan → Ayarlar → Hakkında gösterir) ZIP olarak sıkıştırın veya bir not defterinin Dışa Aktar → SiYuan .sy.zip seçeneğini seçin. Her not defteri bir sayfa olur; belgeleri bu sayfanın altında yer alır.",
     "siyuanReading": "Belgeler okunuyor… {{total}} belgeden {{done}} tanesi",
     "siyuanAgain": "Bu not defterleri daha önce buraya taşınmıştı: yalnızca o zamandan beri değişenler içeri alınır.",
     "noSiyuan": "Bu ZIP'te SiYuan belgesi (.sy) yok.",
@@ -476,7 +486,7 @@
     "evernotePick": "Evernote dışa aktarımlarını yükle (.enex)",
     "evernoteChosen_one": "{{count}} dosya",
     "evernoteChosen_other": "{{count}} dosya",
-    "evernoteLead": "Evernote'ta: bir not defterinin ⋯ › Not defterini dışa aktar… › ENEX. Birden çok not defterinin dosyalarını tek seferde veya bunların ZIP'ini seçin. Her not defteri bir veritabanı olur.",
+    "evernoteLead": "Evernote'ta: bir not defterinin ⋯ → Not defterini dışa aktar… → ENEX. Birden çok not defterinin dosyalarını tek seferde veya bunların ZIP'ini seçin. Her not defteri bir veritabanı olur.",
     "evernoteReading": "Notlar okunuyor… {{done}}",
     "evernoteAgain": "Daha önce Evernote'tan buraya taşındı: bu not defterleri o taşımayı sürdürür.",
     "noEnex": "Bunların arasında ENEX dosyası yok.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Sitenin alanları okunuyor…",
     "noSpaces": "Bu hesap sitedeki hiçbir alanı okuyamıyor.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "API belirteci oluşturmak için id.atlassian.com › Güvenlik › API belirteçleri bölümüne gidin — Confluence’ı okuyabilen kapsamlı bir belirteç de olur. Sayfalar, sayfa ağacı, ekler ve yorumlar aktarılır.",
+    "apiLead": "API belirteci oluşturmak için id.atlassian.com → Güvenlik → API belirteçleri bölümüne gidin — Confluence’ı okuyabilen kapsamlı bir belirteç de olur. Sayfalar, sayfa ağacı, ekler ve yorumlar aktarılır.",
     "siteMissing": "Önce sitenin adresini yazın.",
     "authFailed": "Confluence e-posta adresini ve API belirtecini kabul etmedi.",
     "siteFailed": "O Confluence sitesine ulaşılamadı.",
@@ -512,7 +522,7 @@
     "pick": "Confluence dışa aktarımı yükle (.zip)",
     "choose": "Dosya seç",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Confluence’da: Alan ayarları › Alanı dışa aktar › HTML. Blog gönderileri ve yorumlar bu dışa aktarımda yer almaz.",
+    "confluenceLead": "Confluence’da: Alan ayarları → Alanı dışa aktar → HTML. Blog gönderileri ve yorumlar bu dışa aktarımda yer almaz.",
     "go": "İçe aktar",
     "reading_one": "Dışa aktarım okunuyor… {{done}}/{{count}} sayfa",
     "reading_other": "Dışa aktarım okunuyor… {{done}}/{{count}} sayfa",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Dışa aktarım bunları içermiyordu",
     "lossOutsideImage": "Diğer sitelerdeki resimler",
     "lossOutsideImageWhy": "Adreslerine yer imi olarak korunur",
-    "lossCellBlocks": "Tablo hücrelerindeki resimler, listeler ve kod",
-    "lossCellBlocksWhy": "Hücrelerde yalnızca metin korunur",
+    "lossCellBlocks": "Tablo hücrelerinin içindeki listeler, kod ve tablolar",
+    "lossCellBlocksWhy": "Listeler ve kod hücrenin metni olarak korunur, tablolar hemen ardına yerleştirilir",
+    "lossCellFiles": "Tablo hücrelerinin içindeki resimler ve dosyalar",
+    "lossCellFilesWhy": "Tablonun hemen ardına yerleştirilir",
+    "lossTitleFiles": "Bilgi kutusunun başlığındaki resimler ve dosyalar",
+    "lossTitleFilesWhy": "Bilgi kutusunun içinde en üste yerleştirilir",
     "lossOtherPage": "Alan dışındaki sayfalara bağlantılar",
     "lossOtherPageWhy": "Metin olarak korunur",
     "lossResolvedComments": "Çözülen yorumlar",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Belge açılıyor…",
-    "opening": "Düzenleyici açılıyor… O zamana kadar yalnızca okuyabilirsiniz.",
+    "opening": "Düzenleyici açılıyor… Açıldığında yazdıklarınız eklenir.",
     "failed": "Bu belge açılamadı.",
     "none": "Burada açmak için sayfadaki bir docx, xlsx veya pptx dosyasına tıklayın.",
     "reading": "Salt okunur",
@@ -663,6 +677,7 @@
     "downloadFailed": "İndirilemedi",
     "undo": "Geri al",
     "redo": "Yinele",
+    "font": "Yazı tipi",
     "openElsewhere": "Diğer dosyalar kendi sayfalarından açılır: bu pencere yalnızca burada açtığınız dosyayı düzenler.",
     "pressWhere": "Bastığınız yer bulunamadı. Yazmak istediğiniz yere basın.",
     "newElsewhere": "Yeni belgeler Leafen'in Kitaplık → Belgeler bölümünde “Yeni belge” ile oluşturulur; bu pencere yalnızca burada açtığınız dosyayı düzenler.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Bu şifre doğru değil. Tekrar deneyin.",
     "sealedPassword": "Şifre",
     "sealedOpen": "Aç",
-    "sealedUnknown": "Bu şekilde korunan dosyalar henüz burada açılamıyor. Word, Excel veya PowerPoint'te şifreyi kaldırın, dosyayı kaydedin ve yeniden ekleyin."
+    "sealedUnknown": "Bu şekilde korunan dosyalar henüz burada açılamıyor. Word, Excel veya PowerPoint'te şifreyi kaldırın, dosyayı kaydedin ve yeniden ekleyin.",
+    "sealedLeftOff": "Dosya şifresi olmadan kaydedilecek",
+    "sealedLeftOffWhat": "Bu biçim şifreyle kilitlenemez, bu yüzden kaydedilen dosyaya sahip olan herkes onu açabilir.",
+    "sealedCancel": "İptal",
+    "sealedDownload": "İndir",
+    "refuses": {
+      "other": "Bu burada yapılamaz.",
+      "protected": "Bu sayfa korumalı, bu yüzden değiştirilemez.",
+      "workbook": "Bu dosyanın sayfaları korumalı olduğundan sayfa eklenemez, taşınamaz veya yeniden adlandırılamaz.",
+      "array": "Dizi formülü sonucunun bir kısmı değiştirilemez. Değiştirmek için dizinin tamamını seçin.",
+      "arrayInTable": "Bir tablo, birden çok hücreyi dolduran bir dizi formülü içeremez.",
+      "name": "Bu geçerli bir ad veya hücre adresi değil.",
+      "nameTaken": "Bu ad zaten kullanılıyor. Başka bir ad yazın.",
+      "cutSize": "Kesilen hücreler ile yapıştırdığınız aralık farklı boyutlarda. Tek bir hücre veya aynı boyutta bir aralık seçin.",
+      "cutHidden": "Kesilen hücreler filtrenin gizlediği satırlara yapıştırılamaz.",
+      "cutInside": "Kesilen satır veya sütunlar kendi içine eklenemez.",
+      "merged": "Bu yalnızca tüm birleştirilmiş hücreler aynı boyutta olduğunda çalışır.",
+      "pushedOff": "Bu, içeriği olan hücreleri sayfanın dışına iter.",
+      "tableShift": "Bu, bu sayfadaki bir tablonun hücrelerini kaydırır.",
+      "several": "Birden çok aralık seçiliyken bu çalışmaz.",
+      "tooLarge": "Aralık doldurulamayacak kadar büyük.",
+      "longFormula": "Formül çok uzun.",
+      "unchecked": "Burada yalnızca İngilizcenin yazımı denetlenir. Diğer dillerdeki metinler denetlenmedi."
+    },
+    "unlike": {
+      "gone": "Kaydederken bu düzenleyicinin desteklemediği şeyler atlanır: {{things}}.",
+      "some": "Bu dosya bu düzenleyicinin desteklemediği özellikler kullanıyor, bu yüzden kaydederken bir kısmı atlanabilir.",
+      "kept": "Bunlar bu düzenleyicide çalışmaz ama dosyada kalır: {{things}}.",
+      "things": {
+        "slicers": "dilimleyiciler",
+        "timelines": "zaman çizelgeleri",
+        "model": "veri modeli ve veri bağlantıları",
+        "formatting": "bazı koşullu biçimlendirmeler",
+        "pivots": "bazı PivotTable'lar (değerleri kalır)",
+        "macros": "makrolar",
+        "controls": "form denetimleri ve gömülü nesneler",
+        "headerPictures": "üst bilgi ve alt bilgilerdeki resimler",
+        "links": "diğer dosyalara bağlantılar",
+        "sheets": "bazı sayfalar",
+        "charts": "bazı grafikler",
+        "objects": "gruplanmış şekiller ve SmartArt gibi nesneler",
+        "formulas": "bazı formüller (değerleri kalır)",
+        "values": "okunamayan hücre değerleri",
+        "other": "diğer özellikler"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Sunucu yönetimi → Dışarıdan erişim bölümünde Tailscale'i (ücretsiz herkese açık adres) açın: Leafen bir https adresi alır ve bu adres de ona dönüşür.",
     "member": "Bir sunucu yöneticisi Sunucu yönetimi → Dışarıdan erişim bölümünü açtığında Leafen bir https adresi alır ve bu adres de ona dönüşür. Yöneticiden bunu yapmasını isteyin.",
     "turnOn": "Dışarıdan erişimi aç"
+  },
+  "typedAhead": {
+    "notYet": "Düzenleyici açılıyor… Açıldıktan sonra yapıştırabilirsiniz.",
+    "where": "“{{words}}” ifadesinin nereye ekleneceği belli değil. İstediğiniz yere basın, oraya eklenir.",
+    "field": "Düzenleyici açıldığında girilecek metin"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Dosya hasarlı veya bir PowerPoint sunumu değil.",
       "hangul": "Dosya hasarlı veya bir Hangul belgesi değil."
     },
-    "next": "Başka bir uygulamayla açmak için indirin."
+    "next": "Başka bir uygulamayla açmak için indirin.",
+    "partly": "Dosyanın bir kısmı hasarlı, bu yüzden yalnızca okunur olarak gösteriliyor. Hasarlı kısım görünmeyebilir."
   },
   "appFailure": {
     "codes": {

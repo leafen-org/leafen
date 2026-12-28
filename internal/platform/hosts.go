@@ -19,17 +19,21 @@ import (
 func (service *Service) openedHosts(_ context.Context, run performance, person account.Identity, reads bool) map[string]appengine.HostFunc {
 	began := &roomRun{began: appNow()}
 	hosts := service.heldTo(run, reads, map[string]appengine.HostFunc{
-		"leafen_pass":        service.passer(run, began),       // room_passes.go
-		"leafen_room_tell":   service.roomTeller(run.app),      // room_tells.go
-		"leafen_room_remove": service.remover(run, began),      // room_passes.go
-		"leafen_room_doc":    service.roomDocument(run, reads), // room_doc.go
-		"leafen_link":        service.linker(run.app),          // app_link.go
-		"leafen_guest_link":  service.guestLinker(run),         // guest_links.go
-		"leafen_units":       service.units(run),               // units.go
-		"leafen_people":      service.named(run),               // finds.go
-		"leafen_later":       service.later(run, person),       // later_asks.go
-		"leafen_mail":        service.mailer(run),              // mail_send.go
-		"leafen_run":         service.codeRunner(run),          // run_code.go
+		"leafen_pass":        service.passer(run, began),           // room_passes.go
+		"leafen_room_tell":   service.roomTeller(run.app),          // room_tells.go
+		"leafen_room_remove": service.remover(run, began),          // room_passes.go
+		"leafen_room_doc":    service.roomDocument(run, reads),     // room_doc.go
+		"leafen_link":        service.linker(run.app),              // endpoint_short.go
+		"leafen_guest_link":  service.guestLinker(run),             // guest_links.go
+		"leafen_units":       service.units(run),                   // units.go
+		"leafen_people":      service.named(run),                   // finds.go
+		"leafen_later":       service.later(run, person),           // later_asks.go
+		"leafen_mail":        service.mailer(run),                  // mail_send.go
+		"leafen_mail_text":   service.mailTextKeeper(run),          // mail_texts.go
+		"leafen_run":         service.codeRunner(run),              // run_code.go
+		"leafen_follow":      service.follower(run, person, reads), // follows.go
+		"leafen_addresses":   service.lister(run),                  // addresses.go
+		"leafen_hook":        service.hookSender(run),              // hook_send.go
 	})
 	if run.heldAsGuests() && !reads {
 		hosts["leafen_notify"] = service.guestNotifier(run) // guest_notices.go

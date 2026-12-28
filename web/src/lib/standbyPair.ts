@@ -1,3 +1,4 @@
+import { namedSending } from "../../../shared-web/src/signedInRequests";
 import { isPackagedClient, startPageOverAt } from "./packagedClient";
 import { listProfiles, moveProfileToPair, notePairAddress } from "./profileRegistry";
 import { serverIdentity } from "./serverOrigin";
@@ -62,9 +63,9 @@ export async function openAtPair(pair: string, token: string): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), LOOK_TIMEOUT_MS);
   try {
-    const response = await fetch(new URL("/api/leafen/v1/account/device-codes", pair), {
+    const response = await fetch(new URL("/api/leafen/v1/account/device-codes", pair), namedSending({
       method: "POST", headers: { authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal,
-    });
+    }));
     if (response.ok) {
       const { code } = await response.json() as { code: string };
       const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;

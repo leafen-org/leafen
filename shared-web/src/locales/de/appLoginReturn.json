@@ -1,0 +1,18 @@
+{
+  "title": "Mit diesem Server verbinden?",
+  "body": "Dieser Server kann dann das Konto nutzen, bei dem du dich gerade angemeldet hast.",
+  "help": "Verbinde nur, wenn du diese Anmeldung auf jenem Server gestartet hast, und zwar in der Leafen-App auf diesem Computer. Falls nicht, wähle „Abbrechen“. Leafen fragt auf diesem Computer nicht noch einmal nach diesem Server.",
+  "connect": "Verbinden",
+  "cancel": "Abbrechen",
+  "doneTitle": "Du kannst zu Leafen zurückkehren",
+  "doneBody": "{account} ist jetzt mit {app} verbunden.",
+  "doneUnnamed": "Dein Konto ist jetzt mit {app} verbunden.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Kehre zu Leafen zurück, um ein Konto auszuwählen",
+  "heldBody": "Du hast dich als {account} angemeldet, aber {app} ist mit einem anderen Konto verbunden. Wähle in Leafen, welches verwendet werden soll.",
+  "heldUnnamed": "Du hast dich bei einem anderen Konto angemeldet als dem, mit dem {app} verbunden ist. Wähle in Leafen, welches verwendet werden soll.",
+  "failedTitle": "Nicht verbunden",
+  "failedBody": "Kehre zu Leafen zurück, um den Grund zu sehen.",
+  "canceledTitle": "Abgebrochen",
+  "canceledBody": "Es wurde nichts Neues verbunden. Du kannst diese Seite schließen."
+}

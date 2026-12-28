@@ -184,13 +184,16 @@ func Make() (Service, bool) {
 		AppPasswordPaths: []AppPasswordPath{{Path: platform.EndpointsPrefix, Name: "App endpoints"}},
 		Methods:          slices.DeleteFunc(slices.Clone(outbound.EndpointMethods), func(method string) bool { return slices.Contains(browserMethods, method) }),
 		OpenToAnyone:     service.OpenToAnyone,
+		ShortAddress:     service.ShortAddress,
 		UseDirectory:     service.UseDirectory,
 		FrameRoutes:      platform.FrameRoutes,
 		BodyLimits:       platform.BodyLimits,
 		BuildFiles:       platform.BuildFiles, Guest: service.Guest,
 		Answers: service.Answers, Changes: service.Changes, AgentAsks: service.AgentAsks, AppQuestion: service.AgentQuestion,
-		ToolGroups: service.AgentTools(), Delivery: service.UseDelivery, Departure: service.Departure(), AppsInstalled: service.AppsInstalled,
-		UpdateApp: service.UpdateApp, UpdateWaits: service.UpdateWaits, AppNames: service.AppNames, AppSlugs: service.AppSlugs,
+		ToolGroups: service.AgentTools(), Delivery: service.UseDelivery, Departure: service.Departure(), AppsInstalled: service.AppsInstalled, OpenToCompany: service.OpenToCompany,
+		UpdateApp: service.UpdateApp, UpdateWaits: service.UpdateWaits, ServerSet: service.ServerSet, AppNames: service.AppNames, AppOutgrown: service.Outgrown, AppPictures: service.PicturesOutside,
+		AppsReported: service.AppsReported, AppSlugs: service.AppSlugs,
+		AddressAtOutside: service.AddressAtOutside, CalledFromOutside: platform.CalledFromOutside,
 		LargestApps: func(ctx context.Context, userID string, most int) []AppUse {
 			uses := []AppUse{}
 			for _, each := range service.LargestApps(ctx, userID, most) {

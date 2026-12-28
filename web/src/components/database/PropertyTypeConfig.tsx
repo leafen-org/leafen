@@ -19,7 +19,7 @@ import { usePhonePropertySettings } from "./PhonePropertySettings";
 import { RULE_PROPERTY_SEARCH_FROM } from "./databaseFilterPolicy";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { NumberPropertyConfig } from "./NumberPropertyConfig";
-import { PERCENT_ROLLUPS, rollupNumberSettings } from "./rollupNumberDisplay";
+import { PERCENT_ROLLUPS, rollupNumberSettings, shownNumberConfig } from "./rollupNumberDisplay";
 import { PropertyDateConfig } from "./PropertyDateConfig";
 import { PropertyRelationConfig } from "./PropertyRelationConfig";
 import { RollupCalculationSelect } from "./RollupCalculationSelect";
@@ -416,6 +416,7 @@ export function PropertyTypeConfig({
         )}
         {rollupNumbers && (
           <NumberPropertyConfig prop={prop} viewsNote={viewsNote} onConfig={(config) => updateProperty(prop.id, { config })}
+            takenFormat={shownNumberConfig(prop, sourceProps, snapshot.propertiesByDatabase).numberFormat}
             shows={rollupNumbers === "format" ? "all" : PERCENT_ROLLUPS.has(selectedRollupFunction) || rollupStatusGroup ? "percent display" : "display"} />
         )}
       </div>

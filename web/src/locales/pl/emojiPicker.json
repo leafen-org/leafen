@@ -102,6 +102,8 @@
       "hint": "Każdy w przestrzeni roboczej może używać dodanych przez Ciebie emoji",
       "upload": "Prześlij obraz",
       "name": "Nazwa emoji",
+      "nameForm": "Nie można używać wielkich liter ani symboli, z wyjątkiem - i _.",
+      "nameTaken": "Inne emoji używa już tej nazwy.",
       "namePlaceholder": "wesoły-mały-liść",
       "cancel": "Anuluj",
       "save": "Zapisz",

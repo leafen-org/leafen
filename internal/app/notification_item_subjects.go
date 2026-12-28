@@ -43,9 +43,10 @@ func authorizeNotificationSubject(app core.App, userID, pageID, target string) e
 	return nil
 }
 
-// notificationSubjectRef is a notice as its access is read: the page it sits
-// on and where it opens.
+// notificationSubjectRef is a stored notice as its access is read: its ID,
+// the page it sits on and where it opens.
 type notificationSubjectRef struct {
+	ID     string `db:"id"`
 	PageID string `db:"page_id"`
 	Target string `db:"target"`
 }
@@ -54,7 +55,8 @@ type notificationSubjectRef struct {
 // their inbox still shows: one on a page they open, in the trash too
 // (visibleCommentNotificationPageSet), unless it names an item that page's
 // sharing keeps from them (notificationItemsHidden); and one naming an item
-// on a page they don't open where the item opens to them by its own share.
+// on a page they don't open where the item opens to them by its own share —
+// but none that tells only of values they don't see (closedNotices).
 func shownNotificationSubjects(app core.App, userID, workspaceID string, notices []notificationSubjectRef) ([]bool, error) {
 	pageIDs := make([]string, 0, len(notices))
 	for _, notice := range notices {
@@ -64,11 +66,26 @@ func shownNotificationSubjects(app core.App, userID, workspaceID string, notices
 	if err != nil {
 		return nil, err
 	}
-	return shownNotificationSubjectsOn(app, userID, notices, visible)
+	shown, err := shownNotificationSubjectsOn(app, userID, notices, visible)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(notices))
+	for _, notice := range notices {
+		ids = append(ids, notice.ID)
+	}
+	closed, err := closedNotices(app, userID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for index, notice := range notices {
+		shown[index] = shown[index] && !closed[notice.ID]
+	}
+	return shown, nil
 }
 
-// shownNotificationSubjectsOn is shownNotificationSubjects with the pages the
-// person opens already read; the items named on the others are judged
+// shownNotificationSubjectsOn is which of the notices' pages and items open to
+// the person, with the pages they open already read; the items named on the others are judged
 // together (notificationItemsOpen).
 func shownNotificationSubjectsOn(app core.App, userID string, notices []notificationSubjectRef, visible map[string]struct{}) ([]bool, error) {
 	items := map[string]struct{}{}
@@ -124,10 +141,14 @@ func notificationInboxItemsOnClosedPages(
 		return 0, err
 	}
 	rows := []struct {
-		notificationSubjectRef
-		Count int `db:"count"`
+		PageID string `db:"page_id"`
+		Target string `db:"target"`
+		Count  int    `db:"count"`
 	}{}
-	params := tab.params(workspaceID, principalID)
+	params, err := tab.params(app, workspaceID, principalID)
+	if err != nil {
+		return 0, err
+	}
 	params["pages"] = string(encoded)
 	if err := app.DB().NewQuery(`
 		SELECT [[page_id]], [[target]], COUNT(*) AS [[count]]
@@ -143,7 +164,7 @@ func notificationInboxItemsOnClosedPages(
 	}
 	notices := make([]notificationSubjectRef, 0, len(rows))
 	for _, row := range rows {
-		notices = append(notices, row.notificationSubjectRef)
+		notices = append(notices, notificationSubjectRef{PageID: row.PageID, Target: row.Target})
 	}
 	shown, err := shownNotificationSubjectsOn(app, principalID, notices, map[string]struct{}{})
 	if err != nil {
@@ -165,6 +186,10 @@ func notificationInboxCount(app core.App, principalID, workspaceID string, tab n
 		PageID string `db:"page_id"`
 		Count  int    `db:"count"`
 	}{}
+	params, err := tab.params(app, workspaceID, principalID)
+	if err != nil {
+		return 0, err
+	}
 	if err := app.DB().NewQuery(`
 		SELECT [[page_id]], COUNT(*) AS [[count]]
 		FROM {{leafen_notifications}}
@@ -173,7 +198,7 @@ func notificationInboxCount(app core.App, principalID, workspaceID string, tab n
 			AND ` + tab.condition() + `
 			AND ` + notificationGroupedAwaySQL() + `
 		GROUP BY [[page_id]]
-	`).Bind(tab.params(workspaceID, principalID)).All(&rows); err != nil {
+	`).Bind(params).All(&rows); err != nil {
 		return 0, err
 	}
 	pageIDs := make([]string, 0, len(rows))

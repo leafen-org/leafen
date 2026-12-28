@@ -70,7 +70,7 @@ func readWorkspaceActivityChangesFor(ctx context.Context, app core.App, user *co
 			return err
 		}
 		// The group's own authority, as the list shows it.
-		targets, err := loadWorkspaceActivityTargets(tx, []storedWorkspaceActivity{row})
+		targets, err := loadWorkspaceActivityTargets(tx, user.Id, []storedWorkspaceActivity{row})
 		if err != nil {
 			return err
 		}

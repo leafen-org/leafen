@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { personValue, storePersonValue } from "./browserStorage";
+import { personValue, personValues, storePersonValue } from "./browserStorage";
 
 // The view a person last chose on a database block: in this browser, for
 // that person and block, so a reload shows
@@ -81,6 +81,18 @@ export function readDatabaseViewChoice(userId: string | undefined, blockId: stri
   const stored = userId ? personValue(VIEW_KEY, { userId, part: blockId, previous: [shown] }) : null;
   if (stored) memory.set(shown, stored);
   return stored ?? null;
+}
+
+/** The view this person last chose on every database block here, by block: this window's own after those the browser keeps. */
+export function databaseViewChoices(userId: string | undefined): Record<string, string> {
+  if (!userId) return {};
+  const here = `${PREFIX}${userId}:`, choices = personValues(VIEW_KEY, userId);
+  for (const [shown, viewId] of memory) {
+    if (!shown.startsWith(here)) continue;
+    delete choices[shown.slice(here.length)];
+    choices[shown.slice(here.length)] = viewId;
+  }
+  return choices;
 }
 
 /**

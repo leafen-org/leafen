@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} openen",
   "openOrDownloadFile": "{{name}} openen of downloaden",
+  "computing": "Berekenen",
   "noAccess": "Geen toegang",
   "formulaError": "Fout"
 }

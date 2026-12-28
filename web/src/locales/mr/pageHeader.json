@@ -25,6 +25,7 @@
     "pickDate": "तारीख निवडा",
     "untilAction": "या दिवसापर्यंत सत्यापित करा",
     "verified": "सत्यापित",
+    "expired": "सत्यापित मुदत संपली",
     "someone": "कोणीतरी",
     "verifiedUntil": "{{date}} पर्यंत",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> यांनी कालबाह्यता तारखेशिवाय सत्यापित केले",

@@ -6,6 +6,8 @@
    the same 16px secondary gray after a dash; no row lit until the keys move.
    Two classes keep these over the menu's own (EditorSlashMenu.module.css). */
 .panel.panel {
+  --mention-name-size: 16px;
+
   height: 264px;
   max-width: none;
   max-height: none;
@@ -49,4 +51,7 @@
   color: var(--text-secondary);
   font-size: 16px;
   line-height: 20px;
+}
+.panel .hint > * {
+  color: inherit;
 }

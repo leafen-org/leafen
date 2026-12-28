@@ -1,5 +1,6 @@
 import { afterNextPaint } from "@/lib/afterPress";
-import { focusWaitingHold, holdTypingForField, holdingComposition, holdingTyping, waitForHeldComposition } from "@/lib/pageTitleFocus";
+import { heldKeptInPlace, onceHeldRests, waitForHeldToRest } from "@/lib/heldInPlace";
+import { focusWaitingHold, holdTypingForField, holdingComposition, holdingTyping } from "@/lib/pageTitleFocus";
 import { queryPlaced } from "@/lib/popoverLayer";
 import { liveField } from "@/lib/sleepingFields";
 import { childrenScope } from "./blockOccurrences";
@@ -79,7 +80,9 @@ export function holdTypingForCaret() {
       if (endCaretWait === end) endCaretWait = null;
       resolve(placed);
     };
-    const timer = window.setTimeout(() => end(false), CARET_WAIT_MS);
+    // Typed on in its field's place, it is waited for as long as that goes on.
+    const late = () => { if (heldKeptInPlace()) timer = window.setTimeout(late, CARET_WAIT_MS); else end(false); };
+    let timer = window.setTimeout(late, CARET_WAIT_MS);
     endCaretWait = end;
   }), () => giveCaretBack(back), false, true);
 }
@@ -160,10 +163,10 @@ export type CaretNextFrame = { key: string; position: CaretPos } | { titleStart:
 function goTo(ask: number, then: CaretNextFrame) {
   if ("titleStart" in then) focusTitleStartInPlace(then.titleStart);
   else if ("field" in then) {
-    // A syllable being made in what is held is let finish first, as askFocus does.
+    // An empty field's typing rests in what holds it first (heldInPlace.ts); another's syllable being made is let finish, as askFocus does.
     const { field, position, scroll = true } = then;
     const place = () => { if (ask === latestAsk) settle(ask, field.isConnected && placeCaret(field, position, scroll)); };
-    if (!waitForHeldComposition(place)) place();
+    onceHeldRests(() => field.isConnected ? field : null, place);
   } else focusEditable(then.key, then.position);
 }
 
@@ -372,7 +375,9 @@ function askFocus(ask: number, key: string, position: CaretPos, attempts: number
   // A syllable being made in what is held is let finish first, wherever the
   // caret was asked for: moved now it is cut (2026-11-05: a press on a new page's
   // body, with "본문" typed as the line it made came up, gave "ㅂㅗㄴ문").
-  if (waitForHeldComposition(() => askFocus(ask, key, position, attempts, scope))) return false;
+  // An empty title's typing rests in what holds it first (heldInPlace.ts).
+  if (waitForHeldToRest(() => externalAt(key), () => askFocus(ask, key, position, attempts, scope),
+    key.startsWith("title:") ? key.slice(6) : undefined)) return false;
   placing += 1;
   let placed = false;
   try {
@@ -392,8 +397,12 @@ function askFocus(ask: number, key: string, position: CaretPos, attempts: number
 }
 
 function placeExternal(key: string, position: CaretPos, scroll: boolean) {
-  const external = registry.get(key)?.find(element => element.isConnected);
+  const external = externalAt(key);
   return Boolean(external && placeCaret(external, position, scroll));
+}
+
+function externalAt(key: string) {
+  return registry.get(key)?.find(element => element.isConnected) ?? null;
 }
 
 // A title's Enter comes here with what is typed held (pageTitleFocus.ts): a
@@ -485,11 +494,6 @@ export function keepTapCaret() {
 }
 // How long after a finger lifts its tap's mousedown and click may still come.
 const TAP_CLICK_MS = 500;
-
-export function isEditableFullySelected(element: HTMLElement): boolean {
-  const selection = independentTiptapSelection(element);
-  return Boolean(selection && selection.length > 0 && selection.start === 0 && selection.end === selection.length);
-}
 
 export function selectEditableContents(element: HTMLElement) { placeCaret(element, "select"); }
 

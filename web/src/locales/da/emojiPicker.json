@@ -102,6 +102,8 @@
       "hint": "Alle i arbejdsområdet kan bruge den emoji, du tilføjer",
       "upload": "Upload billede",
       "name": "Emojinavn",
+      "nameForm": "Store bogstaver og symboler kan ikke bruges, bortset fra - og _.",
+      "nameTaken": "En anden emoji bruger allerede dette navn.",
       "namePlaceholder": "glad-lille-blad",
       "cancel": "Annuller",
       "save": "Gem",

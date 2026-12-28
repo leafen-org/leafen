@@ -5,7 +5,8 @@ import "strings"
 // graphFileBlockSizes is which of its size keys a file block keeps, by its
 // type and the file it holds: a width (width, sizedWidth, fullWidth) and an
 // alignment for visual media, a height for a PDF or an embed, its own size
-// (naturalSize) for a picture, its column (columnWide) for a video or a PDF,
+// (naturalSize, and withinOwnSize in the width another picture left) for a
+// picture, its column (columnWide) for a video or a PDF,
 // and the px box the block API gives an embed (blockWidth), none an HTML
 // file's, which spans its column as an HTML block. The content graph refuses
 // a width or height a block doesn't keep and leaves out the other keys, as

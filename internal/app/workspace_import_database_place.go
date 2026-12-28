@@ -90,13 +90,14 @@ func authorizeWorkspaceImportDataSourcePage(app core.App, ownerID, workspaceID, 
 }
 
 // turnWorkspaceImportPageIntoRow makes an import's page a row of the
-// database it was asked to go into; a page that is a row already (a turn
+// database it was asked to go into, a batch's in the batch's order
+// (workspaceImportBatchRowPosition); a page that is a row already (a turn
 // done again) stays as it is. stayed reports a page that can't become one,
 // left where it was made: the database gone, no longer the importer's to add
 // to, or refusing it. One held for a while, or a busy store, is an error,
 // tried again.
 func (r *durableJobRunner) turnWorkspaceImportPageIntoRow(
-	ctx context.Context, ownerID, workspaceID, dataSourceID, pageID string,
+	ctx context.Context, ownerID, workspaceID, dataSourceID, batchJobID, pageID string,
 ) (stayed bool, err error) {
 	if r.ygo == nil || dataSourceID == "" || pageID == "" {
 		return false, nil
@@ -122,7 +123,7 @@ func (r *durableJobRunner) turnWorkspaceImportPageIntoRow(
 	mutationID, requestHash := workspaceImportBatchRowMutationID("row", pageID, dataSourceID, made)
 	_, err = r.ygo.convertPageToDatabaseRow(ctx, pageToDatabaseRowRequest{
 		PrincipalID: ownerID, PageID: pageID, DataSourceID: dataSourceID, ContainerPageID: containerPageID, Imported: true,
-		MutationID: mutationID, RequestHash: requestHash, Lock: pageLockIgnored,
+		MutationID: mutationID, RequestHash: requestHash, Lock: pageLockIgnored, BatchJobID: batchJobID,
 	})
 	if err == nil || ctx.Err() != nil || workspaceImportBatchMayWait(err) {
 		return false, err
@@ -157,7 +158,7 @@ func (r *durableJobRunner) cleanupPublishedWorkspaceImportIntoRow(ctx context.Co
 	if payload.DataSourceID != "" && !payload.AppendToExistingPage && !payload.ReplaceExistingPage &&
 		payload.Format == workspaceImportFormatMarkdown {
 		stayed, err := r.turnWorkspaceImportPageIntoRow(
-			ctx, job.Owner, job.WorkspaceID, payload.DataSourceID, workspaceImportPrimaryRootPageID(payload),
+			ctx, job.Owner, job.WorkspaceID, payload.DataSourceID, payload.BatchJobID, workspaceImportPrimaryRootPageID(payload),
 		)
 		if err == nil && stayed {
 			// Published at the private top, it is taken back from one who

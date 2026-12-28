@@ -66,6 +66,10 @@
     "exportsOff": "Exports are turned off by your organization or this page’s teamspace.",
     "move": "Moving this page takes full access to it.",
     "moveAbove": "Moving this page takes edit access to the page above it.",
+    "moveTeamspace": "Moving this page takes edit access to its teamspace.",
+    "moveSome": "Some of these take more access to move: {{names}}",
+    "moveSomeMore_one": "Some of these take more access to move: {{names}} and {{count}} more",
+    "moveSomeMore_other": "Some of these take more access to move: {{names}} and {{count}} more",
     "trash": "Moving this page to the trash takes edit access to the page above it."
   },
   "customize": {

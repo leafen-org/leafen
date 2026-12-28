@@ -76,7 +76,8 @@ func mayPutPageThere(
 // authorizeDatabaseRowPlaceMove admits a database page leaving its database
 // — under a page, to the top of a place, or into another database, on its
 // page or another — only for someone with full access to it, as every move
-// of a page asks: it takes on the new parent's sharing, as any moved page does.
+// of a page asks: it takes on the new parent's sharing, as any moved page does
+// — and holding no value they may not edit (database_row_move_uneditable.go).
 func authorizeDatabaseRowPlaceMove(
 	app core.App, actorID string, authority databaseRowPageAuthority, _ *core.Record,
 ) error {
@@ -86,8 +87,10 @@ func authorizeDatabaseRowPlaceMove(
 	}
 	if _, err = authorizeRowPageRecord(app, actorID, record, pageAccessRoleFullAccess); isPermissionDenied(err) {
 		return errDatabaseRowPageMoveDenied
+	} else if err != nil {
+		return err
 	}
-	return err
+	return refuseUneditableValuesMoved(app, actorID, authority.RowID)
 }
 
 // movePageTreeToPlace puts the page and every page under it in the place,

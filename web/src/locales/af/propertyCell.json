@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Voeg 'n lêer of beeld by",
   "buttonExecutionFailed": "Kon nie die knoppie uitvoer nie",
+  "buttonExecutionPropertyClosed": "Hierdie knoppie gebruik ’n eienskap wat jy nie kan sien of verander nie, so dit is nie uitgevoer nie. Vra iemand met volle toegang tot die databasis om die eienskap vir jou oop te stel.",
   "buttonExecutionRefused": "Hierdie knoppie-eienskap het 'n aksie wat nie uitgevoer kan word nie. Kontroleer dit in Wysig eienskap.",
   "buttonExecutionTargetMissing": "'n Databasis of bladsy waarna hierdie knoppie-eienskap se aksie verwys, is nie hier nie. Kies dit weer in Wysig eienskap.",
   "calendarWeekdays": {

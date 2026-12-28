@@ -73,6 +73,9 @@ func addTeamspaceMembersTogether(app core.App, actorID, workspaceID, teamspaceID
 		if len(rows) == 0 {
 			return nil
 		}
+		if err := settleMetJoinRequests(txApp, teamspaceID, actorID, now); err != nil {
+			return err
+		}
 		if err := bumpTeamspaceRevision(txApp, &teamspace); err != nil {
 			return err
 		}

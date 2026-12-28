@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { pagePlace } from "@/lib/pagePath";
 import { usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { usePageNames } from "@/lib/pageNames";
@@ -126,7 +127,7 @@ export function RelationGroupAdd({ environment, property, className, keepsFocus 
       {open && (
         <CellMenuPortal triggerRef={triggerRef} onClose={close} ariaLabel={t("boardView:newGroup")} className={styles.peopleMenu}
           backdropClassName={styles.menuBackdrop} width={240} gap={0} halfHigh
-          onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(); } }}>
+          onKeyDown={(event) => { if (fieldEscape(event)) { event.preventDefault(); close(); } }}>
           <div className={styles.peopleSearchBox}>
             <input {...picker.inputProps} ref={searchRef} className={styles.peopleSearch} type="text"
               placeholder={t("tableView:searchRelatedPage")} aria-label={t("tableView:searchRelatedPage")} />

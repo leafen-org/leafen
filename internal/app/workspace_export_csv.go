@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -14,8 +15,10 @@ import (
 // every row, values as the database shows them (2026-11-12: this file alone
 // wrote the stored values — a status's "done",
 // a date's {"start":…}, a select's "option-0").
-func writeWorkspaceExportDatabaseCSV(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload) error {
-	document, err := collectWorkspaceExportDocument(app, job, payload)
+func writeWorkspaceExportDatabaseCSV(
+	ctx context.Context, app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload,
+) error {
+	document, err := collectWorkspaceExportDocument(ctx, app, job, payload)
 	if err != nil {
 		return err
 	}

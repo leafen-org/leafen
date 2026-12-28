@@ -64,6 +64,8 @@ type notionImportJobPayload struct {
 	PendingFileIDs          []string `json:"pendingFileIds"`
 	// Then the pages hanging unmentioned on its blocks (notion_import_unmentioned_pages.go).
 	notionImportUnmentionedSweep
+	// Then the copies whose original it has nothing of (notion_import_not_given_copies.go).
+	notionImportCopySweep
 	// The second apply pass, over what merged databases hold whose target
 	// was made after them (notion_migration_merge.go).
 	ApplyingMerges bool `json:"applyingMerges,omitzero"`
@@ -145,6 +147,9 @@ type notionImportJobPayload struct {
 	// (notion_migration_block_place.go).
 	ReorderCursor string `json:"reorderCursor,omitempty"`
 	PlaceCursor   string `json:"placeCursor,omitempty"`
+	// Where a run again made, changed, moved or took away something
+	// (notion_migration_touched.go).
+	Touched notionMigrationTouched `json:"touched,omitzero"`
 }
 
 type storedNotionImportReport struct {

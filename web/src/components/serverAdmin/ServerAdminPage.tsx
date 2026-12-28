@@ -229,7 +229,7 @@ export function ServerAdminPage({ session }: { session: Session }) {
             {section === "server-sso" && ServerSSO ? (
               <>
               {administrator.settings ? <PersonSteps session={session} section="sso" onDone={() => setSsoStepsDone((done) => done + 1)} /> : null}
-              <ServerSSO key={ssoStepsDone} session={session} part={place.part}
+              <ServerSSO key={ssoStepsDone} session={session}
                 onOpenManagedPeople={sections.includes("server-managed") ? () => open("server-managed") : undefined} />
               </>
             ) : section === "server-managed" && !administrator.settings && ManagedUsers ? (
@@ -246,6 +246,8 @@ export function ServerAdminPage({ session }: { session: Session }) {
                     apps={section === "server-apps" ? manageAppsPlaceOf(place) : undefined}
                     onAppsPlace={showApps}
                     heldMove={place.heldMove}
+                    askedBelongings={place.part === "belongings"}
+                    askedAccount={section === "server-users" ? place.account : undefined}
                     onSelectSection={(next) => open(`server-${next}` as ServerAdminSection)}
                     onOpenConnections={sections.includes("server-sso") ? () => open("server-sso") : undefined}
                     onOpenOrganizationAudit={organizationAudit}

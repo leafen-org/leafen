@@ -72,11 +72,12 @@ export type TypedKept = Pick<TypedDraft, "recordKey" | "kind" | "hostPageId" | "
 
 /**
  * A row's page's name typed in a rename box, kept as its title field keeps
- * it, written as typed through the row's page's route (sendRowValues) with
- * the page holding its database (`hostPageId`).
+ * it, written through the row's page's route (sendRowValues) over the name
+ * it was typed on, with the page holding its database (`hostPageId`).
  */
 export function rowTitleKept(rowId: string, propertyId: string, hostPageId: string): TypedKept {
-  return { recordKey: rowValueRecord(rowId, propertyId), kind: "rowValue", hostPageId, row: { rowId, propertyId, type: "title" }, base: () => null };
+  return { recordKey: rowValueRecord(rowId, propertyId), kind: "rowValue", hostPageId, row: { rowId, propertyId, type: "title" },
+    base: (on) => ({ type: "title", value: on.title, ...(on.spans?.length ? { spans: [...on.spans] } : {}) }) };
 }
 
 /** A page's name typed in a rename box, kept as its title field keeps it; `page` reads the page as it stands. */

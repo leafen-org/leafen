@@ -212,11 +212,10 @@ func countPageWorkspaceMoveFavoritesGone(app core.App, move storedPageWorkspaceM
 	return gone, nil
 }
 
-// pageWorkspaceMoveStrangerSQL says a person isn't the mover and isn't a
-// member of the workspace the move goes to.
+// pageWorkspaceMoveStrangerSQL says a person isn't the mover and isn't in the
+// workspace the move goes to, as its owner or a member.
 func pageWorkspaceMoveStrangerSQL(person string) string {
-	return person + ` != {:actorId} AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} AS [[member]]
-		WHERE [[member]].[[workspace_id]] = {:targetId} AND [[member]].[[user_id]] = ` + person + `)`
+	return person + ` != {:actorId} AND NOT ` + workspacePersonSQL("{:targetId}", person)
 }
 
 // pageWorkspaceMoveAudience is who, other than the mover, opens the page in

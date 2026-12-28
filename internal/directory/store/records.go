@@ -180,7 +180,9 @@ func (store *Store) Read(ctx context.Context) (Contents, error) {
 }
 
 // each runs read on every row of a query.
-func each(ctx context.Context, tx *sql.Tx, query string, organization string, read func(*sql.Rows) error) error {
+func each(ctx context.Context, tx interface {
+	QueryContext(ctx context.Context, query string, arguments ...any) (*sql.Rows, error)
+}, query string, organization string, read func(*sql.Rows) error) error {
 	rows, err := tx.QueryContext(ctx, query, organization)
 	if err != nil {
 		return err

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { PublicContentCheckResult, PublicContentSnapshotResult } from "@/publicContentWire.generated";
 import { LeafenApiError } from "@/apiTransport";
 import { errorStatus } from "./errorReport";
@@ -6,6 +6,7 @@ import { isDiagnosticReference } from "./diagnosticTrace";
 import { markAppInteractiveForOfflineWarm } from "./appInteractive";
 import {
   activePublicContentPage,
+  changedPublicContentDocument,
   createPublicContentDocument,
   mergePublicContentDocument,
   nextPublicContentRequest,
@@ -13,6 +14,8 @@ import {
   type PublicContentDocument,
   type PublicContentWindowRequest,
 } from "./publicContentDocument";
+import type { PublicContentFollowing } from "./publicContentFollow";
+import { followPublicPage, readPublicPageAgain } from "./publicPageFollowing";
 import { logProductError } from "./safeErrorLog";
 import {
   productErrorReceiptPresentation,
@@ -33,9 +36,9 @@ export type PublicContentSnapshotService = {
   ) => Promise<PublicContentSnapshotResult>;
   /** Whether the page is still public: refused once the link or site is taken away. */
   check?: (pageId: string, options?: RequestOptions) => Promise<PublicContentCheckResult>;
-};
+} & Partial<PublicContentFollowing>;
 
-/** How often a visitor's open tab asks again whether its page is still public, while it is seen. */
+/** How often a visitor's open tab asks again whether its page is still public, while it is seen and the server doesn't tell it. */
 const PUBLIC_CONTENT_CHECK_MS = 30_000;
 
 export type PublicContentFailure = {
@@ -106,6 +109,45 @@ export function publicContentFailure(
 
 function isAbort(error: unknown) {
   return errorField(error, "name") === "AbortError";
+}
+
+/** Whether a refusal says the source shows the page to this visitor no more. */
+function publicContentTakenAway(error: unknown) {
+  const status = errorStatus(error);
+  return status === 401 || status === 403 || status === 404;
+}
+
+/** Has one page of a published document follow its changes once all of it is read; "" is none. */
+function useFollowedPublicPage(
+  service: PublicContentSnapshotService,
+  state: PublicContentDocumentState,
+  setState: Dispatch<SetStateAction<PublicContentDocumentState>>,
+  pageId: string,
+) {
+  const page = pageId && state.status === "ready" ? state.document.documents[pageId] : undefined;
+  const read = Boolean(page?.marks && !page.graphHasMore);
+  const marks = useRef(page?.marks);
+  useEffect(() => {
+    marks.current = page?.marks;
+  });
+  useEffect(() => {
+    const { check, follow } = service;
+    if (!read || !follow || !marks.current) return undefined;
+    return followPublicPage({
+      following: { follow },
+      pageId,
+      marks: marks.current,
+      change: (change) => setState((current) => current.status === "ready"
+        ? { status: "ready", document: changedPublicContentDocument(current.document, change) }
+        : current),
+      read: (signal) => readPublicPageAgain(service.snapshot, pageId, signal),
+      ended: () => check ? check(pageId).then(() => true, (error: unknown) => {
+        if (!publicContentTakenAway(error)) return true;
+        setState({ status: "error", failure: publicContentFailure(error, "initial") });
+        return false;
+      }) : Promise.resolve(false),
+    });
+  }, [pageId, read, service, setState]);
 }
 
 export function usePublicContentDocument(
@@ -230,26 +272,30 @@ export function usePublicContentDocument(
     };
   }, [requestedPageId, service, state, supplementalPageId]);
 
+  // What the tab shows follows what is made of it meanwhile (publicPageFollowing.ts):
+  // the page itself, and one open in a peek over it.
+  const shownPageKey = state.status === "ready" ? publicContentPageKey(state.document, requestedPageId) || state.document.rootPageId : "";
+  const peekPageKey = state.status === "ready" ? publicContentPageKey(state.document, supplementalPageId) ?? "" : "";
+  useFollowedPublicPage(service, state, setState, shownPageKey);
+  useFollowedPublicPage(service, state, setState, peekPageKey === shownPageKey ? "" : peekPageKey);
+
   // A visitor's open tab asks again whether what it shows is still public —
-  // every PUBLIC_CONTENT_CHECK_MS while it is seen, and as it comes back into
+  // every PUBLIC_CONTENT_CHECK_MS while it is seen and the server doesn't tell
+  // it of changes (which says so too), and as it comes back into
   // view — so a link removed or expired, or a site unpublished, takes the page
   // away instead of showing it on (2026-11-06). The tab
   // then shows what opening the address again would.
-  const shownPageId = state.status === "ready" ? publicContentPageKey(state.document, requestedPageId) || state.document.rootPageId : "";
   useEffect(() => {
     const check = service.check;
-    if (!shownPageId || !check) return undefined;
+    if (!shownPageKey || !check) return undefined;
     let asking: AbortController | null = null;
     const ask = () => {
       if (document.visibilityState !== "visible" || asking) return;
       const current = new AbortController();
       asking = current;
-      check(shownPageId, { signal: current.signal }).catch((error) => {
+      check(shownPageKey, { signal: current.signal }).catch((error) => {
         if (current.signal.aborted || isAbort(error)) return;
-        const status = errorStatus(error);
-        if (status === 401 || status === 403 || status === 404) {
-          setState({ status: "error", failure: publicContentFailure(error, "initial") });
-        }
+        if (publicContentTakenAway(error)) setState({ status: "error", failure: publicContentFailure(error, "initial") });
       }).finally(() => {
         if (asking === current) asking = null;
       });
@@ -257,7 +303,9 @@ export function usePublicContentDocument(
     const onSeen = () => {
       if (document.visibilityState === "visible") ask();
     };
-    const timer = window.setInterval(ask, PUBLIC_CONTENT_CHECK_MS);
+    const timer = window.setInterval(() => {
+      if (!service.live?.()) ask();
+    }, PUBLIC_CONTENT_CHECK_MS);
     document.addEventListener("visibilitychange", onSeen);
     window.addEventListener("focus", onSeen);
     return () => {
@@ -266,7 +314,7 @@ export function usePublicContentDocument(
       window.removeEventListener("focus", onSeen);
       asking?.abort();
     };
-  }, [service, shownPageId]);
+  }, [service, shownPageKey]);
 
   const reload = useCallback(() => {
     automaticRevisionReloads.current = 0;

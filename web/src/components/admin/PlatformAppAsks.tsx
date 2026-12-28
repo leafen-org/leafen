@@ -82,24 +82,41 @@ const WORDS: Record<PlatformAskedKind, Words> = {
   units: whole((_, t) => t("apps.platform.reviewUnits")),
   tables: naming("apps.platform.reviewTables"),
   events: naming("apps.platform.reviewEvents"),
+  follows: naming("apps.platform.reviewFollows"),
   driveFiles: (items, say) => naming(items[0]?.does === "change" ? "apps.permission.fileEditor" : "apps.permission.fileOpener", { value: "detail" })(items, say),
   driveMakes: naming("apps.platform.reviewDriveMakes"),
   sharedDrives: whole((_, t) => t("apps.platform.reviewSharedDrives")),
   noOutside: whole((_, t) => t("apps.platform.askNoOutside")),
   webrtc: whole((_, t) => t("apps.platform.reviewWebRTC")),
   web: whole((_, t) => t("apps.platform.reviewWeb")),
+  webHttp: whole((_, t) => t("apps.platform.reviewWebHttp")),
+  hooks: naming("apps.platform.askHooks"),
   mail: whole((item, t) => t(item.address ? "apps.platform.reviewMailAnyone" : "apps.platform.reviewMailPeople")),
   outsidePages: (items, say) => (items[0]?.key === "*" ? whole((_, t) => t("apps.platform.reviewOutsideAnywhere")) : naming("apps.platform.reviewOutsidePages"))(items, say),
   privateNetwork: whole((_, t) => t("apps.platform.privateNetworkNote")),
   relay: naming("apps.platform.askRelay", { name: address }),
+  addresses: naming("apps.platform.askAddresses", { name: (item, t) => (
+    <><Named>{item.name ?? item.key}</Named>{item.may?.length ? noted("", listed(item.may.map((each) => t(`apps.platform.addresses.may.${each}`, { defaultValue: each })))) : null}</>
+  ) }),
   sockets: naming("apps.platform.askSockets", { name: address }),
   direct: naming("apps.platform.reviewDirect", { name: (item, t) => (
     <><Named>{item.name ?? item.key}</Named>{item.kinds?.length ? noted("", listed(item.kinds.map((kind) => t(`apps.directKind.${kind}`, { defaultValue: kind })))) : null}</>
   ) }),
   logins: naming("apps.platform.reviewLogins", { name: (item, t, few) => {
-    const notes = [...(item.host ? [seen(item.host)] : []), ...(item.forApp ? [t("apps.platform.loginForApp")] : []),
+    const notes = [...(item.host ? [seen(item.host)] : []), ...(item.trades ? [t("apps.platform.loginTrades", { host: seen(item.trades) })] : []), ...(item.forApp ? [t("apps.platform.loginForApp")] : []),
       ...(item.scopes?.length && !few ? [t("apps.platform.loginScopes", { names: listed(item.scopes.map(seen)) })] : [])];
     return <><Named>{item.name ?? item.key}</Named>{notes.length ? noted("", listed(notes)) : null}</>;
+  } }),
+  carriedLogins: naming("apps.platform.reviewCarriedLogins", { name: (item, t, few) => {
+    const notes: ReactNode[] = [...(item.host ? [seen(item.host)] : []), ...(item.trades ? [t("apps.platform.loginTrades", { host: seen(item.trades) })] : []),
+      ...(item.client && !few ? [t("apps.platform.loginClient", { id: seen(item.client) })] : [])];
+    const same = item.same?.length ? sentenceWith((names) => t("apps.platform.loginSame", { names }), item.same.map((name) => <Named key={name}>{name}</Named>)) : null;
+    return (
+      <>
+        <Named>{item.name ?? item.key}</Named>
+        {[...notes, ...(same ? [same] : [])].map((note, at) => <Fragment key={at}>{" · "}{note}</Fragment>)}
+      </>
+    );
   } }),
   accounts: naming("apps.platform.reviewAccounts"),
   credentials: naming("apps.platform.reviewCredentials"),

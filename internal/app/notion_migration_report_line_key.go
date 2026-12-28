@@ -23,6 +23,9 @@ import (
 // (notion_migration_report_words.go) holds an address-like name bare, which
 // the page reads back as a link to that name, "[notes.md](http://notes.md)":
 // such a link says its words, so a run again finds the line as the run's.
+// A place the report opens at its block (notionMigrationLossPlaceLine) is
+// written [words](/p/ID#block-ID) and read back at this server's full
+// address, …/pages/ID#ID: it is compared by the page and the block it names.
 
 var (
 	notionMigrationReportWrittenMention = regexp.MustCompile(`<mention-page url="([^"]*)"\s*/>`)
@@ -44,6 +47,20 @@ func notionMigrationReportLinkWords(line string) string {
 			}
 		}
 		return link
+	})
+}
+
+// notionMigrationReportPlaceLinks is a line with each link to a block here
+// saying its words, its page and that block, however its address is written;
+// page is the page an address names.
+func notionMigrationReportPlaceLinks(line string, page func(string) string) string {
+	return notionMigrationReportReadLink.ReplaceAllStringFunc(line, func(link string) string {
+		found := notionMigrationReportReadLink.FindStringSubmatch(link)
+		address, block, anchored := strings.Cut(found[2], "#")
+		if !anchored || pagesPageIndex(address) < 0 {
+			return link
+		}
+		return found[1] + "\x00place:" + page(address) + "#" + canonicalNotionID(strings.TrimPrefix(block, "block-")) + "\x00"
 	})
 }
 
@@ -88,7 +105,7 @@ func notionMigrationReportLineKeys(app core.App) func(string) string {
 			line = named(notionMigrationReportReadMention, named(notionMigrationReportWrittenMention, line))
 		}
 		if strings.Contains(line, "](") {
-			line = notionMigrationReportLinkWords(line)
+			line = notionMigrationReportPlaceLinks(notionMigrationReportLinkWords(line), page)
 		}
 		if strings.Contains(line, `\`) {
 			line = notionMigrationReportEscape.ReplaceAllString(line, "$1")

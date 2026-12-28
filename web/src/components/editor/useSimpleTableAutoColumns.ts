@@ -1,9 +1,11 @@
 import { type RefObject, useLayoutEffect } from "react";
 import { autoSimpleTableWidths, overflowingSimpleTableWidths } from "./simpleTableColumns";
 
-/** The strip a table keeps past its last column for its "+", and its first line (24px and 1px):
- * its canvas's own end padding, a touch screen's the line alone (EditorSimpleTable). */
-const SIMPLE_TABLE_ROOM_KEPT = 25;
+/** The strip a table keeps past its last column for its "+" where its styles don't say: they
+ * give a touch screen's none (EditorSimpleTable --simple-table-add-room). */
+const SIMPLE_TABLE_ADD_ROOM = 24;
+/** Its first line's. */
+const SIMPLE_TABLE_LINE = 1;
 /** A top table's inset while the text has its whole column (EditorSimpleTable --simple-table-inset). */
 const SIMPLE_TABLE_WHOLE_INSET = 8;
 
@@ -56,11 +58,13 @@ export function useSimpleTableAutoColumns(
       const reach = parseFloat(scroller.style.getPropertyValue("--page-wide-reach")) || 0;
       const inset = parseFloat(getComputedStyle(scroller).paddingInlineStart) - reach;
       // A top table on a page whose edges hold its text keeps its inset at its
-      // end too (at 1024: 374–905 by the text's 372–907).
+      // end too (at 1024: 374–905 by the text's 372–907), and so does one on a
+      // phone (at 402: 32–370 by the text's 26–376).
       const top = wrap.closest<HTMLElement>('[data-block-type="table"]')?.dataset.depth === "0";
-      const end = top && inset < SIMPLE_TABLE_WHOLE_INSET ? inset : 0;
+      const end = top && (inset < SIMPLE_TABLE_WHOLE_INSET || wrap.closest('[data-phone="true"]')) ? inset : 0;
       const canvas = scroller.firstElementChild;
-      const kept = canvas instanceof HTMLElement ? parseFloat(getComputedStyle(canvas).paddingInlineEnd) || 0 : SIMPLE_TABLE_ROOM_KEPT;
+      const adds = canvas ? parseFloat(getComputedStyle(canvas).getPropertyValue("--simple-table-add-room")) : NaN;
+      const kept = (Number.isNaN(adds) ? SIMPLE_TABLE_ADD_ROOM : adds) + SIMPLE_TABLE_LINE;
       const room = wrap.clientWidth - inset - end - kept;
       if (room <= 0) { set(null); return; }
       // Columns that overflow the room even at their narrowest all stand

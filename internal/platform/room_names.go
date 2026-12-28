@@ -70,15 +70,17 @@ func (names *roomNames) kept() bool {
 
 // renewLoops has each loop of an app's rooms begin anew, as a version is
 // installed that is told names where the one before wasn't, or no longer is:
-// what a loop has in its memory is what it was told.
-func (service *Service) renewLoops(appID string) {
+// what a loop has in its memory is what it was told. It answers what it told.
+func (service *Service) renewLoops(appID string) (told []*runStop) {
 	service.loopsMu.Lock()
 	defer service.loopsMu.Unlock()
 	for name, stop := range service.loops {
 		if strings.HasPrefix(name, approoms.Name(appID, "", "")) {
 			stop.renew()
+			told = append(told, stop)
 		}
 	}
+	return told
 }
 
 // roomNext is leafen_room_next {waitMs}: the messages waiting, up to 64,

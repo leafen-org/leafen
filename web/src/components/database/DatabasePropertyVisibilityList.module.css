@@ -25,7 +25,7 @@
   gap: 8px;
   height: 28px;
   padding: 0 8px;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
@@ -172,11 +172,11 @@
    (DatabaseMenuRowTool). */
 .eye {
   composes: tool from "./DatabaseMenuRowTool.module.css";
-  color: var(--text-default);
+  color: var(--icon-primary);
 }
 
 .eye[aria-pressed="false"] {
-  color: var(--text-tertiary);
+  color: var(--icon-secondary);
 }
 
 /* "›" 9 past the eye's glyph, at the row's end, its rows 4 further in. */

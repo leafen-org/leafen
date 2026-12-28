@@ -7,12 +7,15 @@ import type { AppOpenedFile } from "@/components/apps/AppFileOpener";
 import { useFileOpening } from "@/components/apps/fileOpenRule";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { savesOnDevice, triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
+import { downloadLink } from "@/lib/linkDownload";
+import { useOutsidePicture } from "@/lib/outsidePictures";
 import { openPdfInNewTab, pageReadsPdfAt } from "@/lib/pdfPreview";
 import { isActiveServerOrigin } from "@/lib/serverOrigin";
 import type { FileAttachment } from "@/lib/types";
+import { ImageLoadFailure } from "../editor/ImageLoadFailure";
 import { ImagePreviewDialog } from "../ImagePreviewDialog";
 import { useCellReadOnly } from "./cellReadOnly";
-import { isPdfAttachment, isPreviewableImageAttachment } from "./files";
+import { fileNameFromUrl, isImageAttachment, isPdfAttachment } from "./files";
 
 /** The database page and the files property a file is one of, for the app that opens it to save it back there. */
 export type AttachmentPlace = { pageId: string; propertyId: string; workspaceId: string };
@@ -36,14 +39,14 @@ export function AttachmentOpenLink({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [pdfViewerReady, setPdfViewerReady] = useState(false);
   const restorePreviewFocusRef = useRef(true);
-  const image = isPreviewableImageAttachment(file);
+  const image = isImageAttachment(file);
   const pdf = isPdfAttachment(file);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   // A stored file opens by the one rule (fileOpenRule.ts), as a page's file
   // block does: its document app, which saves it back to this file of the
   // property, else Leafen's own preview of a Word, Excel, PowerPoint or PDF
-  // file; a picture opens in the picture view as before, a linked file at
-  // its address.
+  // file; a picture, uploaded or linked, a drawing too, opens in the picture
+  // view, and any other linked file at its address.
   const session = useProductPages()?.session;
   const readOnly = useCellReadOnly();
   const contentType = file.contentType || file.type || "";
@@ -54,7 +57,15 @@ export function AttachmentOpenLink({
     version: file.sha256 ? `sha256:${file.sha256}` : `file:${fileId}`,
   }) : undefined;
   const opening = useFileOpening({ session, file: { name: file.name, contentType, fileId }, appFile,
-    preview: session && href ? { resolve: async () => href, download: () => void triggerBrowserLinkDownload(href, file.name) } : null });
+    preview: session && href ? { resolve: async () => href, download: () => void downloadLink(href, file.name, pdf ? "pdf" : undefined) } : null });
+
+  // A linked picture is shown large as it is small, where the server shows
+  // it, its site asked nothing by the reader's browser; one the server
+  // couldn't read says so there, with its original to open.
+  const outside = useOutsidePicture(image && !file.fileId ? href : "");
+  const shownAt = outside ? outside.url : href;
+  // One named by its address is saved under that address's last part.
+  const savedName = /^https?:\/\//iu.test(file.name) ? fileNameFromUrl(file.name) : shownFileName(file.name);
 
   if (!href) return <span className={className}>{children}</span>;
 
@@ -113,7 +124,11 @@ export function AttachmentOpenLink({
       </a>
       {previewOpen && (
         <ImagePreviewDialog
-          src={href}
+          src={shownAt}
+          credit={href}
+          failure={outside?.failedStatus ? <ImageLoadFailure url={href} /> : undefined}
+          downloads={Boolean(shownAt)}
+          onDownload={() => void downloadLink(shownAt, savedName)}
           alt={shownFileName(file.name)}
           label={t("image.preview")}
           closeLabel={t("image.closePreview")}

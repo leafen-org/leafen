@@ -121,7 +121,8 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
     try {
       const next = await api.changeWorkspaceGroup(session, workspace.id, groupId, input);
       setGroup(next);
-      setName(next.name);
+      // Typed on since it was sent, the field keeps what it says.
+      setName((typed) => typed.trim() === (input.name ?? group?.name) ? next.name : typed);
       onChanged();
       return true;
     } catch (failure) {
@@ -155,9 +156,12 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
   // until the name is kept — Enter leaves the caret in it: one refused stays
   // in it with why under it until it is sent again, to change or leave with
   // Esc; closing the window with it says why in a notice.
-  const nameAsked = useRef("");
+  const nameAsked = useRef(""), nameWaits = useRef(false), nameNow = useRef(name);
+  nameNow.current = name;
   const saveName = (closing = false) => {
     const trimmed = name.trim();
+    // One left or entered while another change is on its way is kept once that is.
+    if (busy) { nameWaits.current = true; return; }
     if (!group || !trimmed || trimmed === group.name) {
       setNaming(false);
       setNameError("");
@@ -167,8 +171,14 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
     if (trimmed === nameAsked.current) return;
     nameAsked.current = trimmed;
     setNameError("");
-    void change({ name: trimmed }, closing ? (said) => notify(said, "error") : setNameError).then((kept) => { if (kept) setNaming(false); });
+    void change({ name: trimmed }, closing ? (said) => notify(said, "error") : setNameError).then((kept) => { if (kept) setNaming(nameNow.current.trim() !== trimmed); });
   };
+  useEffect(() => {
+    if (busy || !nameWaits.current) return;
+    nameWaits.current = false;
+    saveName();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
   const leave = () => {
     if (busy || adding || iconPicking) return;
     if (naming) saveName(true);
@@ -238,7 +248,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, member
             onChange={(event) => setName(event.target.value)} onBlur={() => saveName()}
             onKeyDown={(event) => nameFieldKeyDown(event, {
               onEnter: () => saveName(),
-              onEscape: () => { setName(group?.name ?? ""); nameAsked.current = group?.name ?? ""; setNameError(""); setNaming(false); },
+              onEscape: () => { setName(group?.name ?? ""); nameWaits.current = false; nameAsked.current = group?.name ?? ""; setNameError(""); setNaming(false); },
             })} />
           {nameError ? <p className={nameFieldStyles.reason} role="alert" data-group-name-error>{nameError}</p> : null}
         </>) : (

@@ -102,6 +102,8 @@
       "hint": "Emoji, ki ga dodate, lahko uporabljajo vsi v delovnem prostoru",
       "upload": "Naloži sliko",
       "name": "Ime emojija",
+      "nameForm": "Velike črke in simboli niso dovoljeni, razen - in _.",
+      "nameTaken": "Drug emoji že uporablja to ime.",
       "namePlaceholder": "veseli-mali-list",
       "cancel": "Prekliči",
       "save": "Shrani",

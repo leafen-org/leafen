@@ -6,13 +6,14 @@ import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
 
 /**
  * A source linked in place (the start panel's "기존 데이터 소스 연결하기") is
- * one step of the page's ⌘Z once the server has it. ⌘Z writes the database as it
+ * one step of the page's ⌘Z from its press, and none once the server refused
+ * it (`saved`). ⌘Z writes the database as it
  * waited (unlinkSourceOperations), ⌘⇧Z links it again with its views as
  * shown when taken back. Its "새 보기" left is no step; a view chosen there
  * is a step after it (graphViewStepOf). Both draw at the press, the page
  * read again once saved; their writes make no step (commitStepping).
  */
-export function noteSourceLinkStep(pageId: string, source: DatabaseContainerSource, before: ContentGraph, link: readonly GraphOperation[], page: {
+export function noteSourceLinkStep(pageId: string, source: DatabaseContainerSource, before: ContentGraph, link: readonly GraphOperation[], saved: Promise<boolean>, page: {
   graph: () => ContentGraph;
   setGraph: (next: (current: ContentGraph) => ContentGraph) => void;
   commit: (operations: GraphOperation[]) => Promise<boolean>;
@@ -20,17 +21,19 @@ export function noteSourceLinkStep(pageId: string, source: DatabaseContainerSour
 }) {
   const back = unlinkSourceOperations(before, link);
   let again = [...link];
-  notePageHistoryStep(pageId, `source-link:${++linkSteps}`, async (forward) => {
+  const noted = notePageHistoryStep(pageId, `source-link:${++linkSteps}`, async (forward) => {
     if (!forward) again = linkAsShown(page.graph(), link);
     const operations = forward ? again : back;
     page.setGraph((current) => {
       const shown = overlayPendingGraphOperations(current, operations);
       return forward ? withLinkedSourceFrame(shown, source) : shown;
     });
-    const saved = await page.commit([...operations]);
-    if (saved) await page.reread();
-    return saved;
+    if (!forward && !await saved) return true;
+    const taken = await page.commit([...operations]);
+    if (taken) await page.reread();
+    return taken;
   });
+  void saved.then((taken) => { if (!taken) noted?.drop(); });
 }
 
 let linkSteps = 0;

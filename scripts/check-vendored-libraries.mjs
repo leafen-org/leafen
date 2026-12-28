@@ -17,7 +17,9 @@
 // those listed. Each library is kept once; a screen that also needs one takes it
 // from there when it is built (the office's Word, Excel and PowerPoint engine
 // package takes the file preview's light view,
-// internal/drive/engine_packages.go).
+// leafen-drive/drive/engine_packages.go). The messenger's, the drive's and the
+// office's folders are read with Leafen's own, and the check stops where one
+// isn't here (scripts/app-repositories.mjs).
 //
 //   node scripts/check-vendored-libraries.mjs [--write]
 //
@@ -30,6 +32,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync, zstdDecompressSync } from 'node:zlib'
+import './app-repositories.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const listFile = join(product, 'scripts/vendored-libraries.json')

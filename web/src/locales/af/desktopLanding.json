@@ -37,6 +37,7 @@
     "ownAway": "Hierdie rekenaar se bediener antwoord nie",
     "server": "Gekoppel aan {{server}}",
     "serverAway": "{{server}} antwoord nie. Sodra dit weer antwoord, kan jy dit oopmaak.",
+    "serverAwayFiles": "{{server}} antwoord nie. In Drive en Office maak die lêers op hierdie toestel steeds oop.",
     "thisComputer": "Hierdie rekenaar",
     "addServer": "Voeg nog ’n bediener by",
     "openOwnSpace": "Maak my eie ruimte op hierdie rekenaar oop",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} opdaterings",
     "more": "Meer",
     "addApp": "Voeg app by",
-    "featuredInstall": "Installeer",
-    "featuredAbout": "Sodra dit geïnstalleer is, verskyn dit op die beginskerm van almal op hierdie bediener. Slegs administrateurs sien dit.",
-    "setAside": "Maak toe",
+    "offeredAbout": "Steeds af. Net administrateurs sien dit.",
     "praise": {
       "title": "Los ’n vriendelike woord",
       "about": "Dit beteken baie vir ons",
@@ -88,6 +87,7 @@
     "about": "Appinligting en toestemmings",
     "update": "Dateer op",
     "hide": "Versteek van my skerm",
+    "turnOn": "Skakel aan…",
     "show": "Wys weer",
     "turnOff": "Skakel op hierdie bediener af…",
     "removeApp": "Verwyder van hierdie bediener…",
@@ -109,6 +109,29 @@
       "apps": "Totdat Drive weer aan is, kan hierdie apps nie hul lêers gebruik nie: {{names}}",
       "restarts": "Die bediener herbegin vir ’n oomblik.",
       "manual": "Dit word toegepas wanneer die bediener herbegin."
+    },
+    "on": {
+      "title": {
+        "messenger": "Skakel Messenger aan?",
+        "drive": "Skakel Drive aan?",
+        "office": "Skakel Office aan?"
+      },
+      "messenger": "Gesels in kanale en direkte boodskappe, en deel lêers.",
+      "drive": "Hou lêers en vouers op een plek en deel dit.",
+      "office": "Skep en wysig dokumente, sigblaaie en skyfies in die blaaier.",
+      "withDrive": "Die Drive is ook aangeskakel.",
+      "turning": "Skakel tans aan…",
+      "slow": "Die data daarvan word tans na hierdie weergawe opgedateer, wat ’n rukkie duur. Dit gaan voort as jy hierdie venster sluit.",
+      "failed": {
+        "staysOff": "Dit kon nie aangeskakel word nie. Dit is af, soos voorheen.",
+        "noRoom": "Die bediener se skyf het nie ruimte daarvoor nie.",
+        "noWrite": "Die bediener kan nie na sy datavouer skryf nie.",
+        "noCopy": "Die bediener kon nie ’n kopie van sy data van voor die opdatering hou nie.",
+        "newer": "’n Nuwer weergawe van Leafen het sy data opgedateer. Dateer hierdie bediener eers op.",
+        "step": "Die data daarvan kon nie na hierdie weergawe opgedateer word nie.",
+        "accounts": "Dit kon nie die rekeninge inneem wat verander het terwyl dit af was nie.",
+        "stopping": "Die bediener stop of herbegin tans. Skakel dit oor ’n oomblik weer aan."
+      }
     },
     "remove": {
       "title": "Verwyder {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Geïnstalleerde app",
     "on": "Aan",
     "off": "Af",
+    "neverOn": "Nooit aangeskakel nie",
     "alwaysOn": "Altyd aan",
     "everyone": "Almal",
     "everyoneAndGuests": "Almal, ook gaste",
@@ -147,7 +171,7 @@
     "remove": "Verwyder",
     "update": "Dateer op",
     "bySettings": "Deur die bediener se instellings afgeskakel",
-    "needsDrive": "Beskikbaar sodra Drive aan is",
+    "withDrive": "die Drive is ook aangeskakel",
     "keptMessenger": "sy gesprekke bly behoue",
     "keptDrive": "sy lêers bly behoue",
     "keptOffice": "sy dokumente bly in Drive behoue",

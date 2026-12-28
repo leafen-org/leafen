@@ -65,6 +65,7 @@
     { "goName": "errorCodeAdministratorMapAttributionRequired", "tsName": "mapAttributionRequired", "value": "LEAFEN_ADMINISTRATOR_MAP_ATTRIBUTION_REQUIRED" },
     { "goName": "errorCodeAdministratorMapAttributionURLInvalid", "tsName": "mapAttributionUrlInvalid", "value": "LEAFEN_ADMINISTRATOR_MAP_ATTRIBUTION_URL_INVALID" },
     { "goName": "errorCodeAdministratorSettingsConflict", "tsName": "settingsConflict", "value": "LEAFEN_ADMINISTRATOR_SETTINGS_CONFLICT" },
+    { "goName": "errorCodeAdministratorServiceTurnOnFailed", "tsName": "serviceTurnOnFailed", "value": "LEAFEN_ADMINISTRATOR_SERVICE_TURN_ON_FAILED" },
     { "goName": "errorCodeAdministratorSettingsSaveFailed", "tsName": "settingsSaveFailed", "value": "LEAFEN_ADMINISTRATOR_SETTINGS_SAVE_FAILED" },
     { "goName": "errorCodeOutwardConnectionsOff", "tsName": "outwardConnectionsOff", "value": "LEAFEN_OUTWARD_CONNECTIONS_OFF" },
     { "goName": "errorCodeAdministratorSecretFailed", "tsName": "secretFailed", "value": "LEAFEN_ADMINISTRATOR_SECRET_FAILED" },
@@ -101,6 +102,7 @@
     { "goName": "errorCodeReplicaIncomplete", "tsName": "replicaIncomplete", "value": "LEAFEN_REPLICA_INCOMPLETE" },
     { "goName": "errorCodeReplicaOlder", "tsName": "replicaOlder", "value": "LEAFEN_REPLICA_OLDER" },
     { "goName": "errorCodeStandbyNoRoom", "tsName": "standbyNoRoom", "value": "LEAFEN_STANDBY_NO_ROOM" },
+    { "goName": "errorCodeReplicaServerDiskFull", "tsName": "replicaServerDiskFull", "value": "LEAFEN_REPLICA_SERVER_DISK_FULL" },
     { "goName": "errorCodeReplicaPrimarySending", "tsName": "replicaPrimarySending", "value": "LEAFEN_REPLICA_PRIMARY_SENDING" },
     { "goName": "errorCodeServerMoved", "tsName": "serverMoved", "value": "LEAFEN_SERVER_MOVED" },
     { "goName": "errorCodeServerPaused", "tsName": "serverPaused", "value": "LEAFEN_SERVER_PAUSED" },
@@ -636,6 +638,52 @@
       ]
     },
     {
+      "goName": "administratorAccountUnplaced",
+      "tsName": "AdministratorAccountUnplaced",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Avatar", "jsonName": "avatar", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "string" },
+        { "goName": "Came", "jsonName": "came", "goType": "string", "tsType": "string" },
+        { "goName": "MadeBy", "jsonName": "madeBy", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
+        { "goName": "GuestWorkspaces", "jsonName": "guestWorkspaces", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "administratorAccountOpens",
+      "tsName": "AdministratorAccountOpens",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "administratorAccountBelongings",
+      "tsName": "AdministratorAccountBelongings",
+      "fields": [
+        { "goName": "Matters", "jsonName": "matters", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Held", "jsonName": "held", "goType": "[]administratorAccountUnplaced", "tsType": "AdministratorAccountUnplaced[]" },
+        { "goName": "HeldCount", "jsonName": "heldCount", "goType": "int", "tsType": "number" },
+        { "goName": "Recorded", "jsonName": "recorded", "goType": "[]administratorAccountUnplaced", "tsType": "AdministratorAccountUnplaced[]" },
+        { "goName": "RecordedCount", "jsonName": "recordedCount", "goType": "int", "tsType": "number" },
+        { "goName": "Unrecorded", "jsonName": "unrecorded", "goType": "[]administratorAccountUnplaced", "tsType": "AdministratorAccountUnplaced[]" },
+        { "goName": "UnrecordedCount", "jsonName": "unrecordedCount", "goType": "int", "tsType": "number" },
+        { "goName": "Opens", "jsonName": "opens", "goType": "[]administratorAccountOpens", "tsType": "AdministratorAccountOpens[]", "optional": true },
+        { "goName": "Changed", "jsonName": "changed", "goType": "[]string", "tsType": "string[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorAccountBelongingInput",
+      "tsName": "AdministratorAccountBelongingInput",
+      "fields": [
+        { "goName": "UserIDs", "jsonName": "userIds", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Belongs", "jsonName": "belongs", "goType": "string", "tsType": "\"company\" | \"outside\" | \"undecided\"" }
+      ]
+    },
+    {
       "goName": "administratorSMTPTestInput",
       "tsName": "AdministratorSMTPTestInput",
       "fields": [
@@ -690,6 +738,9 @@
         { "goName": "Switchable", "jsonName": "switchable", "goType": "bool", "tsType": "boolean" },
         { "goName": "Needs", "jsonName": "needs", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Next", "jsonName": "next", "goType": "string", "tsType": "AdministratorServiceState", "optional": true },
+        { "goName": "NeverOn", "jsonName": "neverOn", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Turning", "jsonName": "turning", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "TurnOnFailed", "jsonName": "turnOnFailed", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "WorkspaceOwners", "jsonName": "workspaceOwners", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
@@ -716,7 +767,10 @@
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
-        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "string" }
+        { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "string" },
+        { "goName": "FullName", "jsonName": "fullName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "JoinedAt", "jsonName": "joinedAt", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Apart", "jsonName": "apart", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -790,6 +844,7 @@
         { "goName": "OccurredAt", "jsonName": "occurredAt", "goType": "string", "tsType": "string" },
         { "goName": "Through", "jsonName": "through", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CommandLine", "jsonName": "commandLine", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "FirstSetup", "jsonName": "firstSetup", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "App", "jsonName": "app", "goType": "*administratorAuditApp", "tsType": "AdministratorAuditApp", "optional": true }
       ]
     },
@@ -1639,7 +1694,8 @@
         { "goName": "ComingSeconds", "jsonName": "comingSeconds", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "Lacks", "jsonName": "lacks", "goType": "*administratorReplicaLacks", "tsType": "AdministratorReplicaLacks", "optional": true },
         { "goName": "Older", "jsonName": "older", "goType": "*administratorStandbyOlder", "tsType": "AdministratorStandbyOlder", "optional": true },
-        { "goName": "ComingDatabases", "jsonName": "comingDatabases", "goType": "[]string", "tsType": "string[]", "optional": true }
+        { "goName": "ComingDatabases", "jsonName": "comingDatabases", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "PrimaryUntold", "jsonName": "primaryUntold", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1752,7 +1808,8 @@
         { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
         { "goName": "Until", "jsonName": "until", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Unsaid", "jsonName": "unsaid", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Own", "jsonName": "own", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Own", "jsonName": "own", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Unsent", "jsonName": "unsent", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1895,7 +1952,19 @@
         { "goName": "Workspaces", "jsonName": "workspaces", "goType": "int", "tsType": "number" },
         { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
         { "goName": "Files", "jsonName": "files", "goType": "int", "tsType": "number" },
-        { "goName": "Edits", "jsonName": "edits", "goType": "int", "tsType": "number" }
+        { "goName": "Edits", "jsonName": "edits", "goType": "int", "tsType": "number" },
+        { "goName": "ServicesCounted", "jsonName": "servicesCounted", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Services", "jsonName": "services", "goType": "[]administratorServerMoveServiceCount", "tsType": "AdministratorServerMoveServiceCount[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "administratorServerMoveServiceCount",
+      "tsName": "AdministratorServerMoveServiceCount",
+      "fields": [
+        { "goName": "Service", "jsonName": "service", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Unread", "jsonName": "unread", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

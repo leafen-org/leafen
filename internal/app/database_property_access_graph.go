@@ -27,8 +27,12 @@ type graphPropertyAccess struct {
 // redactGraphItemsForReader applies the rules of the read's databases to
 // it, and their unlinked items' sharing (database_row_unlinked_access.go):
 // an item the reader has no role in leaves the read, one they may not
-// change says so ("readOnlyForMe").
+// change says so ("readOnlyForMe"). The settings the read holds go as they are
+// shown (settings_as_shown.go).
 func redactGraphItemsForReader(app core.App, readerID string, items []graphReadItem) ([]graphReadItem, error) {
+	if err := graphItemSettingsAsShown(app, readerID, items); err != nil {
+		return nil, err
+	}
 	sources := []string{}
 	seen := map[string]bool{}
 	for _, item := range items {
@@ -207,6 +211,9 @@ func peopleInGraphValue(value any) []string {
 // database page read: its properties and its values.
 func redactDatabaseRowPage(app core.App, readerID string, snapshot *databaseRowPageSnapshot) error {
 	source := snapshot.Row.DataSourceID
+	if err := rowPageSettingsAsShown(app, readerID, snapshot); err != nil {
+		return err
+	}
 	reader, err := newDatabasePropertyAccessReaderOfRows(app, readerID, []string{source}, []string{snapshot.Row.ID})
 	if err != nil || reader == nil {
 		return err

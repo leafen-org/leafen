@@ -267,6 +267,9 @@ func (p *pocketBaseYgoPersistence) advanceDatabasePropertyConversion(ctx context
 			if err != nil {
 				return pageAuthorization{}, err
 			}
+			if err := openBesideHeldDatabaseOf(txApp, conversion.PageID, conversion.DataSourceID); err != nil {
+				return pageAuthorization{}, err
+			}
 			return systemJobSubjectFor(workspace).authorizePageBody(txApp, conversion.PageID, permissionWorkspaceWrite)
 		},
 		PrepareInput: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {

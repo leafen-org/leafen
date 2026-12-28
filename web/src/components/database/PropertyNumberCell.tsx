@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { useCellText } from "./cellText";
 import { afterNextPaint } from "@/lib/afterPress";
+import { holdUntilPageGoes } from "@/lib/typedWrites";
 import type { DbProperty } from "@/lib/types";
 import { formatNumberForProperty, numberInputText, parseNumberInput } from "./numberFormat";
 import { NumberValueDisplay } from "./NumberValueDisplay";
@@ -38,14 +39,15 @@ export function PropertyNumberCell({
   // The number this editor last wrote or its opening text reads as: a key that reads the same writes
   // nothing, so a value the opening text rounds ("₩1,234,568" for 1234567.891) keeps its own until one changes it.
   const written = useRef<number | null | undefined>(parseNumberInput(text, property));
-  const pending = useRef<(() => void) | null>(null);
+  const pending = useRef<{ text: string; cancel(): void } | null>(null);
   const composing = useRef(false);
   const display = formatNumberForProperty(value, property);
   const toast = useOptionalProductToast();
 
   // The editor opens over its cell where it is, the table not scrolled to
   // it, the caret in it, showing its end with the caret there
-  // (showFieldEnd).
+  // (showFieldEnd). Closed, it leaves the focus nowhere, in a center peek
+  // too (data-focus-leaves), so the next Escape closes the peek.
   useLayoutEffect(() => {
     if (!editing) return;
     const openField = () => {
@@ -57,11 +59,18 @@ export function PropertyNumberCell({
     openField();
     requestAnimationFrame(openField);
   }, [editing]);
-  useEffect(() => () => pending.current?.(), []);
+  // Its cell gone as it is typed in (its row trashed elsewhere, the page left by a key), the last key is written still.
+  const leaving = useRef(() => {});
+  leaving.current = () => { if (pending.current) write(pending.current.text); };
+  useEffect(() => () => leaving.current(), []);
+
+  function letPendingGo() {
+    pending.current?.cancel();
+    pending.current = null;
+  }
 
   function write(next: string) {
-    pending.current?.();
-    pending.current = null;
+    letPendingGo();
     const number = parseNumberInput(next, property);
     if (number === undefined || number === written.current) return;
     written.current = number;
@@ -71,11 +80,10 @@ export function PropertyNumberCell({
   function typed(next: string) {
     setText(next);
     if (composing.current) return;
-    pending.current?.();
-    pending.current = afterNextPaint(() => {
-      pending.current = null;
-      write(next);
-    });
+    letPendingGo();
+    // Typed as the page goes, before that frame, it is written with it.
+    const unpainted = afterNextPaint(() => write(next)), going = holdUntilPageGoes(() => write(next));
+    pending.current = { text: next, cancel: () => { unpainted(); going(); } };
   }
 
   // Words with no number in them, left so, empty the cell and say so; what is still being typed waits (write).
@@ -83,8 +91,7 @@ export function PropertyNumberCell({
     composing.current = false;
     const left = inputRef.current?.value ?? text;
     if (parseNumberInput(left, property) === undefined) {
-      pending.current?.();
-      pending.current = null;
+      letPendingGo();
       toast?.notify(t("propertyCell:notANumber"));
       if (written.current !== null) { written.current = null; onCommit(null); }
     } else write(left);
@@ -117,6 +124,7 @@ export function PropertyNumberCell({
       ref={inputRef}
       className={styles.cellInput}
       data-number=""
+      data-focus-leaves=""
       type="text"
       {...valueFieldKeyboard("number")}
       aria-label={t("propertyCell:edit", { name: prop.name })}

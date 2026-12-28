@@ -1,22 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import styles from "./editorStyles.generated.module.css";
 import { PdfLocked } from "./PdfLocked";
 import { codeAsPageStands } from "@/lib/screenLoad";
 import { touchScreen } from "@/lib/screenKind";
+import { openPdf, type PdfJs } from "../../../../shared-web/src/pdfPages";
+import { pickFromBeside } from "../../../../shared-web/src/pickedBeside";
+import { keepPicksToWords } from "../../../../shared-web/src/pickedWords";
 
-type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfJs: Promise<PdfJs> | null = null;
 
 // pdf.js and its worker load with the first PDF shown: pdf.js's legacy build,
 // which brings the newest JavaScript methods pdf.js calls to a browser
 // without them and uses the browser's own where it has them (with the
 // standard build, a browser before Safari 26.2, Chrome 147 or Firefox 144
-// drew no page, or no embedded font).
+// drew no page, or no embedded font). They are the page's own files, not the
+// server's as the other screens' are: an app's page runs no code of the server
+// it works with, and has them without a connection.
 function loadPdfJs() {
   pdfJs ??= codeAsPageStands(() => Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")])).then(([module, worker]) => {
     module.GlobalWorkerOptions.workerSrc = worker.default;
-    return module;
+    // Typed as the other screens' copy is, whose types say more of a page's viewport than the package's own.
+    return module as unknown as PdfJs;
   }).catch((error: unknown) => {
     pdfJs = null;
     throw error;
@@ -82,15 +86,13 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
     const box = boxRef.current;
     if (!box || !frameWidth) return;
     let current = true;
-    let task: PDFDocumentLoadingTask | null = null;
-    void loadPdfJs().then(async (pdfjs) => {
-      if (!current) return;
-      const known = opens.current?.url === url ? opens.current.password : undefined;
-      task = pdfjs.getDocument({ url, password: known });
-      task.onPassword = (give: (password: string) => void, why: number) => {
-        if (current) setLocked({ wrong: why === pdfjs.PasswordResponses.INCORRECT_PASSWORD, give: (password) => { opens.current = { url, password }; give(password); } });
-      };
-      const loaded = await task.promise;
+    const leaving = new AbortController();
+    const ask = (wrong: boolean) => new Promise<string>((give) => {
+      if (!wrong && opens.current?.url === url) return give(opens.current.password);
+      if (current) setLocked({ wrong, give: (password) => { opens.current = { url, password }; give(password); } });
+    });
+    void openPdf({ url }, ask, { code: loadPdfJs, signal: leaving.signal }).then(async ({ document: loaded }) => {
+      const { TextLayer } = await loadPdfJs();
       if (!current) return;
       setLocked(null);
       // Drawn at the frame's width: the box reaches 16px past it, where the frame hides its scrollbar.
@@ -117,20 +119,22 @@ export function PdfPages({ url, title, onFailed, boxRef, height }: {
         box.append(holder);
         await page.render({ canvas, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] }).promise;
         if (!current) return;
-        await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
+        await new TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
+        keepPicksToWords(text);
       }
     }).catch(() => {
       if (current) failed.current();
     });
     return () => {
       current = false;
-      void task?.destroy();
+      leaving.abort();
       box.replaceChildren();
     };
   }, [url, frameWidth, boxRef]);
+  useEffect(() => (boxRef.current ? pickFromBeside(boxRef.current) : undefined), [boxRef]);
   const style = height ? { height } : undefined;
   return <>
     {locked ? <div className={styles.pdfPages} role="document" aria-label={title} style={{ ...style, width: "100%" }}><PdfLocked key={String(locked.wrong)} wrong={locked.wrong} onGive={locked.give} /></div> : null}
-    <div ref={boxRef} className={styles.pdfPages} role="document" aria-label={title} style={locked ? { display: "none" } : style} />
+    <div ref={boxRef} className={styles.pdfPages} role="document" data-document-pages aria-label={title} style={locked ? { display: "none" } : style} />
   </>;
 }

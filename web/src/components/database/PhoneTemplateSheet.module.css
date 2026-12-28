@@ -9,13 +9,18 @@
 .item > button:first-child {
   flex: 1;
   min-width: 0;
-  padding-inline-end: 52px;
+  padding-inline-end: 61px;
+}
+
+/* Every template's mark, the empty page's too, in the grey of the desktop menu's. */
+.item > button:first-child > :global([data-phone-sheet-part="icon"]) {
+  color: var(--text-secondary);
 }
 
 .more {
   position: absolute;
   top: 50%;
-  inset-inline-end: 8px;
+  inset-inline-end: 17px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

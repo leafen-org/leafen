@@ -20,7 +20,7 @@ func databaseSQLUnqueriedProperties(properties []notionMCPDataSourceProperty) []
 	for _, property := range properties {
 		if len(mcpSQLiteColumns(property)) == 0 {
 			unqueried = append(unqueried, databaseSQLUnqueried{
-				Name: strings.TrimSpace(property.Name), Type: mcpNotionPropertyType(property.Type),
+				Name: property.Name, Type: mcpNotionPropertyType(property.Type),
 			})
 		}
 	}

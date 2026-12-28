@@ -15,6 +15,7 @@ import { wordsChosenByPerson } from "./inputMethodChoice";
 import { chosenCommentText } from "./nativeTiptapChosenComment";
 import { nativeTiptapSelectionContext, nativeTiptapSelectionIntoTable } from "./nativeTiptapSelectionContext";
 import { requestNativeTiptapEquation, requestNativeTiptapLinkEdit } from "./nativeTiptapInlineUiEvents";
+import { caretAfterEquation } from "./caretAfterEquation";
 import { InlineEquationEditor } from "./InlineEquationEditor";
 import { PhoneMenuHeader } from "./PhoneMenuHeader";
 import { currentStripPanel } from "./stripPanelState";
@@ -209,18 +210,14 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
       if (words) change(words);
     });
   }
-  // A title's equation takes the place of its words.
-  const makeEquation = (tex: string) => close(words => {
-    const atom = words.field.schema.nodes.nativeAtom;
-    if (!atom || !tex.trim()) return;
-    const { from, to } = words.field.state.selection;
-    words.field.chain().focus().command(({ tr }) => {
-      tr.replaceWith(from, to, atom.create({ text: tex, payload: JSON.stringify({ equation: tex }) }));
-      return true;
-    }).run();
+  // A title's equation takes the place of its words; with none typed, or closed without Done, they stay as they were.
+  const makeEquation = (tex: string) => close(({ field }) => {
+    const atom = field.schema.nodes.nativeAtom, made = atom && tex.trim(), { from, to } = field.state.selection, { tr } = field.state;
+    if (made) tr.replaceWith(from, to, atom.create({ text: tex, payload: JSON.stringify({ equation: tex }) }));
+    field.view.dispatch(caretAfterEquation(tr, made ? from + 1 : to));
   });
   const sheetShown = sheet?.kind === "equation" ? <InlineEquationEditor anchor={wordsPlace(sheet)} initial={sheetWords(sheet)}
-    onPreview={() => {}} onDone={makeEquation} onCancel={() => close()} />
+    onPreview={() => {}} onDone={makeEquation} onCancel={() => makeEquation("")} />
     : sheet?.strip ? <ColorPanel onClose={() => close()} onColor={token => close(words => words.color(token))} />
     : sheet ? <SelectionSheet sheet={sheet} adapter={adapter} onClose={() => close()}
     onColor={token => close(words => words.color(token))} onLink={(href, named) => close(words => words.setLink(href, named))} /> : null;

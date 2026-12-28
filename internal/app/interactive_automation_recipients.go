@@ -49,22 +49,22 @@ func normalizeInteractiveAutomationRecipientSources(sources []interactiveAutomat
 // A schedule has no clicking person or triggering row. Its execution principal
 // authorizes it; that principal is not impersonated as a notification recipient.
 func (formulas *interactiveAutomationFormulas) contextScope() (databaseFormulaScope, error) {
-	people := newDatabaseFormulaPeople(formulas.app, nil)
+	people, language := newDatabaseFormulaPeople(formulas.app, nil), ""
 	if formulas.resolver != nil {
-		people = formulas.resolver.context.People
+		people, language = formulas.resolver.context.People, formulas.resolver.context.FormulaTime.Language
 	}
 	person := func(id string) any {
 		if id == "" {
 			return nil
 		}
-		return people.personReference(id, "")
+		return people.personReference(id, "", language)
 	}
 	actor := formulas.authorization.Workspace.PrincipalID
 	creator := ""
-	if formulas.source.Kind == "database_event" {
+	if formulas.source.Kind == interactiveAutomationSourceEvent {
 		actor = formulas.source.ActorID
 	}
-	if formulas.source.Kind == "database_schedule" {
+	if formulas.source.Kind == interactiveAutomationSourceSchedule {
 		actor = ""
 	} else if formulas.source.TriggerRowID != "" {
 		creator = formulas.row.CreatedBy

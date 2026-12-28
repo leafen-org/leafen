@@ -95,8 +95,9 @@
     "workspaceMoved": "Không gian làm việc của trang này đã được chuyển sang máy chủ khác nên không thể chỉnh sửa tại đây.",
     "workspaceSending": "Không gian làm việc của trang này đang được chuyển sang máy chủ khác nên không thể chỉnh sửa tại đây.",
     "workspaceMoving": "Trang này đang được di chuyển sang một không gian làm việc khác nên tạm thời không thể mở được. Trang sẽ mở lại khi đã chuyển xong.",
-    "movingBack": "Hiện chỉ có thể đọc trang này, vì các khối được di chuyển giữa trang này và một trang khác đang bị kẹt khi chuyển về chỗ cũ. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi các khối đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng trang trong Quản trị máy chủ → Bản sao lưu.",
-    "workspaceMovingBack": "Hiện chỉ có thể đọc trang này, vì trang đang bị kẹt khi chuyển về từ không gian làm việc khác. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi trang đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng trang trong Quản trị máy chủ → Bản sao lưu."
+    "movingBack": "Hiện chỉ có thể đọc nội dung này, vì các khối hoặc một cơ sở dữ liệu được di chuyển đến trang khác đang bị kẹt khi chuyển về chỗ cũ. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi chúng đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng chúng trong Quản trị máy chủ → Bản sao lưu.",
+    "workspaceMovingBack": "Hiện chỉ có thể đọc trang này, vì trang đang bị kẹt khi chuyển về từ không gian làm việc khác. Không có gì bị mất. Bạn có thể chỉnh sửa lại khi trang đã về chỗ cũ; nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng trang trong Quản trị máy chủ → Bản sao lưu.",
+    "databaseMovingBack": "Một cơ sở dữ liệu đang được di chuyển đã bị kẹt khi chuyển về chỗ cũ, nên hiện không thể thay đổi cơ sở dữ liệu đó, và không thể di chuyển, nhân bản, chia sẻ hoặc xóa toàn bộ trang này. Không có gì bị mất, và bạn vẫn có thể chỉnh sửa văn bản cùng các cơ sở dữ liệu khác. Nếu bị kẹt khoảng một ngày, quản trị viên máy chủ có thể giải phóng cơ sở dữ liệu trong Quản trị máy chủ → Bản sao lưu."
   },
   "offlinePill": {
     "label": "Ngoại tuyến",
@@ -106,6 +107,13 @@
     "retryHint": "Nhấn để thử kết nối ngay",
     "heldLabel": "Chưa lưu",
     "heldHint": "Nhấn để xem lại thông báo"
+  },
+  "liveLost": {
+    "label": "Không có kết nối trực tiếp",
+    "tip": "Bạn đã kết nối với máy chủ, nhưng không mở được kết nối trực tiếp. Những gì bạn nhập trong trang này được giữ trên thiết bị này và sẽ gửi khi có kết nối. Mạng của bạn, hoặc proxy phía trước máy chủ, có thể đang chặn chúng.",
+    "tipReadOnly": "Bạn đã kết nối với máy chủ, nhưng không mở được kết nối trực tiếp, nên những gì người khác thay đổi không hiển thị ngay. Mạng của bạn, hoặc proxy phía trước máy chủ, có thể đang chặn chúng.",
+    "notice": "Không có kết nối trực tiếp · Những gì bạn nhập trong trang này được giữ trên thiết bị này và gửi khi có kết nối",
+    "noticeReadOnly": "Không có kết nối trực tiếp · Những gì người khác thay đổi không hiển thị ngay"
   },
   "unsavedMark": {
     "saving": "Đang lưu…",

@@ -61,6 +61,18 @@ export function restoreClosedFor(page: Pick<Page, "restoreClosed">, trashRoot: P
 }
 
 /**
+ * What keeps the reader from deleting a page in the trash for good
+ * (deleteClosed, read with it; the server's page_permanent_delete_access.go),
+ * none when they may: its band's and its line's delete are dim with why then.
+ * A page under the one it went there with has that page's access, so it is
+ * kept from them as that page is; where that page alone may not leave its
+ * place, the ones under it still go.
+ */
+export function deleteClosedFor(page: Pick<Page, "deleteClosed">, trashRoot: Pick<Page, "deleteClosed"> | null | undefined): Page["deleteClosed"] {
+  return page.deleteClosed ?? (trashRoot?.deleteClosed === "access" ? "access" : undefined);
+}
+
+/**
  * pageTrashRoot of a page drawn here among the reader's pages, drawn again
  * as the paths read above pages come (usePagePathsAbove).
  */
@@ -83,8 +95,9 @@ function pageWithin(page: Page, ancestorId: string, pageById: (id: string) => Pa
 
 /**
  * Where the reader goes when a page goes to the trash: from the page itself,
- * to the page that holds it, or, when none does, to the page they viewed
- * before in its workspace, outside the trash (a page of another workspace
+ * to the page that holds it — a database's page too, which their list of
+ * pages doesn't hold and the path read above it names — or, when none does,
+ * to the page they viewed before in its workspace, outside the trash (a page of another workspace
  * viewed since is passed over) — its home where there is none. From a page
  * under it they stay, the page drawn under the trash's band however long it
  * is, and from anywhere else too.
@@ -97,7 +110,7 @@ export function routeAfterTrashing(
 ): string | null {
   if (openPageId !== trashed.id || !pageById(openPageId)) return null;
   if (trashed.parentId) {
-    const parent = pageById(trashed.parentId);
+    const parent = pageById(trashed.parentId) ?? knownPathPage(trashed.parentId);
     return parent && !pageTrashRoot(parent, pageById) ? pageHref(parent.id) : PAGES_PATH;
   }
   for (const id of opened) {

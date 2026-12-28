@@ -25,6 +25,7 @@
     "pickDate": "Επιλογή ημερομηνίας",
     "untilAction": "Επαλήθευση έως αυτή την ημέρα",
     "verified": "Επαληθευμένο",
+    "expired": "Έληξε η επαλήθευση",
     "someone": "κάποιος",
     "verifiedUntil": "Έως {{date}}",
     "verifiedIndefinitelyTip": "Επαληθεύτηκε από <name>{{name}}</name> χωρίς ημερομηνία λήξης",

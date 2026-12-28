@@ -41,18 +41,25 @@ body {
 .window h2 { font-size: 16px; margin: 0; }
 .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
 .acts p { flex-basis: 100%; margin: 0; }
+.hooks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hooks li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.hooks li > div { min-width: 0; }
+.hooks p { margin: 0; overflow-wrap: anywhere; }
+.hooks button { flex: none; }
 .pick { display: flex; gap: 8px; align-items: flex-start; }
 .card button { align-self: flex-start; }
 .uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .uses li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 /* A name in what someone is asked is another's words, on a ground of its own: one written like the end of a sentence, or with a
    closing quotation mark in it, is still seen to be the name's. */
-.card bdi { background: var(--name); border-radius: 4px; padding: 1px 4px; box-decoration-break: clone; overflow-wrap: anywhere; }
+.card bdi, .login-said bdi { background: var(--name); border-radius: 4px; padding: 1px 4px; box-decoration-break: clone; overflow-wrap: anywhere; }
 .uses .says { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .uses .cut { margin-inline-start: auto; }
 .uses .why { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.45; }
 .unreviewed { color: var(--warn); font-size: 13px; line-height: 1.45; }
 .asking { width: min(520px, calc(100vw - 32px)); box-sizing: border-box; margin: 48px auto auto; font-size: 14px; }
+/* What it asks can be scrolled clear of the card that says whose account this is (shared-web signedInByLink.css). */
+#place:has(> .asking) { flex: 1 0 auto; padding-block-end: var(--leafen-early-access-room, 0px); }
 .asking h2 { font-size: 18px; margin: 0; }
 .asking p, .window p { margin: 0; }
 .first, .first:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
@@ -67,7 +74,17 @@ body {
 .seat-notice button:hover { background: none; text-decoration: underline; }
 .fields { display: flex; flex-direction: column; gap: 10px; }
 .fields label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
-.fields input { font: inherit; color: inherit; background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.fields .goes { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.fields .goes[hidden] { display: none; }
+.fields .goes bdi { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.fields .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
+.fields .checks legend { padding: 0 0 4px; color: var(--muted); }
+.fields .checks label { flex-direction: row; align-items: center; gap: 6px; color: inherit; }
+.fields input:not([type="checkbox"]) { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+/* A login just connected, said over the foot of the app's screen for a while (login.ts sayConnected). */
+.login-said { position: fixed; inset-block-end: 12px; inset-inline: 12px; z-index: 2; width: fit-content; max-width: 560px; margin-inline: auto; box-sizing: border-box; display: flex; flex-wrap: wrap;
+  gap: 8px; align-items: center; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.16); font-size: 13px; }
+.login-said p { margin: 0; flex: 1 1 240px; overflow-wrap: anywhere; }
 /* An invite link just made, chosen whole as it is pressed (guestLink.ts). */
 .window .link { font: inherit; color: inherit; width: 100%; box-sizing: border-box; background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
 /* The windows files come to the app by, and the drive's own over its screen (uploads.ts, driveWindow.ts). */
@@ -87,7 +104,10 @@ body {
 /* A press meant for what stood there before reaches nothing inside it either. */
 .window[data-presses-wait] iframe { pointer-events: none; }
 /* The window people are chosen in (pickPeople.ts). */
-.pick-window { max-height: calc(100vh - 32px); }
+/* What was chosen, the field and the buttons are whole at any height; the list takes what is left. */
+.pick-window { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.pick-window > :not(.pick-list) { flex-shrink: 0; }
+.pick-window > [role="status"]:empty { margin-top: -10px; }
 .pick-find { font: inherit; color: inherit; width: 100%; box-sizing: border-box; background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; }
 .pick-find:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .pick-chosen { display: flex; flex-wrap: wrap; gap: 6px; max-height: 96px; overflow-y: auto; }
@@ -104,6 +124,26 @@ body {
 .pick-name { display: flex; gap: 6px; }
 .pick-name span, .pick-under { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-under { font-size: 12px; }
+/* Low, as in a block of a page: those chosen stand in one line that scrolls, the last of them in sight, and the window has the whole of its frame. */
+@media (max-height: 480px) {
+  .pick-window { max-height: calc(100dvh - 16px); padding: 12px; gap: 8px; }
+  .pick-window > [role="status"]:empty { margin-top: -8px; }
+  .pick-window > .pick-most { display: none; }
+  .pick-window .pick-chosen { flex-wrap: nowrap; max-height: none; overflow: auto hidden; scrollbar-width: none; }
+  .pick-window .pick-chip { flex: none; max-width: 80%; white-space: nowrap; }
+  .pick-window .pick-chip span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .pick-window .pick-list { min-height: 44px; }
+}
+@media (max-height: 280px) {
+  .pick-window { padding: 8px 12px; gap: 6px; }
+  .pick-window > [role="status"]:empty { margin-top: -6px; }
+  .pick-window h2 { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-window .pick-find { padding-block: 4px; }
+  .pick-window .pick-list { min-height: 40px; }
+  .pick-window .acts { border-top: 0; padding-top: 0; }
+}
+/* A phone draws the page larger for a field of smaller letters, and leaves it so. */
+@media (pointer: coarse) { .window :is(input:not([type="radio"], [type="checkbox"]), textarea, select) { font-size: 16px; } }
 .guest-screen { border: 0; width: 100vw; height: 100vh; display: block; }
 /* The window of an app's management (manage.ts), its parts one under another. */
 .manage-window { max-height: calc(100vh - 32px); overflow-y: auto; }
@@ -129,6 +169,7 @@ body {
 .manage-export progress { width: 100%; }
 .manage-log { gap: 8px; }
 .manage-log li { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.manage-log li:focus-visible { outline-offset: 4px; }
 /* Whose the app is, under the screen a guest writes in (guestHost.ts): always there, a long contact read by scrolling it. */
 #place:has(> .guest-host) { flex-direction: column; }
 #place > .guest-screen:has(+ .guest-host) { width: 100%; height: auto; min-height: 0; }

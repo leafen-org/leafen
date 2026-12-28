@@ -25,6 +25,7 @@
     "pickDate": "දිනයක් තෝරන්න",
     "untilAction": "මෙම දිනය දක්වා සත්‍යාපනය කරන්න",
     "verified": "සත්‍යාපිතයි",
+    "expired": "සත්‍යාපිතයි කල් ඉකුත් විය",
     "someone": "යමෙක්",
     "verifiedUntil": "{{date}} දක්වා",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> විසින් අවසන් දිනයක් නොමැතිව සත්‍යාපනය කර ඇත",

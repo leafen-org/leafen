@@ -3,6 +3,7 @@ import { Fragment, useContext, useEffect, useRef, useState } from "react";
 import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { ReplaceStep } from "@tiptap/pm/transform";
 import { useProductPages } from "@/components/product/productPagesContext";
+import type { InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { InviteAndMentionPanel, inviteMentionDoneText } from "@/components/page/InviteAndMentionPanel";
 import { popoverRectAt } from "@/lib/popoverPlacement";
 import { makeAnchoredSubPage, makePageUnder } from "./anchoredSubPage";
@@ -448,11 +449,11 @@ export function NativeTiptapMenus() {
   }
   // Whom an "@" invited is mentioned where the "@" was, with the notice
   // "〈주소〉님을 초대했습니다." (a database cell's too).
-  async function mentionInvited(request: PageRequest, emails: string[]) {
+  async function mentionInvited(request: PageRequest, emails: string[], accounts: InvitedAccounts) {
     const current = latest.current.adapter;
     toast?.notify(inviteMentionDoneText(emails), "success");
     if (!current.session) return;
-    const words = await invitedPersonMentions(current.session, current.workspaceId, emails).catch(() => {
+    const words = await invitedPersonMentions(current.session, current.workspaceId, emails, accounts).catch(() => {
       toast?.notify(i18next.t("topBar:inviteMention.notPlaced"), "error");
       return [];
     });
@@ -551,6 +552,6 @@ export function NativeTiptapMenus() {
       onStatus={adapter.moveContext.onStatus} />}
     {inviting && adapter.session ? <InviteAndMentionPanel session={adapter.session} pageId={adapter.pageId} invite={inviting.name}
       anchor={() => popoverRectAt(inviting.anchor)} byLine onBack={() => setInviting(null)} onClose={() => setInviting(null)}
-      onInvited={emails => void mentionInvited(inviting.request, emails)} /> : null}
+      onInvited={(emails, accounts) => void mentionInvited(inviting.request, emails, accounts)} /> : null}
   </>;
 }

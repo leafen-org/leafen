@@ -121,7 +121,7 @@ export function invitationEndedText(caught: unknown, t: TFunction): string {
 // What holds a page of a guest invite link taken meanwhile, as the server
 // names it (page_guest_link_held.go): its blocks moved, its copy, a wiki's
 // change, or a move of it stuck on its way back.
-const GUEST_LINK_PAGE_HELD = new Set(["moving", "copying", "wiki", "movingBack", "workspaceMovingBack"]);
+const GUEST_LINK_PAGE_HELD = new Set(["moving", "copying", "wiki", "movingBack", "workspaceMovingBack", "databaseMovingBack"]);
 
 /**
  * A guest invite link refused because an operation holds one of its pages a

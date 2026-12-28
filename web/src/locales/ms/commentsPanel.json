@@ -104,6 +104,9 @@
     "replyKeptInPageField": "Perbincangan ini telah dipadam di tempat lain dalam tempoh tersebut, jadi balasan yang sedang anda tulis telah dipindahkan ke medan ‘Tambah komen’ halaman.",
     "resolvedMeanwhile": "Perbincangan ini telah pun diselesaikan di tempat lain dalam tempoh tersebut.",
     "reopenedMeanwhile": "Perbincangan ini telah pun dibuka semula di tempat lain dalam tempoh tersebut.",
+    "changedMeanwhile": "Komen ini telah diubah di tempat lain sementara itu, jadi ia kekal seperti sedia ada.",
+    "deletedStays": "Komen yang dipadam tidak boleh dipulihkan.",
+    "settlingStays": "Halaman atau perbincangan ini berubah sementara itu, jadi tindakan ini tidak dapat dibuat asal. Halaman tidak berubah.",
     "failed": "Tidak dapat mengubah perbincangan. Cuba lagi.",
     "suggestFailed": "Tidak dapat menambah cadangan. Cuba lagi.",
     "loadFailed": "Tidak dapat memuatkan komen. Cuba lagi."

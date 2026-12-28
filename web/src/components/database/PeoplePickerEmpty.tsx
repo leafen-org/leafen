@@ -9,6 +9,7 @@ import { usePeopleInviteOffer } from "../editor/mentionInvite";
 import { isInviteAddress } from "../page/topBarShareModel";
 import { useProductPagesSelect } from "../product/productPagesStore";
 import { INVITED_PERSON_STATUS } from "@/lib/organizationPeopleSearch";
+import type { InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { loadSession } from "@/lib/authSessionStore";
 import styles from "./databaseSheet";
 
@@ -34,8 +35,8 @@ export function PeoplePickerEmpty({ query, label, invitePageId, session, admit, 
   session?: Session | null;
   /** Whether the picker takes these addresses (InviteAndMentionPanel's `admit`). */
   admit?(emails: string[], signal: AbortSignal): Promise<boolean>;
-  /** The addresses invited, for the picker to choose whoever now has an account. */
-  onInvited?(emails: string[]): void;
+  /** The addresses invited, for the picker to choose whoever now has an account, and whom of them their account was shared with. */
+  onInvited?(emails: string[], accounts: InvitedAccounts): void;
 }) {
   const { t } = useTranslation("propertyCell");
   const rowRef = useRef<HTMLButtonElement>(null);

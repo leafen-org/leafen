@@ -30,6 +30,9 @@ export function boardColumnLanding(column: HTMLElement, y: number, dragged: Drag
   return { card: near.card.dataset.rowId!, side: boardCardSide(dragged, near.card, y > near.box.top + near.box.height / 2) };
 }
 
+/** A board's way of taking a card: its drags' own scope, the card put in a column (and sub-group) at an index, and whether that takes it. */
+export type BoardCardDrop = { dragScope: string; onDropAt(groupKey: string, index: number, laneKey?: string): void; canTakeCard(groupKey: string, laneKey?: string): boolean };
+
 const sameOver = (left: BoardColumnOver, right: BoardColumnOver) => left === right
   || (typeof left === "object" && typeof right === "object" && left?.card === right?.card && left?.side === right?.side);
 
@@ -46,7 +49,7 @@ const boardRooms = new WeakMap<HTMLElement, { columns: Set<HTMLElement>; close()
  * as much again being that column's (the line moves to the next column 23px
  * before it, whatever the card was held by); in a board split
  * by sub-groups, that column's cell whose sub-group the height falls in —
- * a sub-group's head and the room above it its own, under the last its —
+ * a sub-group's head and the room above it its own, folded too, under the last its —
  * where boardColumnLanding puts it by the height. Past the last column's
  * end, none. Taken only over a column, a card let go under a short column's
  * last card stayed where it was.

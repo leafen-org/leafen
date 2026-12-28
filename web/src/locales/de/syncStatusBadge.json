@@ -101,8 +101,9 @@
     "workspaceMoved": "Der Workspace dieser Seite wurde auf einen anderen Server verschoben, daher kann sie hier nicht bearbeitet werden.",
     "workspaceSending": "Der Workspace dieser Seite wird gerade auf einen anderen Server verschoben, daher kann sie hier nicht bearbeitet werden.",
     "workspaceMoving": "Diese Seite wird gerade in einen anderen Workspace verschoben und kann deshalb für einen Moment nicht geöffnet werden. Sobald sie dort angekommen ist, lässt sie sich wieder öffnen.",
-    "movingBack": "Diese Seite kann vorerst nur gelesen werden, weil Blöcke, die zwischen ihr und einer anderen Seite verschoben wurden, beim Zurückverschieben feststecken. Es ist nichts verloren gegangen. Sobald sie zurück sind, kannst du die Seite wieder bearbeiten; stecken sie etwa einen Tag lang fest, kann ein Server-Admin die Seite unter Serververwaltung → Backups wieder bearbeitbar machen.",
-    "workspaceMovingBack": "Diese Seite kann vorerst nur gelesen werden, weil sie beim Zurückverschieben aus einem anderen Workspace feststeckt. Es ist nichts verloren gegangen. Sobald sie zurück ist, kannst du sie wieder bearbeiten; steckt sie etwa einen Tag lang fest, kann ein Server-Admin sie unter Serververwaltung → Backups wieder bearbeitbar machen."
+    "movingBack": "Hier kannst du vorerst nur lesen, weil Blöcke oder eine Datenbank, die auf eine andere Seite verschoben wurden, beim Zurückverschieben feststecken. Es ist nichts verloren gegangen. Sobald sie zurück sind, kannst du wieder bearbeiten; stecken sie etwa einen Tag lang fest, kann ein Server-Admin sie unter Serververwaltung → Backups wieder bearbeitbar machen.",
+    "workspaceMovingBack": "Diese Seite kann vorerst nur gelesen werden, weil sie beim Zurückverschieben aus einem anderen Workspace feststeckt. Es ist nichts verloren gegangen. Sobald sie zurück ist, kannst du sie wieder bearbeiten; steckt sie etwa einen Tag lang fest, kann ein Server-Admin sie unter Serververwaltung → Backups wieder bearbeitbar machen.",
+    "databaseMovingBack": "Eine Datenbank, die verschoben wurde, steckt beim Zurückverschieben fest. Daher kann sie vorerst nicht geändert werden, und diese Seite kann nicht als Ganzes verschoben, dupliziert, geteilt oder gelöscht werden. Es ist nichts verloren gegangen, und du kannst den Text und die anderen Datenbanken weiterhin bearbeiten. Steckt sie etwa einen Tag lang fest, kann ein Server-Admin sie unter Serververwaltung → Backups wieder bearbeitbar machen."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Klicke, um jetzt eine Verbindung herzustellen",
     "heldLabel": "Nicht gespeichert",
     "heldHint": "Klicken, um den Hinweis erneut zu sehen"
+  },
+  "liveLost": {
+    "label": "Keine Live-Verbindung",
+    "tip": "Du bist mit dem Server verbunden, aber Live-Verbindungen kommen nicht zustande. Was du auf dieser Seite tippst, wird auf diesem Gerät behalten und gesendet, sobald eine zustande kommt. Dein Netzwerk oder ein Proxy vor dem Server blockiert sie möglicherweise.",
+    "tipReadOnly": "Du bist mit dem Server verbunden, aber Live-Verbindungen kommen nicht zustande, daher erscheint nicht sofort, was andere ändern. Dein Netzwerk oder ein Proxy vor dem Server blockiert sie möglicherweise.",
+    "notice": "Keine Live-Verbindung · Was du auf dieser Seite tippst, wird auf diesem Gerät behalten und gesendet, sobald es eine gibt",
+    "noticeReadOnly": "Keine Live-Verbindung · Was andere ändern, erscheint nicht sofort"
   },
   "unsavedMark": {
     "saving": "Wird gespeichert …",

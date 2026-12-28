@@ -7,6 +7,7 @@ import { fieldChosenForTyping } from "../editor/nativeTiptapFocus";
 import { SelectionToolbarView, type SelectionToolbarPage } from "../editor/SelectionToolbarView";
 import { fieldPageAround } from "../editor/selectionToolbarPlace";
 import type { SelectionLinkPages } from "../editor/SelectionToolbarLinkPicker";
+import { caretAfterEquation } from "../editor/caretAfterEquation";
 import { InlineEquationEditor } from "../editor/InlineEquationEditor";
 import { selectionColorChange, type SelectionToolbarMark } from "../editor/selectionToolbarModel";
 import { rememberUsedEditorColor } from "../editor/colorMemory";
@@ -21,13 +22,15 @@ import { editorHoldsPageFocus } from "../editor/editorHoldsPageFocus";
 import { wordsChosenByPerson } from "../editor/inputMethodChoice";
 
 type StoredRange = { start: number; end: number };
+/** The field whose words it is for: a cell's, or a page's title (usePageTitleLinks). */
+type ToolbarField = Pick<RichTextCellEngine, "editor" | "read" | "replace" | "selection">;
 
 /**
  * The text selected in the cell and where it is drawn, or null: the box of
  * its lines, its right edge where the farthest of them ends, as the page's
  * panel measures chosen words (selectionToolbarPlace).
  */
-function selectedCellRange(core: RichTextCellEngine, toolbar?: HTMLElement | null): { range: StoredRange; rect: DOMRect } | null {
+function selectedCellRange(core: ToolbarField, toolbar?: HTMLElement | null): { range: StoredRange; rect: DOMRect } | null {
   const { editor } = core;
   // Words an input method holds chosen (a conversion's clause) take no bar (wordsChosenByPerson).
   if (editor.isDestroyed || (!editorHoldsPageFocus(editor) && !toolbar?.contains(document.activeElement)) || !wordsChosenByPerson(editor.view)) return null;
@@ -55,10 +58,10 @@ const LINK_COPY_BOUNDS = 2048;
  * a line. A cell's text turns into no block.
  */
 export function RichTextCellToolbar({ core, linkRequest, layout, onComment, linkPages, linkOnly = false, marksLinkTarget = false }: {
-  core: RichTextCellEngine;
+  core: ToolbarField;
   /** Whether the words its link window links are drawn as its target while it is open. */
   marksLinkTarget?: boolean;
-  /** No bar over chosen words, only ⌘K's link box: a database's name's. */
+  /** No bar over chosen words, only ⌘K's link box: a database's name's, a page's title's. */
   linkOnly?: boolean;
   /** Changes when ⌘K asks for the link editor. */
   linkRequest: number;
@@ -207,7 +210,12 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
 
   if (equation) {
     return <InlineEquationEditor anchor={equation.anchor} initial={equation.initial} onPreview={() => {}} onDone={finishEquation}
-      onCancel={() => { setEquation(null); editor.view.focus(); }} />;
+      onCancel={() => {
+        setEquation(null);
+        if (editor.isDestroyed) return;
+        const { state, view } = editor;
+        view.dispatch(caretAfterEquation(state.tr, state.selection.to)); view.focus();
+      }} />;
   }
   if (!rect || !format || linkOnly && !linkOpen) return null;
   const view = (

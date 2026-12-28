@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/appengine"
@@ -55,6 +57,9 @@ type endpointPart struct {
 	// Reaches are those of network.relay its runs may call while it answers
 	// anyone with no login, in an app whose guests have actions.
 	Reaches []string `json:"reaches,omitempty"`
+	// Short is the short address a public endpoint wishes for, /<short> at the
+	// server's own, which the administrator gives it or not (endpoint_short.go).
+	Short string `json:"short,omitempty"`
 }
 
 func (manifest Manifest) checkEndpoints() error {
@@ -80,6 +85,9 @@ func (manifest Manifest) checkEndpoints() error {
 		}
 		if endpoint.Pages && !endpoint.Public {
 			return fmt.Errorf("endpoints %s serves pages only as a public endpoint (public)", endpoint.Key)
+		}
+		if err := endpoint.checkShort(); err != nil {
+			return err
 		}
 		takes := endpoint.Methods
 		if len(takes) == 0 {
@@ -118,7 +126,7 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 	}
 	public := false
 	if endpoint.Public {
-		opened, err := service.endpointOpened(request.Context(), app.manifest.ID, endpoint.Key)
+		opened, _, err := service.endpointStanding(request.Context(), app.manifest.ID, endpoint.Key)
 		if err != nil {
 			plain(http.StatusInternalServerError, "Leafen couldn't read the app.")
 			return
@@ -160,6 +168,7 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		plain(refused, said)
 		return
 	}
+	release = sync.OnceFunc(release)
 	defer release()
 	if request.ContentLength > endpointFileBytes {
 		plain(http.StatusRequestEntityTooLarge, "A request's body is at most 32 MB here.")
@@ -183,27 +192,18 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		defer kept.drop()
 		body, hosts["leafen_body_read"] = nil, kept.read()
 	}
-	headers := map[string]string{}
-	for name, values := range request.Header {
-		switch lower := strings.ToLower(name); {
-		case lower == "cookie" || lower == "proxy-authorization":
-		// A public endpoint's callers sign in to the app itself.
-		case lower == "authorization" && !public:
-		default:
-			headers[lower] = strings.Join(values, ", ")
-		}
-	}
-	prefix := EndpointsPrefix + app.manifest.Slug + "/" + endpoint.Key + "/"
+	prefix := endpointPath(app.manifest.Slug, endpoint.Key)
 	told := map[string]any{"key": endpoint.Key, "method": request.Method, "path": "/" + request.PathValue("path"),
-		"query": request.URL.RawQuery, "headers": headers, "body": base64.StdEncoding.EncodeToString(body), "public": public}
+		"query": request.URL.RawQuery, "headers": outbound.EndpointHeaders(request.Header, public), "body": base64.StdEncoding.EncodeToString(body), "public": public}
 	if kept != nil {
 		told["bodyFile"] = map[string]int64{"size": kept.size}
 	}
 	if origin, err := service.origin(request); err == nil {
 		told["address"] = origin + prefix
 	}
-	output, err := service.perform(request.Context(), performance{app: app, person: identity, action: endpoint.Action, by: byEndpoint, reaches: endpoint.Reaches,
-		told: map[string]any{"endpoint": told}, made: request, asks: &asksOfRun{}, hosts: hosts})
+	run := performance{app: app, person: identity, action: endpoint.Action, by: byEndpoint, reaches: endpoint.Reaches,
+		told: map[string]any{"endpoint": told}, made: request, asks: &asksOfRun{}, hosts: hosts}
+	output, err := service.perform(request.Context(), run)
 	if err != nil {
 		plain(http.StatusBadGateway, "The app didn't answer.")
 		return
@@ -214,6 +214,8 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		Body        string            `json:"body"`
 		BodyBase64  string            `json:"bodyBase64"`
 		PackageFile string            `json:"packageFile"`
+		Keeps       bool              `json:"keeps"`
+		File        string            `json:"file"`
 	}{}
 	if json.Unmarshal(output, &answered) != nil {
 		plain(http.StatusBadGateway, "The app's answer didn't read.")
@@ -224,7 +226,7 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		status = http.StatusOK
 	}
 	if answered.PackageFile != "" {
-		service.servePage(response, request, app, endpoint, answered.PackageFile, status, plain)
+		service.servePage(response, request, app, endpoint, answered.PackageFile, answered.Keeps, status, plain)
 		return
 	}
 	data := []byte(answered.Body)
@@ -238,7 +240,7 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		plain(http.StatusBadGateway, "The app's answer is too large.")
 		return
 	}
-	header := response.Header()
+	header, headers := response.Header(), http.Header{}
 	for name, value := range answered.Headers {
 		canonical := http.CanonicalHeaderKey(name)
 		// Header names are matched whatever their case: "dav" is DAV.
@@ -249,34 +251,67 @@ func (service *Service) serveEndpoint(response http.ResponseWriter, request *htt
 		if canonical == "Location" && !outbound.EndpointLocationAllowed(value, prefix) {
 			continue
 		}
-		header.Set(canonical, value)
+		headers.Set(canonical, value)
 	}
-	outbound.SealAnswer(header)
+	if answered.File != "" {
+		// Its run is over, and the bytes hold up no one else's: nor what was
+		// asked with, however long they take to go to whoever reads them.
+		release()
+		if kept != nil {
+			kept.drop()
+		}
+		run.told, run.hosts = nil, nil
+		service.serveEndpointFile(response, request, endpoint, run, answered.File, headers, plain)
+		return
+	}
+	maps.Copy(header, headers)
+	sealEndpoint(header, endpoint, public)
 	response.WriteHeader(status)
 	if request.Method != http.MethodHead {
 		_, _ = response.Write(data)
 	}
 }
 
+// sealEndpoint is SealAnswer for an endpoint's.
+func sealEndpoint(header http.Header, endpoint endpointPart, public bool) {
+	outbound.SealAnswer(header)
+	if public && endpoint.Pages {
+		// Its pages have no origin, so what they show of its answers — a picture, a sound — is another's to them; and it answers anyone.
+		header.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	}
+}
+
 // endpointView is one of an app's endpoints as people see it: where a
-// program reaches it, and for a public one whether an administrator opened it.
+// program reaches it, and for a public one whether an administrator opened it
+// and the short address they gave it: ShortHeld once a release of Leafen's put
+// something of its own there, and Wish the one the app asks for, "" where it
+// can't have that one.
 type endpointView struct {
 	Key     string `json:"key"`
 	Name    string `json:"name"`
 	Address string `json:"address"`
 	Public  bool   `json:"public,omitempty"`
 	Open    bool   `json:"open,omitempty"`
+
+	Short     string  `json:"short,omitempty"`
+	ShortHeld bool    `json:"shortHeld,omitempty"`
+	Wish      *string `json:"wish,omitempty"`
 }
 
 // endpointsOf are an app's endpoints with their addresses.
 func (service *Service) endpointsOf(request *http.Request, app *installed, language string) []endpointView {
-	origin, _ := service.origin(request)
+	origin, _ := service.outward(request)
 	views := []endpointView{}
 	for _, endpoint := range app.manifest.Endpoints {
 		view := endpointView{Key: endpoint.Key, Name: nameIn(endpoint.Name, language),
-			Address: origin + EndpointsPrefix + app.manifest.Slug + "/" + endpoint.Key + "/", Public: endpoint.Public}
+			Address: origin + endpointPath(app.manifest.Slug, endpoint.Key), Public: endpoint.Public}
 		if endpoint.Public {
-			view.Open, _ = service.endpointOpened(request.Context(), app.manifest.ID, endpoint.Key)
+			view.Open, view.Short, _ = service.endpointStanding(request.Context(), app.manifest.ID, endpoint.Key)
+			view.ShortHeld = view.Short != "" && service.rootNameHeld(view.Short)
+		}
+		if endpoint.Short != "" {
+			wish := service.wishedShort(request.Context(), app, endpoint)
+			view.Wish = &wish
 		}
 		views = append(views, view)
 	}

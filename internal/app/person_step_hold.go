@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -100,7 +99,7 @@ func holdPersonStep(event *core.RequestEvent) error {
 	if len(encoded) > maxPersonStepBody {
 		return apiError(event, http.StatusBadRequest, errorCodePersonStepInvalid, "The request is too long to keep as a step.")
 	}
-	replaced, err := savePersonStep(event.App, step)
+	replaced, err := savePersonStep(event.App, step, operation)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePersonStepInvalid, "Couldn’t keep the step.", err)
 	}
@@ -109,9 +108,10 @@ func holdPersonStep(event *core.RequestEvent) error {
 	if pending, held := event.Request.Context().Value(userKeyPendingAskKey{}).(*userKeyPendingAsk); held && pending != nil {
 		pending.asked = true
 	}
-	notifyPersonStep(event.App, step, operation, replaced != nil && operation.asksAgain(*replaced, step))
-	language := mcpScreenLanguage(event.App, key.OwnerID)
-	return event.JSON(http.StatusAccepted, personStepAnswer{PersonStep: personStepViewOf(event.App, step, operation, language, now, true)})
+	notifyPersonStep(event.App, step, operation, len(replaced) > 0 && operation.asksAgain(replaced[0], step))
+	view := personStepViewOf(event.App, step, operation, mcpScreenLanguage(event.App, key.OwnerID), now, true)
+	view.Next += personStepReplacedNext(replaced)
+	return event.JSON(http.StatusAccepted, personStepAnswer{PersonStep: view})
 }
 
 // The body a step keeps is the agent's request less what the person types.
@@ -172,17 +172,6 @@ type personStepAnswer struct {
 	PersonStep personStepView `json:"personStep"`
 }
 
-var (
-	personStepNoticeTitle  = mcpWords{"%s: 직접 넣을 것이 있습니다", "%s: something only you can enter"}
-	personStepNoticeKeep   = mcpWords{"%s: 보관할 코드가 있습니다", "%s: a code for you to keep"}
-	personStepNoticeShow   = mcpWords{"%s: 나에게만 보일 값이 있습니다", "%s: something shown to you alone"}
-	personStepNoticeAgent  = mcpWords{"%s가 준비했습니다. 설정에서 직접 넣고 저장하면 켜집니다.", "%s prepared it. Enter it yourself in Settings and save to turn it on."}
-	personStepNoticeShown  = mcpWords{"%s가 요청했습니다. 설정에서 열면 나에게만 보입니다.", "%s asked for it. It shows only to you when you open it in Settings."}
-	personStepAgentUnnamed = mcpWords{"에이전트", "An agent"}
-	// A named agent, as the Korean sentence's subject.
-	personStepAgentNamed = mcpWords{"%s(에이전트)", "%s"}
-)
-
 // asksAgain says a step asks the person for just what the one it took the
 // place of was still asking: the same fields to type and code to keep, for
 // the same thing, none of them tried yet.
@@ -193,8 +182,8 @@ func (operation personStepOperation) asksAgain(before, step storedPersonStep) bo
 
 // notifyPersonStep puts the step in its person's inbox — and so in their
 // mail and push as their settings say —, opening the settings place where
-// they type or keep what it asks: one notice for each operation, which a
-// newer step for it takes over as it takes the older step's place. An agent
+// they type or keep what it asks: one notice for each thing asked, naming it,
+// which a newer step for it takes over as it takes the older step's place. An agent
 // asking again for what still waits (again) leaves the notice as its person
 // left it, read or not; any other step is something new to do, so its notice
 // comes unread and is told of as a new one.
@@ -209,25 +198,30 @@ func notifyPersonStep(app core.App, step storedPersonStep, operation personStepO
 	if err != nil {
 		language = accountLanguageEn
 	}
-	agent := personStepAgentUnnamed.in(language)
-	if step.ConnectionName != "" {
-		agent = fmt.Sprintf(personStepAgentNamed.in(language), step.ConnectionName)
-	}
-	title, preview := personStepNoticeTitle, personStepNoticeAgent
+	title, line, unnamed := saysStepEnter, saysStepEnterLine, saysStepEnterAgentLine
 	if len(step.fields()) == 0 {
-		title = personStepNoticeKeep
+		title = saysStepKeep
 		if len(operation.shows) > 0 {
-			title, preview = personStepNoticeShow, personStepNoticeShown
+			title, line, unnamed = saysStepShow, saysStepShowLine, saysStepShowAgentLine
 		}
 	}
+	by := unnamed
+	if step.ConnectionName != "" {
+		by = line(saidText(step.ConnectionName))
+	}
 	fields := step.fields()
-	if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
+	activity := "person-step:" + step.Operation + " " + step.Path
+	if things := operation.thingsOf(step); len(things) > 0 {
+		activity += " " + appNoticeID(things...)
+		// Several may wait at once, each in the same words.
+		by = saidBeside(saidText(operation.placeOfBody(step)), by)
+	}
+	if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{productNotificationProjection{
 		ID: appNoticeID("person-step", step.ID, workspaceID), EventID: appNoticeID("person-step-event", step.ID), Anew: !again,
-		WorkspaceID: workspaceID, UserID: step.OwnerID, ActivityKey: "person-step:" + step.Operation + " " + step.Path, Kind: "system",
-		PageID: agentNoticePagePrefix + "person-step", Title: fmt.Sprintf(title.in(language), operation.titleOf(fields).in(language)),
-		Preview: appOneLine(fmt.Sprintf(preview.in(language), agent), 300),
-		Target:  personStepTarget(operation, fields), OccurredAt: step.CreatedAt, Personal: true,
-	}}, step.CreatedAt); err != nil {
+		WorkspaceID: workspaceID, UserID: step.OwnerID, ActivityKey: activity, Kind: "system",
+		PageID: agentNoticePagePrefix + "person-step",
+		Target: personStepTarget(operation, fields), OccurredAt: step.CreatedAt, Personal: true,
+	}.saying(language, title(operation.titleOf(fields)), by, "")}, step.CreatedAt); err != nil {
 		app.Logger().Warn("leafen person step notice failed", "step", step.ID, "error", err)
 	}
 }

@@ -307,10 +307,14 @@ func unlinkPageShareInheritance(
 	`).Bind(dbx.Params{
 		"role": input.Role, "now": now.UnixMilli(), "workspaceId": workspaceID, "pageId": pageID,
 		"principalType": target.Type, "principalId": target.ID, "hide": input.HideFromSearch != nil && *input.HideFromSearch,
-	}).Execute(); err != nil || input.Role != "" {
+	}).Execute(); err != nil {
 		return err
 	}
-	// Whoever removed them has the line restricting their access (page_share_unlink_notices.go).
+	err = settlePersonShares(app, pageShareHolder, workspaceID, pageID, authorization.Workspace.PrincipalID, target.Type, target.ID, input.Role, now)
+	if err != nil || input.Role != "" {
+		return err
+	}
+	// Whoever removed them has the line restricting it (page_share_unlink_notices.go).
 	return tellInheritedAccessRemoved(app, authorization, target, current, now)
 }
 

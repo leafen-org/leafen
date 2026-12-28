@@ -10,6 +10,7 @@ import { namesReadNow, plainTitleOf } from "@/lib/closedMentions";
 import { databaseBlockMembers, databaseNamingSourceIds, databaseViewBlock } from "@/lib/nativeDataSourceManagement";
 import { sourceNameNow, useSourceNamesFollowed } from "@/lib/pageNames";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
+import { sameTitle, type TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { cellSpans, cellValueFromSpans } from "@/components/database/richTextCellModel";
@@ -61,6 +62,30 @@ export function writtenBlockName(title: string, spans: readonly TextSpan[] | und
   const typed = spans?.length ? cellValueFromSpans(spans) : { value: title, spans: undefined };
   const kept = spans ? typed.spans : typed.value === before.title ? blockNameSpans(before.spans, before.title) : undefined;
   return { title: typed.value, spans: kept?.length ? kept : undefined };
+}
+
+/** A linked database's block with the name of its own given, none for an empty one. */
+export function linkedNameContent(block: GraphBlock, name: { title: string; spans?: readonly TextSpan[] }): GraphBlock["content"] {
+  const { linkedTitle: _title, linkedTitleSpans, ...content } = block.content;
+  void _title;
+  const { title, spans } = writtenBlockName(name.title, name.spans, { title: linkedDatabasePresentation(block).title, spans: linkedTitleSpans });
+  return { ...content, ...(title ? { linkedTitle: title } : {}), ...(spans ? { linkedTitleSpans: spans } : {}) };
+}
+
+/**
+ * What a name kept on its block is written over (a block write's `baseContent`): the block's content with the name it
+ * was typed on, where that isn't the one the block says now. Another named it meanwhile, then: the write is refused,
+ * and both one's words go in it (blockContentsOver.ts).
+ */
+export function blockNameBase(block: GraphBlock, typedOn: TitleValue | undefined): GraphBlock["content"] {
+  if (!typedOn) return block.content;
+  if (block.content.linkedDatabaseSource === true) {
+    const { title, titleSpans: spans } = linkedDatabasePresentation(block);
+    return sameTitle(typedOn, { title, spans }) ? block.content : linkedNameContent(block, typedOn);
+  }
+  const spans = Array.isArray(block.content.pageTitleSpans) ? block.content.pageTitleSpans as TextSpan[] : [];
+  return sameTitle(typedOn, { title: spans.map(({ text }) => text).join(""), spans }) ? block.content
+    : { ...block.content, pageTitleSpans: writtenInlineDatabaseName(typedOn.title, typedOn.spans, block) };
 }
 
 /** A linked database's own name, with its formatting, and icon, apart from its source's; none where it has none. */
@@ -254,7 +279,7 @@ export type InlineDatabasePage = {
   coverPosition: number;
   href: string;
   /** The name typed, with its formatting when the field gives it. */
-  onTitleChange: (title: string, spans?: GraphDataSource["titleSpans"]) => void;
+  onTitleChange: (title: string, spans?: GraphDataSource["titleSpans"], typedOn?: TitleValue) => void;
   /**
    * A full page's head — the page is named by its name: the words each key
    * of its rename box leaves, shown wherever the page is named before they
@@ -292,7 +317,7 @@ export function inlineDatabasePageView(
       cover: "",
       coverPosition: 50,
       href: inlineDatabaseFullPageHref(page.id, block.id),
-      onTitleChange: (title, titleSpans) => adapter.setLinkedPresentation(block, { title, titleSpans }),
+      onTitleChange: (title, titleSpans, typedOn) => adapter.setLinkedPresentation(block, { title, titleSpans }, typedOn),
       onIconChange: (icon) => adapter.setLinkedPresentation(block, { icon }),
     };
   }
@@ -323,8 +348,8 @@ export function inlineDatabasePageView(
     coverPosition: source.coverPosition ?? 50,
     href: inlineDatabaseFullPageHref(page.id, block.id),
     onTitleChange: name.own
-      ? (title, spans) => adapter.setPageNameSpans?.(block, writtenInlineDatabaseName(title, spans as TextSpan[] | undefined, block))
-      : (title, spans) => adapter.changeTitle(source, title, spans),
+      ? (title, spans, typedOn) => adapter.setPageNameSpans?.(block, writtenInlineDatabaseName(title, spans as TextSpan[] | undefined, block), typedOn)
+      : (title, spans, typedOn) => adapter.changeTitle(source, title, spans, typedOn),
     onIconChange: name.own ? (icon) => adapter.setLinkedPresentation(block, { icon }) : (icon) => adapter.changeIcon(source, icon),
     onCoverChange: (change) => adapter.changeCover(source, change),
   };

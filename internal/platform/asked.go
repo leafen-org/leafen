@@ -29,21 +29,26 @@ const (
 	askedUnits           = "units"
 	askedTables          = "tables"
 	askedEvents          = "events"
+	askedFollows         = "follows"
 	askedDriveFiles      = "driveFiles"
 	askedDriveMakes      = "driveMakes"
 	askedSharedDrives    = "sharedDrives"
 	askedNoOutside       = "noOutside"
 	askedWebRTC          = "webrtc"
 	askedWeb             = "web"
+	askedWebHTTP         = "webHttp"
 	askedMail            = "mail"
 	askedOutsidePages    = "outsidePages"
 	askedPrivateNetwork  = "privateNetwork"
 	askedRelay           = "relay"
+	askedAddresses       = "addresses"
 	askedSockets         = "sockets"
 	askedDirect          = "direct"
 	askedLogins          = "logins"
+	askedCarriedLogins   = "carriedLogins"
 	askedAccounts        = "accounts"
 	askedCredentials     = "credentials"
+	askedHooks           = "hooks"
 	askedWebhooks        = "webhooks"
 	askedEndpoints       = "endpoints"
 	askedThrough         = "through"
@@ -137,10 +142,18 @@ type askedItem struct {
 	// Host is where people log in to an outside account, and ForApp says the login is the app's own.
 	Host   string `json:"host,omitempty"`
 	ForApp bool   `json:"forApp,omitempty"`
+	// Trades is the host that trades a login's codes for tokens, and so has them, where it is another
+	// than Host or the login's registration is the app's own; Client is that registration's ID, and
+	// Same the names of the apps installed whose logins carry it too.
+	Trades string   `json:"trades,omitempty"`
+	Client string   `json:"client,omitempty"`
+	Same   []string `json:"same,omitempty"`
 	// Kinds are what the screen loads from an address itself, and Scopes what
 	// a login asks of the outside account.
 	Kinds  []string `json:"kinds,omitempty"`
 	Scopes []string `json:"scopes,omitempty"`
+	// May is what the administrator may let it do at each address of a list they keep (outbound.Mays).
+	May []string `json:"may,omitempty"`
 	// Note says more of whom a table or a set time is for (askedHidden and the others).
 	Note string `json:"note,omitempty"`
 	// Over is how a connection goes: "tls" or "https", encrypted, or "tcp".
@@ -182,6 +195,8 @@ type askedFrom struct {
 	// guestsByLink says people with no account come in by links alone, as the
 	// review asks it or as it is let, though the version opens by its address too.
 	guestsByLink bool
+	// installs says it is a package's, as its install is reviewed (askedAsIn).
+	installs bool
 }
 
 // askedRow is a kind of thing a package asks: the manifest's parts that say
@@ -234,11 +249,18 @@ func (service *Service) askedSaid(ctx context.Context, pack Package, from source
 
 // askedOf is a manifest as the list is read from it.
 func (service *Service) askedOf(ctx context.Context, manifest Manifest, language string, file func(name string) []byte) askedFrom {
-	return askedFrom{Manifest: manifest, service: service, language: language, uses: service.uses(ctx, manifest.Uses.Services, language), file: file}
+	return askedFrom{Manifest: manifest, service: service, language: language, uses: service.uses(ctx, manifest, language), file: file}
+}
+
+// askedAsIn is a package as the review of its install reads the list from it.
+func (service *Service) askedAsIn(ctx context.Context, pack Package, language string) askedFrom {
+	next := service.askedOf(ctx, pack.Manifest, language, func(name string) []byte { return pack.Files[name] })
+	next.installs, next.uses = true, service.usesOnceIn(pack.Manifest, next.uses, language)
+	return next
 }
 
 func (service *Service) askedLines(ctx context.Context, pack Package, from source, language string) ([]askedLine, []askedBox, askedFrom) {
-	next := service.askedOf(ctx, pack.Manifest, language, func(name string) []byte { return pack.Files[name] })
+	next := service.askedAsIn(ctx, pack, language)
 	// dropped read: unread, nothing is said of other apps, and the install lets none that can't be undone
 	next.links, _ = service.linksReviewed(ctx, pack, language)
 	app, held := service.app(pack.Manifest.Slug)
@@ -292,8 +314,11 @@ func headed(lines []askedLine) []askedLine {
 		slices.SortStableFunc(of, func(one, other askedLine) int { return other.width() - one.width() })
 		// What it reads could go by the ways out: said right after the widest of them.
 		if at := slices.IndexFunc(of, func(line askedLine) bool { return line.Kind == askedCarries }); at > 1 {
-			carries := of[at]
-			of = slices.Insert(slices.Delete(of, at, at+1), 1, carries)
+			carries, after := of[at], 1
+			if of[1].Kind == askedWebHTTP {
+				after = 2 // it says more of the line before
+			}
+			of = slices.Insert(slices.Delete(of, at, at+1), after, carries)
 		}
 		if none := headless[head]; none != "" && len(of) == 0 {
 			of = []askedLine{{Kind: none, Head: head, Items: []askedItem{{Key: none}}}}
@@ -307,7 +332,7 @@ func headed(lines []askedLine) []askedLine {
 // or to those it names.
 func (line askedLine) width() int {
 	switch line.Kind {
-	case askedWebRTC, askedWeb, askedThrough:
+	case askedWebRTC, askedWeb, askedWebHTTP, askedThrough, askedAddresses, askedHooks:
 		return 1
 	case askedMail:
 		if line.Items[0].Address {

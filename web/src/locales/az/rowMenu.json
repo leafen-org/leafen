@@ -66,6 +66,10 @@
     "exportsOff": "İxrac təşkilatınız və ya bu səhifənin komanda sahəsi tərəfindən deaktiv edilib.",
     "move": "Bu səhifəni köçürmək üçün tam giriş hüququ lazımdır.",
     "moveAbove": "Bu səhifəni köçürmək üçün ondan yuxarıdakı səhifəyə redaktə icazəsi lazımdır.",
+    "moveTeamspace": "Bu səhifəni köçürmək üçün onun komanda sahəsində redaktə icazəsi lazımdır.",
+    "moveSome": "Bunlardan bəzilərini köçürmək üçün daha yüksək icazə lazımdır: {{names}}",
+    "moveSomeMore_one": "Bunlardan bəzilərini köçürmək üçün daha yüksək icazə lazımdır: {{names}} və daha {{count}}",
+    "moveSomeMore_other": "Bunlardan bəzilərini köçürmək üçün daha yüksək icazə lazımdır: {{names}} və daha {{count}}",
     "trash": "Bu səhifəni zibil qutusuna köçürmək onun üstündəki səhifəyə redaktə icazəsi tələb edir."
   },
   "customize": {

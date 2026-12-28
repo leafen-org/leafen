@@ -281,6 +281,12 @@ func readPublicContentSnapshotTransaction(
 	}
 	// The pictures other sites keep that it draws (public_content_pictures.go).
 	response.Pictures, err = publicPictureSignatures(app, response)
+	if err != nil {
+		return publicContentSnapshotResponse{}, err
+	}
+	// The mark a tab that follows the page says it has read (public_content_follow.go).
+	marks, err := marksOfPublicContentWindow(response, graphCursor == "")
+	response.Mark = marks.window
 	return response, err
 }
 

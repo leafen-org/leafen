@@ -1,4 +1,5 @@
 import { changesLetGo, changesWent } from "./changesLetGo";
+import { takeOffLeft } from "./writtenAsLeft";
 
 // When what each account let go of was taken off here last (ms), by its ID.
 const LET_GO = "leafen-let-go";
@@ -8,11 +9,13 @@ const LET_GO = "leafen-let-go";
  * (changesLetGo.ts), as the database opens, before any of it is read. The
  * entries say no time of theirs, so each moment is taken off once, whichever
  * page comes to it first: what is written after stays. `keysOf` are the keys
- * an account's writing lies under.
+ * an account's writing lies under. What a page put beside it as it was left
+ * goes first.
  */
-export function takeOffLetGo(db: IDBDatabase, storeName: string, keysOf: (user: string) => (string | IDBKeyRange)[]): Promise<void> {
+export async function takeOffLetGo(db: IDBDatabase, storeName: string, keysOf: (user: string) => (string | IDBKeyRange)[]): Promise<void> {
   const gone = changesLetGo("written");
-  if (!gone.length) return Promise.resolve();
+  if (!gone.length) return;
+  await takeOffLeft(gone, (user) => keysOf(user).filter((keys) => keys instanceof IDBKeyRange));
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, "readwrite", { durability: "strict" });
     const store = transaction.objectStore(storeName);

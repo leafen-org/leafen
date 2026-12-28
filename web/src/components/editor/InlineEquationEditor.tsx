@@ -47,6 +47,7 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   block?: boolean;
   onPreview(tex: string): void;
   onDone(tex: string): void;
+  /** Closed without Done, a piece of a line's: by Escape or a press elsewhere, the caret then after it (caretAfterEquation). */
   onCancel(): void;
 }) {
   const [tex, setTex] = useState(initial);
@@ -115,7 +116,7 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   ) : null;
   if (phone) return createPortal(
     <>
-      <Backdrop className={phoneStyles.shade} onClick={close} />
+      <Backdrop className={phoneStyles.shade} onClick={() => close()} />
       <div ref={panelRef} className={phoneStyles.panel} role="dialog" aria-label={blockItemText("equation.editor")} data-inline-equation-editor="phone">
         {tex.trim() && error === null ? <EquationPreview className={phoneStyles.preview} expression={tex} /> : null}
         <div className={`${styles.panel} ${phoneStyles.fieldBand}`}>{field}{doneButton}{errorLine}</div>
@@ -125,7 +126,7 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   );
   return createPortal(
     <>
-      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={close} />
+      <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={() => close()} />
       <div ref={panelRef} className={block ? `${styles.panel} ${styles.blockPanel}` : styles.panel} role="dialog"
         aria-label={blockItemText(block ? "equation.blockEditor" : "equation.editor")} data-inline-equation-editor
         style={{ width, ...popoverPlacementStyle(place) }}>

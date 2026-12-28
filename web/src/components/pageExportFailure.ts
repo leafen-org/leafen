@@ -23,6 +23,7 @@ const CAUSES: Record<string, string> = {
   [workspaceExportErrorCodes.storageUnavailable]: "pageExport:failure.storage",
   [workspaceExportErrorCodes.databaseBusy]: "pageExport:failure.busy",
   [workspaceExportErrorCodes.documentTooLarge]: "pageExport:failure.tooLarge",
+  [workspaceExportErrorCodes.printTooLarge]: "pageExport:failure.printTooLarge",
   LEAFEN_PERMISSION_DENIED: "pageExport:failure.permission",
 };
 

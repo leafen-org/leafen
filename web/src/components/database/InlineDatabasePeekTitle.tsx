@@ -3,6 +3,7 @@ import type { GraphDataSource } from "@/contentGraph";
 import { hasExplicitPageIcon } from "@/components/page/PageIcon";
 import type { DataSourceIcon } from "@/lib/nativeDatabaseViewProductAdapter";
 import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { DatabaseTitleField, DatabaseTitleText, databaseNameReading } from "./DatabaseTitleField";
 import { DatabaseTitleIcon } from "./DatabaseTitleIcon";
@@ -31,7 +32,7 @@ export function InlineDatabasePeekTitle({ source: held, namedBy, workspaceId, pa
   nameless?: boolean;
   /** What it shows while untitled: "새 데이터베이스", or its sources' names (inlineDatabaseName). */
   placeholder?: string;
-  onChange: (title: string, spans: TextSpan[]) => void;
+  onChange: (title: string, spans: TextSpan[], typedOn?: TitleValue) => void;
   onIconChange: (icon: DataSourceIcon) => void;
 }) {
   // Named as typed in its other copies in the tab (the page's inline database name) at each key.

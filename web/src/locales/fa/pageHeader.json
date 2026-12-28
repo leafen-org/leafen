@@ -25,6 +25,7 @@
     "pickDate": "انتخاب تاریخ",
     "untilAction": "تأیید تا این تاریخ",
     "verified": "تأییدشده",
+    "expired": "تأییدشده منقضی شد",
     "someone": "یک نفر",
     "verifiedUntil": "تا {{date}}",
     "verifiedIndefinitelyTip": "تأییدشده توسط <name>{{name}}</name> بدون تاریخ پایان",

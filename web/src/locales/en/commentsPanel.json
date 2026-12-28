@@ -106,6 +106,9 @@
     "replyKeptInPageField": "This discussion was deleted elsewhere in the meantime, so the reply you were writing was moved to the page’s ‘Add a comment’ field.",
     "resolvedMeanwhile": "This discussion was already resolved elsewhere in the meantime.",
     "reopenedMeanwhile": "This discussion was already reopened elsewhere in the meantime.",
+    "changedMeanwhile": "This comment was changed elsewhere in the meantime, so it stays as it is.",
+    "deletedStays": "A deleted comment can’t be restored.",
+    "settlingStays": "The page or this discussion changed in the meantime, so this couldn’t be undone. The page is unchanged.",
     "failed": "Couldn’t change the discussion. Try again.",
     "suggestFailed": "Couldn’t leave the suggestion. Try again.",
     "loadFailed": "Couldn’t load the comments. Try again."

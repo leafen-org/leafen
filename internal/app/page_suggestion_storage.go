@@ -20,10 +20,33 @@ type suggestionReplacementWords struct {
 	added, away map[string]string
 }
 
+func suggestionReplacementWordsOf(text *crdt.YText) suggestionReplacementWords {
+	return suggestionReplacementWords{
+		added: suggestionWordsOfKind(text, textSuggestionInsert), away: suggestionWordsOfKind(text, textSuggestionDelete),
+	}
+}
+
+// revise brings the facts of a suggestion (id) up to the words and lines it
+// holds. A replacement whose new words are all taken out again is a deletion
+// of its old ones.
+func (facts *suggestionThreadFacts) revise(
+	id string, texts map[string]string, words suggestionReplacementWords, lines map[string]suggestionLines,
+) {
+	facts.Text = suggestionSummary(texts[id])
+	if facts.Kind == textSuggestionReplace {
+		facts.Text, facts.Replaced = suggestionSummary(words.added[id]), suggestionSummary(words.away[id])
+		if words.added[id] == "" {
+			facts.Kind, facts.Text, facts.Replaced = textSuggestionDelete, facts.Replaced, ""
+		}
+	}
+	if blockLines, found := lines[id]; found {
+		facts.Head, facts.Lines = blockLines.Head, blockLines.Lines
+	}
+}
+
 // saveSuggestionThreads brings the threads of the suggestions an edit made,
 // grew or changed up to their text, withdrawing a suggestion left with none,
-// and returns the edit's own thread. A replacement whose new words are all
-// taken out again is a deletion of its old ones.
+// and returns the edit's own thread.
 func saveSuggestionThreads(
 	app core.App, authorization commentAuthorization, actorID string, input suggestionCreateInput,
 	edit suggestionEdit, threads map[string]storedComment, texts map[string]string,
@@ -32,16 +55,7 @@ func saveSuggestionThreads(
 	now := time.Now().UTC()
 	revise := func(id string) (storedComment, error) {
 		body, _ := pageSuggestionThread(threads[id])
-		body.Suggestion.Text = suggestionSummary(texts[id])
-		if body.Suggestion.Kind == textSuggestionReplace {
-			body.Suggestion.Text, body.Suggestion.Replaced = suggestionSummary(words.added[id]), suggestionSummary(words.away[id])
-			if words.added[id] == "" {
-				body.Suggestion.Kind, body.Suggestion.Text, body.Suggestion.Replaced = textSuggestionDelete, body.Suggestion.Replaced, ""
-			}
-		}
-		if blockLines, found := lines[id]; found {
-			body.Suggestion.Head, body.Suggestion.Lines = blockLines.Head, blockLines.Lines
-		}
+		body.Suggestion.revise(id, texts, words, lines)
 		// A suggestion of new blocks or a break stays open for them with no
 		// text left: its lines are still listed (suggestionThreadTexts).
 		if _, structural := lines[id]; texts[id] == "" && !structural {

@@ -27,7 +27,7 @@ import {
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { TemplatesRead } from "./DatabaseTemplateMenu";
 import type { DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
-import { focusOpener } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { useDatabaseSourceLocked, useDatabaseStructureLocked } from "./databaseStructureLock";
 import { pressedByFinger } from "@/lib/lastPress";
 import { inlineEndX, readsRightToLeft } from "@/lib/readingDirection";
@@ -72,8 +72,6 @@ export interface DatabaseToolbarOperations {
   updateView(view: GraphView, context: DatabaseToolbarOperationContext): Promise<void>;
   /** Turns the view into a dashboard whose first widget is the view as it was. */
   turnIntoDashboard?(view: GraphView, context: DatabaseToolbarOperationContext): Promise<void>;
-  /** Turns a dashboard into the given layout, its widgets gone. */
-  leaveDashboard?(dashboard: GraphView, next: GraphView, context: DatabaseToolbarOperationContext): Promise<void>;
   /** Saves properties; a new one made from the view with the view as it then shows it (`shownIn`). */
   commitProperties(properties: readonly GraphProperty[], context: DatabaseToolbarOperationContext, shownIn?: GraphView): Promise<void>;
   /** Moves properties to the database's deleted properties, from where they can be restored. */
@@ -300,10 +298,9 @@ export function useDatabaseToolbarController(
     const returnTo = activeButtonRef.current;
     // An unseen settings button (a builder tab's) gives it to the tab's pill.
     const shown = returnTo && !returnTo.offsetParent && tabPill ? tabPill() : returnTo;
-    const frame = window.requestAnimationFrame(() => {
-      if (activeButtonRef.current === returnTo) focusOpener(shown);
-    });
-    return () => window.cancelAnimationFrame(frame);
+    // A letter typed before that frame has gone into the table's chosen cell already (chosenCellHeld.ts): its editor
+    // keeps the focus, or the letters after it, typed fast on a busy computer, landed on the button and were lost.
+    return focusOpenerAfterPaint(shown, undefined, () => activeButtonRef.current === returnTo);
   }, [openMenu, tabPill]);
 
   // The filters or sorts a phone saved as a new view stay under its settings
@@ -391,11 +388,6 @@ export function useDatabaseToolbarController(
     turnIntoDashboard: (view: GraphView) => run(
       `view:${view.id}`,
       (context) => operations.turnIntoDashboard?.(view, context) ?? Promise.resolve(),
-      true,
-    ),
-    leaveDashboard: (dashboard: GraphView, next: GraphView) => run(
-      `view:${dashboard.id}`,
-      (context) => operations.leaveDashboard?.(dashboard, next, context) ?? Promise.resolve(),
       true,
     ),
     commitProperties: (properties: readonly GraphProperty[], shownIn?: GraphView) => run(

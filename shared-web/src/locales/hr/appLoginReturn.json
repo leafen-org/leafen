@@ -1,0 +1,18 @@
+{
+  "title": "Povezati s ovim poslužiteljem?",
+  "body": "Ovaj će poslužitelj moći koristiti račun na koji ste se upravo prijavili.",
+  "help": "Povežite samo ako ste ovu prijavu započeli na tom poslužitelju, u aplikaciji Leafen na ovom računalu. Ako niste, odaberite Odustani. Leafen vas nakon toga na ovom računalu više neće pitati za taj poslužitelj.",
+  "connect": "Poveži",
+  "cancel": "Odustani",
+  "doneTitle": "Možete se vratiti u Leafen",
+  "doneBody": "Račun {account} povezan je s aplikacijom {app}.",
+  "doneUnnamed": "Vaš račun povezan je s aplikacijom {app}.",
+  "doneServer": "Poslužitelj: {server}",
+  "heldTitle": "Vratite se u Leafen i odaberite račun",
+  "heldBody": "Prijavili ste se kao {account}, ali aplikacija {app} povezana je s drugim računom. U Leafenu odaberite koji će koristiti.",
+  "heldUnnamed": "Prijavili ste se na drugi račun, a ne na onaj s kojim je povezana aplikacija {app}. U Leafenu odaberite koji će koristiti.",
+  "failedTitle": "Nije povezano",
+  "failedBody": "Vratite se u Leafen da biste vidjeli zašto.",
+  "canceledTitle": "Otkazano",
+  "canceledBody": "Ništa novo nije povezano. Možete zatvoriti ovu stranicu."
+}

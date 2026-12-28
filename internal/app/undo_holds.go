@@ -104,7 +104,7 @@ func tellUndoHeld(app core.App, jobID, kind string, now int64) error {
 		return err
 	}
 	key := undoHeldActivityPrefix + appNoticeID("undo-held", jobID)
-	projections := []productNotificationProjection{}
+	line, projections := undoHeldNoticeLine(app, jobID, kind), []productNotificationProjection{}
 	for _, administrator := range administrators {
 		workspaceID, err := personNoticeInbox(app, administrator, "")
 		// dropped read: a notice only; unread, that administrator's notice is left out
@@ -117,10 +117,9 @@ func tellUndoHeld(app core.App, jobID, kind string, now int64) error {
 			ID: appNoticeID("undo-held", jobID, administrator), EventID: appNoticeID("undo-held-event", jobID),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
 			PageID: agentNoticePagePrefix + "undo-held", Title: title,
+			Target: undoHeldNoticeTarget + url.QueryEscape(jobID), OccurredAt: now,
 			// What, why, meanwhile and what to do, under its line (undo_hold_notice_line.go).
-			Preview: undoHeldNoticeLine(app, jobID, kind, language),
-			Target:  undoHeldNoticeTarget + url.QueryEscape(jobID), OccurredAt: now,
-		})
+		}.saying(language, saidWords{}, line, ""))
 	}
 	if len(projections) == 0 {
 		return nil

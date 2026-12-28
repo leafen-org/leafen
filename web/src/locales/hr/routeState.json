@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ovim radnim prostorom upravlja aplikacija. Ovu stranicu vide ljudi koji mogu koristiti aplikaciju, a njih bira vlasnik organizacije ili IT administrator.",
   "noAccessOpenApp": "Otvori dodatak",
   "noAccessOpenPlatform": "Otvori aplikaciju",
+  "noAccessUnproven": "Još nije potvrđeno da je adresa <name>{{account}}</name> vaša, pa vam pozivnica na tu adresu ne otvara stranice. Uđite pozivnom poveznicom koju ste dobili ili zamolite osobu koja je podijelila stranicu da je podijeli s vama poimence.",
   "noAccessAccount": "Prijavljeni ste kao <name>{{account}}</name>",
   "noAccessAddAccount": "Dodaj drugi račun",
   "requestAccess": "Zatraži pristup",

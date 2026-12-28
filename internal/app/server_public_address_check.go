@@ -58,3 +58,9 @@ func publicAddressCheck(app core.App, request *http.Request) string {
 	}
 	return ""
 }
+
+// answers says whether this server answers at the address, or may: its
+// certificate not standing is no other's answer.
+func (check serverAddressCheck) answers() bool {
+	return check.Problem != "dns" && check.Problem != "unreachable" && check.Problem != "elsewhere"
+}

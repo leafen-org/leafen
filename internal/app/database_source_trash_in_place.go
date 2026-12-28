@@ -172,6 +172,22 @@ func storedDatabaseListedSources(content map[string]any, field string) []string 
 	return listed
 }
 
+// databaseSourcesTrashedWithViews are the own sources a database sent to the
+// trash with their views; none where the database is no block.
+func databaseSourcesTrashedWithViews(app core.App, containerID string) ([]string, error) {
+	var raw string
+	err := app.DB().NewQuery(`SELECT [[content]] FROM {{leafen_blocks}} WHERE [[id]]={:id}`).
+		Bind(dbx.Params{"id": containerID}).Row(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	content := map[string]any{}
+	if err == nil {
+		err = json.Unmarshal([]byte(raw), &content)
+	}
+	return storedDatabaseListedSources(content, databaseTrashedWithViewsField), err
+}
+
 // notionDatabaseBlockWithTrashedSources rewrites a database block to keep
 // the given own sources in the trash where they stand. With viewsGone, that
 // source's views go to the trash with it, and a database showing one of them

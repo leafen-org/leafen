@@ -5,6 +5,7 @@
   "placeholder": "Tu fórmula",
   "preview": "Vista previa:",
   "previewSearch": "Buscar",
+  "closedProperty": "Propiedad que no puedes ver",
   "pickPreview": "Elige una página",
   "previewSheetTitle": "Vista previa del resultado de la fórmula de una página",
   "syntaxCheck": "Validación de sintaxis",

@@ -261,7 +261,7 @@ func mcpDatabasePropertyParts(authority mcpAuthority, property storedNotionDatab
 		}
 		// A person that defaults to the creator reads as the row's creator
 		// while it names no one.
-		if len(ids) == 0 && row.CreatedBy != "" && databasePersonDefaultsToCreator(nativeType, property.Config) {
+		if len(ids) == 0 && !property.Closed && row.CreatedBy != "" && databasePersonDefaultsToCreator(nativeType, property.Config) {
 			ids = []string{row.CreatedBy}
 		}
 		if len(ids) > 0 {
@@ -339,7 +339,7 @@ func mcpDatabasePropertyParts(authority mcpAuthority, property storedNotionDatab
 func mcpDatabaseQueryProperty(property storedDatabaseQueryProperty, row databaseQueryRow, ids notionPropertyIDs) storedNotionDatabaseRowPageProperty {
 	stored := storedNotionDatabaseRowPageProperty{
 		ID: property.ID, Type: property.Type, Name: property.Name, Config: property.Config,
-		PublicID: ids.publicID(property.ID),
+		PublicID: ids.publicID(property.ID), Closed: slices.Contains(row.HiddenValues, property.ID),
 	}
 	if value, found := row.Values[property.ID]; found && len(value.Value) > 0 && string(value.Value) != "null" {
 		stored.ValueType = sql.NullString{String: value.Type, Valid: true}

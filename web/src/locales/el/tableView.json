@@ -10,6 +10,7 @@
   "editProperty": "Επεξεργασία ιδιότητας",
   "verified": "Επαληθευμένο",
   "verifiedUntil": "Έως {{date}}",
+  "verificationExpiredAgo": "Έληξε {{ago}}",
   "verifiedForTip": "Επαληθεύτηκε από <name>{{name}}</name> για το διάστημα {{start}} – {{end}} ({{time}})",
   "verifiedOnTip": "Επαληθεύτηκε στις {{date}} από <name>{{name}}</name>",
   "verificationFilterVerified": "Επαληθευμένο",

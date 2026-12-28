@@ -27,6 +27,7 @@
   "phone": {
     "previousDay": "Navighează la ziua anterioară",
     "nextDay": "Navighează la ziua următoare",
+    "noItems": "Niciun element",
     "newItem": "Element nou"
   }
 }

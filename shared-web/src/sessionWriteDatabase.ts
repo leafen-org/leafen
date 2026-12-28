@@ -1,3 +1,4 @@
+import { cutOff, freesStores } from "./storesFreed";
 import { within } from "./withinTime";
 
 let writeDatabase: Promise<IDBDatabase> | null = null;
@@ -16,10 +17,28 @@ export function sessionWriteDatabase(): Promise<IDBDatabase | null> {
     request.onupgradeneeded = () => request.result.createObjectStore("write");
     request.onerror = () => { writeDatabase = null; reject(request.error); };
     request.onsuccess = () => {
-      const database = request.result;
+      const database = freesStores(request.result);
       database.onversionchange = () => { database.close(); writeDatabase = null; };
       resolve(database);
     };
   });
   return within(writeDatabase, 3_000, "The sign-ins' turn didn't come in time.").catch(() => null);
+}
+
+/** Has `write` run in this tab's turn at the sign-ins under `scope`; answers what it did. */
+export function writeInTurn(database: IDBDatabase, scope: string, write: () => boolean): Promise<boolean> {
+  return new Promise<boolean>((resolve, reject) => {
+    const transaction = database.transaction("write", "readwrite");
+    let result: boolean | null = null;
+    const request = transaction.objectStore("write").get(scope);
+    request.onsuccess = () => {
+      try { result = write(); }
+      catch (error) { transaction.abort(); reject(error); }
+    };
+    transaction.oncomplete = () => resolve(result ?? false);
+    transaction.onabort = () => {
+      if (!cutOff(transaction)) return reject(transaction.error ?? new Error("Session storage unavailable."));
+      resolve(result ?? writeInTurn(database, scope, write));
+    };
+  });
 }

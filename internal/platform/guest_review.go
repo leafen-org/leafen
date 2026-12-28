@@ -178,7 +178,7 @@ func (service *Service) guestsInstalled(ctx context.Context, manifest Manifest) 
 	case manifest.Guests == nil || held && service.guestsOn(ctx, app):
 		return ""
 	case service.guestsBlocked(ctx):
-		return "off: the administrator blocks invite links in every app, in Server admin › Apps"
+		return "off: the administrator keeps people without an account out of every app, in Server admin › Apps"
 	}
 	return "off: the administrator allows its invite links themself, on the app's own page in Server admin › Apps"
 }

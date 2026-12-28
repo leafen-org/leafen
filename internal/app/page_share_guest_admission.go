@@ -121,7 +121,8 @@ const pageShareAccountAdmittedVia = "page_share_account"
 // the workspace's organization, or someone the sharer works with in another
 // workspace on this server (accountColleaguesSQL) — or an account the server
 // named by its ID (withSharedAccount: the person who asked for it, someone in
-// a conversation with the sharer) —, whom the share brings into the
+// a conversation with the sharer, someone the sharer finds among the server's
+// people) —, whom the share brings into the
 // organization as a guest, as a share by email does — found by name in the
 // share box, with or without an address (2026-12-02: an account made by a
 // name invitation could be shared with only through a new link). The
@@ -129,12 +130,25 @@ const pageShareAccountAdmittedVia = "page_share_account"
 // (enforceSharingSecurityShare). Anyone else, and someone the organization
 // already holds without being active in it, is refused.
 func admitAccountShareGuest(ctx context.Context, app core.App, authorization pageAuthorization, userID string) error {
+	comes, err := accountShareBringsGuest(ctx, app, authorization, userID)
+	if err != nil || !comes {
+		return err
+	}
+	return admitOrganizationGuestVia(app, authorization.Workspace.Organization.OrganizationID, authorization.Workspace.PrincipalID, userID,
+		pageShareAccountAdmittedVia)
+}
+
+// accountShareBringsGuest is that rule, changing nothing: whether the share
+// brings the account in as a guest, false for one the organization holds, or
+// why the account can't be shared with. A guest asked for of an owner goes by
+// it too (requestGuestInvite), as whoever asks shares with them.
+func accountShareBringsGuest(ctx context.Context, app core.App, authorization pageAuthorization, userID string) (bool, error) {
 	organizationID := authorization.Workspace.Organization.OrganizationID
-	refused := publicMutationRefused("principalId names no person of this workspace's organization or of your other workspaces on this server; share by email to invite someone new")
+	refused := publicMutationRefused("principalId names no person of this workspace's organization or of your other workspaces on this server, nor anyone you find on it; share by email to invite someone new")
 	if _, err := authorizeOrganization(app, userID, organizationID, permissionOrganizationActive); err == nil {
-		return nil
+		return false, nil
 	} else if !isPermissionDenied(err) {
-		return refusedUnlessStorage(refused, err)
+		return false, refusedUnlessStorage(refused, err)
 	}
 	colleagues := "AND [[user]].[[id]] IN (" + accountColleaguesSQL(app, "{:actor}") + ")"
 	if sharedAccount(ctx, userID) {
@@ -151,10 +165,10 @@ func admitAccountShareGuest(ctx context.Context, app core.App, authorization pag
 		"user": userID, "actor": authorization.Workspace.PrincipalID, "organization": organizationID,
 		"active": administratorAccountStatusActive,
 	}).Row(&colleague); err != nil {
-		return err
+		return false, err
 	}
 	if !colleague {
-		return refused
+		return false, refused
 	}
-	return admitOrganizationGuestVia(app, organizationID, authorization.Workspace.PrincipalID, userID, pageShareAccountAdmittedVia)
+	return true, nil
 }

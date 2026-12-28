@@ -23,6 +23,7 @@
     "pickDate": "Pilih tanggal",
     "untilAction": "Verifikasi hingga tanggal ini",
     "verified": "Terverifikasi",
+    "expired": "Terverifikasi kedaluwarsa",
     "someone": "seseorang",
     "verifiedUntil": "Hingga {{date}}",
     "verifiedIndefinitelyTip": "Diverifikasi oleh <name>{{name}}</name> tanpa tanggal berakhir",

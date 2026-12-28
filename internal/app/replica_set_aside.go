@@ -40,8 +40,9 @@ func (lacks *replicaLacks) aside(now time.Time) *replicaAside {
 	}
 	aside := &replicaAside{At: now.UnixMilli(), Databases: map[string]uint64{}}
 	for _, reach := range lacks.databases {
-		// One this server held of its own lacks nothing of the replica's.
-		if !reach.own {
+		// One this server held of its own lacks nothing of the replica's, and of
+		// one whose last changes never came nothing more is there.
+		if !reach.own && !reach.unsent {
 			aside.Databases[reach.name] = uint64(reach.last)
 		}
 	}

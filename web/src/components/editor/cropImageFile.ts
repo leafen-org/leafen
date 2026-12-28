@@ -1,6 +1,6 @@
 import { imageCrop, type ImageCrop } from "./imageCropModel";
 
-/** Cropping creates real lossless image bytes. The existing upload owner
+/** Cropping creates real lossless image bytes, given with their size in pixels. The existing upload owner
  * attaches them only after success. */
 export async function cropImageFile(url: string, crop: ImageCrop, name: string, signal: AbortSignal) {
   if (!url || !imageCrop(crop)) throw new Error("Invalid image crop");
@@ -27,6 +27,6 @@ export async function cropImageFile(url: string, crop: ImageCrop, name: string, 
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
     if (!blob || signal.aborted) throw new Error("Couldn't prepare the image");
     const base = name.replace(/\.[^./]+$/u, "") || "image";
-    return new File([blob], `${Array.from(base).slice(0, 251).join("")}.png`, { type: "image/png" });
+    return { file: new File([blob], `${Array.from(base).slice(0, 251).join("")}.png`, { type: "image/png" }), width: canvas.width, height: canvas.height };
   } finally { URL.revokeObjectURL(objectUrl); }
 }

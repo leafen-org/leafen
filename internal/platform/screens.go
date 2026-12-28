@@ -65,12 +65,14 @@ const ticketLife = 7 * 24 * time.Hour
 // noWebRTCFile is where Leafen's own script stands among an app's files,
 // firstFile where the part of it stands that runs in an app that keeps its
 // peer connections (realtime.webrtc). With keptFile a page reads what the
-// browser kept of it, and with waitFile it waits for that (appframe.Kept).
+// browser kept of it, and with waitFile it waits for that (appframe.Kept);
+// liveFile is in the pages of an app with rooms alone (appframe.Live).
 const (
 	noWebRTCFile = ".leafen/no-webrtc.js"
 	firstFile    = ".leafen/first.js"
 	keptFile     = ".leafen/kept.js"
 	waitFile     = ".leafen/wait.js"
+	liveFile     = ".leafen/live.js"
 )
 
 // ownScript is Leafen's own script at a file's name, nil for the package's.
@@ -84,6 +86,8 @@ func ownScript(file string) []byte {
 		return appframe.Handed
 	case waitFile:
 		return appframe.Wait
+	case liveFile:
+		return appframe.Live
 	}
 	return nil
 }
@@ -228,9 +232,10 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 	// The screen's page has no origin, so its modules and fonts come to it as
 	// another's would; the address, which only its person has, is what opens them.
 	webscreens.AnswerEveryOrigin(header)
-	webrtc := app.manifest.keepsWebRTC() && !service.outsideClosed(request.Context())
+	out := page && service.carriesOut(request.Context(), app, person) == nil
+	webrtc := out && app.manifest.keepsWebRTC() && !service.outsideClosed(request.Context())
 	if page {
-		appframe.Hold(header, service.pageRules(request, app, ticket), webrtc)
+		appframe.Hold(header, service.pageRules(request, app, ticket, out), webrtc)
 	} else {
 		appframe.Hold(header, fileRules, false)
 	}
@@ -279,6 +284,9 @@ func (service *Service) uiFile(response http.ResponseWriter, request *http.Reque
 			script, _, err := service.file(request.Context(), slug, name)
 			return script, err
 		})
+		if app.manifest.Realtime != nil {
+			content = appframe.WithFirstScript(content, service.ticketFolder(slug, ticket)+liveFile)
+		}
 		content = appframe.WithAhead(content, service.ticketFolder(slug, ticket), first, "", modules, appframe.Kept)
 		header.Set("Content-Security-Policy", app.screenPolicy(header.Get("Content-Security-Policy"), content))
 	}

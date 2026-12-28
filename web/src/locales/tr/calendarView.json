@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Önceki güne git",
     "nextDay": "Sonraki güne git",
+    "noItems": "Öğe yok",
     "newItem": "Yeni öğe"
   }
 }

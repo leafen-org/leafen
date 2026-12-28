@@ -3,6 +3,7 @@ import { readMyTaskSources, readMyTasksToTheEnd } from "@/databaseToolbarConfigA
 import type { DatabaseMyTask, DatabaseMyTaskSource, DatabaseMyTaskSources } from "@/databaseToolbarConfigWire.generated";
 import { keptSentFor } from "@/lib/keptSentFor";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
+import { followRowContent } from "@/lib/rowBodyEdits";
 import { isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import type { Session } from "@/types";
 import { tasksWithKept } from "./myTasksKept";
@@ -103,6 +104,10 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
     };
   }, [attempt, keepOffline, session, tries, workspaceId]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  // A task written in beside the list has its lined document at once, and its empty one again once emptied.
+  useEffect(() => followRowContent((rowId, hasContent) => setTasks((current) =>
+    current?.some((task) => task.rowId === rowId && task.hasContent !== hasContent)
+      ? current.map((task) => task.rowId === rowId ? { ...task, hasContent } : task) : current)), []);
   /**
    * A task made here, or brought back from the trash, joins the list at once:
    * first with `first`, else last. It stays though a read misses it until one

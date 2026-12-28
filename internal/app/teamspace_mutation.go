@@ -207,6 +207,13 @@ func updateTeamspace(
 	if err := teamspaceKeptRefusal(app, authority, &row, input, openRole, outside); err != nil {
 		return teamspaceMutationResponse{}, err
 	}
+	noPublishing, opened := pageSecurityChoice(input.DisablePublishing, row.DisablePublishing), (*int)(nil)
+	if row.DisablePublishing && !noPublishing {
+		var err error
+		if opened, err = publicContentKeptBy(app, publicBanTeamspace, authority.Workspace.Organization.OrganizationID, row.ID); err != nil {
+			return teamspaceMutationResponse{}, err
+		}
+	}
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_teamspaces}} SET [[name]]={:name},[[icon]]={:icon},[[description]]={:description},
 			[[access]]={:access},[[member_page_role]]={:memberPageRole},[[open_page_role]]={:openPageRole},
@@ -217,7 +224,7 @@ func updateTeamspace(
 	`).Bind(dbx.Params{
 		"name": input.Name, "icon": input.Icon, "description": input.Description, "access": input.Access,
 		"memberPageRole": input.MemberPageRole, "openPageRole": openRole, "outside": outside,
-		"noPublishing": pageSecurityChoice(input.DisablePublishing, row.DisablePublishing),
+		"noPublishing": noPublishing,
 		"noGuests":     pageSecurityChoice(input.DisableGuests, row.DisableGuests),
 		"noExport":     pageSecurityChoice(input.DisableExport, row.DisableExport),
 		"canInvite":    *input.MembersCanInvite, "canEditSidebar": *input.MembersCanEditSidebar,
@@ -240,13 +247,13 @@ func updateTeamspace(
 	}
 	row.Name, row.Icon, row.Description, row.Access = input.Name, input.Icon, input.Description, input.Access
 	row.MemberPageRole, row.OpenPageRole, row.OutsideAccess = input.MemberPageRole, openRole, outside
-	row.DisablePublishing = pageSecurityChoice(input.DisablePublishing, row.DisablePublishing)
+	row.DisablePublishing = noPublishing
 	row.DisableGuests = pageSecurityChoice(input.DisableGuests, row.DisableGuests)
 	row.DisableExport = pageSecurityChoice(input.DisableExport, row.DisableExport)
 	row.MembersCanInvite, row.MembersCanEditSidebar = *input.MembersCanInvite, *input.MembersCanEditSidebar
 	row.Revision++
 	response := baseTeamspaceMutationResponse(row)
-	response.Teamspace = pointer(projectTeamspace(row))
+	response.Teamspace, response.PublicContentOpened = pointer(projectTeamspace(row)), opened
 	return response, nil
 }
 

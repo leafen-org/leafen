@@ -8,6 +8,7 @@ import {
   otherSessions,
   renewOtherSession,
   sameSessionSignIn,
+  signedInAgain,
   switchToOtherSession,
 } from "./authSessionStore";
 import { carryLanguageToAddedAccount } from "@/i18n";
@@ -22,8 +23,8 @@ import { forgetGivenKeysOf, handGivenKeysOn } from "./givenListKeys";
 import { PAGES_PATH } from "./pagesEntrance";
 import { markSignOutHere } from "./remoteSignOut";
 import { keepPlaceThroughLeave, putBackKeptPlace } from "./reloadKeepingPlace";
-import { serverOrigin, serverScopedName, serverScopedNameFor } from "./serverOrigin";
-import { tabsWaitFor } from "./windowTab";
+import { serverIdentity, serverOrigin, serverScopedName, serverScopedNameFor } from "./serverOrigin";
+import { goesToPlace, tabsWaitFor } from "./windowTab";
 import { inWorkspaceOrder } from "./workspaceOrder";
 import { requestWorkspaceCreate, requestWorkspaceOpen, workspaceOpenAsked } from "./startAsks";
 
@@ -276,6 +277,7 @@ export async function openOtherAccount(userId: string, workspaceId = "", at = ""
     forgetServerAccount(userId);
     return;
   }
+  goesToPlace({ profile: serverIdentity(), user: userId, workspace: workspaceId });
   requestWorkspaceOpen(workspaceId);
   if (create) requestWorkspaceCreate();
   if (place === "kept") keepPlaceThroughLeave(leaving?.user.id);
@@ -348,8 +350,9 @@ async function refreshOtherAccountList(session: Session): Promise<void> {
     const renewed = response.headers.get("x-leafen-session-token");
     if (renewed) await renewOtherSession(session, renewed);
     if (response.status === 401) {
+      if (await signedInAgain(session)) return;
       await tabsWaitFor(session.user.id);
-      await dropOtherSession(session.user.id);
+      await dropOtherSession(session);
       forgetServerAccount(session.user.id);
       return;
     }

@@ -101,8 +101,9 @@
     "workspaceMoved": "Tämän sivun työtila siirrettiin toiselle palvelimelle, joten sivua ei voi muokata täällä.",
     "workspaceSending": "Tämän sivun työtilaa siirretään toiselle palvelimelle, joten sivua ei voi muokata täällä.",
     "workspaceMoving": "Tätä sivua siirretään toiseen työtilaan, joten sitä ei voi hetkeen avata. Sivu avautuu taas, kun se on siirretty.",
-    "movingBack": "Tätä sivua voi toistaiseksi vain lukea, koska sen ja toisen sivun välillä siirretyt lohkot ovat jääneet jumiin palautuksessa. Mitään ei ole kadonnut. Voit muokata taas, kun lohkot ovat palautuneet. Jos ne ovat jumissa noin vuorokauden, palvelimen ylläpitäjä voi vapauttaa sivun kohdassa Palvelimen ylläpito → Varmuuskopiot.",
-    "workspaceMovingBack": "Tätä sivua voi toistaiseksi vain lukea, koska se on jäänyt jumiin, kun sitä palautettiin toisesta työtilasta. Mitään ei ole kadonnut. Voit muokata taas, kun sivu on palautunut. Jos se on jumissa noin vuorokauden, palvelimen ylläpitäjä voi vapauttaa sen kohdassa Palvelimen ylläpito → Varmuuskopiot."
+    "movingBack": "Tätä voi toistaiseksi vain lukea, koska toiselle sivulle siirretyt lohkot tai siirretty tietokanta ovat jääneet jumiin palautuksessa. Mitään ei ole kadonnut. Voit muokata taas, kun ne ovat palautuneet. Jos ne ovat jumissa noin vuorokauden, palvelimen ylläpitäjä voi vapauttaa ne kohdassa Palvelimen ylläpito → Varmuuskopiot.",
+    "workspaceMovingBack": "Tätä sivua voi toistaiseksi vain lukea, koska se on jäänyt jumiin, kun sitä palautettiin toisesta työtilasta. Mitään ei ole kadonnut. Voit muokata taas, kun sivu on palautunut. Jos se on jumissa noin vuorokauden, palvelimen ylläpitäjä voi vapauttaa sen kohdassa Palvelimen ylläpito → Varmuuskopiot.",
+    "databaseMovingBack": "Siirrettävänä ollut tietokanta on jäänyt jumiin palautuksessa, joten sitä ei voi toistaiseksi muuttaa eikä tätä sivua voi siirtää, monistaa, jakaa tai poistaa kokonaisena. Mitään ei ole kadonnut, ja voit edelleen muokata tekstiä ja muita tietokantoja. Jos se on jumissa noin vuorokauden, palvelimen ylläpitäjä voi vapauttaa sen kohdassa Palvelimen ylläpito → Varmuuskopiot."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Yritä yhdistää nyt painamalla",
     "heldLabel": "Ei tallennettu",
     "heldHint": "Näytä ilmoitus uudelleen painamalla"
+  },
+  "liveLost": {
+    "label": "Ei reaaliaikayhteyttä",
+    "tip": "Olet yhteydessä palvelimeen, mutta reaaliaikayhteydet eivät avaudu. Tälle sivulle kirjoittamasi teksti säilytetään tällä laitteella ja lähetetään, kun yhteys avautuu. Verkkosi tai palvelimen edessä oleva välityspalvelin voi estää ne.",
+    "tipReadOnly": "Olet yhteydessä palvelimeen, mutta reaaliaikayhteydet eivät avaudu, joten muiden tekemät muutokset eivät näy heti. Verkkosi tai palvelimen edessä oleva välityspalvelin voi estää ne.",
+    "notice": "Ei reaaliaikayhteyttä · Tälle sivulle kirjoittamasi teksti säilytetään tällä laitteella ja lähetetään, kun yhteys muodostuu",
+    "noticeReadOnly": "Ei reaaliaikayhteyttä · Muiden tekemät muutokset eivät näy heti"
   },
   "unsavedMark": {
     "saving": "Tallennetaan…",

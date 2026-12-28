@@ -1,3 +1,4 @@
+import { heldParens } from "@/lib/heldParens";
 import { useTranslation } from "react-i18next";
 import guide from "./SetupOutsideGuide.module.css";
 import { useSetupStart } from "./SetupCodePlace";
@@ -25,7 +26,7 @@ export function SetupLinkPlaces({ what = "link" }: { what?: "link" | "code" }) {
   if (what === "link" && platform === "railway") {
     return (
       <ul className={guide.places} data-server-log-places="railway">
-        <li>{t(codeGiven ? "setupLinkPlaceRailwayVariable" : "setupLinkPlaceRailway")}</li>
+        <li>{heldParens(t(codeGiven ? "setupLinkPlaceRailwayVariable" : "setupLinkPlaceRailway"))}</li>
       </ul>
     );
   }
@@ -35,8 +36,8 @@ export function SetupLinkPlaces({ what = "link" }: { what?: "link" | "code" }) {
       <li>{t("setupLinkPlaceCompose")} <code className={guide.command}>{COMPOSE_COMMAND}</code></li>
       <li>{t("setupLinkPlaceDocker")} <code className={guide.command}>{t("setupLinkDockerCommand")}</code></li>
       <li>{t("setupLinkPlaceProgram")} <code className={guide.command}>{PROGRAM_COMMAND}</code></li>
-      <li>{t(code ? "administratorCodePlaceSynology" : "setupLinkPlaceSynology")}</li>
-      <li>{t(code ? "administratorCodePlaceDockerDesktop" : "setupLinkPlaceDockerDesktop")}</li>
+      <li>{heldParens(t(code ? "administratorCodePlaceSynology" : "setupLinkPlaceSynology"))}</li>
+      <li>{heldParens(t(code ? "administratorCodePlaceDockerDesktop" : "setupLinkPlaceDockerDesktop"))}</li>
     </ul>
   );
 }

@@ -1,0 +1,18 @@
+{
+  "title": "¿Conectar a este servidor?",
+  "body": "Este servidor podrá usar la cuenta en la que acabas de iniciar sesión.",
+  "help": "Conecta solo si comenzaste este inicio de sesión en ese servidor, en la app de Leafen de esta computadora. Si no fue así, selecciona Cancelar. Leafen no volverá a preguntar por este servidor en esta computadora.",
+  "connect": "Conectar",
+  "cancel": "Cancelar",
+  "doneTitle": "Puedes volver a Leafen",
+  "doneBody": "Se conectó {account} a {app}.",
+  "doneUnnamed": "Se conectó tu cuenta a {app}.",
+  "doneServer": "Servidor: {server}",
+  "heldTitle": "Vuelve a Leafen para elegir una cuenta",
+  "heldBody": "Iniciaste sesión como {account}, pero {app} tiene conectada otra cuenta. Elige en Leafen cuál usará.",
+  "heldUnnamed": "Iniciaste sesión en una cuenta distinta de la que {app} tiene conectada. Elige en Leafen cuál usará.",
+  "failedTitle": "No se conectó",
+  "failedBody": "Vuelve a Leafen para ver el motivo.",
+  "canceledTitle": "Cancelado",
+  "canceledBody": "No se conectó nada nuevo. Puedes cerrar esta página."
+}

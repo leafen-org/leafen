@@ -4,10 +4,8 @@
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
-// The pages of the app's window: the mark its own carry, and an editing
-// command for the one shown.
+// The pages of the app's window: the mark its own carry.
 
-extern WKWebView *leafenShownPageOf(NSWindow *window);
 extern WKWebView *leafenWindowPageOf(NSWindow *window);
 
 // ---- The mark of the app's window ----
@@ -29,17 +27,4 @@ void leafenMarkWindowPages(void *native) {
 	objc_setAssociatedObject(window, &leafenPagesMarkedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 	WKUserScript *mark = [[WKUserScript alloc] initWithSource:leafenMarkScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES];
 	[page.configuration.userContentController addUserScript:mark];
-}
-
-// ---- An editing command for a server's page ----
-
-// leafenEditShownPage sends an editing command of the menu bar's to the
-// window's page, or to the window for what its page leaves to it — undo and
-// redo, which WebKit keeps in the window's undo manager; on the main thread.
-void leafenEditShownPage(void *native, const char *command) {
-	NSWindow *window = (__bridge NSWindow *)native;
-	SEL action = NSSelectorFromString([NSString stringWithUTF8String:command]);
-	WKWebView *page = leafenShownPageOf(window);
-	id target = [page respondsToSelector:action] ? page : window;
-	if ([target respondsToSelector:action]) [NSApp sendAction:action to:target from:nil];
 }

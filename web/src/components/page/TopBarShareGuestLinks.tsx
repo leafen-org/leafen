@@ -33,7 +33,8 @@ const EXPIRY_DAYS = [1, 7, 30] as const;
  * page's links still usable are listed, each turned off with a press —
  * every one of them, window after window as the server gives them, since a
  * link left out lets people in unseen till it expires (2026-11-23: past
- * fifty, the oldest weren't shown).
+ * fifty, the oldest weren't shown). One that lets no one in as things are
+ * says so and why (page_guest_link_door.go).
  */
 export function TopBarShareGuestLinks(props: { workspaceId: string; pageId: string; disabled: boolean; guestsAllowed: boolean;
   /** Opened from the invite step's guest link row: the new link's choices show at once, in view. */
@@ -133,6 +134,15 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
       if (gone) void load();
     }
   }
+  // The link's pages its reader may open, by name, then "No access" for the others it lets in to, counted past one.
+  const pagesOf = (link: PageGuestLink) => {
+    const named = link.pages.map((page) => titleWithClosedMentions(page.title) || untitledPageDisplayTitle("page"));
+    const closed = link.closedPages ?? 0;
+    return listed(closed ? [...named, closed > 1 ? `${t("noAccess")} (${closed})` : t("noAccess")] : named);
+  };
+  // Stopped by who made it, it says who, for the reader to ask them: not on a link of the reader's own, nor where a setting stops it.
+  const stoppedOf = (link: PageGuestLink) => link.stopped === "makerCannotInvite" && link.createdByName && !link.mine
+    ? t("guestLinkStoppedMaker", { name: link.createdByName }) : t("guestLinkStopped");
   const until = (at: number) => new Intl.DateTimeFormat(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() }).format(new Date(at));
   if (!guestsAllowed) return <p className={own.note} data-share-guest-links-off>{t("guestsTurnedOff")}</p>;
   return <div ref={body} className={own.body} data-share-guest-links>
@@ -182,11 +192,12 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
     </div> : <button type="button" className={own.open} disabled={disabled} data-share-guest-link-new
       onClick={() => { setMaking(true); setMade(""); setChosen([pageId]); }}>{t("guestLinkNew")}</button>}
     {error ? <p className={own.error} role="alert" data-share-guest-link-error>{error}</p> : null}
-    {(links ?? []).map((link) => <div key={link.id} className={own.link} data-share-guest-link={link.id}>
+    {(links ?? []).map((link) => <div key={link.id} className={own.link} data-share-guest-link={link.id} data-stopped={link.stopped}>
       <span className={own.linkText}>
         <span>{[sharePermissionLabel(link.role, t), t("guestLinkUntil", { date: until(link.expiresAt) }),
           link.reusable ? t("guestLinkJoined", { count: link.uses ?? 0 }) : t("guestLinkOnceMark")].join(" · ")}</span>
-        <span className={own.linkPages}>{listed(link.pages.map((page) => titleWithClosedMentions(page.title) || untitledPageDisplayTitle("page")))}</span>
+        <span className={own.linkPages}>{pagesOf(link)}</span>
+        {link.stopped ? <span className={own.linkStopped} data-share-guest-link-stopped>{stoppedOf(link)}</span> : null}
       </span>
       {/* Wherever the server lets the reader turn it off: their own, or any as the workspace's owner (page_guest_link_turn_off.go). */}
       {link.revocable ? <button type="button" className={own.secondary} disabled={disabled} data-share-guest-link-off

@@ -134,6 +134,9 @@ export function createEnterpriseModuleService(
     removeMCPClient: (context, workspaceId, clientId) => run(context, () => enterpriseApi.removeMCPGovernanceClient(
       session, context.organizationId, workspaceId, clientId, context.signal,
     )),
+    readDLP: (context) => run(context, () => enterpriseApi.readDLPPolicy(
+      session, context.organizationId, context.signal,
+    )),
     updateDLP: (context, input) => run(context, () => enterpriseApi.updateDLPPolicy(
       session, context.organizationId, input, context.signal,
     )),

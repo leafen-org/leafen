@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -87,6 +88,11 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 	if len(setting.mistakes) > 0 {
 		list.SettingNames = servicesSettingNames()
 	}
+	stored, err := loadServiceSwitches(event.App)
+	if err != nil {
+		return list, err
+	}
+	turns := serviceTurnsOf(event.App)
 	reader, _ := authenticatedUser(event)
 	readerID := ""
 	if reader != nil {
@@ -102,15 +108,18 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 		if !on {
 			if !listed[service.Name] {
 				listed[service.Name] = true
-				list.Items = append(list.Items, serviceSwitchLine(service, administratorService{ID: service.Name, State: administratorServiceOff,
-					Name: serviceNameFor(ctx, event.App, service.Name, readerID)}, wanted))
+				line := administratorService{ID: service.Name, State: administratorServiceOff, Name: serviceNameFor(ctx, event.App, service.Name, readerID),
+					NeverOn: !setting.set && stored.neverOn[service.Name]}
+				// Being turned on now, or why the last try left it off (service_turn_on.go).
+				turning, failed := turns.standing(service.Name)
+				if line.Turning = turning; !turning && failed != nil {
+					line.TurnOnFailed = failed.cause
+				}
+				list.Items = append(list.Items, serviceSwitchLine(service, line, wanted))
 			}
 			continue
 		}
-		if service.Lines == nil || !serviceAnswers(ctx, service) {
-			continue
-		}
-		for _, line := range service.Lines(ctx, readerID) {
+		for _, line := range serviceLinesNow(ctx, service, readerID) {
 			item := administratorService{ID: line.ID, State: administratorServiceRunning, People: line.People,
 				StorageBytes: line.StorageBytes, Name: line.Name, Path: line.Path, Icon: line.Icon}
 			if line.ID == service.Name {
@@ -123,6 +132,15 @@ func administratorServiceLines(event *core.RequestEvent, pages administratorServ
 		}
 	}
 	return list, nil
+}
+
+// serviceLinesNow are a service's lines as it says them to a person now: none
+// while it is off or doesn't answer.
+func serviceLinesNow(ctx context.Context, service Service, readerID string) []ServiceLine {
+	if service.Lines == nil || !ServiceOn(service.Name) || !serviceAnswers(ctx, service) {
+		return nil
+	}
+	return service.Lines(ctx, readerID)
 }
 
 // serviceSwitchLine adds to a service's own line its switch: whether its

@@ -102,6 +102,8 @@
       "hint": "İş sahəsində hər kəs əlavə etdiyiniz emojidən istifadə edə bilər",
       "upload": "Şəkil yüklə",
       "name": "Emoji adı",
+      "nameForm": "Böyük hərflər və simvollar istifadə edilə bilməz, - və _ istisna olmaqla.",
+      "nameTaken": "Bu adı başqa emoji artıq istifadə edir.",
       "namePlaceholder": "şad-kiçik-yarpaq",
       "cancel": "Ləğv et",
       "save": "Yadda saxla",

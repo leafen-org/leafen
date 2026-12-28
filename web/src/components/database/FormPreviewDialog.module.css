@@ -12,7 +12,13 @@
   box-sizing: border-box;
 }
 
+/* The page is a raised surface as a row's in the middle of the window is
+   (DatabaseRowPreview.module.css .rowPeek), the form on it and its tools' pill
+   told apart from it. */
 .previewPage {
+  --bg-app: var(--bg-element);
+  --bg-default: var(--bg-element);
+  --media-tools-bg: var(--bg-elevated);
   position: relative;
   box-sizing: border-box;
   width: min(100%, 975px);

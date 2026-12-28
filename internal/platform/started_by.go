@@ -12,7 +12,7 @@ const (
 	bySchedule    = "schedule"    // a set time
 	byJob         = "job"         // something set to be done later
 	byHook        = "hook"        // an outside service's webhook
-	byEvent       = "event"       // a change in the app's tables
+	byEvent       = "event"       // a change in the app's tables, or in a database it follows
 	byEndpoint    = "endpoint"    // a program at one of its endpoints
 	byCaller      = "caller"      // another app
 	byRoom        = "room"        // a message in a room, or a room's loop

@@ -12,10 +12,14 @@
     { "goName": "workspaceExportHeavyConcurrency", "tsName": "heavyConcurrency", "value": 3 },
     { "goName": "maxWorkspaceExportOptions", "tsName": "maxOptions", "value": 32 },
     { "goName": "maxWorkspaceExportOptionKeyCharacters", "tsName": "maxOptionKeyCharacters", "value": 64 },
+    { "goName": "maxWorkspaceExportChosenViews", "tsName": "chosenViews", "value": 10000 },
+    { "goName": "maxWorkspaceExportOwnViews", "tsName": "ownViews", "value": 400 },
+    { "goName": "maxWorkspaceExportOwnViewBytes", "tsName": "ownViewBytes", "value": 1048576 },
     { "goName": "defaultWorkspaceExportMaxAttempts", "tsName": "maxAttempts", "value": 3 },
     { "goName": "workspaceExportNotionMarkdownRecordLimit", "tsName": "notionMarkdownRecordLimit", "value": 20000 },
     { "goName": "workspaceExportNotionMarkdownUnknownIDLimit", "tsName": "notionMarkdownUnknownIdLimit", "value": 100 },
-    { "goName": "workspaceExportPrintEmbeddedBytes", "tsName": "printEmbeddedBytes", "value": 33554432 }
+    { "goName": "workspaceExportPrintEmbeddedBytes", "tsName": "printEmbeddedBytes", "value": 67108864 },
+    { "goName": "workspaceExportPrintSmallPictureBytes", "tsName": "printSmallPictureBytes", "value": 33554432 }
   ],
   "constants": [
     { "goName": "workspaceExportArchiveFormat", "tsName": "archiveFormat", "value": "leafen.archive" },
@@ -41,7 +45,8 @@
     { "goName": "errorCodeWorkspaceExportTargetNotFound", "tsName": "targetNotFound", "value": "LEAFEN_WORKSPACE_EXPORT_TARGET_NOT_FOUND" },
     { "goName": "errorCodeWorkspaceExportScopeInvalid", "tsName": "scopeInvalid", "value": "LEAFEN_WORKSPACE_EXPORT_SCOPE_INVALID" },
     { "goName": "errorCodeWorkspaceExportLinkOutside", "tsName": "linkOutside", "value": "LEAFEN_WORKSPACE_EXPORT_LINK_OUTSIDE" },
-    { "goName": "errorCodeWorkspaceExportDocumentTooLarge", "tsName": "documentTooLarge", "value": "LEAFEN_WORKSPACE_EXPORT_DOCUMENT_TOO_LARGE" }
+    { "goName": "errorCodeWorkspaceExportDocumentTooLarge", "tsName": "documentTooLarge", "value": "LEAFEN_WORKSPACE_EXPORT_DOCUMENT_TOO_LARGE" },
+    { "goName": "errorCodeWorkspaceExportPrintTooLarge", "tsName": "printTooLarge", "value": "LEAFEN_WORKSPACE_EXPORT_PRINT_TOO_LARGE" }
   ],
   "enums": [
     {
@@ -116,13 +121,33 @@
       ]
     },
     {
+      "goName": "workspaceExportOwnView",
+      "tsName": "WorkspaceExportOwnView",
+      "fields": [
+        { "goName": "Sorts", "jsonName": "sorts", "goType": "json.RawMessage", "tsType": "readonly unknown[]", "optional": true, "omitEmpty": true },
+        { "goName": "Advanced", "jsonName": "advanced", "goType": "json.RawMessage", "tsType": "Readonly<Record<string, unknown>>", "optional": true, "omitEmpty": true },
+        { "goName": "Quick", "jsonName": "quick", "goType": "json.RawMessage", "tsType": "Readonly<Record<string, readonly unknown[]>>", "optional": true, "omitEmpty": true },
+        { "goName": "QuickOrder", "jsonName": "quickOrder", "goType": "json.RawMessage", "tsType": "readonly string[]", "optional": true, "omitEmpty": true },
+        { "goName": "Search", "jsonName": "search", "goType": "string", "tsType": "string", "optional": true, "omitEmpty": true }
+      ]
+    },
+    {
+      "goName": "workspaceExportViews",
+      "tsName": "WorkspaceExportViews",
+      "fields": [
+        { "goName": "Chosen", "jsonName": "chosen", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true, "omitEmpty": true },
+        { "goName": "Own", "jsonName": "own", "goType": "map[string]workspaceExportOwnView", "tsType": "Record<string, WorkspaceExportOwnView>", "optional": true, "omitEmpty": true }
+      ]
+    },
+    {
       "goName": "workspaceExportInput",
       "tsName": "WorkspaceExportInput",
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
         { "goName": "Format", "jsonName": "format", "goType": "string", "tsType": "WorkspaceExportFormat" },
         { "goName": "Scope", "jsonName": "scope", "goType": "workspaceExportScope", "tsType": "WorkspaceExportScope" },
-        { "goName": "Options", "jsonName": "options", "goType": "map[string]bool", "tsType": "Record<string, boolean>" }
+        { "goName": "Options", "jsonName": "options", "goType": "map[string]bool", "tsType": "Record<string, boolean>" },
+        { "goName": "Views", "jsonName": "views", "goType": "*workspaceExportViews", "tsType": "WorkspaceExportViews", "optional": true, "omitEmpty": true }
       ]
     },
     {

@@ -444,7 +444,7 @@ export function BoardColumn(props: BoardColumnProps) {
           <DotsHorizontal size="small" aria-hidden="true" />
           </button>
         )}
-        {!readOnly && offersNewRows && <button type="button" className={styles.boardGroupMore} data-edit-control aria-label={newPageLabel} disabled={rowBusy}
+        {!readOnly && offersNewRows && <button type="button" className={styles.boardGroupMore} data-edit-control data-types-next="" aria-label={newPageLabel} disabled={rowBusy}
           onClick={() => props.onAddOpenRow(column.key)}><Plus size="small" aria-hidden="true" /></button>}
       </header>}
       {part !== "head" && <div className={styles.boardCards}>
@@ -455,7 +455,7 @@ export function BoardColumn(props: BoardColumnProps) {
         {draft && draftBefore === null && !readOnly ? <BoardDraftCard key={draft.serial} draft={draft} cardSize={props.cardSize} slots={draftSlots} /> : null}
         {over === "end" ? <div className={styles.boardDropEnd} aria-hidden="true"><div className={styles.boardDropLine} data-side="after" /></div> : null}
         {!readOnly && offersNewRows && (
-          <button type="button" className={styles.boardAdd} data-edit-control disabled={rowBusy} onClick={() => onAddRow(column.key, laneKey)}>
+          <button type="button" className={styles.boardAdd} data-edit-control data-types-next="" disabled={rowBusy} onClick={() => onAddRow(column.key, laneKey)}>
             <Plus size="small" aria-hidden="true" /> {newPageLabel}
           </button>
         )}

@@ -63,10 +63,14 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		return newRequestHolderLimiter(invitationJoinsByAddress, invitationJoinSpan)
 	}).(*requestHolderLimiter)
 	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
-	asked := askServiceInvitations(event.Request.Context(), event.App, token, "")
+	asked := askNewcomerInvitations(event.Request.Context(), event.App, token, "")
 	if asked.err != nil {
 		// Nothing is made while its service doesn't answer, and nothing counted: the person tries again.
 		return invitationJoinFailure(event, "", signupPolicyRefusal(asked.err))
+	}
+	vouched, err := invitationVouches(event.Request.Context(), event.App, token)
+	if err != nil {
+		return invitationJoinFailure(event, "", err)
 	}
 	// One made for one person by its owner makes one account at most and isn't
 	// counted, nor a link many may use opened where its maker is signed in from.
@@ -132,11 +136,15 @@ func joinWithInvitation(event *core.RequestEvent) error {
 		if err := markAccountPasswordUnknown(txApp, record.Id); err != nil {
 			return err
 		}
-		if err := recordAccountJoin(txApp, record.Id, admission.Join, time.Now()); err != nil {
+		join, err := asked.lettingIn(txApp, admission.Join)
+		if err != nil {
+			return err
+		}
+		if err := recordAccountJoin(txApp, record.Id, join, time.Now()); err != nil {
 			return err
 		}
 		if address != "" {
-			if err := keepInvitedAddress(txApp, record.Id, email, admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
+			if err := keepInvitedAddress(txApp, record.Id, email, admission.Join.WorkspaceID, mailed, false, vouched, time.Now()); err != nil {
 				return err
 			}
 			if err := admitVerifiedEmailInvitations(txApp, record); err != nil {

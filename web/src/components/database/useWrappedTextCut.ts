@@ -110,8 +110,8 @@ export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widt
 export function growingCutWrites(environment: PropertyCellEnvironment,
   cut: RefObject<{ grows(propertyId: string): boolean; expand(rowId: string): void }>): PropertyCellEnvironment {
   const { operations } = environment;
-  return { ...environment, operations: { ...operations, setTextValue: (rowId, property, value, context, spans) => {
+  return { ...environment, operations: { ...operations, setTextValue: (rowId, property, value, context, ...typed) => {
     if (cut.current?.grows(property.id)) cut.current.expand(rowId);
-    return operations.setTextValue(rowId, property, value, context, spans);
+    return operations.setTextValue(rowId, property, value, context, ...typed);
   } } };
 }

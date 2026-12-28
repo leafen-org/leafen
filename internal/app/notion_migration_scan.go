@@ -24,9 +24,12 @@ import (
 // written with the queue in one transaction.
 
 type notionMigrationScanItem struct {
-	Kind     string `json:"kind"` // comments, page, blocks, database, source, rows, rowbody, rowinner, views, search, person
+	Kind     string `json:"kind"` // comments, page, blocks, notgiven, database, source, rows, rowbody, rowinner, views, search, person
 	ID       string `json:"id"`
 	ParentID string `json:"parentId,omitempty"`
+	// Its name in the list that named it, for one Notion then won't give
+	// (notion_migration_scan_not_given.go).
+	Title string `json:"title,omitempty"`
 	// The page a block list belongs to, and how deep under it.
 	PageID string `json:"pageId,omitempty"`
 	Depth  int    `json:"depth,omitempty"`
@@ -171,7 +174,11 @@ func scanNotionMigrationBlocks(
 		if notionImportBlockCounted(block.Type) {
 			change.blocks[item.PageID]++
 		}
-		notionMigrationBlockIssue(change, item.PageID, block)
+		if left, err := scanNotionMigrationBlockNotGiven(ctx, client, store, change, item.PageID, block); err != nil {
+			return err
+		} else if !left {
+			notionMigrationBlockIssue(change, item.PageID, block)
+		}
 		if err := notionMigrationMentionedPeople(store, change, block); err != nil {
 			return err
 		}
@@ -182,9 +189,13 @@ func scanNotionMigrationBlocks(
 		case block.Type == "child_page" && item.WikiHome:
 			// A page of the wiki, read with its rows.
 		case block.Type == "child_page":
-			change.queue = append(change.queue, notionMigrationScanItem{Kind: "page", ID: block.ID, ParentID: item.PageID})
+			change.queue = append(change.queue, notionMigrationScanItem{
+				Kind: "page", ID: block.ID, ParentID: item.PageID, Title: block.ChildPage.Title,
+			})
 		case block.Type == "child_database":
-			change.queue = append(change.queue, notionMigrationScanItem{Kind: "database", ID: block.ID, ParentID: item.PageID})
+			change.queue = append(change.queue, notionMigrationScanItem{
+				Kind: "database", ID: block.ID, ParentID: item.PageID, Title: block.ChildDatabase.Title,
+			})
 		case notionMigrationScanReads(block):
 			change.queue = append(change.queue, notionMigrationScanItem{Kind: "blocks", ID: block.ID, PageID: item.PageID, Depth: item.Depth + 1, WikiHome: item.WikiHome})
 		}
@@ -196,7 +207,9 @@ func scanNotionMigrationBlocks(
 		more := item
 		more.Cursor = *listed.NextCursor
 		change.queue = append(change.queue, more)
+		return nil
 	}
+	queueNotionMigrationNotGiven(store, change, item)
 	return nil
 }
 
@@ -230,9 +243,11 @@ func scanNotionMigrationDatabase(
 				return viewsErr
 			}
 			if viewsErr != nil || len(views.IDs) == 0 {
-				change.issues = append(change.issues, notionMigrationIssue{
-					Code: notionImportIssueDatabaseUnavailable, SourceID: item.ID, ParentID: item.ParentID,
-				})
+				issue, err := store.notGiven(notionImportIssueDatabaseUnavailable, item.ID, item.Title, item.ParentID)
+				if err != nil {
+					return err
+				}
+				change.issues = append(change.issues, issue)
 			}
 			return nil
 		}

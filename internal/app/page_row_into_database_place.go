@@ -6,7 +6,8 @@ import (
 )
 
 // pageIntoDatabasePosition is where a page moved into a database stands among
-// its rows: after the source's last row;
+// its rows: after the source's last row, or where its import batch's order
+// puts it among the batch's other rows (request.BatchJobID);
 // before its first (request.First), as a block moved into the database is
 // put; or at the place it names (request.Position), the place a row cut and
 // pasted on a page left, which the paste's ⌘Z gives back, the item back
@@ -17,6 +18,12 @@ func pageIntoDatabasePosition(app core.App, request pageToDatabaseRowRequest, ow
 	}
 	if request.First {
 		return databaseRowPositionAtStart(app, ownerID, request.ContainerPageID, request.DataSourceID)
+	}
+	position, err := workspaceImportBatchRowPosition(
+		app, request.BatchJobID, ownerID, request.ContainerPageID, request.DataSourceID, request.PageID,
+	)
+	if err != nil || position != "" {
+		return position, err
 	}
 	var tail string
 	if err := app.DB().NewQuery(`

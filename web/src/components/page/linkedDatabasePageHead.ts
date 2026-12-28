@@ -3,6 +3,7 @@ import { nameTypedForPage } from "@/lib/databaseNamesKept";
 import { blockNameTarget } from "@/lib/databaseNameTarget";
 import { blockNameSpans, type InlineDatabasePage } from "@/lib/inlineDatabaseFullPage";
 import { pageGoesByMadeName } from "@/lib/pageTitle";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import type { Page } from "@/types";
 import type { DatabaseDescriptionSource } from "./DatabaseDescription";
@@ -19,8 +20,8 @@ import type { PagePresentationChange } from "./pagePresentation";
 export function databasePageNameWrite(page: Page, description: DatabaseDescriptionSource | undefined, show?: (page: Page) => void) {
   const pageName = description?.pageName;
   const spans = pageName ? blockNameSpans(pageName.spans, page.title) : undefined;
-  const write = pageName?.onSpansChange ? (title: string, typed: TextSpan[] = []) => {
-    const written = pageName.onSpansChange?.(typed.length ? typed : title ? [{ text: title }] : []);
+  const write = pageName?.onSpansChange ? (title: string, typed: TextSpan[] = [], typedOn?: TitleValue) => {
+    const written = pageName.onSpansChange?.(typed.length ? typed : title ? [{ text: title }] : [], typedOn);
     nameTypedForPage(page, title || page.madeName || "", typed, written, show);
   } : undefined;
   return { spans, write };
@@ -62,7 +63,7 @@ export function linkedDatabasePageHead(page: Page, description: DatabaseDescript
     titleSpans: madeName ? undefined : name.spans as InlineDatabasePage["titleSpans"],
     icon: { icon: page.icon ?? "", iconType: (page.iconType ?? "none") as InlineDatabasePage["icon"]["iconType"], workspaceId: page.workspaceId },
     cover: page.cover ?? "", coverPosition: page.coverPosition ?? 50, href: "",
-    onTitleChange: write ? (title, spans) => write(title, spans as TextSpan[] | undefined) : (title) => void writes.onTitleChange(title),
+    onTitleChange: write ? (title, spans, typedOn) => write(title, spans as TextSpan[] | undefined, typedOn) : (title) => void writes.onTitleChange(title),
     // Typed empty, it goes by its made name again, as written (databasePageNameWrite).
     onTitleShown: writes.onTitleTyped ? (title) => writes.onTitleTyped?.(title || page.madeName || "") : undefined,
     onIconChange: (icon) => void writes.onPresentationChange(icon),

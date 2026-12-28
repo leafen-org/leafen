@@ -180,6 +180,10 @@ func setDatabaseAutomationDefinitionState(
 			if err := refuseDatabaseAutomationEmailWithoutMail(txApp, row.ActionJSON); err != nil {
 				return err
 			}
+			// It runs as whoever turns it on (database_automation_closed_values.go).
+			if err := refuseClosedDatabaseAutomation(txApp, actorID, row); err != nil {
+				return err
+			}
 		}
 		switch operation {
 		case "enabled":

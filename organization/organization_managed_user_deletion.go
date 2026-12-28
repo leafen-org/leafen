@@ -33,6 +33,7 @@ const (
 	managedUserDeletionJobKind            = "managed-user-deletion"
 	managedUserDeletionGrace              = 30 * 24 * time.Hour
 	managedUserDeletionMaxAttempts        = 10
+	managedUserDeletionServiceAgain       = time.Hour
 	errorCodeManagedUserDeletionBlocked   = "LEAFEN_MANAGED_USER_DELETION_BLOCKED"
 	errorCodeManagedUserDeletionConfirm   = "LEAFEN_MANAGED_USER_DELETION_CONFIRMATION"
 	errorCodeManagedUserDeletionStarted   = "LEAFEN_MANAGED_USER_DELETION_STARTED"
@@ -458,7 +459,12 @@ func deferManagedUserDeletion(r *leafen.DurableJobRunner, ctx context.Context, j
 	now := leafen.DurableJobClockNow(r.Clock())
 	attempt := job.Attempt + 1
 	status, notBefore := leafen.DurableJobStatusQueued, now.Add(time.Duration(attempt)*time.Minute).UnixMilli()
-	if attempt >= job.MaxAttempts {
+	switch {
+	case leafen.ServiceUnreadSaid(cause) != "":
+		// What a service keeps of the account can't be read — its file is damaged, or under maintenance — until an
+		// administrator puts it right: the deletion waits for that, however long it takes.
+		attempt, notBefore = job.Attempt, now.Add(managedUserDeletionServiceAgain).UnixMilli()
+	case attempt >= job.MaxAttempts:
 		status, notBefore = leafen.DurableJobStatusFailed, int64(0)
 	}
 	reference := leafen.NewDiagnosticReference()

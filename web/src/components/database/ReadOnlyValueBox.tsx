@@ -90,7 +90,7 @@ export function useReadOnlyValueBox() {
   };
 }
 
-/** The box over a card's or a list row's value pressed at `at` (the value's box), as its own value's editor stands (CardValuePress). */
+/** The box over a card's or a list row's value pressed at `at` (the value's box), as its own value's editor stands (CardValueEditorHost). */
 export function ReadOnlyValueBoxAt({ at, page, property, onClose }: {
   at: { left: number; top: number; width: number; height: number };
   page: Page;

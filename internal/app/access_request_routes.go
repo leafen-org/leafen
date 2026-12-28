@@ -70,9 +70,11 @@ func createGuestAccessRequestRoute(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return accessRequestError(event, bodyRefusal(errAccessRequestInvalid, "guest access request", err))
 	}
-	response, err := requestGuestInvite(
-		event.App, user.Id, strings.TrimSpace(event.Request.PathValue("pageId")), input,
-	)
+	ctx := event.Request.Context()
+	if !appTokenCall(event) {
+		ctx = withServerPersonFound(ctx, event.App, user.Id, strings.TrimSpace(input.PrincipalType), strings.TrimSpace(input.PrincipalID))
+	}
+	response, err := requestGuestInvite(ctx, event.App, user.Id, strings.TrimSpace(event.Request.PathValue("pageId")), input)
 	if err != nil {
 		return accessRequestError(event, err)
 	}
@@ -144,8 +146,9 @@ func decideAccessRequestRoute(event *core.RequestEvent, approve bool) error {
 	if userKeyAsksWhereItActs(event) {
 		release, err := lockAccessRequestDecision(event.App, requestID)
 		if err == nil {
+			ctx := withServerPersonAsked(event.Request.Context(), event.App, requestID, approve)
 			err = rehearseBeforeAsking(event, func(txApp core.App) error {
-				_, err := decideStoredAccessRequest(event.Request.Context(), txApp, user.Id, requestID, approve, role)
+				_, err := decideStoredAccessRequest(ctx, txApp, user.Id, requestID, approve, role)
 				return err
 			})
 			release()
@@ -175,6 +178,9 @@ func accessRequestError(event *core.RequestEvent, err error) error {
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceMemberAddInvalid, refusalMessage("Check the request.", refusalReason(err)))
 	case errors.Is(err, errAccessRequestAlreadyMember):
 		return apiError(event, http.StatusBadRequest, errorCodeAccessRequestAlreadyMember, refusalMessage("Check the request.", refusalReason(err)))
+	case errors.Is(err, errPublicMutationInvalid):
+		// Approving a share the page's sharing refuses says why, as the share would.
+		return apiError(event, http.StatusBadRequest, errorCodeAccessRequestInvalid, refusalMessage("Check the request.", refusalReason(err)))
 	case errors.Is(err, errAccessRequestInvalid):
 		return apiError(event, http.StatusBadRequest, errorCodeAccessRequestInvalid, refusalMessage("Check the request.", refusalReason(err)))
 	case errors.Is(err, errGuestRequestNeedsFullAccess):

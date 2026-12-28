@@ -346,6 +346,9 @@ func (manifest Manifest) check(files map[string][]byte) error {
 	if err := checkUses(manifest.Uses.Services); err != nil {
 		return err
 	}
+	if err := manifest.checkInvitations(); err != nil {
+		return err
+	}
 	if err := manifest.checkApps(); err != nil {
 		return err
 	}

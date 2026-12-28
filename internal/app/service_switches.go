@@ -1,11 +1,11 @@
 package app
 
 import (
-	"database/sql"
-	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/datafiles"
@@ -21,9 +21,12 @@ import (
 // off while that one is.
 //
 // The program's entry mounts every service it carries (mountedServices), on
-// or off, and each start of the server reads which are on, here and nowhere
-// else (chooseServices): services, which every part of the server that
-// reaches a service reads, then holds those on alone. So a service that is
+// or off, and which are on is held here and nowhere else (servicesNow): each
+// start of the server reads it (chooseServices), and one turned on while the
+// server serves joins them once it is ready to answer (service_turn_on.go);
+// one turned off goes as the server starts again. servicesOn, which every
+// part of the server that reaches a service reads, each time it does, holds
+// those on alone. So a service that is
 // off is as on a server without it, and a service mounted later is switched
 // the same way with nothing more: its routes, API and WebDAV answer as none
 // do, its agents' and MCP tools, search, notices, links, file openers,
@@ -38,23 +41,57 @@ import (
 // mountedServices are every service the program's entry mounted, on or off.
 var mountedServices []Service
 
-// serviceSwitches are the services off at this start, by name.
-var serviceSwitches struct {
-	sync.RWMutex
+// servicesStanding is which services are on, held whole and never changed:
+// another takes its place, so whoever reads it has the list and the names off
+// of one moment, and a service comes on everywhere at once.
+type servicesStanding struct {
+	on  []Service
 	off map[string]bool
 }
 
-// ServiceOn says whether the service of this name is on at this start; the
-// pages, and a name no service mounted, always are, as is every service
-// before the server's first start has read its switches.
-func ServiceOn(name string) bool {
-	serviceSwitches.RLock()
-	defer serviceSwitches.RUnlock()
-	return !serviceSwitches.off[name]
+var (
+	servicesNow atomic.Pointer[servicesStanding]
+	// servicesChanging has those who put another standing in its place take turns.
+	servicesChanging sync.Mutex
+)
+
+// servicesOn are the mounted services on now, in the order they were mounted.
+// The list is no one's to change.
+func servicesOn() []Service {
+	if standing := servicesNow.Load(); standing != nil {
+		return standing.on
+	}
+	return nil
 }
 
-// servicesTurnedOff names the services off at this start, in the order they
-// were mounted; none for a server that has every one on.
+// ServiceOn says whether the service of this name is on now; the pages, and a
+// name no service mounted, always are, as is every service before the
+// server's first start has read its switches.
+func ServiceOn(name string) bool {
+	standing := servicesNow.Load()
+	return standing == nil || !standing.off[name]
+}
+
+// mountService adds a service to those mounted: on, until a start of the
+// server reads that it is off.
+func mountService(service Service) {
+	mountedServices = append(mountedServices, service)
+	servicesChanging.Lock()
+	defer servicesChanging.Unlock()
+	off := map[string]bool{}
+	if standing := servicesNow.Load(); standing != nil {
+		off = standing.off
+	}
+	servicesNow.Store(standingWithout(off))
+}
+
+// standingWithout is the mounted services on while those named are off.
+func standingWithout(off map[string]bool) *servicesStanding {
+	return &servicesStanding{off: off, on: slices.DeleteFunc(slices.Clone(mountedServices), func(service Service) bool { return off[service.Name] })}
+}
+
+// servicesTurnedOff names the services off now, in the order they were
+// mounted; none for a server that has every one on.
 func servicesTurnedOff() []string {
 	off := []string{}
 	for _, service := range switchedServices() {
@@ -76,21 +113,6 @@ func switchedServices() []Service {
 		}
 	}
 	return switched
-}
-
-// storedServicesOff reads the services its administrators turned off, as
-// Server admin → Apps saved them; none on a server that never had the
-// setting.
-func storedServicesOff(app core.App) (map[string]bool, error) {
-	stored := ""
-	err := app.DB().NewQuery(`SELECT [[services_off]] FROM {{leafen_server_settings}} WHERE [[id]] = 'default'`).Row(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
-		return map[string]bool{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return splitServiceNames(stored), nil
 }
 
 // splitServiceNames reads a list of services as the setting keeps it,
@@ -118,31 +140,43 @@ func joinServiceNames(names map[string]bool) string {
 }
 
 // wantedServicesOff are the services off as the server's environment, else
-// its administrators, set them, those needing one that's off with them.
+// its administrators, set them — or a new server began with them
+// (service_never_on.go) —, those needing one that's off with them.
 func wantedServicesOff(app core.App) (map[string]bool, error) {
 	setting := servicesFromEnvironment()
 	off := setting.off
 	if !setting.set {
-		stored, err := storedServicesOff(app)
+		stored, err := loadServiceSwitches(app)
 		if err != nil {
 			return nil, err
 		}
-		off = stored
+		off = stored.off
 	}
+	return offWithNeeds(off), nil
+}
+
+// offWithNeeds are the services off while those named are: they, and those
+// needing one of them.
+func offWithNeeds(off map[string]bool) map[string]bool {
 	chosen := map[string]bool{}
 	for _, service := range switchedServices() {
 		if off[service.Name] || service.Needs != "" && off[service.Needs] {
 			chosen[service.Name] = true
 		}
 	}
-	return chosen, nil
+	return chosen
 }
 
 // chooseServices reads, as the server starts, once data.db is upgraded and
-// before any service's file opens, which services are on: services holds
+// before any service's file opens, which services are on: servicesOn holds
 // those alone from then, the files of those off stay closed and their links
 // read as none. A server started again in the same program reads them anew.
 func chooseServices(app core.App) error {
+	if processServes(app) {
+		if err := notedOnByEnvironment(app, servicesFromEnvironment()); err != nil {
+			return err
+		}
+	}
 	off, err := wantedServicesOff(app)
 	if err != nil {
 		return err
@@ -153,10 +187,23 @@ func chooseServices(app core.App) error {
 
 // setServicesOff switches the services off by name and every other on.
 func setServicesOff(off map[string]bool) {
-	serviceSwitches.Lock()
-	serviceSwitches.off = off
-	serviceSwitches.Unlock()
-	services = slices.DeleteFunc(slices.Clone(mountedServices), func(service Service) bool { return off[service.Name] })
+	servicesChanging.Lock()
+	servicesNow.Store(standingWithout(off))
+	servicesChanging.Unlock()
 	datafiles.Rest(func(service string) bool { return !ServiceOn(service) })
 	servicelinks.Server().UseOn(ServiceOn)
+}
+
+// setServicesOn switches these on beside those on already, all at once.
+func setServicesOn(names []string) {
+	servicesChanging.Lock()
+	defer servicesChanging.Unlock()
+	off := map[string]bool{}
+	if standing := servicesNow.Load(); standing != nil {
+		off = maps.Clone(standing.off)
+	}
+	for _, name := range names {
+		delete(off, name)
+	}
+	servicesNow.Store(standingWithout(off))
 }

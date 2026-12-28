@@ -37,6 +37,7 @@
     "ownAway": "Bu kompüterin serveri cavab vermir",
     "server": "{{server}} ilə bağlantı var",
     "serverAway": "{{server}} cavab vermir. Cavab verən kimi onu aça bilərsiniz.",
+    "serverAwayFiles": "{{server}} cavab vermir. Disk və Ofisdə bu cihazdakı fayllar yenə də açılır.",
     "thisComputer": "Bu kompüter",
     "addServer": "Başqa server əlavə et",
     "openOwnSpace": "Bu kompüterdə öz məkanımı aç",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} yeniləmə",
     "more": "Daha çox",
     "addApp": "Tətbiq əlavə et",
-    "featuredInstall": "Quraşdır",
-    "featuredAbout": "Quraşdırıldıqdan sonra o, bu serverdəki hər kəsin başlanğıc ekranında olur. Bunu yalnız administratorlar görür.",
-    "setAside": "Kənara qoy",
+    "offeredAbout": "Hələ deaktivdir. Bunu yalnız administratorlar görür.",
     "praise": {
       "title": "Xoş söz yazın",
       "about": "Bu bizim üçün çox dəyərlidir",
@@ -88,6 +87,7 @@
     "about": "Tətbiq məlumatları və icazələr",
     "update": "Yenilə",
     "hide": "Ekranımdan gizlət",
+    "turnOn": "Aktivləşdir…",
     "show": "Yenidən göstər",
     "turnOff": "Bu serverdə deaktiv et…",
     "removeApp": "Bu serverdən çıxar…",
@@ -109,6 +109,29 @@
       "apps": "Disk yenidən aktivləşdirilənə qədər bu tətbiqlər öz fayllarından istifadə edə bilməz: {{names}}",
       "restarts": "Server bir anlıq yenidən başladılır.",
       "manual": "Server yenidən başladıqda tətbiq olunur."
+    },
+    "on": {
+      "title": {
+        "messenger": "Messencer aktivləşdirilsin?",
+        "drive": "Disk aktivləşdirilsin?",
+        "office": "Ofis aktivləşdirilsin?"
+      },
+      "messenger": "Kanallarda və birbaşa mesajlarda danışın, faylları paylaşın.",
+      "drive": "Faylları və qovluqları bir yerdə saxlayın və paylaşın.",
+      "office": "Brauzerdə sənədlər, elektron cədvəllər və slaydlar yaradın və redaktə edin.",
+      "withDrive": "Disk də aktivləşdirilib.",
+      "turning": "Aktivləşdirilir…",
+      "slow": "Məlumatları bu versiyaya yenilənir, buna bir az vaxt lazımdır. Bu pəncərəni bağlasanız, davam edir.",
+      "failed": {
+        "staysOff": "Aktivləşdirmək mümkün olmadı. Əvvəlki kimi deaktivdir.",
+        "noRoom": "Serverin diskində buna yer yoxdur.",
+        "noWrite": "Server məlumat qovluğuna yaza bilmir.",
+        "noCopy": "Server yeniləmədən əvvəlki məlumatlarının kopyasını saxlaya bilmədi.",
+        "newer": "Leafen-in daha yeni versiyası onun məlumatlarını yeniləyib. Əvvəlcə bu serveri yeniləyin.",
+        "step": "Məlumatları bu versiyaya yeniləmək mümkün olmadı.",
+        "accounts": "Deaktiv olduğu müddətdə dəyişən hesabları qəbul edə bilmədi.",
+        "stopping": "Server dayanır və ya yenidən başladılır. Bir azdan onu yenidən aktivləşdirin."
+      }
     },
     "remove": {
       "title": "{{name}} çıxarılsın?",
@@ -137,6 +160,7 @@
     "installedApp": "Quraşdırılmış tətbiq",
     "on": "Aktiv",
     "off": "Deaktiv",
+    "neverOn": "Heç vaxt aktivləşdirilməyib",
     "alwaysOn": "Həmişə aktiv",
     "everyone": "Hamı",
     "everyoneAndGuests": "Hamı, qonaqlar da",
@@ -147,7 +171,7 @@
     "remove": "Çıxar",
     "update": "Yenilə",
     "bySettings": "Server parametrləri ilə deaktiv edilib",
-    "needsDrive": "Disk aktiv olduqda əlçatan olur",
+    "withDrive": "Disk də aktivləşdirilib",
     "keptMessenger": "söhbətləri saxlanılır",
     "keptDrive": "faylları saxlanılır",
     "keptOffice": "sənədləri diskdə saxlanılır",

@@ -37,6 +37,7 @@
     "ownAway": "Tämän tietokoneen palvelin ei vastaa",
     "server": "Yhdistetty palvelimeen {{server}}",
     "serverAway": "{{server}} ei vastaa. Kun se vastaa, voit avata sen.",
+    "serverAwayFiles": "{{server}} ei vastaa. Tällä laitteella olevat tiedostot avautuvat silti palveluissa Drive ja Office.",
     "thisComputer": "Tämä tietokone",
     "addServer": "Lisää toinen palvelin",
     "openOwnSpace": "Avaa oma tilani tällä tietokoneella",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} päivitystä",
     "more": "Muut toiminnot",
     "addApp": "Lisää sovellus",
-    "featuredInstall": "Asenna",
-    "featuredAbout": "Kun se on asennettu, se on tämän palvelimen jokaisen käyttäjän aloitusnäytöllä. Tämä näkyy vain ylläpitäjille.",
-    "setAside": "Sulje",
+    "offeredAbout": "Vielä pois päältä. Vain ylläpitäjät näkevät sen.",
     "praise": {
       "title": "Kirjoita ystävällinen sana",
       "about": "Se merkitsee meille paljon",
@@ -88,6 +87,7 @@
     "about": "Sovelluksen tiedot ja käyttöoikeudet",
     "update": "Päivitä",
     "hide": "Piilota näytöltäni",
+    "turnOn": "Ota käyttöön…",
     "show": "Näytä uudelleen",
     "turnOff": "Poista käytöstä tällä palvelimella…",
     "removeApp": "Poista tältä palvelimelta…",
@@ -109,6 +109,29 @@
       "apps": "Nämä sovellukset eivät voi käyttää tiedostojaan, ennen kuin Drive on taas päällä: {{names}}",
       "restarts": "Palvelin käynnistyy uudelleen, mikä kestää hetken.",
       "manual": "Muutos tulee voimaan, kun palvelin käynnistyy uudelleen."
+    },
+    "on": {
+      "title": {
+        "messenger": "Otetaanko Messenger käyttöön?",
+        "drive": "Otetaanko Drive käyttöön?",
+        "office": "Otetaanko Office käyttöön?"
+      },
+      "messenger": "Keskustele kanavissa ja yksityisviesteissä sekä jaa tiedostoja.",
+      "drive": "Säilytä tiedostot ja kansiot yhdessä paikassa ja jaa ne.",
+      "office": "Luo ja muokkaa asiakirjoja, laskentataulukoita ja dioja selaimessa.",
+      "withDrive": "Drive on myös käytössä.",
+      "turning": "Otetaan käyttöön…",
+      "slow": "Sen tiedot päivitetään tähän versioon, mikä kestää aikansa. Se jatkuu, vaikka sulkisit tämän ikkunan.",
+      "failed": {
+        "staysOff": "Sen käyttöönotto ei onnistunut. Se on pois käytöstä, kuten ennenkin.",
+        "noRoom": "Palvelimen levyllä ei ole sille tilaa.",
+        "noWrite": "Palvelin ei voi kirjoittaa tietokansioonsa.",
+        "noCopy": "Palvelin ei voinut säilyttää kopiota päivitystä edeltävistä tiedoistaan.",
+        "newer": "Uudempi Leafen-versio on päivittänyt sen tiedot. Päivitä tämä palvelin ensin.",
+        "step": "Sen tietoja ei voitu päivittää tähän versioon.",
+        "accounts": "Se ei voinut ottaa vastaan käyttäjätilejä, jotka olivat muuttuneet sen ollessa pois käytöstä.",
+        "stopping": "Palvelin on pysähtymässä tai käynnistymässä uudelleen. Ota se käyttöön uudelleen hetken kuluttua."
+      }
     },
     "remove": {
       "title": "Poistetaanko {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Asennettu sovellus",
     "on": "Käytössä",
     "off": "Ei käytössä",
+    "neverOn": "Ei koskaan otettu käyttöön",
     "alwaysOn": "Aina käytössä",
     "everyone": "Kaikki",
     "everyoneAndGuests": "Kaikki, myös vieraat",
@@ -147,7 +171,7 @@
     "remove": "Poista",
     "update": "Päivitä",
     "bySettings": "Poistettu käytöstä palvelimen asetuksilla",
-    "needsDrive": "Käytettävissä, kun Drive on käytössä",
+    "withDrive": "Drive on myös käytössä",
     "keptMessenger": "sen keskustelut säilytetään",
     "keptDrive": "sen tiedostot säilytetään",
     "keptOffice": "sen asiakirjat säilytetään Drivessa",

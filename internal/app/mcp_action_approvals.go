@@ -146,15 +146,15 @@ var (
 
 // mcpActionAsk is the question for an action, in the person's language:
 // what it does, to what, each value it sets with what it is now; and what a
-// yes lets happen, then why the connection asks (agent: an agent
+// yes lets happen, then why the connection asks (authority.Agent: an agent
 // connection's, else an MCP token's) — kind is the action's kind of action.
-func mcpActionAsk(app core.App, current func(path string) map[string]any, personID, operation, kind, preview string, agent bool) personAsk {
-	language, err := serverTextLanguage(app, personID, nil)
+func mcpActionAsk(app core.App, current func(path string) map[string]any, authority mcpAuthority, operation, kind, preview string) personAsk {
+	language, err := serverTextLanguage(app, authority.owner(), nil)
 	// dropped read: words' language only; unread, they are in English
 	if err != nil {
 		language = accountLanguageEn
 	}
-	words := describeMCPAction(app, current, personID, operation, preview, language)
+	words := describeMCPAction(app, current, authority, operation, preview, language)
 	do := mcpActionAskDo
 	if words.Final {
 		do = mcpActionAskDoFinal
@@ -167,7 +167,7 @@ func mcpActionAsk(app core.App, current func(path string) map[string]any, person
 		lines = append(lines, fmt.Sprintf(mcpActionAskUnchanged.in(language), words.Unchanged))
 	}
 	_, body := mcpActionRequestParts(preview)
-	return personAsk{Question: strings.Join(lines, "\n"), Effect: mcpActionAskEffect(operation, kind, body, words.Final, agent, language),
+	return personAsk{Question: strings.Join(lines, "\n"), Effect: mcpActionAskEffect(operation, kind, body, words.Final, authority.Agent, language),
 		Input: preview, ForHour: mcpActionAskForHour.in(language), Language: language}
 }
 
@@ -223,12 +223,18 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 	// An installed app's person is asked by the platform (person_app_asks.go).
 	if key.personApp() {
 		language := personAppLanguage(app, authority.owner())
-		described := describeMCPAction(app, current, authority.owner(), operation, preview, language)
+		described := describeMCPAction(app, current, authority, operation, preview, language)
 		return askPersonApp(event, personAppPageQuestion(described, operation, kind, body, more, language))
 	}
-	ask := mcpActionAsk(app, current, authority.owner(), operation, kind, preview, authority.Agent)
+	ask := mcpActionAsk(app, current, authority, operation, kind, preview)
 	if len(more) > 0 {
 		ask.Question = strings.Join(append([]string{ask.Question}, sentences(more, ask.Language)...), "\n")
+	}
+	// A yes is to as many opening as the question said: a request waits for a
+	// day, and with another number by then the person is asked again.
+	if opened := publicContentOpens(event); opened > 0 {
+		ask.Question += "\n" + publicContentOpenedLine(opened, ask.Language)
+		inputHash += fmt.Sprintf(":opens-%d", opened)
 	}
 	if rule.everyTime {
 		ask.Effect, ask.ForHour = mcpActionAskEffectEveryTime.in(ask.Language), ""

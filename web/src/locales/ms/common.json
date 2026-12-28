@@ -163,6 +163,8 @@
     "retry": "Cuba lagi",
     "openLink": "Pemalam ingin membuka {{host}}, laman web di luar Leafen. Buka?",
     "openLinkAction": "Buka",
+    "openSignIn": "Pemalam mahu membuka tetingkap log masuk untuk menyambungkan akaun. Buka?",
+    "openTab": "Pemalam mahu membuka halaman dalam tab baharu. Buka?",
     "by": "Oleh {{developer}}",
     "openWorkspace": "Buka ruang kerja pemalam",
     "more": "Lagi",

@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -149,13 +151,19 @@ func restoreDatabaseDateCommand(
 	for _, value := range command.Changes {
 		rowIDs[value.RowID], propertyIDs[value.PropertyID] = true, true
 	}
+	// Those of a database being taken back may stand on the other page, where
+	// nothing below would find them to bring back.
+	held, err := heldDatabasesOn(app, pageID)
+	if err == nil {
+		err = refuseHeldDatabaseStored(app, pageID, held, map[string][]string{
+			"leafen_database_rows": slices.Collect(maps.Keys(rowIDs)), "leafen_database_properties": slices.Collect(maps.Keys(propertyIDs)),
+		})
+	}
+	if err != nil {
+		return nil, true, err
+	}
 	encodeIDs := func(ids map[string]bool) string {
-		keys := make([]string, 0, len(ids))
-		for id := range ids {
-			keys = append(keys, id)
-		}
-		sort.Strings(keys)
-		encoded, _ := json.Marshal(keys)
+		encoded, _ := json.Marshal(slices.Sorted(maps.Keys(ids)))
 		return string(encoded)
 	}
 	params["rows"], params["properties"] = encodeIDs(rowIDs), encodeIDs(propertyIDs)

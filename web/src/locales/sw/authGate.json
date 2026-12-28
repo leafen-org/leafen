@@ -22,7 +22,8 @@
     "wiki": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki unabadilishwa kuwa wiki au kutoka kwenye wiki, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya hilo kukamilika.",
     "other": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni kinashiriki una mabadiliko mengine yanayoendelea, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakikutumika: kifungue tena baada ya hilo kukamilika.",
     "movingBack": "Bloku zilizohamishwa kati ya ukurasa ambao kiungo hiki cha mwaliko wa mgeni hushiriki na ukurasa mwingine zimekwama zikirudi, kwa hivyo huwezi kuingia kwa sasa. Kiungo hakijatumika. Seva hujaribu tena kila baada ya dakika 5, kwa hivyo kifungue tena baadaye; hali ikibaki hivyo, mwambie aliyekutumia.",
-    "workspaceMovingBack": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni hushiriki umekwama ukirudi kutoka nafasi nyingine ya kazi, kwa hivyo huwezi kuingia kwa sasa. Kiungo hakijatumika. Seva hujaribu tena kila baada ya dakika 5, kwa hivyo kifungue tena baadaye; hali ikibaki hivyo, mwambie aliyekutumia."
+    "workspaceMovingBack": "Ukurasa ambao kiungo hiki cha mwaliko wa mgeni hushiriki umekwama ukirudi kutoka nafasi nyingine ya kazi, kwa hivyo huwezi kuingia kwa sasa. Kiungo hakijatumika. Seva hujaribu tena kila baada ya dakika 5, kwa hivyo kifungue tena baadaye; hali ikibaki hivyo, mwambie aliyekutumia.",
+    "databaseMovingBack": "Hifadhidata iliyohamishwa kati ya ukurasa unaoshirikiwa na kiungo hiki cha mwaliko wa mgeni na ukurasa mwingine imekwama ikirudi, kwa hivyo huwezi kuingia sasa hivi. Kiungo hakijatumika. Seva hujaribu tena kila baada ya dakika 5, kwa hivyo kifungue tena baadaye; hali ikiendelea, mwambie mtu aliyekutumia."
   },
   "nameInvitationUsed": "Mwaliko huu tayari umetumika. Mwombe aliyekualika akupe mwingine.",
   "nameInvitationWithdrawn": "Mwaliko huu umebatilishwa. Mwombe aliyekualika akupe mwingine.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Umealikwa",
   "invitationLeadBy": "{{inviter}} amekuomba ujiunge na {{place}}.",
   "invitationLeadPageBy": "{{inviter}} amekualika kwenye ukurasa {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} alishiriki {{place}} nawe katika {{service}}.",
   "invitationLeadTo": "Mwaliko kutoka {{place}}.",
   "invitationBody": "Chagua jina na uingie.",
   "invitationBodyAsks": "Chagua jina, kisha omba kujiunga na nafasi hii ya kazi.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Seva ina anwani ya umma, kwa hivyo simu yako pia inaweza kuifungua.",
   "signedInLink": {
     "invitationTitle": "Mwaliko huu unaunda akaunti mpya",
+    "invitationOverTitle": "Mwaliko huu hauwezi kutumika",
     "guestLinkTitle": "Hiki ni kiungo cha mwaliko wa mgeni",
     "guestLinkNotTaken": "Akaunti ya {{account}} haikuweza kutumia kiungo hiki cha mwaliko wa mgeni. Kifungue tena, na kama bado hakitafanya kazi, mweleze aliyekituma.",
     "invitationBodyFor": "Ni mwaliko uliotumwa kwa {{invited}} ili afungue akaunti na kujiunga. Kivinjari hiki kimeingia kama {{account}}, kwa hiyo haukutumika hapa. Ufungue kwenye kifaa cha mtu aliyealikwa, au kwenye kivinjari kingine au dirisha la faragha.",

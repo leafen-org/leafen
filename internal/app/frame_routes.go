@@ -19,10 +19,12 @@ import (
 // (local_owner.go). A new kind of frame opens there by naming its routes:
 // the documents' own (documentsFrameRoutes), a service's in its FrameRoutes.
 
-// frameRoutes are the documents' frames' routes and every mounted service's.
+// frameRoutes are the documents' frames' routes and every mounted service's,
+// on or off: who reads them reads them once, as the server starts, and one
+// off answers nothing there until it is turned on.
 func frameRoutes() []string {
 	routes := documentsFrameRoutes()
-	for _, service := range services {
+	for _, service := range mountedServices {
 		routes = append(routes, service.FrameRoutes...)
 	}
 	return routes

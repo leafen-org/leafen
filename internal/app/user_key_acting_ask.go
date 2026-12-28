@@ -32,6 +32,9 @@ type userKeyPendingAsk struct {
 	// opening: it asks only where its handler finds the call opens a page
 	// (askBeforeOpening), and goes on unasked otherwise.
 	opening bool
+	// publicOpened is how many pages and forms the change opens to the web
+	// again, said as it asks (sayPublicContentOpened).
+	publicOpened int
 }
 
 type userKeyPendingAskKey struct{}

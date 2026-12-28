@@ -8,7 +8,7 @@
   "taskSources": "Aufgabenquellen",
   "newPersonalTaskDatabase": "Neue private Aufgabendatenbank",
   "missingTasks": "Aufgaben nicht dabei?",
-  "missingTasksHelp": "Nur Aufgabendatenbanken können als Quelle dienen. Wähle in den Ansichtseinstellungen einer Datenbank Struktur und Quelle › Umwandeln in › „In Aufgabendatenbank umwandeln“ und weise die Aufgabe dir selbst zu.",
+  "missingTasksHelp": "Nur Aufgabendatenbanken können als Quelle dienen. Wähle in den Ansichtseinstellungen einer Datenbank Struktur und Quelle → Umwandeln in → „In Aufgabendatenbank umwandeln“ und weise die Aufgabe dir selbst zu.",
   "dueDate": "Fälligkeitsdatum",
   "status": "Status",
   "group": {

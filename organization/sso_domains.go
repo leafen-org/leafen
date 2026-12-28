@@ -48,10 +48,12 @@ func serverDomainResponse(row storedServerDomain) leafen.ServerDomainResponse {
 	return response
 }
 
-// requireSSOConnection is a connection that is there, or errSSOConnectionNotFound.
+// requireSSOConnection is a connection that is there, or errSSOConnectionNotFound
+// — as the server's own groups are (leafen.ServerCompanyGroupsID), which are
+// under no connection.
 func requireSSOConnection(app core.App, connectionID string) error {
 	var found int
-	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_sso_connections}} WHERE [[id]] = {:id}`).
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_sso_connections}} WHERE [[id]] = {:id} AND ` + leafen.SSOConnectionRowSQL("[[id]]")).
 		Bind(dbx.Params{"id": connectionID}).Row(&found); err != nil {
 		return err
 	}
@@ -216,7 +218,7 @@ func removeServerDomainRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return ssoAPIError(event, errServerDomainNotFound, "remove-domain")
 	}
-	err = event.App.RunInTransaction(func(txApp core.App) error {
+	remove := func(txApp core.App) error {
 		current, err := serverDomain(txApp, domain)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errServerDomainNotFound
@@ -229,8 +231,17 @@ func removeServerDomainRoute(event *core.RequestEvent) error {
 		}
 		_, err = txApp.DB().Delete(leafen.ServerDomainsTable, dbx.HashExp{"domain": domain}).Execute()
 		return err
-	})
-	if err != nil {
+	}
+	// Its people no longer log in by their company, and it is verified anew
+	// before they do: a key's call asks its person
+	// (internal/app/user_key_acting_ask.go).
+	if err := leafen.RehearseBeforeAsking(event, remove); err != nil {
+		return ssoAPIError(event, err, "remove-write")
+	}
+	if asked, err := leafen.AskBeforeActing(event); asked {
+		return err
+	}
+	if err := event.App.RunInTransaction(remove); err != nil {
 		return ssoAPIError(event, err, "remove-write")
 	}
 	return event.NoContent(http.StatusNoContent)

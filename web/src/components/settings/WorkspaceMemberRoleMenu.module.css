@@ -2,10 +2,7 @@
    icon, the role and a 12px line, the current one checked, then a 28px
    "워크스페이스에서 제거". */
 /* Its button: 28px at its cell's 12px, 8px in, 6px corners, the chevron 6px
-   on ("워크스페이스 소유자 ⌄"), its box as wide as its glyph (RoleChevron).
-   In the members table it is at most 160 wide and a longer role's name is
-   cut with "…" inside it (a long language's role, as French's "Propriétaire
-   de l’esp…"). */
+   on ("워크스페이스 소유자 ⌄"), its box as wide as its glyph (RoleChevron). */
 .button {
   display: inline-flex;
   align-items: center;
@@ -16,16 +13,6 @@
   color: var(--text-default);
   font-size: 14px;
   white-space: nowrap;
-}
-
-[role="cell"] .button {
-  max-width: 160px;
-}
-
-[role="cell"] .button > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .button svg {

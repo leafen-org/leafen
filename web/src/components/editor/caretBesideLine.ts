@@ -43,3 +43,18 @@ export function caretBesideLine(field: HTMLElement, point: Point): boolean {
   selection?.addRange(caret);
   return true;
 }
+
+/**
+ * A mouse's press in the page's margin beside a line: before its words — the
+ * side its bullet, its box and its handles stand on — the caret goes to the
+ * start of them all, whichever of its rows the press is level with; past
+ * them, across from the press (caretBesideLine). Asked for the place across
+ * there too, a line with a mark before its words had the caret at its end.
+ */
+export function caretInMarginOf(field: HTMLElement, point: Point): boolean {
+  const rect = field.getBoundingClientRect();
+  const before = getComputedStyle(field).direction === "rtl" ? point.x > rect.right : point.x < rect.left;
+  // The line's words are in the editor's own box inside its frame.
+  const words = before ? field.querySelector<HTMLElement>("[data-rt-editable] [data-node-view-content-react]") : null;
+  return words !== null && placeNativeTiptapCaretAt(words, words, 0) || caretBesideLine(field, point);
+}

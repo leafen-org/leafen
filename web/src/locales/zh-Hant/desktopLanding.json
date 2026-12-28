@@ -36,6 +36,7 @@
     "ownAway": "這台電腦的伺服器沒有回應",
     "server": "已連線至 {{server}}",
     "serverAway": "{{server}} 沒有回應。等它恢復回應後即可開啟。",
+    "serverAwayFiles": "{{server}} 沒有回應。在 Drive 和 Office 中，這部裝置上的檔案仍可開啟。",
     "thisComputer": "這台電腦",
     "addServer": "新增其他伺服器",
     "openOwnSpace": "在這台電腦上開啟自己的空間",
@@ -53,9 +54,7 @@
     "updates_other": "{{count}} 個更新",
     "more": "更多",
     "addApp": "新增應用程式",
-    "featuredInstall": "安裝",
-    "featuredAbout": "安裝後，它會出現在此伺服器所有人的開始畫面上。只有管理員會看到這項資訊。",
-    "setAside": "略過",
+    "offeredAbout": "尚未開啟。只有管理員看得到。",
     "praise": {
       "title": "留下鼓勵的話",
       "about": "這對我們意義重大",
@@ -84,6 +83,7 @@
     "about": "應用程式詳細資料與權限",
     "update": "更新",
     "hide": "從我的畫面隱藏",
+    "turnOn": "開啟…",
     "show": "再次顯示",
     "turnOff": "在此伺服器上關閉…",
     "removeApp": "從此伺服器移除…",
@@ -104,6 +104,29 @@
       "apps": "在雲端硬碟重新開啟之前，這些應用程式無法使用其檔案：{{names}}",
       "restarts": "伺服器會暫時重新啟動。",
       "manual": "伺服器重新啟動時才會生效。"
+    },
+    "on": {
+      "title": {
+        "messenger": "要開啟即時通訊嗎？",
+        "drive": "要開啟雲端硬碟嗎？",
+        "office": "要開啟 Office 嗎？"
+      },
+      "messenger": "在頻道和私訊中交談，並分享檔案。",
+      "drive": "將檔案和資料夾集中在同一處並分享。",
+      "office": "在瀏覽器中建立和編輯文件、試算表和投影片。",
+      "withDrive": "雲端硬碟也會同時開啟。",
+      "turning": "開啟中…",
+      "slow": "它的資料正在更新為這個版本，這需要一些時間。關閉這個視窗後仍會繼續。",
+      "failed": {
+        "staysOff": "無法開啟。它和之前一樣是關閉的。",
+        "noRoom": "伺服器的磁碟沒有足夠空間容納它。",
+        "noWrite": "伺服器無法寫入它的資料資料夾。",
+        "noCopy": "伺服器無法保留它更新前的資料副本。",
+        "newer": "較新版本的 Leafen 已更新過它的資料。請先更新這部伺服器。",
+        "step": "無法將它的資料更新到這個版本。",
+        "accounts": "無法納入它關閉期間變更的帳號。",
+        "stopping": "伺服器正在停止或重新啟動。請稍後再將它開啟。"
+      }
     },
     "remove": {
       "title": "要移除 {{name}} 嗎？",
@@ -132,6 +155,7 @@
     "installedApp": "已安裝的應用程式",
     "on": "開啟",
     "off": "關閉",
+    "neverOn": "從未開啟",
     "alwaysOn": "始終開啟",
     "everyone": "所有人",
     "everyoneAndGuests": "所有人，包括訪客",
@@ -142,7 +166,7 @@
     "remove": "移除",
     "update": "更新",
     "bySettings": "因伺服器設定而關閉",
-    "needsDrive": "開啟雲端硬碟後即可使用",
+    "withDrive": "雲端硬碟也一併開啟",
     "keptMessenger": "對話會保留",
     "keptDrive": "檔案會保留",
     "keptOffice": "文件會保留在雲端硬碟中",

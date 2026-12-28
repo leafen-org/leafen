@@ -37,6 +37,7 @@
     "ownAway": "Der Server dieses Computers antwortet nicht",
     "server": "Verbunden mit {{server}}",
     "serverAway": "{{server}} antwortet nicht. Sobald er antwortet, kannst du ihn öffnen.",
+    "serverAwayFiles": "{{server}} antwortet nicht. In Drive und Office lassen sich die Dateien auf diesem Gerät weiterhin öffnen.",
     "thisComputer": "Dieser Computer",
     "addServer": "Weiteren Server hinzufügen",
     "openOwnSpace": "Eigenen Bereich auf diesem Computer öffnen",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} Updates",
     "more": "Mehr",
     "addApp": "App hinzufügen",
-    "featuredInstall": "Installieren",
-    "featuredAbout": "Sobald sie installiert ist, ist sie auf dem Startbildschirm aller Personen auf diesem Server zu sehen. Nur Admins sehen dies.",
-    "setAside": "Ausblenden",
+    "offeredAbout": "Noch aus. Nur Admins sehen es.",
     "praise": {
       "title": "Ein nettes Wort dalassen",
       "about": "Das bedeutet uns viel",
@@ -88,6 +87,7 @@
     "about": "App-Details und Berechtigungen",
     "update": "Aktualisieren",
     "hide": "Vom Bildschirm ausblenden",
+    "turnOn": "Einschalten …",
     "show": "Wieder anzeigen",
     "turnOff": "Auf diesem Server deaktivieren …",
     "removeApp": "Von diesem Server entfernen …",
@@ -109,6 +109,29 @@
       "apps": "Diese Apps können ihre Dateien erst wieder verwenden, wenn Drive wieder aktiviert ist: {{names}}",
       "restarts": "Der Server wird kurz neu gestartet.",
       "manual": "Wird beim Neustart des Servers wirksam."
+    },
+    "on": {
+      "title": {
+        "messenger": "Messenger einschalten?",
+        "drive": "Drive einschalten?",
+        "office": "Office aktivieren?"
+      },
+      "messenger": "In Kanälen und Direktnachrichten schreiben und Dateien teilen.",
+      "drive": "Dateien und Ordner an einem Ort ablegen und teilen.",
+      "office": "Dokumente, Tabellen und Folien im Browser erstellen und bearbeiten.",
+      "withDrive": "Drive ist ebenfalls aktiviert.",
+      "turning": "Wird aktiviert …",
+      "slow": "Die Daten werden auf diese Version aktualisiert. Das dauert eine Weile. Der Vorgang läuft weiter, wenn du dieses Fenster schließt.",
+      "failed": {
+        "staysOff": "Es konnte nicht aktiviert werden. Es ist aus, wie zuvor.",
+        "noRoom": "Auf der Festplatte des Servers ist kein Platz dafür.",
+        "noWrite": "Der Server kann nicht in seinen Datenordner schreiben.",
+        "noCopy": "Der Server konnte keine Kopie seiner Daten von vor dem Update behalten.",
+        "newer": "Eine neuere Version von Leafen hat die Daten aktualisiert. Aktualisiere zuerst diesen Server.",
+        "step": "Die Daten konnten nicht auf diese Version aktualisiert werden.",
+        "accounts": "Die Konten, die sich geändert haben, während es aus war, konnten nicht übernommen werden.",
+        "stopping": "Der Server wird angehalten oder neu gestartet. Aktiviere es gleich noch einmal."
+      }
     },
     "remove": {
       "title": "{{name}} entfernen?",
@@ -137,6 +160,7 @@
     "installedApp": "Installierte App",
     "on": "An",
     "off": "Aus",
+    "neverOn": "Nie aktiviert",
     "alwaysOn": "Immer an",
     "everyone": "Alle",
     "everyoneAndGuests": "Alle, auch Gäste",
@@ -147,7 +171,7 @@
     "remove": "Entfernen",
     "update": "Aktualisieren",
     "bySettings": "Durch die Einstellungen des Servers deaktiviert",
-    "needsDrive": "Verfügbar, sobald Drive aktiviert ist",
+    "withDrive": "Drive ist ebenfalls aktiviert",
     "keptMessenger": "Unterhaltungen bleiben erhalten",
     "keptDrive": "Dateien bleiben erhalten",
     "keptOffice": "Dokumente bleiben in Drive erhalten",

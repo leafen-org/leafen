@@ -78,7 +78,7 @@ func (r *durableJobRunner) publishPreparedWorkspaceArchiveImport(
 	}
 	payload.Title = state.Title
 	payload.ArchivePages, payload.MissingFiles = workspaceImportArchivePages(state.Descriptor), state.MissingFiles
-	payload.ArchiveLeftOut = state.LeftOut
+	payload.LeftOut = state.LeftOut
 	payload.Phase = workspaceImportPhaseStaged
 	payload.SourceVerified = true
 	payload.ArchiveFilesReady = source.FileCount == 0

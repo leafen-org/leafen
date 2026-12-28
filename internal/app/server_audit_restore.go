@@ -14,8 +14,9 @@ import (
 // went with the data it replaced. A whole restore — from a backup or from
 // the replica, which brings data.db back and with it every account, login
 // and server setting — names the backup and who asked for it from the
-// screen; one made from the command line, where Leafen knows no one to name,
-// says that it was, and names the backup it came from — its zip file or
+// screen; one made in the server's first setup, before it had anyone, says
+// that, and whether an agent with the screen's restore code made it; one made
+// from the command line, where Leafen knows no one to name, says so, and names the backup it came from — its zip file or
 // snapshot folder — as the restored data's note says it (data_epoch.go). A
 // standby taking over keeps its own line, which names no one. Undoing a
 // restore keeps a line too, and so does a service's file put back alone,
@@ -42,7 +43,7 @@ func recordRestoreAudit(app core.App, applied bool, waiting *pendingRestore, cau
 	// a note that names no backup: no command made it.
 	details := serverAuditDetails{CommandLine: !applied && backup != ""}
 	if applied && waiting != nil {
-		to, actor = waiting.Snapshot, waiting.RequestedBy
+		to, actor, details.FirstSetup = waiting.Snapshot, waiting.RequestedBy, waiting.FirstSetup
 		switch {
 		case cause == dataEpochCauseMove || strings.HasPrefix(waiting.Snapshot, standbySnapshotPrefix):
 			// A server moved in brings its own data, no restore; a standby

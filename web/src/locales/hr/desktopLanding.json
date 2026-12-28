@@ -38,6 +38,7 @@
     "ownAway": "Poslužitelj ovog računala ne odgovara",
     "server": "Povezano s {{server}}",
     "serverAway": "{{server}} ne odgovara. Kad se javi, moći ćete ga otvoriti.",
+    "serverAwayFiles": "{{server}} se ne javlja. Na Disku i u Officeu datoteke na ovom uređaju i dalje se otvaraju.",
     "thisComputer": "Ovo računalo",
     "addServer": "Dodaj drugi poslužitelj",
     "openOwnSpace": "Otvori moj prostor na ovom računalu",
@@ -59,9 +60,7 @@
     "updates_other": "{{count}} ažuriranja",
     "more": "Više",
     "addApp": "Dodaj aplikaciju",
-    "featuredInstall": "Instaliraj",
-    "featuredAbout": "Kad se instalira, nalazi se na početnom zaslonu svih na ovom poslužitelju. Ovo vide samo administratori.",
-    "setAside": "Odbaci",
+    "offeredAbout": "Još nije uključeno. To vide samo administratori.",
     "praise": {
       "title": "Ostavi lijepu riječ",
       "about": "To nam puno znači",
@@ -92,6 +91,7 @@
     "about": "Detalji i dopuštenja aplikacije",
     "update": "Ažuriraj",
     "hide": "Sakrij s mog zaslona",
+    "turnOn": "Uključi…",
     "show": "Ponovno prikaži",
     "turnOff": "Isključi na ovom poslužitelju…",
     "removeApp": "Ukloni s ovog poslužitelja…",
@@ -114,6 +114,29 @@
       "apps": "Ove aplikacije ne mogu koristiti svoje datoteke dok se Disk ponovno ne uključi: {{names}}",
       "restarts": "Poslužitelj se nakratko ponovno pokreće.",
       "manual": "Primjenjuje se kad se poslužitelj ponovno pokrene."
+    },
+    "on": {
+      "title": {
+        "messenger": "Uključiti Messenger?",
+        "drive": "Uključiti Disk?",
+        "office": "Uključiti Office?"
+      },
+      "messenger": "Razgovarajte u kanalima i izravnim porukama i dijelite datoteke.",
+      "drive": "Držite datoteke i mape na jednom mjestu i dijelite ih.",
+      "office": "Stvarajte i uređujte dokumente, proračunske tablice i slajdove u pregledniku.",
+      "withDrive": "Disk je također uključen.",
+      "turning": "Uključivanje…",
+      "slow": "Njezini se podaci ažuriraju na ovu verziju, što traje neko vrijeme. Nastavlja se i ako zatvorite ovaj prozor.",
+      "failed": {
+        "staysOff": "Nije moguće uključiti uslugu. Isključena je, kao i prije.",
+        "noRoom": "Na disku poslužitelja nema mjesta za nju.",
+        "noWrite": "Poslužitelj ne može pisati u svoju mapu podataka.",
+        "noCopy": "Poslužitelj nije mogao spremiti kopiju njezinih podataka od prije ažuriranja.",
+        "newer": "Novija verzija Leafena ažurirala je njezine podatke. Najprije ažurirajte ovaj poslužitelj.",
+        "step": "Nije moguće ažurirati njezine podatke na ovu verziju.",
+        "accounts": "Nije moguće uvesti račune koji su se promijenili dok je bila isključena.",
+        "stopping": "Poslužitelj se zaustavlja ili ponovno pokreće. Uključite je ponovno za trenutak."
+      }
     },
     "remove": {
       "title": "Ukloniti {{name}}?",
@@ -142,6 +165,7 @@
     "installedApp": "Instalirana aplikacija",
     "on": "Uključeno",
     "off": "Isključeno",
+    "neverOn": "Nikad nije uključena",
     "alwaysOn": "Uvijek uključeno",
     "everyone": "Svi",
     "everyoneAndGuests": "Svi i gosti",
@@ -152,7 +176,7 @@
     "remove": "Ukloni",
     "update": "Ažuriraj",
     "bySettings": "Isključeno zbog postavki poslužitelja",
-    "needsDrive": "Dostupno kad uključite Disk",
+    "withDrive": "Uz nju je uključen i Disk",
     "keptMessenger": "razgovori se čuvaju",
     "keptDrive": "datoteke se čuvaju",
     "keptOffice": "dokumenti se čuvaju na Disku",

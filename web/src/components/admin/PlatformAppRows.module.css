@@ -122,6 +122,12 @@
   white-space: nowrap;
 }
 
+/* How often the same read went, under when it first and last did. */
+.callTimes {
+  display: block;
+  color: var(--text-secondary);
+}
+
 .callsScroll {
   max-height: 360px;
   overflow: auto;
@@ -135,6 +141,63 @@
 
 .endpoint > p {
   margin: 0 0 4px;
+}
+
+/* A public endpoint's short address, under its switch: the server's own name
+   before what is written, the button that keeps it beside. */
+.short {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: end;
+  padding-block: 4px 8px;
+}
+
+.short > p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.short > .shortHeld {
+  color: var(--danger);
+}
+
+.shortName {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.shortField {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  min-width: 0;
+  padding-inline: 9px;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+}
+
+.shortField > span {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortField > input {
+  flex: 1;
+  min-width: 72px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
 }
 
 /* An app that isn't installed here any more, or not read yet. */

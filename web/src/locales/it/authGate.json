@@ -22,7 +22,8 @@
     "wiki": "Una pagina condivisa da questo link di invito per ospiti è in fase di conversione in wiki o da wiki, quindi al momento non puoi accedere. Il link non è stato utilizzato: riaprilo al termine dell'operazione.",
     "other": "Una pagina condivisa da questo link di invito per ospiti è occupata da un'altra modifica, quindi al momento non puoi accedere. Il link non è stato utilizzato: riaprilo al termine dell'operazione.",
     "movingBack": "Il ritorno dei blocchi spostati tra una pagina condivisa da questo link di invito per ospiti e un'altra pagina è bloccato, quindi al momento non puoi accedere. Il link non è stato utilizzato. Il server riprova ogni 5 minuti, quindi riapri il link più tardi; se la situazione non cambia, avvisa chi te l'ha inviato.",
-    "workspaceMovingBack": "Il ritorno da un altro spazio di lavoro di una pagina condivisa da questo link di invito per ospiti è bloccato, quindi al momento non puoi accedere. Il link non è stato utilizzato. Il server riprova ogni 5 minuti, quindi riapri il link più tardi; se la situazione non cambia, avvisa chi te l'ha inviato."
+    "workspaceMovingBack": "Il ritorno da un altro spazio di lavoro di una pagina condivisa da questo link di invito per ospiti è bloccato, quindi al momento non puoi accedere. Il link non è stato utilizzato. Il server riprova ogni 5 minuti, quindi riapri il link più tardi; se la situazione non cambia, avvisa chi te l'ha inviato.",
+    "databaseMovingBack": "Il ritorno di un database spostato tra una pagina condivisa da questo link di invito per ospiti e un'altra pagina è bloccato, quindi per ora non puoi entrare. Il link non è stato usato. Il server riprova ogni 5 minuti: riapri il link più tardi e, se la situazione non cambia, avvisa la persona che te lo ha inviato."
   },
   "nameInvitationUsed": "Questo invito è già stato utilizzato. Chiedi un nuovo invito a chi ti ha invitato.",
   "nameInvitationWithdrawn": "Questo invito è stato ritirato. Chiedi un nuovo invito a chi ti ha invitato.",
@@ -325,6 +326,7 @@
   "invitationTitle": "Sei stato invitato",
   "invitationLeadBy": "{{inviter}} ti ha invitato a unirti a {{place}}.",
   "invitationLeadPageBy": "{{inviter}} ti ha invitato alla pagina {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} ha condiviso {{place}} con te su {{service}}.",
   "invitationLeadTo": "Un invito da {{place}}.",
   "invitationBody": "Scegli un nome e sei dentro.",
   "invitationBodyAsks": "Scegli un nome, poi chiedi di unirti a questo spazio di lavoro.",
@@ -399,6 +401,7 @@
   "phoneDeviceBody": "Il server ha un indirizzo pubblico, quindi anche il telefono può aprirlo.",
   "signedInLink": {
     "invitationTitle": "Questo invito crea un nuovo account",
+    "invitationOverTitle": "Questo invito non può essere usato",
     "guestLinkTitle": "Questo è un link di invito per ospiti",
     "guestLinkNotTaken": "L'account {{account}} non è riuscito ad accettare questo link di invito per ospiti. Aprilo di nuovo e, se ancora non funziona, avvisa chi te l'ha inviato.",
     "invitationBodyFor": "È l'invito destinato a {{invited}} per creare un account e unirsi. Questo browser ha effettuato l'accesso come {{account}}, quindi non è stato utilizzato qui. Aprilo sul dispositivo della persona invitata, oppure in un altro browser o in una finestra privata.",

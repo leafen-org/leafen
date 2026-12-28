@@ -42,7 +42,7 @@ const LINES = {
 /** A line of a menu, by the name its row has in every menu. */
 export type MenuLine = MenuLineOf<typeof LINES>;
 
-/** How each menu parts its lines; one a menu doesn't name goes by its kind. */
+/** How each menu parts its lines; one a menu doesn't name goes by its kind. What apps add stands apart from Leafen's own. */
 const LAYOUTS = {
   /** A page's "…" and a database page's. */
   page: [
@@ -50,6 +50,8 @@ const LAYOUTS = {
     { kinds: ["pick", "look", "edit", "grow"] },
     { kinds: ["watch", "keep"] },
     { kinds: ["rare"] },
+    { lines: ["apps"] },
+    { lines: ["developer"] },
     { kinds: ["clear"] },
   ],
   /** The list its "더 보기" opens. */
@@ -66,6 +68,7 @@ const LAYOUTS = {
     { kinds: ["look", "edit"] },
     { kinds: ["grow"] },
     { kinds: ["watch", "keep", "rare"] },
+    { lines: ["apps"] },
     { kinds: ["clear"] },
   ],
   /** A section's or a shortcut's "…" in the sidebar, and a teamspace's: what it shows and how, all together. */

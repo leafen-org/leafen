@@ -195,6 +195,9 @@ func suggestionCreateProblem(input suggestionCreateInput, units []uint16, validM
 type suggestionTextChanged struct {
 	current string
 	cell    bool
+	// settled is one taking back how a suggestion was settled, which sends
+	// no text (page_suggestion_take_back.go).
+	settled bool
 }
 
 func (changed *suggestionTextChanged) Error() string { return errSuggestionTextChanged.Error() }
@@ -207,6 +210,9 @@ func suggestionTextChangedMessage(err error) string {
 	changed, ok := err.(*suggestionTextChanged)
 	if !ok {
 		return "The text changed. Try the suggestion again."
+	}
+	if changed.settled {
+		return "The page changed since, so accepting or rejecting the suggestion can't be undone."
 	}
 	holder := "block"
 	if changed.cell {

@@ -27,7 +27,7 @@ import { LeafenApiError, request } from "@/apiTransport";
 import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer, triesInRow } from "@/lib/serverReach";
 import { tellTabs } from "@/lib/followAcrossTabs";
 import { copyTopReadAgain, pageAccessTopic } from "@/lib/pageCopyProgress";
-import { followPageHold, hearPageHeld, keepingHeldRefusal } from "@/lib/pageBusy";
+import { followPageHold, hearPageHeld, keepingHeldRefusal, pageBusyDatabaseMovingBack } from "@/lib/pageBusy";
 import { isDefinitiveReadDenial, refusedDuringSignInHandover } from "@/lib/readDenial";
 import type { PageActionAccess } from "@/workspaceMembershipWire.generated";
 
@@ -382,7 +382,11 @@ export function useLocalFirstContentGraph(input: {
         const next = (value as PageActionAccess).busy;
         // Held still, by what it says; a copy's top read again once its body is written (lib/pageCopyProgress.ts).
         if (next) {
-          if (next !== reason) setBusy({ pageId, reason: next });
+          if (next !== reason) {
+            setBusy({ pageId, reason: next });
+            // It takes edits from now, all but of the databases its read names (lib/heldDatabases.ts).
+            if (next === pageBusyDatabaseMovingBack) setRetry((current) => current + 1);
+          }
           else if (copyTopReadAgain(pageId, (value as PageActionAccess).copyTopWritten)) setRetry((current) => current + 1);
           return;
         }

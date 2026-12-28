@@ -66,6 +66,10 @@
     "exportsOff": "Dışa aktarmalar kuruluşunuz veya bu sayfanın ekip alanı tarafından kapatıldı.",
     "move": "Bu sayfayı taşımak için tam erişim gerekir.",
     "moveAbove": "Bu sayfayı taşımak için üstündeki sayfada düzenleme erişimi gerekir.",
+    "moveTeamspace": "Bu sayfayı taşımak için ekip alanında düzenleme erişimi gerekir.",
+    "moveSome": "Bunlardan bazılarını taşımak için daha fazla erişim gerekir: {{names}}",
+    "moveSomeMore_one": "Bunlardan bazılarını taşımak için daha fazla erişim gerekir: {{names}} ve {{count}} tane daha",
+    "moveSomeMore_other": "Bunlardan bazılarını taşımak için daha fazla erişim gerekir: {{names}} ve {{count}} tane daha",
     "trash": "Bu sayfayı çöp kutusuna taşımak için üstündeki sayfada düzenleme erişiminiz olması gerekir."
   },
   "customize": {

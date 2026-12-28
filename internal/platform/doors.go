@@ -9,7 +9,7 @@ import (
 // The parts of a manifest that open something to an app, by the names they
 // have in it ("network.mail"). One list says of each whether this Leafen does
 // it (built), whether a version has it (has) and whether it works here now
-// (ready): what a screen and a worker are told of (can), what a screen has
+// (ready, given): what a screen and a worker are told of (can), what a screen has
 // Leafen explain (explain), and what a version may name in optional, to be
 // installed without where it can't be had. A part of the manifest that opens
 // something has its line here; one that isn't built yet is a manifest's to
@@ -26,21 +26,26 @@ type door struct {
 	// a name of refusals.go: reasonNotSet with no mail server set, say. Nil
 	// where nothing else has to stand.
 	ready func(ctx context.Context, service *Service, app *installed) string
+	// given says what it waits for that the administrator gives the app itself
+	// (doors_given.go), nil for a part that takes nothing.
+	given func(ctx context.Context, service *Service, app *installed) (awaiting, error)
+	// goesOn says none of that shuts the part, so whether it is open is told without asking for it.
+	goesOn bool
 }
 
 // doors are the parts, in the manifest's order.
 var doors = []door{
-	{name: "uses.pages", built: true, has: func(manifest Manifest) bool { return manifest.Uses.Services["pages"] != "" }},
-	{name: "uses.messenger", built: true, has: func(manifest Manifest) bool { return manifest.Uses.Services["messenger"] != "" }},
-	{name: "uses.drive", built: true, has: func(manifest Manifest) bool { return manifest.Uses.Services["drive"] != "" }},
+	{name: "uses.pages", built: true, given: serviceGiven("pages"), has: func(manifest Manifest) bool { return manifest.Uses.Services["pages"] != "" }},
+	{name: "uses.messenger", built: true, given: serviceGiven("messenger"), has: func(manifest Manifest) bool { return manifest.Uses.Services["messenger"] != "" }},
+	{name: "uses.drive", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Uses.Services["drive"] != "" }},
 	{name: "uses.apps", built: true, has: func(manifest Manifest) bool { return len(manifest.Uses.Apps) > 0 }},
 	{name: "forApps", built: true, has: func(manifest Manifest) bool { return len(manifest.ForApps) > 0 }},
 	{name: "agent", built: true, has: func(manifest Manifest) bool { return manifest.Agent != nil }},
 	{name: "pages", built: true, has: func(manifest Manifest) bool { return manifest.Pages != nil }},
-	{name: "drive", built: true, has: func(manifest Manifest) bool { return manifest.Drive != nil }},
-	{name: "files", built: true, has: func(manifest Manifest) bool { return manifest.Files != nil },
+	{name: "drive", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Drive != nil }},
+	{name: "files", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Files != nil },
 		ready: func(ctx context.Context, service *Service, app *installed) string { return service.filesOff(ctx, app) }},
-	{name: "units", built: true, has: func(manifest Manifest) bool { return manifest.Units != "" },
+	{name: "units", built: true, given: serviceGiven(driveService), has: func(manifest Manifest) bool { return manifest.Units != "" },
 		ready: func(ctx context.Context, service *Service, _ *installed) string { return service.unitsReady(ctx) }},
 	{name: "plugins", built: true, has: func(manifest Manifest) bool { return manifest.Plugins }},
 	{name: "notices", built: true, has: func(manifest Manifest) bool { return manifest.Notices }},
@@ -50,16 +55,18 @@ var doors = []door{
 	{name: "kv", built: true, has: func(manifest Manifest) bool { return manifest.KV != nil }},
 	{name: "tables", built: true, has: func(manifest Manifest) bool { return len(manifest.Tables) > 0 }},
 	{name: "events", built: true, has: func(manifest Manifest) bool { return len(manifest.Events) > 0 }},
-	{name: "network.relay", built: true, ready: outOpen, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Relay) > 0 }},
-	{name: "network.sockets", built: true, ready: outOpen, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Sockets) > 0 }},
-	{name: "network.oauth", built: true, ready: outOpen, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).OAuth) > 0 }},
+	{name: "network.relay", built: true, ready: outOpen, given: relayGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Relay) > 0 }},
+	{name: "network.sockets", built: true, ready: outOpen, given: socketsGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Sockets) > 0 }},
+	{name: "network.oauth", built: true, ready: outOpen, given: oauthGiven, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).OAuth) > 0 }},
 	{name: "network.direct", built: true, ready: outDirect, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Direct) > 0 }},
 	{name: "network.web", built: true, ready: outOpen, has: func(manifest Manifest) bool { return partOf(manifest.Network).Web }},
+	{name: "network.webHttp", built: true, ready: outOpen, has: func(manifest Manifest) bool { return partOf(manifest.Network).readsHTTP() }},
 	{name: "network.outside", built: true, ready: outOpen, has: func(manifest Manifest) bool { return !partOf(manifest.Network).Outside.IsZero() }},
 	{name: "network.mail", built: true, ready: mailReady, has: func(manifest Manifest) bool { return partOf(manifest.Network).Mail != nil }},
+	{name: "network.hooks", built: true, ready: outOpen, has: func(manifest Manifest) bool { return len(partOf(manifest.Network).Hooks) > 0 }},
 	{name: "webhooks", built: true, has: func(manifest Manifest) bool { return len(manifest.Webhooks) > 0 }},
-	{name: "endpoints", built: true, has: func(manifest Manifest) bool { return len(manifest.Endpoints) > 0 }},
-	{name: "credentials", built: true, has: func(manifest Manifest) bool { return len(manifest.Credentials) > 0 }},
+	{name: "endpoints", built: true, given: endpointsGiven, goesOn: true, has: func(manifest Manifest) bool { return len(manifest.Endpoints) > 0 }},
+	{name: "credentials", built: true, given: credentialGiven, has: func(manifest Manifest) bool { return len(manifest.Credentials) > 0 }},
 	{name: "realtime", built: true, has: func(manifest Manifest) bool { return manifest.Realtime != nil }},
 	{name: "realtime.webrtc", built: true, ready: outOpen, has: Manifest.keepsWebRTC},
 	{name: "realtime.keep", built: true, has: func(manifest Manifest) bool { return partOf(manifest.Realtime).Keep != "" }},
@@ -96,9 +103,18 @@ func doorNamed(name string) (door, bool) {
 
 // doorOpen says why a part of the manifest doesn't open to an app now, nil where it does.
 func (service *Service) doorOpen(ctx context.Context, app *installed, name string) error {
-	part, known := doorNamed(name)
+	part, known := partCalled(name)
+	if !known {
+		return saysNo(reasonNotHere, "This Leafen has no %s.", name)
+	}
+	return service.partOpen(ctx, app, part)
+}
+
+// partOpen is doorOpen of a part itself.
+func (service *Service) partOpen(ctx context.Context, app *installed, part door) error {
+	name := part.name
 	switch {
-	case !known || !part.built:
+	case !part.built:
 		return saysNo(reasonNotHere, "This Leafen has no %s.", name)
 	case !part.has(app.whole):
 		return saysNo(reasonNotDeclared, "The manifest doesn't ask for it (%s).", name)
@@ -109,14 +125,21 @@ func (service *Service) doorOpen(ctx context.Context, app *installed, name strin
 			return saysNo(why, "It doesn't work on this server now (%s).", name)
 		}
 	}
-	return nil
+	if part.goesOn {
+		return nil
+	}
+	waits, err := service.awaits(ctx, app, part)
+	if err == nil && waits.shut {
+		return saysNo(waits.why(), "The administrator hasn't given the app what it needs for it yet (%s).", name)
+	}
+	return err
 }
 
 // keptShut is the no of a part the manifest asks for and the administrator
 // keeps closed, nil for any other: what a function that goes by the parts let
 // says of one that isn't there.
 func (app *installed) keptShut(name string) error {
-	if part, known := doorNamed(name); known && part.has(app.whole) && !part.has(app.manifest) {
+	if part, known := partCalled(name); known && part.has(app.whole) && !part.has(app.manifest) {
 		return saysNo(reasonNotApproved, "The administrator hasn't opened it (%s).", name)
 	}
 	return nil

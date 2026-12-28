@@ -23,7 +23,7 @@ button.typeRow {
   place-items: center;
   width: 24px;
   height: 24px;
-  color: var(--icon-secondary);
+  color: var(--icon-primary);
 }
 
 .typeRow .typeMark svg {

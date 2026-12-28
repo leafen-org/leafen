@@ -4,7 +4,7 @@ import { LockIcon } from "@/icons/leafen";
 import { HELD_MOVES_PART, openServerAdmin, serverAdminHref } from "@/components/serverAdmin/serverAdminModel";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { displayDateTime } from "@/lib/displayDate";
-import { heldBackReason, usePageBusy } from "@/lib/pageBusy";
+import { heldBackReason, pageBusyDatabaseMovingBack, usePageBusy } from "@/lib/pageBusy";
 import { useServerAdministrator } from "@/lib/serverAdministrator";
 import type { Session } from "@/types";
 import { listUndoHolds, type UndoHold } from "@/undoHoldApi";
@@ -18,7 +18,9 @@ import styles from "./PageSplitBand.module.css";
  * server goes on trying and the page is theirs to edit again by itself, and
  * who can free it sooner, where. A server administrator has the way there,
  * once the move is one they may choose about — stuck for about a day. `said`
- * is what a database item's own read says of it, where nothing else asks. On
+ * is what a database item's own read says of it, where nothing else asks.
+ * Where only a database of the page is on its way back, the page is edited as
+ * ever and the band says that the database alone waits. On
  * a phone's width it says what is so and why, the rest a press away.
  */
 export function PageHeldBackBand({ session, pageId, said }: { session: Session; pageId: string; said?: string }) {
@@ -41,12 +43,14 @@ export function PageHeldBackBand({ session, pageId, said }: { session: Session; 
     return () => { controller.abort(); setHold(null); };
   }, [administrator, pageId, reason, session]);
   if (!reason) return null;
+  // The page's words, or its database's alone.
+  const only = reason === pageBusyDatabaseMovingBack ? "database" : "page";
   const place = hold ? { section: "server-data", part: HELD_MOVES_PART } : null;
   return (
     <div className={styles.band} role="status" data-page-held-back-band={reason}>
       <LockIcon size="small" className={styles.icon} aria-hidden="true" />
       <span className={styles.text}>
-        <strong className={styles.head}>{t("heldBackBand.title")}</strong>
+        <strong className={styles.head}>{t(only === "database" ? "heldBackBand.databaseTitle" : "heldBackBand.title")}</strong>
         <span className={styles.line}>{t(`heldBackBand.why.${reason}`)}</span>
         {mobile ? (
           <button type="button" className={styles.more} aria-expanded={open} onClick={() => setOpen((current) => !current)} data-page-held-back-more>
@@ -55,7 +59,7 @@ export function PageHeldBackBand({ session, pageId, said }: { session: Session; 
         ) : null}
         {mobile && !open ? null : (
           <>
-            <span className={styles.line}>{t("heldBackBand.safe")}</span>
+            <span className={styles.line}>{t(only === "database" ? "heldBackBand.databaseSafe" : "heldBackBand.safe")}</span>
             <span className={styles.line}>
               {t("heldBackBand.byItself")}{" "}
               {place && hold ? t("heldBackBand.administratorNow", { since: displayDateTime(hold.heldSince) }) : t("heldBackBand.administrator")}

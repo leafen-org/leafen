@@ -42,8 +42,8 @@ func settleWorkspaceArchivePages(app core.App, job storedJob, kindsUnknown bool)
 // one write clears.
 const workspaceArchiveImportHistoryPageWindow = 100
 
-// prepareWorkspaceImportPublish checks an import's source is still there, and
-// takes out, before a restore's publish, the history it wrote of the pages
+// prepareWorkspaceImportPublish checks an import's source is still there, puts
+// the table rows it brought outside a table in tables, and takes out, before a restore's publish, the history it wrote of the pages
 // and rows it brought: the workspace's every page but the server's own
 // (workspaceArchiveTargetPageSQL: a restore comes only into an empty
 // workspace), a window of pages per write. Cleared in the publish's one write,
@@ -79,6 +79,9 @@ func (r *durableJobRunner) prepareWorkspaceImportPublish(job storedJob, payload 
 		}
 		restored := `[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))`
 		if err := r.app.RunInTransaction(func(txApp core.App) error {
+			if err := settleImportedTableRows(txApp, window); err != nil {
+				return err
+			}
 			_, err := txApp.DB().NewQuery(workspaceArchiveImportHistoryClearSQL(restored)).
 				Bind(dbx.Params{"workspaceId": job.WorkspaceID, "pages": string(encoded)}).Execute()
 			return err

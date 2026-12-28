@@ -7,6 +7,7 @@ import type { DbProperty, OrganizationProfile, Page } from "@/lib/types";
 import { normalizePersonIds, personLabel } from "./people";
 import { PersonBadge, templateMe } from "./PersonBadge";
 import { Plus } from "../icons";
+import { pickerFilledFromCell } from "./cellFilledPicker";
 import { openEditorFromCellBackground } from "./PropertyCellMenu";
 import { capturePropertyCellRequest, type PropertyCellEnvironment, type PropertyCellPresentation } from "./propertyCellTypes";
 import { FieldPagesContext } from "@/components/editor/mentionSnapshotContext";
@@ -15,7 +16,7 @@ import { PropertyPeoplePicker } from "./PropertyPeoplePicker";
 import { inviteMentionDoneText } from "../page/InviteAndMentionPanel";
 import styles from "./databaseSheet";
 import { organizationRoleLabel, organizationStatusLabel } from "@/lib/peopleDirectory";
-import { invitedPeopleValues } from "@/lib/workspacePeopleDirectory";
+import { invitedPeopleValues, type InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { valueAsRead } from "./valueAsRead";
 import { restoreFocusUnlessChosen } from "./tableCellKeys";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
@@ -96,7 +97,7 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
   // The picker's search takes the keys: a person cell pressed, what is typed goes into its search. A touch
   // screen's sheet leaves it unfocused, no keyboard rising until the field is pressed.
   useEffect(() => {
-    if (!open || touch) return;
+    if (!open || touch || pickerFilledFromCell(triggerRef.current)) return;
     return focusOpenedField(() => searchRef.current);
   }, [open, touch]);
 
@@ -170,11 +171,11 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
   // Whoever was invited goes in at once:
   // someone with an account as themselves, someone without one named by the
   // address until they join, with "〈주소〉님을 초대했습니다.".
-  async function chooseInvited(emails: string[]) {
+  async function chooseInvited(emails: string[], accounts: InvitedAccounts) {
     operations.notify(inviteMentionDoneText(emails), "success");
     const found = await findInvitedPeople((input) => operations.searchPeople(input, {}, context), snapshot.organization?.id, emails);
     // Whom the invite couldn't put in is said, not left out quietly.
-    const named = session ? await invitedPeopleValues(session, context.workspaceId, emails).catch(() => {
+    const named = session ? await invitedPeopleValues(session, context.workspaceId, emails, accounts).catch(() => {
       operations.notify(t("topBar:inviteMention.notPlaced"), "error");
       return [];
     }) : [];
@@ -226,7 +227,7 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
         <PropertyPeoplePicker prop={prop} ids={ids} selected={selected} options={peopleOptions} readerId={snapshot.userId ?? undefined} currentId={currentId}
           query={query} onQuery={setQuery} search={lookup} searchRef={searchRef} triggerRef={triggerRef} session={session} invitePageId={invitePageId}
           onPick={(personId) => { setQuery(""); togglePerson(personId); }} onRemove={removePerson} onClose={() => closeMenu(true)}
-          onInvited={(emails) => void chooseInvited(emails)} />
+          onInvited={(emails, accounts) => void chooseInvited(emails, accounts)} />
       ) : null}
     </div>
   );

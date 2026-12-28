@@ -151,6 +151,8 @@ func writeDatabaseMutationDeletionError(event *core.RequestEvent, err error, sta
 	case errors.Is(err, errDatabaseMutationConflict):
 		status, code, message = http.StatusConflict,
 			errorCodeDatabaseMutationConflict, "Clean up the linked items, then try again."
+	case errors.Is(err, errLegalHoldPreventsPermanentDelete):
+		status, code, message = http.StatusPreconditionFailed, errorCodeLegalHoldPreventsPermanentDelete, legalHoldKeepsItemsMessage
 	case errors.Is(err, errWikiDatabaseKept):
 		status, code, message = http.StatusConflict, errorCodeDatabaseMutationConflict, wikiDatabaseKeptMessage
 	}

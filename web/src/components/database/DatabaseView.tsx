@@ -101,7 +101,7 @@ export function DatabaseView({
   renderer: ReactNode;
   rowPreview?: ReactNode;
   onNewViewSettings?(trigger: HTMLElement): void;
-  onViewSettings?(trigger: HTMLElement): void;
+  onViewSettings?(trigger: HTMLElement, screen?: "database"): void;
   onCopyViewLink?(viewId: string): void;
   /** An inline database's title row, over its views. */
   title?: ReactNode;

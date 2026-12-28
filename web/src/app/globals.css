@@ -198,9 +198,9 @@
   --chart-line-red: #d44c47;
   /* The red of an unread mark (the inbox's, a workspace's). */
   --unread-mark: rgb(229, 100, 88);
-  /* A phone page's ☰ count, a gray pill. */
-  --phone-menu-badge-bg: #e6e5e3;
-  --phone-menu-badge-fg: rgb(142, 139, 134);
+  /* The ☰'s unread count, a gray pill. */
+  --menu-badge-bg: #e6e5e3;
+  --menu-badge-fg: rgb(142, 139, 134);
 
   /* A number's bar and ring, in the accent colors, the same in the dark
      theme (a status's dot too). */
@@ -404,7 +404,7 @@
    ============================================================ */
 [data-theme="dark"] {
   --keyboard-focus-ring: 0 0 0 2px #191919, 0 0 0 4px #2383e2, 0 0 0 6px #191919;
-  --phone-menu-badge-bg: #5f5e59;
+  --menu-badge-bg: #5f5e59;
   --avatar-bg: rgb(37, 37, 37);
   --avatar-ring: rgba(255, 255, 243, 0.082);
   --menu-divider: rgba(255, 255, 243, 0.082);
@@ -629,7 +629,6 @@ body {
   font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden; /* app owns its own scroll areas */
 }

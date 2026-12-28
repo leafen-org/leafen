@@ -1,0 +1,18 @@
+{
+  "title": "Želite povezati s tem strežnikom?",
+  "body": "Ta strežnik bo lahko uporabljal račun, v katerega ste se pravkar prijavili.",
+  "help": "Povežite se samo, če ste to prijavo začeli na tem strežniku v aplikaciji Leafen v tem računalniku. Če je niste, izberite Prekliči. Leafen vas potem v tem računalniku za ta strežnik ne bo več vprašal.",
+  "connect": "Poveži",
+  "cancel": "Prekliči",
+  "doneTitle": "Lahko se vrnete v Leafen",
+  "doneBody": "Račun {account} je povezan z aplikacijo {app}.",
+  "doneUnnamed": "Vaš račun je povezan z aplikacijo {app}.",
+  "doneServer": "Strežnik: {server}",
+  "heldTitle": "Vrnite se v Leafen in izberite račun",
+  "heldBody": "Prijavili ste se kot {account}, aplikacija {app} pa je povezana z drugim računom. V Leafenu izberite, katerega naj uporablja.",
+  "heldUnnamed": "Prijavili ste se v drug račun, kot je tisti, s katerim je povezana aplikacija {app}. V Leafenu izberite, katerega naj uporablja.",
+  "failedTitle": "Ni povezano",
+  "failedBody": "Vrnite se v Leafen, kjer je naveden razlog.",
+  "canceledTitle": "Preklicano",
+  "canceledBody": "Nič novega ni bilo povezano. To stran lahko zaprete."
+}

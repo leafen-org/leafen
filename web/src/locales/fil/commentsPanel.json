@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Na-delete na pala sa ibang lugar ang talakayang ito, kaya inilipat ang isinusulat mong sagot sa field na ‘Magdagdag ng komento’ ng page.",
     "resolvedMeanwhile": "Na-resolve na pala sa ibang lugar ang talakayang ito.",
     "reopenedMeanwhile": "Muling nabuksan na pala sa ibang lugar ang talakayang ito.",
+    "changedMeanwhile": "Binago ang komentong ito sa ibang lugar sa pagitan, kaya mananatili ito sa kasalukuyang anyo nito.",
+    "deletedStays": "Hindi ma-restore ang na-delete na komento.",
+    "settlingStays": "Nagbago ang page o ang talakayang ito sa pagitan, kaya hindi ito ma-undo. Hindi nagbago ang page.",
     "failed": "Hindi nabago ang talakayan. Subukan muli.",
     "suggestFailed": "Hindi naipadala ang mungkahi. Subukan muli.",
     "loadFailed": "Hindi na-load ang mga komento. Subukan muli."

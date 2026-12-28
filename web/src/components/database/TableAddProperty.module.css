@@ -115,9 +115,12 @@
    24px icon button, then the name field 32px in — and 4px under it the menu
    of types, 11px out to the box's start. The window is its types' menu wide
    (.menu's rule: 415 by a 15px scrollbar, 400 with nothing to scroll) and
-   the box spans it 11 in from either side, 393 or 378. */
+   the box spans it 11 in from either side, 393 or 378. It draws nothing of its
+   own and only bounds the two: scrolling itself (popoverPlacement's), it cut the
+   menu's border and shadow off, and the menu scrolls its types. */
 .panel {
   position: fixed;
+  overflow: visible !important;
   z-index: 90;
   display: flex;
   flex-direction: column;

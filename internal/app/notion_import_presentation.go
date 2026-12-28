@@ -21,6 +21,9 @@ import (
 const notionPresentationSourcePrefix = "leafen-notion-presentation-v1:"
 
 type notionImportPresentation struct {
+	// NotGiven is whether Notion didn't give the connection what the page
+	// holds (markNotionImportPageNotGiven); it is written first.
+	NotGiven bool            `json:"notGiven,omitzero"`
 	Icon     json.RawMessage `json:"icon,omitempty"`
 	Cover    json.RawMessage `json:"cover,omitempty"`
 	Archived bool            `json:"archived,omitempty"`
@@ -81,7 +84,7 @@ func notionImportObjectPresentation(object notionProviderObject, withCover bool)
 // encodeNotionImportPresentation is a source's text for its presentation,
 // "" for none.
 func encodeNotionImportPresentation(presentation notionImportPresentation) string {
-	if presentation.Icon == nil && presentation.Cover == nil && !presentation.Archived && presentation.Description == "" &&
+	if !presentation.NotGiven && presentation.Icon == nil && presentation.Cover == nil && !presentation.Archived && presentation.Description == "" &&
 		len(presentation.TitleSpans) == 0 && presentation.Anchor == "" && presentation.History == nil && !presentation.Wiki {
 		return ""
 	}
@@ -105,6 +108,16 @@ func notionImportPresentationValue(raw json.RawMessage, types ...string) json.Ra
 		}
 	}
 	return nil
+}
+
+// decodeNotionImportStoredPresentation reads a source's stored presentation
+// as staged, the zero one for none.
+func decodeNotionImportStoredPresentation(text string) notionImportPresentation {
+	stored := notionImportPresentation{}
+	if held, encoded := strings.CutPrefix(text, notionPresentationSourcePrefix); encoded && json.Unmarshal([]byte(held), &stored) != nil {
+		return notionImportPresentation{}
+	}
+	return stored
 }
 
 // decodeNotionImportPresentation reads a source's stored presentation.

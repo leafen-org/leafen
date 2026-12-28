@@ -102,6 +102,8 @@
       "hint": "Toată lumea din spațiul de lucru poate folosi emojiul pe care îl adaugi",
       "upload": "Încarcă o imagine",
       "name": "Numele emojiului",
+      "nameForm": "Majusculele și simbolurile nu pot fi folosite, cu excepția - și _.",
+      "nameTaken": "Un alt emoji folosește deja acest nume.",
       "namePlaceholder": "frunză-mică-fericită",
       "cancel": "Anulează",
       "save": "Salvează",

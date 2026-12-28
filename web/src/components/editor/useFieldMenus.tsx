@@ -14,6 +14,7 @@ import { BlockMoveToDialog } from "./BlockMoveToDialog";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { makeAnchoredSubPage, makePageUnder } from "./anchoredSubPage";
+import type { InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { InviteAndMentionPanel, inviteMentionDoneText } from "../page/InviteAndMentionPanel";
 import { popoverRectAt } from "@/lib/popoverPlacement";
 import { mentionInsertion } from "./mentionInsertion";
@@ -233,12 +234,12 @@ export function useFieldMenus(options: {
   }
   // Whom an "@" invited is mentioned where the "@" was, with the notice
   // "〈주소〉님을 초대했습니다.".
-  async function mentionInvited(trigger: FieldMenu, emails: string[]) {
+  async function mentionInvited(trigger: FieldMenu, emails: string[], accounts: InvitedAccounts) {
     toast?.notify(inviteMentionDoneText(emails), "success");
     const session = latest.current.session ?? fieldPages?.moveContext.session;
     const workspaceId = fieldPages?.workspaceId ?? latest.current.snapshot?.workspaceId;
     if (!session || !workspaceId) return;
-    const words = await invitedPersonMentions(session, workspaceId, emails).catch(() => {
+    const words = await invitedPersonMentions(session, workspaceId, emails, accounts).catch(() => {
       toast?.notify(i18next.t("topBar:inviteMention.notPlaced"), "error");
       return [];
     });
@@ -316,7 +317,7 @@ export function useFieldMenus(options: {
       onPageChange={fieldPages.moveContext.onPageChange} onStatus={fieldPages.moveContext.onStatus} /> : null}
     {inviting && (options.session ?? fieldPages?.moveContext.session) ? <InviteAndMentionPanel session={(options.session ?? fieldPages?.moveContext.session)!}
       pageId={inviting.pageId} invite={inviting.name} anchor={() => popoverRectAt(inviting.anchor)} byLine onBack={() => setInviting(null)} onClose={() => setInviting(null)}
-      onInvited={emails => void mentionInvited(inviting.trigger, emails)} /> : null}
+      onInvited={(emails, accounts) => void mentionInvited(inviting.trigger, emails, accounts)} /> : null}
   </>;
   return { ...menus, menu, element };
 }

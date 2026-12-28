@@ -108,6 +108,9 @@
     "replyKeptInPageField": "Ova rasprava je u međuvremenu izbrisana na drugom mjestu, pa je odgovor koji ste pisali premješten u polje „Dodaj komentar” na stranici.",
     "resolvedMeanwhile": "Ova rasprava je u međuvremenu već riješena na drugom mjestu.",
     "reopenedMeanwhile": "Ova rasprava je u međuvremenu već ponovno otvorena na drugom mjestu.",
+    "changedMeanwhile": "Ovaj je komentar u međuvremenu promijenjen negdje drugdje pa ostaje takav kakav je.",
+    "deletedStays": "Izbrisani komentar nije moguće vratiti.",
+    "settlingStays": "Stranica ili ova rasprava u međuvremenu su se promijenile pa se ovo nije moglo poništiti. Stranica je nepromijenjena.",
     "failed": "Nije moguće promijeniti raspravu. Pokušajte ponovno.",
     "suggestFailed": "Nije moguće ostaviti prijedlog. Pokušajte ponovno.",
     "loadFailed": "Nije moguće učitati komentare. Pokušajte ponovno."

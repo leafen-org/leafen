@@ -104,8 +104,8 @@ export function VerifiedMainView({ expiresAt, verifiedAt, verifierName, owners, 
 }
 
 /**
- * "만료일": the ready periods, the one it runs for now checked, each verifying
- * the page again until then, and "날짜 선택" to the calendar.
+ * "만료일": the ready periods, the one it runs for now checked — none once it
+ * ran out — each verifying the page again until then, and "날짜 선택" to the calendar.
  */
 export function VerifiedExpiryView({ expiresAt, onPick, onChoose }: {
   expiresAt: string;
@@ -136,7 +136,8 @@ export function VerifiedDateView({ expiresAt, onPick }: { expiresAt: string; onP
   const weekStart = useWeekStartDay();
   const day = expiresAt ? readCivilDate(localDayOf(expiresAt)) : null;
   const earliest = readCivilDate(localDayAfter(1)) ?? undefined;
-  const [focused, setFocused] = useState<CalendarDate | null>(day ?? earliest ?? null);
+  // One that ran out ended before the first day to pick: its calendar starts from that one.
+  const [focused, setFocused] = useState<CalendarDate | null>(day && earliest && day.compare(earliest) < 0 ? earliest : day ?? earliest ?? null);
   return (
     <div className={styles.dateView}>
       <div className={styles.dateField} data-page-verified-date>

@@ -1,4 +1,6 @@
 import { blockInPlace, compareGraphOrder, graphViewUpdates, type ContentGraph, type GraphOperation, type GraphProperty, type GraphView } from "@/contentGraph";
+import { dashboardLayoutOf, withDashboardLayout } from "@/lib/dashboardLayout";
+import { dashboardLayoutWithChange } from "@/lib/dashboardLayoutStep";
 import { leftLinkedView } from "@/lib/databaseStarterLinked";
 import { graphOperationRuns } from "@/lib/nativeGraphAuthority";
 
@@ -19,8 +21,6 @@ export type GraphViewStep = {
 };
 type GraphViewChange = { before?: GraphView; after: GraphView } | { before: GraphView; after?: undefined };
 const changeId = ({ before, after }: GraphViewChange) => (after ?? before!).id;
-/** Whether the step takes a view away, which ⌘Z brings back from the press on, the server's answer not waited for. */
-export const graphViewStepDeletes = (step: GraphViewStep) => step.views.some(({ after }) => !after);
 
 // The step that made each view, by its key in the page's history.
 const madeBy = new Map<string, string>();
@@ -52,6 +52,8 @@ export function graphViewStepOf(graph: ContentGraph, operations: readonly GraphO
     // The server takes a dashboard's widgets away with it.
     if (operation.kind === "deleteView") return graph.views.filter((view) => view.id === operation.viewDeletion.id
       || view.config.dashboardViewId === operation.viewDeletion.id).map((before) => ({ before }));
+    // One written from the view it was made from (a dashboard's layout) changes that one, ahead of the drawing.
+    if (operation.kind === "updateView") return [{ before: operation.viewUpdate.base, after: operation.viewUpdate.view }];
     if (operation.kind !== "upsertView") return [];
     const before = graph.views.find((view) => view.id === operation.view.id);
     return [{ before: before?.config.linkedStarterPending === true ? leftLinkedView(before) : before, after: operation.view }];
@@ -67,6 +69,27 @@ export function graphViewStepOf(graph: ContentGraph, operations: readonly GraphO
   });
   return { views, madeProperties, ...(blocks.length ? { blocks } : {}) };
 }
+
+/** A step held in the page's history, which what is typed on in the same setting joins (typedOnViewStep). */
+export type HeldViewStep = { step: GraphViewStep };
+
+/**
+ * The step `held` with what `next` typed on in the same setting of the same
+ * view — a filter's value, letter by letter — as one, or null for any other
+ * change. It gives back what takes `next`'s part out again.
+ */
+export function typedOnViewStep(held: HeldViewStep, next: GraphViewStep): (() => void) | null {
+  const [was, now] = [held.step, next], [first, last] = [was.views[0], now.views[0]];
+  const plain = [was, now].every(({ views, madeProperties, blocks }) => views.length === 1 && !madeProperties.length && !blocks);
+  if (!plain || !first.before || !first.after || !last.before || !last.after || first.after.id !== last.after.id) return null;
+  const settings = ({ before, after }: { before: GraphView; after: GraphView }) => changedKeys(before.config, after.config).join();
+  if (settings({ before: first.before, after: first.after }) !== settings({ before: last.before, after: last.after })) return null;
+  const joined = held.step = { ...was, views: [{ before: first.before, after: last.after }] };
+  return () => { if (held.step === joined) held.step = was; };
+}
+
+const changedKeys = (from: Record<string, unknown>, to: Record<string, unknown>) => [...new Set([...Object.keys(from), ...Object.keys(to)])]
+  .filter((key) => JSON.stringify(from[key]) !== JSON.stringify(to[key])).sort();
 
 /**
  * The pages a step's writes went to (graphOperationRuns), which taking it
@@ -86,7 +109,7 @@ export function graphViewStepPages(
     const holder = pageOf((operation) => operation.kind === "upsertProperty" && operation.property.id === id);
     made.set(holder, [...made.get(holder) ?? [], id]);
   }
-  return { views: pageOf((operation) => operation.kind === "upsertView" || operation.kind === "deleteView"), madeProperties: [...made] };
+  return { views: pageOf(({ kind }) => kind === "upsertView" || kind === "updateView" || kind === "deleteView"), madeProperties: [...made] };
 }
 
 /**
@@ -99,29 +122,32 @@ export function graphViewStepPages(
  * server told apart.
  */
 export function graphViewStepCommand(
-  step: GraphViewStep,
+  held: HeldViewStep,
   operations: readonly GraphOperation[],
   pages: ReturnType<typeof graphViewStepPages>,
   page: {
     graph: () => ContentGraph;
     setGraph: (next: (current: ContentGraph) => ContentGraph) => void;
+    /** Whether the server took the change itself, where the step waits for that: refused, there is nothing to take back. */
+    sent?: () => Promise<boolean>;
     restoreProperty: (holder: string, id: string) => Promise<unknown>;
     commitViews: (writes: GraphOperation[]) => Promise<boolean>;
-    deleteProperties: (ids: string[], holder: string) => Promise<boolean>;
+    unmakeProperties: (ids: string[], holder: string) => Promise<boolean>;
     reread: () => Promise<void>;
   },
 ) {
-  let taken = step;
   const made = pages.madeProperties.flatMap(([, ids]) => ids);
   // The properties it made as last taken away, which come back so.
   let madeBack = operations.flatMap((operation) => operation.kind === "upsertProperty" && made.includes(operation.property.id) ? [operation.property] : []);
   return async (forward: boolean) => {
     const graph = page.graph();
-    taken = graphViewStepAsShown(taken, graph);
+    held.step = graphViewStepAsShown(held.step, graph);
+    const taken = graphViewStepStanding(held.step, graph, forward);
     const shown = graph.properties.filter(({ id }) => made.includes(id));
     if (!forward && shown.length) madeBack = shown;
     const writes = [...graphViewUpdates(graph, graphViewStepWrites(taken, forward)), ...graphStepBlockWrites(graph, taken, forward)];
     page.setGraph((current) => graphAfterViewStep(current, taken, forward, madeBack));
+    if (!forward && page.sent && !await page.sent()) return true;
     if (forward) {
       try {
         for (const [holder, ids] of pages.madeProperties) for (const id of ids) await page.restoreProperty(holder, id);
@@ -131,7 +157,7 @@ export function graphViewStepCommand(
       }
     }
     let done = await page.commitViews(writes);
-    for (const [holder, ids] of pages.madeProperties) if (done && !forward) done = await page.deleteProperties(ids, holder);
+    for (const [holder, ids] of pages.madeProperties) if (done && !forward) done = await page.unmakeProperties(ids, holder);
     if (done && forward && made.length) await page.reread();
     return done;
   };
@@ -146,38 +172,68 @@ export function graphViewStepCommand(
  * deleted, back on the page, is taken as shown to delete again.
  */
 export function graphViewStepAsShown(step: GraphViewStep, graph: ContentGraph): GraphViewStep {
-  return { ...step, views: step.views.map((change): GraphViewChange => {
+  const views = step.views.map((change): GraphViewChange => {
     const { before, after } = change, shown = graph.views.find((view) => view.id === changeId(change));
     if (!after) return { before: shown ?? before! };
     if (!shown) return { before, after };
     if (!before) return { before, after: shown };
     return { before: viewWithChange(shown, after, before), after: viewWithChange(shown, before, after) };
+  });
+  // A dashboard it made goes with the widgets on it, those another person added too, and comes back with them.
+  const made = new Set(views.flatMap(({ before, after }) => !before && after?.type === "dashboard" ? [after.id] : []));
+  const taken = new Set(views.map(changeId));
+  const onThem = made.size ? graph.views.filter((view) => made.has(String(view.config.dashboardViewId ?? "")) && !taken.has(view.id)) : [];
+  return { ...step, views: [...views, ...onThem.map((after): GraphViewChange => ({ after }))] };
+}
+
+/**
+ * The step on what still stands: a dashboard it changed that someone deleted since, a widget it changed that someone
+ * took off, and any widget of a dashboard that is gone are left alone. Written back, the dashboard would come up empty
+ * in everyone's tabs, naming widgets deleted with it, and the widget would stand in no row. A view that would go and
+ * that someone deleted already is left too: refused, the step would stay on top and none before it could be taken
+ * back. The step keeps them all (HeldViewStep), so it is made again whole.
+ */
+function graphViewStepStanding(step: GraphViewStep, graph: ContentGraph, forward: boolean): GraphViewStep {
+  const shown = new Set(graph.views.map(({ id }) => id));
+  // A dashboard the step makes or deletes whole comes and goes with its widgets.
+  const whole = new Set(step.views.filter(({ before, after }) => !before || !after).map(changeId));
+  return { ...step, views: step.views.filter((change) => {
+    const { before, after } = change, owner = String((after ?? before!).config.dashboardViewId ?? "");
+    if (owner && !shown.has(owner) && !whole.has(owner)) return false;
+    if (!(forward ? after : before)) return shown.has(changeId(change));
+    return !before || !after || shown.has(after.id) || !(owner || before.type === "dashboard" || after.type === "dashboard");
   }) };
 }
 
-/** The view as shown, with each of its fields and settings that differ from `from` to `to` as `to` has them. */
+/**
+ * The view as shown, with each of its fields and settings that differ from `from` to `to` as `to` has them; a
+ * dashboard's layout takes the change alone, the widgets others placed since staying (dashboardLayoutWithChange).
+ */
 function viewWithChange(shown: GraphView, from: GraphView, to: GraphView): GraphView {
   const changed = (base: Record<string, unknown>, a: Record<string, unknown>, b: Record<string, unknown>, skip?: string) => {
     const next = { ...base };
-    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      if (key === skip || JSON.stringify(a[key]) === JSON.stringify(b[key])) continue;
+    for (const key of changedKeys(a, b)) {
+      if (key === skip) continue;
       if (b[key] === undefined) delete next[key];
       else next[key] = b[key];
     }
     return next;
   };
   const fields = changed(shown as unknown as Record<string, unknown>, from as unknown as Record<string, unknown>, to as unknown as Record<string, unknown>, "config");
-  return { ...fields, config: changed(shown.config, from.config, to.config) } as unknown as GraphView;
+  const next = { ...fields, config: changed(shown.config, from.config, to.config) } as unknown as GraphView;
+  return [shown, from, to].every(({ type }) => type === "dashboard")
+    ? withDashboardLayout(next, dashboardLayoutWithChange(dashboardLayoutOf(shown), dashboardLayoutOf(from), dashboardLayoutOf(to))) : next;
 }
 
 /** The writes that take the step back (forward false) or make it again: views it made go, the others are written as they were. */
 export function graphViewStepWrites(step: GraphViewStep, forward: boolean): GraphOperation[] {
-  const gone = new Set(step.views.flatMap((change) => change.after ? [] : [changeId(change)]));
+  const gone = new Set(step.views.flatMap((change) => (forward ? change.after : change.before) ? [] : [changeId(change)]));
   return step.views.flatMap((change): GraphOperation[] => {
     const view = forward ? change.after : change.before;
     if (view) return [{ kind: "upsertView", view }];
     // A dashboard deleted takes its widgets with it.
-    return gone.has(String(change.before?.config.dashboardViewId ?? "")) ? [] : [{ kind: "deleteView", viewDeletion: { id: changeId(change) } }];
+    return gone.has(String((change.before ?? change.after)?.config.dashboardViewId ?? "")) ? []
+      : [{ kind: "deleteView", viewDeletion: { id: changeId(change) } }];
   });
 }
 

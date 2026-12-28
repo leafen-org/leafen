@@ -1,7 +1,7 @@
 "use client";
 
 import { personValue, storePersonValue } from "@/lib/browserStorage";
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MapPinPlusIcon, X } from "@/icons/leafen";
 import type { DbProperty, DbView, Page, PlacePropertyValue } from "@/lib/types";
@@ -10,6 +10,7 @@ import { MenuSelect } from "./MenuSelect";
 import { PropertyIcon } from "./PropertyIcon";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { MapBaseLayer, useMapTileConfig } from "./DatabaseMapBase";
+import { MapPinMark } from "./MapPinMark";
 import {
   fitCamera,
   inverseMercator,
@@ -22,6 +23,8 @@ import {
   type MapCamera,
   type MapViewport,
 } from "./mapViewModel";
+import { useMapFingers } from "./useMapFingers";
+import { useMapWheel } from "./useMapWheel";
 import { cellValue } from "./query";
 import { conditionalColorResolver } from "./conditionalColorModel";
 import styles from "./DatabaseMapView.module.css";
@@ -102,7 +105,7 @@ export function MapView({
   // Its pins' colors read their values as its cards do (conditionalColorModel.ts).
   const pinColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, properties, snapshot.propertyValueContext,
     snapshot.queryBounds), [properties, snapshot.propertyValueContext, snapshot.queryBounds, view.config]);
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<MapViewport>({ width: 720, height: 420 });
   // Moved, a view comes back to where its reader left it.
   const [camera, setCameraNow] = useState<MapCamera | null>(() => savedMapCamera(view.id));
@@ -113,20 +116,18 @@ export function MapView({
     storePersonValue(MAP_CAMERA, JSON.stringify(camera), { part: view.id });
     return camera;
   });
-  const drag = useRef<{ pointerId: number; left: number; top: number; moved: number } | null>(null);
   const [addingPin, setAddingPin] = useState(false);
   const fitKey = `${placeProperty?.id ?? ""}:${points.map(({ row }) => row.id).join(",")}`;
 
   useEffect(() => {
-    const element = canvasRef.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (width > 0 && height > 0) setViewport({ width, height });
     });
-    observer.observe(element);
+    observer.observe(canvas);
     return () => observer.disconnect();
-  }, [placeProperty?.id]);
+  }, [canvas]);
 
   useEffect(() => {
     if (!moved.current) setCameraNow(null);
@@ -134,50 +135,21 @@ export function MapView({
 
   const current = camera ?? fitCamera(points.map(({ world }) => world), viewport);
 
-  useEffect(() => {
-    const element = canvasRef.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = element.getBoundingClientRect();
-      const delta = Math.max(-1, Math.min(1, -event.deltaY / 240));
-      setCamera((previous) => zoomCamera(previous ?? current, delta, {
-        left: event.clientX - rect.left, top: event.clientY - rect.top,
-      }, viewport));
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  });
+  useMapWheel(canvas, (levels, anchor) => setCamera((previous) => zoomCamera(previous ?? current, levels, anchor, viewport)));
 
   const center = { left: viewport.width / 2, top: viewport.height / 2 };
   const zoomBy = (delta: number) => setCamera(zoomCamera(current, delta, center, viewport));
 
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || (event.target as HTMLElement).closest("button, a")) return;
-    drag.current = { pointerId: event.pointerId, left: event.clientX, top: event.clientY, moved: 0 };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const active = drag.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    const dx = event.clientX - active.left;
-    const dy = event.clientY - active.top;
-    drag.current = { ...active, left: event.clientX, top: event.clientY, moved: active.moved + Math.abs(dx) + Math.abs(dy) };
-    setCamera((previous) => panCamera(previous ?? current, dx, dy));
-  }
-
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    const active = drag.current;
-    if (active?.pointerId !== event.pointerId) return;
-    drag.current = null;
+  const fingers = useMapFingers({
+    viewport,
+    onMove: (next) => setCamera((previous) => next(previous ?? current)),
     // In pin mode a press that didn't pan places a page where it was.
-    if (!addingPin || !placeProperty || !onAddPin || active.moved > 4 || event.type !== "pointerup") return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const { lat, lon } = inverseMercator(screenToWorld(event.clientX - rect.left, event.clientY - rect.top, current, viewport));
-    setAddingPin(false);
-    onAddPin(placeProperty.id, { lat, lon });
-  }
+    onPress: addingPin && placeProperty && onAddPin ? (left, top) => {
+      const { lat, lon } = inverseMercator(screenToWorld(left, top, current, viewport));
+      setAddingPin(false);
+      onAddPin(placeProperty.id, { lat, lon });
+    } : undefined,
+  });
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const moves: Record<string, [number, number]> = {
@@ -230,7 +202,7 @@ export function MapView({
         <div className={styles.empty}>{labels.mapNeedsPlace}</div>
       ) : (
         <div
-          ref={canvasRef}
+          ref={setCanvas}
           className={styles.canvas}
           role="application"
           aria-roledescription={t("roleDescription")}
@@ -239,10 +211,7 @@ export function MapView({
           data-map-zoom={current.zoom.toFixed(2)}
           data-height={height}
           data-adding-pin={addingPin ? "true" : undefined}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          {...fingers}
           onDoubleClick={(event) => {
             if ((event.target as HTMLElement).closest("button")) return;
             const rect = event.currentTarget.getBoundingClientRect();
@@ -277,7 +246,7 @@ export function MapView({
                 data-conditional-color={tinted}
                 onClick={(event) => { const mode = rowOpenModeOfClick(event); onOpenRow(row.id, mode === "default" ? undefined : mode); }}
               >
-                <span aria-hidden="true" />
+                <MapPinMark />
               </button>
             );
           })}

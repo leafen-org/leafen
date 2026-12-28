@@ -43,7 +43,11 @@ type trashedSourceDatabaseRetention struct {
 // over it takes those 30 days now, as actorID. Its jobs wait together; one
 // whose hold is over goes on.
 func trashedSourceDatabaseRetentionWaits(app core.App, rootBlockID, actorID string, now int64) (bool, error) {
-	legal, err := trashedDatabaseLegalHoldSQL(app, "[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]")
+	legal, err := trashedDatabaseLegalHoldSQL(app, "[[tombstone]].[[page_id]]", "[[tombstone]].[[workspace_id]]",
+		`(SELECT json_group_array([[member]].[[data_source_id]]) FROM {{leafen_database_container_trash}} AS [[going]]
+			JOIN {{leafen_database_container_sources}} AS [[member]] ON [[member]].[[container_id]] = [[going]].[[container_id]]
+				AND [[member]].[[source_container_id]] = ''
+			WHERE [[going]].[[root_block_id]] = {:root} AND [[going]].[[kind]] = 'source')`)
 	if err != nil {
 		return false, err
 	}
@@ -62,10 +66,18 @@ func trashedSourceDatabaseRetentionWaits(app core.App, rootBlockID, actorID stri
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
-	if err != nil || !found.Listed || found.Released {
+	if err != nil || found.Released {
 		return false, err
 	}
 	retry := now + pageTrashRetentionHoldRetry.Milliseconds()
+	if !found.Listed {
+		// One in the trash inside another block takes no 30 days, but a legal
+		// hold keeps it as one listed: it went under any hold (2026-12-28).
+		if found.Legal {
+			return true, waitTrashedSourceDatabaseRetention(app, rootBlockID, retry, now)
+		}
+		return false, nil
+	}
 	switch {
 	case found.HoldSeen:
 		// The hold's end makes its jobs due (deleteTrashedDatabaseContainerForever).

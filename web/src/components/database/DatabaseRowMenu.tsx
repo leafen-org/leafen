@@ -1,6 +1,6 @@
 "use client";
 
-import { AppMenuLines } from "@/components/apps/AppMenuLines";
+import { useAppMenuLines } from "@/components/apps/AppMenuLines";
 import { NativeActionMenu, NativeMenuHeader, NativeMenuSection, NativeMenuSeparator } from "@/lib/nativeActionMenu";
 
 import {
@@ -120,7 +120,8 @@ type DatabaseRowMenuProps = {
   /** Opens the row page's updates and analytics. */
   onAnalytics?: () => void;
   onClose: () => void;
-  onCopyLink: () => Promise<void>;
+  /** None for one without an account, who can't open the row's own address. */
+  onCopyLink?: () => Promise<void>;
   /** "링크 복사"'s name in its place, as several rows' "모든 링크 복사". */
   copyLinkLabel?: string;
   /**
@@ -368,6 +369,9 @@ function RowOrPageMenu({
     onImport, onExport, onAnalytics, onHistory, onCustomizeLayout, onClose,
   });
 
+  const appLine = useAppMenuLines({ menu: "row", query: actionQuery, className: styles.item, hintClassName: styles.itemHint, onDone: onClose,
+    targetId: phone && (!page || pageMenu.phone) ? undefined : appTargetId });
+  const appLines = appLine ? [appLine] : [];
   // An open row page's body is counted as its foot shows, not while drawn ahead; a long one once painted (usePageBodyWords).
   const body = foot?.body;
   const bodyWords = usePageBodyWords(() => body?.read() ?? NO_BODY, Boolean(body) && !ahead && (!page || pageMenuShowsEditedFoot(!readOnly)),
@@ -382,7 +386,7 @@ function RowOrPageMenu({
   // A row's menu on a phone, its long press's, is the "작업" sheet for a row (DatabaseRowPhoneSheet).
   if (phone && !page) return (
     <DatabaseRowPhoneSheet onClose={onClose} actions={{
-      busy, readOnly, lines, copyLinkLabel, onCopyLink: () => void onCopyLink(), foot: footDrawn("row-menu-edited"),
+      busy, readOnly, lines, copyLinkLabel, onCopyLink: onCopyLink ? () => void onCopyLink() : undefined, foot: footDrawn("row-menu-edited"),
       favorite: onFavorite ? { on: favorite, onToggle: () => void onFavorite(!favorite) } : undefined,
       onDuplicate: onDuplicate ? () => void onDuplicate() : undefined, moveDimmed: Boolean(moveTip),
       move: onMove ? onOpenMove ? { onPress: onOpenMove } : { sheet: (close) => <DatabaseRowMovePhoneList busy={busy} moveTargets={moveTargets}
@@ -392,8 +396,6 @@ function RowOrPageMenu({
     }} />
   );
 
-  const appLines = appTargetId ? [<AppMenuLines key="apps" menu="row" targetId={appTargetId} query={actionQuery} className={styles.item}
-    dividerClassName={styles.divider} hintClassName={styles.itemHint} onDone={onClose} />] : [];
   const surface = (
     <>
       <PlacedRowMenu menuRef={menuRef} place={place} anchor={anchor} phone={phone} headed={headed} onClose={onClose}

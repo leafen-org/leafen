@@ -38,7 +38,7 @@ type leafenMCPNotionMigrationStatusOutput struct {
 	ImportIssues     []leafenMCPNotionImportIssue `json:"import_issues,omitempty"`
 	ImportIssuesMore bool                         `json:"import_issues_more,omitzero"`
 	// What hasn't come whole in all, as Leafen's finish screen and the report
-	// page count and say it: the three counts, and under them each item in
+	// page count and say it: its counts, and under them each item in
 	// the person's words (notion_import_not_whole.go).
 	NotWhole *leafenMCPNotionNotWhole `json:"not_whole,omitempty"`
 	// Once done, how many things Notion's API didn't give stay at Leafen's
@@ -52,6 +52,12 @@ type leafenMCPNotionMigrationStatusOutput struct {
 	// What the check against Notion still finds different, by what differs
 	// and why, as the report page says it.
 	CheckGroups []leafenMCPNotionReportGroup `json:"check_groups,omitempty"`
+	// Once done, how it ended in one sentence, as Leafen's window, notice and
+	// report page say it (import_ending.go).
+	Ended string `json:"ended,omitempty"`
+	// What another tool's bundle said it couldn't carry, as the report page
+	// says each, the places folded under it (notion_migration_left_out.go).
+	LossGroups []leafenMCPNotionReportGroup `json:"loss_groups,omitempty"`
 	// The files the migration still couldn't copy, its earlier runs' too, by
 	// why, as the report page's first lines say them
 	// (notion_migration_report_files.go).
@@ -90,10 +96,13 @@ type leafenMCPNotionImportIssuePage struct {
 	PageTitle string `json:"page_title,omitempty"`
 	Link      string `json:"link,omitempty"`
 	What      string `json:"what"`
+	// Where in Notion what the connection wasn't given is.
+	NotionURL string `json:"notion_url,omitempty"`
 	Count     int    `json:"count"`
 }
 
 type leafenMCPNotionNotWhole struct {
+	NotGiven   int                           `json:"not_given"`
 	Blocks     int                           `json:"blocks"`
 	Properties int                           `json:"properties"`
 	Views      int                           `json:"views"`
@@ -153,7 +162,7 @@ func leafenMCPNotionMigrationStatusOf(
 	}
 	if job != nil {
 		if report := job.Report; len(report.NotWhole) > 0 {
-			output.NotWhole = &leafenMCPNotionNotWhole{Blocks: report.BlockIssues, Properties: report.PropertyIssues, Views: report.ViewIssues}
+			output.NotWhole = &leafenMCPNotionNotWhole{NotGiven: report.NotGivenIssues, Blocks: report.BlockIssues, Properties: report.PropertyIssues, Views: report.ViewIssues}
 			text := notionImportNotWholeText(language, migration.Source)
 			for _, item := range report.NotWhole {
 				output.NotWhole.Items = append(output.NotWhole.Items, leafenMCPNotionNotWholeItem{
@@ -176,6 +185,10 @@ func leafenMCPNotionMigrationStatusOf(
 	if migration.RunState == notionMigrationRunDone {
 		text := notionImportNotWholeText(language, migration.Source)
 		output.CheckGroups = notionMigrationReportGroupsSaid(notionMigrationVerifyGroups(migration.RunReport.Verify, language, migration.Source, text))
+		output.Ended = moveSourceSentence(notionMigrationEnding(migration.RunReport).said().in(language), migration.Source)
+		if output.LossGroups = notionMigrationToolLossesSaid(app, ownerID, migration, language); len(output.LossGroups) > 0 {
+			output.Next += " loss_groups is what " + migration.Source + "'s export couldn't carry here, each by its say; the report page folds under each where it was."
+		}
 		// dropped read: a report's file groups only; unread, none are listed this time
 		if settled, err := notionMigrationIssuesSettled(app, migration.ID); err == nil {
 			// dropped read: a report's file groups only; unread, none are listed this time

@@ -39,9 +39,8 @@ To make one, choose **New workspace** in the same menu:
 1. Type a **Workspace name** (up to 65 characters). Left empty, it is named
    after you, as your first one was.
 2. Under **Start from**, choose:
-   - **Blank workspace** — the starter pages only (the **Getting started**
-     page, shared with everyone in the workspace, who can edit it, so people
-     you add later open it too).
+   - **Blank workspace** — the starter page only: **Getting started**, one
+     of your private pages, which nobody you add sees unless you share it.
    - **Import from Notion** — the workspace is made, then a Notion workspace
      is imported into it.
    - **Import from another Leafen** — the workspace is made, then a workspace
@@ -152,10 +151,10 @@ someone too, and the addition waits for the owner's approval (see
 - **By domain** — Settings › **General** › **Allowed email domains**: people
   whose address is at one of them can join as members.
 
-Whoever opens an invitation types a name and chooses **Join**, then chooses
-the language Leafen uses, unless they already chose one in that browser (on
-the first screen or at the foot of the login screen), which their account
-takes; nothing else is asked. That device is logged in;
+Whoever opens an invitation chooses the language Leafen uses, unless they
+already chose one in that browser (on the first screen or at the foot of the
+login screen), which their account takes, then types a name and chooses
+**Join**; nothing else is asked. That device is logged in;
 they can add an email, password or passkey later in Settings › Account.
 Someone who already has an account on the server chooses **I already have an
 account here** and logs in instead; an invitation by name then lets that
@@ -190,7 +189,7 @@ members, so that a page or a teamspace can be given to the group at once.
 
 **Company groups** are there too, by themselves: the groups the company's
 directory sends over SCIM, its people's logins fill, or a server administrator
-makes under an SSO connection, show in each workspace that has someone of theirs, marked
+makes on **Server admin**, show in each workspace that has someone of theirs, marked
 **Company group** under **Group type**. Share a page, fill a teamspace or set
 who sees a database property with one as with a group made here. Nobody turns
 them on, and nobody changes them here: their name and people are the

@@ -21,7 +21,7 @@ import (
 func mcpNewViewSettings(
 	app core.App, authority mcpAuthority, source mcpDataSourceLocation, viewType, configure string,
 ) (map[string]any, notionViewFormSettingsInput, []string, error) {
-	properties, views, err := loadMCPDataSourceSchema(app, source, authority.PrincipalID)
+	properties, views, err := loadMCPDataSourceSchema(app, source, authority)
 	if err != nil {
 		return nil, notionViewFormSettingsInput{}, nil, mcpDataSourceQueryError(err)
 	}
@@ -96,7 +96,7 @@ func mcpConfiguredViewSettings(
 	regrouped, _ := config["groupBy"].(string)
 	subRegrouped, _ := config["subGroupBy"].(string)
 	if regrouped != grouped || subRegrouped != subGrouped {
-		properties, _, err := loadMCPDataSourceSchema(app, source, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(app, source, authority)
 		if err != nil {
 			return nil, form, nil, mcpDataSourceQueryError(err)
 		}
@@ -121,7 +121,7 @@ func mcpConfiguredViewSettings(
 	if err := checkNotionViewFormAudience(app, formLocation, audience); err != nil {
 		return nil, form, nil, mcpViewConfigureError(err)
 	}
-	encoded, err = withNotionViewFormAudience(app, view.DataSourceID, encoded, audience, form)
+	encoded, err = withNotionViewFormAudience(app, authority.PrincipalID, view.DataSourceID, encoded, audience, form)
 	return encoded, form, warnings, err
 }
 

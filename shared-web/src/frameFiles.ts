@@ -13,6 +13,18 @@ type Asked = { id: number; name: string; again?: boolean };
  */
 const HIDDEN_STEP = /%(?:25|2e|2f|5c)/iu;
 
+/**
+ * Whether the two an answer is cloned into bring the same bytes here, not each its own, as in Firefox where its body is a
+ * stream made in a page (the pages' own requests, web requestDeadline.ts): handed to a frame by one reader, they are gone
+ * for the other — what the page meant to keep of an engine came with nothing in it, and so did a font two asked for at once.
+ */
+let shared: Promise<boolean> | undefined;
+const clonesShare = (): Promise<boolean> => (shared ??= (async () => {
+  const one = new Response(new ReadableStream<Uint8Array>({ start: (parts) => (parts.enqueue(new Uint8Array(1)), parts.close()) }));
+  const [mine, other] = await Promise.all([one.clone(), one].map(({ body }) => body?.getReader().read()));
+  return mine?.value?.buffer === other?.value?.buffer;
+})().catch(() => true));
+
 /** Answers a port's asks for files of `folder`, each read by `read`. */
 export function handFiles(port: MessagePort, folder: string, read: (address: string, again: boolean) => Promise<Response>): void {
   port.onmessage = (event: MessageEvent<Asked>) => void hand(port, folder, event.data, read);
@@ -29,9 +41,10 @@ async function hand(port: MessagePort, folder: string, { id, name, again }: Aske
       id, status: answer.status, type: answer.headers.get("Content-Type") ?? "",
       length: answer.headers.get("Content-Length") ?? "", unpacked: answer.headers.get("X-Leafen-Unpacked-Length") ?? "",
     });
+    const heldToo = await clonesShare();
     const reader = answer.body?.getReader();
     for (let part = await reader?.read(); part && !part.done; part = await reader?.read()) {
-      const whole = part.value.byteOffset === 0 && part.value.byteLength === part.value.buffer.byteLength;
+      const whole = !heldToo && part.value.byteOffset === 0 && part.value.byteLength === part.value.buffer.byteLength;
       const bytes = whole ? part.value.buffer : part.value.slice().buffer;
       port.postMessage({ id, part: bytes }, [bytes]);
     }

@@ -235,8 +235,14 @@ func readRowInheritedSharePeople(
 }
 
 // databaseRowShareTitle is the name of a database item's database, which its
-// share window names as the page above it.
+// share window names as the page above it: the closed mark alone where the
+// database is closed to readerID (names_above_as_read.go).
 func databaseRowShareTitle(app core.App, readerID string, rowPage *core.Record) (string, error) {
+	if named, err := databaseNamedTo(app, readerID, rowPage.GetString("data_source_id")); err != nil {
+		return "", err
+	} else if !named {
+		return closedNameAbove, nil
+	}
 	var title string
 	err := app.DB().NewQuery(`SELECT [[title]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).
 		Bind(dbx.Params{"id": rowPage.GetString("data_source_id")}).Row(&title)

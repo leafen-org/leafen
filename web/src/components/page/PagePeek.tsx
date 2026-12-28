@@ -14,7 +14,8 @@ import sheet from "@/components/database/databaseSheet";
 import {
   clampRowPeekWidth, rowPeekMaxWidth, rowPeekMinWidth, rowPeekWidthValues, storeRowPeekWidth, storedRowPeekWidth, useCenterPeekScrollbar,
 } from "@/components/database/sidePeekWidth";
-import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { PeekBackdrop } from "@/components/database/PeekBackdrop";
+import { useOverlayLayer } from "@/lib/overlayLayer";
 import { peekControlKeepsEscape, usePeekTitleEscape } from "@/lib/peekTitleEscape";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
@@ -25,6 +26,7 @@ import type { Page, Session } from "@/types";
 import type { PageTitleBase } from "@/lib/pageTitleFollow";
 import type { TextSpan } from "@/lib/types";
 import { CommentsPanel } from "../CommentsPanel";
+import { commentsPanelAsks, commentsPanelKey, OPEN_COMMENTS_EVENT, type OpenCommentsDetail } from "../comments/commentPanelEvents";
 import { type DatabaseDescriptionSource, useDatabaseDescription } from "./DatabaseDescription";
 import { InlineDatabasePageTitle } from "./InlineDatabasePageTitle";
 import { databasePageNameWrite, linkedDatabasePageHead } from "./linkedDatabasePageHead";
@@ -38,7 +40,9 @@ import { followFreshPageEdits, isFreshPage } from "./freshPages";
 import { PageVerifyControl } from "./PageVerification";
 import { usePageCommentSummary } from "./usePageCommentSummary";
 import { usePageDiscussionPlace } from "./usePageDiscussionPlace";
+import { useAskedPageThread } from "./useAskedPageThread";
 import { usePageColumn } from "./usePageColumn";
+import { openWholeWith } from "./usePageSidePanel";
 import { sidePeekPressBeside } from "../database/rowOpenPress";
 import { useRowPageSuggesting } from "../database/useRowPageSuggesting";
 import { caretAtPeekTitle, PEEK_TITLE, peekFieldFocused, peekFocusReturn, peekTitleTakesCaret } from "../database/peekFocusReturn";
@@ -161,6 +165,24 @@ export function PagePeek({
   // neither shows nor offers its source's, as on its own page (PageView).
   const [databaseSource, setDatabaseSource] = useState<DatabaseDescriptionSource>();
   const pageDiscussionShown = pageCommentsAllowed && discussionPlace.shown;
+  // Its blocks' discussions and new comments, and the ones picked in its bar's list, open here as on the page: a
+  // block's card by its block, the page's own under its title, all of them beside the page opened whole.
+  const askedThread = useAskedPageThread(page, session), takePageThread = askedThread.take;
+  const [blockComments, setBlockComments] = useState<OpenCommentsDetail | null>(null);
+  const openWhole = useRef(() => {}); openWhole.current = () => onOpenMode("full");
+  const listens = !inlineDatabaseBlockId;
+  useEffect(() => {
+    setBlockComments(null);
+    if (!listens) return;
+    const open = (event: Event) => {
+      const detail = (event as CustomEvent<OpenCommentsDetail>).detail;
+      if (detail?.pageId !== page.id || takePageThread(detail)) return;
+      if (detail.all) openWholeWith(page.id, "discussions", () => openWhole.current());
+      else setBlockComments(detail);
+    };
+    window.addEventListener(OPEN_COMMENTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_COMMENTS_EVENT, open);
+  }, [listens, page.id, takePageThread]);
   // Suggesting edits, as on the page opened full: its "…" menu and a block's "편집 내용 제안" turn it on where
   // the reader may comment, not on a locked page; the head waits meanwhile.
   const lockedForMe = lock ? lock.lockedForMe : Boolean(page.isLocked);
@@ -288,7 +310,7 @@ export function PagePeek({
   const view = (
     <>
       {mode === "center" ? (
-        <Backdrop className={sheet.rowPeekBackdrop} data-mode={mode} data-motion-state={motionState} onClick={onClose} />
+        <PeekBackdrop data-motion-state={motionState} onClick={onClose} />
       ) : null}
       <aside ref={panelRef} className={sheet.rowPeek} data-mode={mode} data-page-peek={page.id}
         data-motion-state={motionState} data-resizing={resizing ? "true" : undefined} style={style}
@@ -342,7 +364,7 @@ export function PagePeek({
               </section>
             </div>
           ) : <>
-          <PageCover page={page} compact readOnly={headReadOnly} onChange={onPresentationChange} />
+          <PageCover page={page} compact readOnly={headReadOnly} onChange={onPresentationChange} /><div data-page-outline-slot />
           <div ref={docRef} className={sheet.rowPeekDoc} data-peek-mode={mode} data-has-cover={page.cover ? "true" : "false"}
             data-database-peek={databasePeek} data-database-head-read={databasePeek !== "database" || databaseSource ? "" : undefined}
             data-font={page.font ?? "default"} data-small-text={Boolean(page.smallText)} data-full-width={Boolean(page.fullWidth)}>
@@ -379,7 +401,13 @@ export function PagePeek({
       {pageDiscussionShown ? (
         <CommentsPanel key={`page-discussion:${page.id}`} inline sideOnly={discussionPlace.sideOnly} inlineHostId={commentsHostId} autoFocus={composingPageComment}
           pageId={page.id} workspaceId={page.workspaceId} blockId={null} organizationId={organizationId} session={session}
+          activeCommentId={askedThread.commentId} activeQuiet={askedThread.quiet}
           canEditPage={canEdit} canComment={canComment} onClose={() => setComposingPageComment(false)} onStatus={actions.onStatus} />
+      ) : null}
+      {blockComments ? (
+        <CommentsPanel key={commentsPanelKey(blockComments)} {...commentsPanelAsks(blockComments)} pageId={page.id} workspaceId={page.workspaceId}
+          organizationId={organizationId} session={session} canEditPage={canEdit} canComment={canComment}
+          onClose={() => setBlockComments(null)} onStatus={actions.onStatus} />
       ) : null}
     </>
   );

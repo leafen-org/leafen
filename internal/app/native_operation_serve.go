@@ -23,8 +23,8 @@ func serveInnerOperation(ctx context.Context, key userKeyAuthority, method, targ
 	// cancellation, not the MCP call's other values; what it keeps is the
 	// caller's request's too (carryRequestWriteNote).
 	own := carryRequestWriteNote(ctx, carryAppLeafenWork(ctx, context.Background()))
-	base, cancel := context.WithCancel(withRequestLimitProgram(
-		withInnerRequestArrival(withAppRunID(own, appRunIDOf(ctx)), innerRequestArrivalOf(ctx)), requestLimitProgramOf(ctx)))
+	base, cancel := context.WithCancel(withInnerRequestFrom(withRequestLimitProgram(
+		withInnerRequestArrival(withAppRunID(own, appRunIDOf(ctx)), innerRequestArrivalOf(ctx)), requestLimitProgramOf(ctx)), innerRequestFromOf(ctx)))
 	defer cancel()
 	defer context.AfterFunc(ctx, cancel)()
 	// Whatever the path holds, the call answers (inner_request_target.go).

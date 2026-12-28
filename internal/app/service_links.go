@@ -36,7 +36,18 @@ func serveServiceLinks(app core.App) {
 	serviceLinksServer.Store(&serviceLinksApp{app: app})
 	registerPagesServiceLinks()
 	set := servicelinks.Server()
-	set.UseOrigins(func(context.Context) []string { return serverLinkOrigins() })
+	set.UseOrigins(func(context.Context) []string {
+		origins := serverLinkOrigins()
+		// And those the pages know a pasted link of theirs by (server_own_origins.go):
+		// the ones its administrators' browsers opened it at among them, for a server
+		// told no address — a container in a home network, one behind a proxy.
+		if serving := serviceLinksServer.Load(); serving != nil {
+			for origin := range serverOwnAddresses(serving.app) {
+				origins = append(origins, origin)
+			}
+		}
+		return origins
+	})
 	set.UseAsking(func(_ context.Context, identity account.Identity) (bool, error) {
 		serving := serviceLinksServer.Load()
 		if serving == nil || !identity.Key() {

@@ -128,6 +128,11 @@ export function codeLanguage(name) {
   return CODE_ALIASES[key] ?? "plain text";
 }
 
+/** A table cell's content of a line's runs: its words with their formatting, links and mentions, as a block's text has them. */
+export function cellSpans(runs) {
+  return runs.map(({ insert, attributes }) => ({ text: insert, ...attributes }));
+}
+
 const COUNT_KEYS = ["blockTrashTombstones", "blocks", "comments", "customEmojis", "dataSources", "databaseContainers", "databaseRows",
   "databases", "dbProperties", "dbTemplates", "dbViews", "pages", "rowBlockTrashTombstones", "rowPageBlocks", "teamspaces", "ygoDocuments"];
 

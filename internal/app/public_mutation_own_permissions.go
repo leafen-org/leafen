@@ -55,6 +55,8 @@ func populatePublicMutationOwnPermissions(
 		SELECT [[permission]].[[id]],[[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
 			[[permission]].[[role]],[[permission]].[[created_at]],
+			COALESCE((SELECT [[pageRule]].[[property_id]] FROM {{leafen_database_page_rules}} [[pageRule]]
+				WHERE [[pageRule]].[[id]]=[[permission]].[[rule_id]]), '') AS [[rule_property_id]],
 			COALESCE((SELECT [[ruleProperty]].[[name]] FROM {{leafen_database_page_rules}} [[pageRule]]
 				JOIN {{leafen_database_properties}} [[ruleProperty]] ON [[ruleProperty]].[[id]]=[[pageRule]].[[property_id]]
 				WHERE [[pageRule]].[[id]]=[[permission]].[[rule_id]]), '') AS [[rule]],
@@ -89,7 +91,19 @@ func populatePublicMutationOwnPermissions(
 	if hasMore {
 		permissions = permissions[:publicMutationPermissionWindow]
 	}
+	sight := newDatabaseValueSight(app, authorization.Workspace.PrincipalID)
 	for _, permission := range permissions {
+		// A rule by a property that shows the reader nothing is told without its name.
+		closed := false
+		if permission.Rule != "" {
+			shown, err := sight.property(permission.RulePropertyID)
+			if err != nil {
+				return err
+			}
+			if closed = !shown.Named; closed {
+				permission.Rule = ""
+			}
+		}
 		// Kept sealed (invitation_codes_at_rest.go).
 		signupToken, err := openInvitationCode(app, permission.SignupSeal)
 		if err != nil {
@@ -100,7 +114,7 @@ func populatePublicMutationOwnPermissions(
 			PrincipalID: permission.PrincipalID, PrincipalLabel: permission.PrincipalLabel,
 			PrincipalEmail: permission.PrincipalEmail, PrincipalUserID: permission.PrincipalUser, Role: permission.Role,
 			Guest: permission.Guest, Restricted: permission.Restricted,
-			Rule: permission.Rule, RuleCreator: permission.RuleCreator, SignupToken: signupToken,
+			Rule: permission.Rule, RuleCreator: permission.RuleCreator, RuleClosed: closed, SignupToken: signupToken,
 			InviteMail: permission.InviteMail, MailWaitsUntil: permission.MailWaitsUntil,
 		})
 	}

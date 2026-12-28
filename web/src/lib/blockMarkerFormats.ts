@@ -15,6 +15,10 @@ export const BULLETED_LIST_FORMATS: readonly BulletedListFormat[] = ["disc", "ci
 
 const BULLET_GLYPHS: Record<BulletedListFormat, string> = { disc: "•", circle: "◦", square: "▪" };
 
+/** What the element drawing a bullet's mark is given with it: a square, and a page's ring, are in a face of their own by it (typography.css, EditorText.module.css). */
+export const markAttributes = (mark: string) =>
+  mark === BULLET_GLYPHS.square ? { "data-bullet-mark": "square" } : mark === BULLET_GLYPHS.circle ? { "data-bullet-mark": "ring" } : {};
+
 export function bulletedListFormat(block: GraphBlock): BulletedListFormat | null {
   const value = block.content.listFormat;
   return value === "disc" || value === "circle" || value === "square" ? value : null;
@@ -23,6 +27,11 @@ export function bulletedListFormat(block: GraphBlock): BulletedListFormat | null
 // "기본" takes its glyph from how deep the bullet sits in bullets: • ◦ ▪,
 // then again, so each depth reads apart.
 const DEPTH_FORMATS: readonly BulletedListFormat[] = ["disc", "circle", "square"];
+
+/** The mark of a bullet this deep in bullets, with no format chosen. */
+export function bulletGlyphAt(depth: number) {
+  return BULLET_GLYPHS[DEPTH_FORMATS[depth % DEPTH_FORMATS.length]];
+}
 
 const bulletIndexes = new WeakMap<readonly GraphBlock[], {
   byId: Map<string, GraphBlock>; formats: Map<string, BulletedListFormat | null>;
@@ -62,7 +71,7 @@ export function bulletGlyph(block: GraphBlock, blocks: readonly GraphBlock[] = [
     seen.add(parent.id);
     if (parent.type === "bulleted_list_item") depth += 1;
   }
-  return BULLET_GLYPHS[DEPTH_FORMATS[depth % DEPTH_FORMATS.length]];
+  return bulletGlyphAt(depth);
 }
 
 /** The run of adjacent bullets under one parent that holds the block. */

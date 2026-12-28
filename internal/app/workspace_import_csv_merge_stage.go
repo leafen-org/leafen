@@ -42,9 +42,14 @@ func parseWorkspaceCSVMerge(
 	if err != nil {
 		return nil, 0, err
 	}
+	// One closed to who brings the CSV takes no column of it (database_property_names_written.go).
+	named, _, err := propertiesNamedTo(app, ownerID, stored, func(property workspaceCSVMergeProperty) string { return property.ID })
+	if err != nil {
+		return nil, 0, err
+	}
 	if len(admission.MergeColumns) == 0 {
 		admission.MergeColumns, admission.MergeNewProperties, err = workspaceCSVMergeColumnsByHeader(
-			records, workspaceImportCSVOptionSample(admission.Input.CSV), admission.Input.Locale, stored,
+			records, workspaceImportCSVOptionSample(admission.Input.CSV), admission.Input.Locale, named,
 		)
 		if err != nil {
 			return nil, 0, err
@@ -54,8 +59,8 @@ func parseWorkspaceCSVMerge(
 	if err != nil {
 		return nil, 0, err
 	}
-	properties := make(map[string]workspaceCSVMergeProperty, len(stored)+len(created))
-	for _, property := range append(slices.Clone(stored), created...) {
+	properties := make(map[string]workspaceCSVMergeProperty, len(named)+len(created))
+	for _, property := range append(slices.Clone(named), created...) {
 		properties[property.ID] = property
 	}
 	// The first row names the columns, and is a row too when it is kept.
@@ -97,7 +102,7 @@ func parseWorkspaceCSVMerge(
 	// property's format breaking a tie (workspace_import_csv_day_order.go).
 	for index, column := range mapped {
 		if column != nil && column.property.Type == graphValueTypeDate {
-			column.dayFirst = reading.dayFirst(column.property.Name, workspaceImportCSVColumnCells(records, index), workspaceCSVMergeDateFormat(column.property))
+			column.dayOrder = reading.dayOrder(column.property.Name, workspaceImportCSVColumnCells(records, index), workspaceCSVMergeDateFormat(column.property))
 		}
 	}
 	// A first pass over the rows finds the options and related rows they
@@ -266,9 +271,11 @@ func workspaceCSVMergeNewProperties(
 	return created, nil
 }
 
-// stageWorkspaceCSVMergeTables stages the database's tables that list the
-// properties they show, which show its new properties too, as Notion's
-// tables show a property the import adds.
+// stageWorkspaceCSVMergeTables stages the database's tables that show its new
+// properties only where they are named: those that list the properties they
+// show, and those that keep an order of their columns, one a CSV made among
+// them, which take the CSV's new columns after their own in the CSV's order
+// rather than by name.
 func stageWorkspaceCSVMergeTables(
 	app core.App,
 	pageID, dataSourceID string,
@@ -301,7 +308,7 @@ func stageWorkspaceCSVMergeTables(
 		if json.Unmarshal([]byte(view.Config), &config) != nil {
 			continue
 		}
-		if _, lists := config["visibleProperties"].([]any); !lists {
+		if !workspaceCSVMergeTablePlaces(config) {
 			continue
 		}
 		encoded, err := json.Marshal(map[string]any{workspaceCSVMergeShowKey: ids})

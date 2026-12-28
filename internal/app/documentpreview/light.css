@@ -151,20 +151,42 @@
    letters' size, to the half point, a third of that size up or a seventh down. Their line is no higher for them (light-lines.js). */
 .light.docx section.docx :is(sup, sub) { position: relative; inset-block-start: -.508em; font-size: .65em; font-size: round(.65em, .5pt); line-height: 0; vertical-align: baseline; }
 .light.docx section.docx sub { inset-block-start: .215em; }
+/* An optional hyphen (light-letters.js): seen where a line ends at it. */
+.light.docx section.docx span > span:empty::before { content: "\00ad"; }
+/* Words with others over them (light-letters.js): the ones over them on their middle, or where the file has them, and no line of their own. */
+.light.docx section.docx .ruby { display: inline-table; border-spacing: 0; text-indent: 0; text-align: center; text-decoration: inherit; }
+.light.docx section.docx .ruby * { min-height: 0; white-space: pre; }
+.light.docx section.docx .ruby-own { display: table-cell; }
+.light.docx section.docx .ruby-over { display: table-caption; caption-side: top; }
+.light.docx section.docx .ruby-left { text-align: left; } /* physical: the file's own side */
+.light.docx section.docx .ruby-right { text-align: right; }
 /* The notes (light-notes.js): at the margin, under a line two inches long, half way down its own; a page's footnotes at its
    foot, the endnotes right after the text. */
 .light.docx section.docx > ol.notes { margin: 0; padding: 0; list-style: none; }
 .light.docx section.docx > ol.notes.ends { margin-block-end: auto; }
 .light.docx section.docx:has(> ol.ends) > article { margin-block-end: 0; }
 .light.docx section.docx:has(> ol.ends) > :is(ol.notes:not(.ends), footer) { order: 1; }
+/* Letters narrower or wider than their own, a piece at a time (light-wide.js). */
+.light.docx section.docx .wide-letters { display: inline-block; text-decoration: inherit; text-indent: 0; transform: scaleX(var(--drawn)); transform-origin: 0 0; }
+.light.docx section.docx .wide-letters:dir(rtl) { transform-origin: 100% 0; }
+/* What a run draws in a box of its own, a tab or a symbol, is in the run's letters, not the document's usual. */
+.light.docx section.docx span > span { color: inherit; font-family: inherit; font-size: inherit; font-style: inherit; font-weight: inherit; }
+/* A tab as wide as where it goes is away, with what leads there over it (light-tabs.js). */
+.light.docx section.docx .word-tab[data-lead]::before {
+  content: attr(data-lead); display: inline-block; position: relative; inset-inline-start: var(--lead-from, 0); inline-size: 0;
+  letter-spacing: 0; text-indent: 0; text-align: start; white-space: pre;
+}
+.light.docx section.docx .word-tab.next-line::before { content: "\A"; white-space: pre; }
+/* Sections on one page stand one after another; a footer's words end where the file has it end. */
+.light.docx section.docx > article:has(+ article) { margin-block-end: 0; }
+.light.docx section.docx > footer { align-content: end; }
+.light.docx section.docx > .page-border { position: absolute; z-index: 1; box-sizing: border-box; pointer-events: none; }
 .light.docx section.docx .note-rule { position: relative; }
 .light.docx section.docx div.note-rule { height: 12pt; }
 .light.docx section.docx .note-rule::after { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 0; inline-size: 2in; border-block-start: .5pt solid; }
 /* The first after a paragraph that ends its page has no space over it. */
 .light.docx section.docx p.after-page { margin-top: 0 !important; }
 /* A paragraph that goes on from the page before (light-pages.js) has its number or bullet there. */
-/* What a cell's lines take from the room under its words (light-table-look.js), told as its margin, which no cell has. */
-.light.docx td[style*="margin-top"]::after { content: ""; display: block; margin-top: inherit; }
 /* A table the file lays out from the right (light-direction.js), its first column at the right; the words in its cells read
    as their paragraphs say, not as the table does. */
 .light.docx table.from-right { direction: rtl; }
@@ -208,12 +230,13 @@
 .cellValue { flex: 1; margin-inline-end: 12px; color: var(--ink); }
 .cellValue::placeholder { color: var(--sheet-faint); }
 .cellValue.formulaText { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
-.light.xlsx .note { flex: none; margin: 0; padding: 8px 12px; background: var(--sheet-chrome); }
+.light.xlsx .note:not([hidden]) { flex: none; margin: 0; padding: 8px 12px; background: var(--sheet-chrome); }
 /* A sheet's lines are half a pixel wide, which a 1x screen shows as a pixel of the color half mixed with
    what is under it (on dark, the cells' #d0d0d0 as #e8e8e8, the letters' and numbers'
    #2c2c2b as #232322). A cell's line runs along its top and its start; the letters' bar has its line under it and
    at each letter's start, the numbers' column at its end and at each number's top — the cells' size, 22px and 50px. */
-.grid { flex: 1; min-height: 0; overflow: auto; background: #fff; outline: none;
+/* The paper is the table's; what the grid itself stands on shows under its scroll bars, white on the dark in the app's window. */
+.grid { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--sheet-chrome); outline: none;
   --grid-line: 1px; --cell-line: #e8e8e8; --head-line: color-mix(in srgb, var(--sheet-line) 50%, var(--sheet-chrome)); }
 @media (min-resolution: 2dppx) { .grid { --grid-line: .5px; --cell-line: #d0d0d0; --head-line: var(--sheet-line); } }
 /* A sheet that can't be drawn (light-sheet.js showUnreadable), the same in any theme: for s the
@@ -227,7 +250,7 @@
 .grid.unreadable .title { top: 46%; max-width: none; white-space: nowrap; color: #333; font-size: max(13px, 3.5cqmin); font-weight: 600; }
 .grid.unreadable .why { --size: max(10px, 2.2cqmin); top: calc(52% + 0.7 * var(--size)); display: -webkit-box; overflow: hidden;
   color: #666; font-size: var(--size); line-height: 1.4; translate: none; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
-.grid table { border-collapse: separate; border-spacing: 0; table-layout: fixed; color: #000; font-family: Calibri, sans-serif; font-size: 11pt; }
+.grid table { border-collapse: separate; border-spacing: 0; table-layout: fixed; background: #fff; color: #000; font-family: Calibri, sans-serif; font-size: 11pt; }
 .grid td { box-sizing: border-box; padding: 0 2px; border: 0 solid var(--cell-line); border-block-start-width: var(--grid-line);
   border-inline-start-width: var(--grid-line); background: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; vertical-align: bottom; }
 /* A cell's words at its foot, cut to its size (light-sheet.js sheetGrid sets the height), a number's end kept in view;
@@ -237,12 +260,41 @@
 /* A row taller than a cell's words has them at its top or in its middle where the cell's format says (light-looks.js). */
 .grid td[data-vertical="top"] { vertical-align: top; }
 .grid td[data-vertical="center"] { vertical-align: middle; }
-.grid td[data-t="n"] > span { justify-content: flex-end; }
-.grid td[data-t="b"] > span, .grid td[data-t="e"] > span { justify-content: center; }
+/* A number, a date, TRUE or an error too wide for its cell is cut at its end, wherever it stands: cut at its front it
+   read as another number. As wide as its words, it has a margin before it while there is room for one
+   (light-looks.js standNumber has the other places, and a sheet from the right). */
+.grid td:is([data-t="n"], [data-t="b"], [data-t="e"]) > span { width: max-content; margin-inline-start: auto; }
+.grid td:is([data-t="b"], [data-t="e"]) > span { margin-inline-end: auto; }
 .grid td > span > bdi { text-align: -webkit-match-parent; text-align: match-parent; }
 .grid td.spill { overflow: visible; }
 .grid td.spill > span { width: max-content; }
 .grid td.chosen { outline: 2px solid #2383e2; outline-offset: -2px; }
+/* What a cell shows beside its words (light-sheet-more.js): the icon a rule gives its number, at its start; a small chart;
+   the arrow of a list to pick from, at its end; and a note's mark in its corner. */
+.grid td:has(> :is(.rule-icon, .spark, .list-mark, .note-mark)) { position: relative; }
+.grid td > :is(.rule-icon, .spark, .list-mark, .note-mark) { position: absolute; pointer-events: none; }
+.grid .rule-icon { inset-block-end: 3px; inset-inline-start: 2px; width: 13px; height: 13px; }
+.grid .spark { inset: 2px 3px; width: calc(100% - 6px); height: calc(100% - 4px); overflow: visible; }
+.grid td:has(> .list-mark) { padding-inline-end: 15px; }
+.grid .list-mark { inset-block-end: 7px; inset-inline-end: 4px; width: 8px; height: 5px; background: #6b7075; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.grid .note-mark { inset-block-start: 0; inset-inline-end: 0; width: 7px; height: 7px; background: #d93025; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.grid[dir="rtl"] .note-mark { scale: -1 1; }
+/* What stands over the cells (light-sheet-drawing.js), measured from the first one's corner, under the letters and the
+   numbers; and what a note says, beside its cell. */
+.grid > :is(.over, .note-card) { position: absolute; zoom: var(--sheet-zoom, 1); }
+.grid > .over { inset-block-start: 22px; inset-inline-start: 50px; }
+.grid:has(> table.google) > .over { inset-block-start: 24px; inset-inline-start: 46px; }
+.over > .thing { position: absolute; }
+.over > .unseen { box-sizing: border-box; display: grid; place-items: center; border: 1px solid #dadce0; background: #f8f9fa; color: #5f6368; font-size: 12px; overflow: hidden; }
+.thing > .picture { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.thing > .picture > img { position: absolute; max-width: none; }
+.grid > .note-card { z-index: 1; box-sizing: border-box; width: max-content; max-width: 260px; max-height: 240px; margin-block-start: 22px; margin-inline-start: 50px;
+  overflow: auto; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; box-shadow: 0 1px 4px rgb(60 64 67 / .3); color: #202124;
+  font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+.grid:has(> table.google) > .note-card { margin-block-start: 24px; margin-inline-start: 46px; }
+.note-card b { display: block; }
+.note-card p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-card p + b, .note-card p + p { margin-block-start: 6px; }
 /* A range chosen whole (a named range gone to): its cells tinted over their own fill. */
 .grid td.in-range { box-shadow: inset 0 0 0 100vmax rgba(35, 131, 226, 0.14); }
 /* The view of formulas, which the page turns on and off with show-formulas on the sheet's root: a formula cell
@@ -281,6 +333,10 @@
    its numbers 46px wide, each in the middle; a drive's preview's in that viewer's sizes. */
 .grid table.google thead th { height: 24px; padding-block-end: 0; }
 .grid table.google tbody th { padding-inline: 0; padding-block-end: 0; text-align: center; }
+/* Where a cell's line doesn't end, and where it always does (light-words.js): by a word joiner and a break no one copies. */
+.grid .joined::before { content: "\2060"; }
+.grid .held { white-space: nowrap; }
+.grid .apart::before { content: "\a"; white-space: pre; }
 .light[data-extent="used"] .grid table { font-size: 11px; }
 .light[data-extent="used"] .grid th { font-size: 12px; }
 .sheets[hidden] { display: none; }

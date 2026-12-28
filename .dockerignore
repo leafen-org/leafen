@@ -1,8 +1,9 @@
 # The build context. The web stage copies all of it (the web build's checks
 # read across the tree), so this lists only what no build reads: the
 # repository's history, secrets, data and what builds leave behind, as
-# .gitignore does.
-.git
+# .gitignore does — in the messenger's, the drive's and the office's folders,
+# repositories of their own, too.
+**/.git
 **/.DS_Store
 **/.env
 **/.env.*
@@ -13,11 +14,11 @@ coverage
 tests
 dist
 web/dist
-messenger-web/dist
-drive-web/dist
-office-web/dist
 platform-web/dist
-web/tsconfig.tsbuildinfo
+leafen-messenger/messenger-web/dist
+leafen-drive/drive-web/dist
+leafen-office/office-web/dist
+**/*.tsbuildinfo
 **/node_modules
 **/*.log
 # Programs a plain go build leaves in the source root.

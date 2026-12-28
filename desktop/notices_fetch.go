@@ -45,6 +45,10 @@ type noticeWatch struct {
 	// there are none: a desktop's, where the server gives them; a phone's
 	// app of each service gets its own by push.
 	Services bool `json:"-"`
+	// Wait is how long the server may hold an ask with nothing to say, a
+	// desktop's: with no notices and the count it has (Unread).
+	Wait   time.Duration `json:"-"`
+	Unread int           `json:"-"`
 }
 
 type phoneNotice struct {
@@ -73,6 +77,8 @@ type phoneNotices struct {
 	Notices     []phoneNotice `json:"notices"`
 	UnreadCount int           `json:"unreadCount"`
 	Through     int64         `json:"through"`
+	// Held says the server holds such an ask (Wait); an earlier one answers at once.
+	Held bool `json:"held"`
 }
 
 // noticeWorkspacesPerAsk is how many workspaces the server takes an ask.
@@ -111,12 +117,20 @@ func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNo
 		if watch.Computer != "" {
 			query.Set("computer", watch.Computer)
 		}
+		// Asked in parts, none is held: what changed may be in another's.
+		if watch.Wait > 0 && len(watch.Workspaces) <= noticeWorkspacesPerAsk {
+			query.Set("wait", strconv.Itoa(int(watch.Wait.Seconds())))
+			if watch.Through > 0 {
+				query.Set("unread", strconv.Itoa(watch.Unread))
+			}
+		}
 		part := phoneNotices{}
 		if err := askNotices(ctx, &watch, token, "/api/leafen/v1/account/desktop-notices?"+query.Encode(), &part); err != nil {
 			return phoneNotices{}, err
 		}
 		answer.Notices = append(answer.Notices, part.Notices...)
 		answer.UnreadCount += part.UnreadCount
+		answer.Held = part.Held
 		if start == 0 || part.Through < answer.Through {
 			answer.Through = part.Through
 		}
@@ -155,13 +169,21 @@ func signedOutAnswer(body io.Reader) bool {
 	return json.NewDecoder(io.LimitReader(body, 64<<10)).Decode(&refusal) == nil && signedOutCodes[refusal.Error.Code]
 }
 
+// serverAnswersWithin is the longest a server is given to answer.
+const serverAnswersWithin = 20 * time.Second
+
 // askServer sends the request to the server, over a connection showing the
 // identity remembered there when there is one. One with a sign-in goes to that
 // address alone: sent on to another it would go without the sign-in, what it
 // carries with it, to whoever is there (sentOnTo).
 func askServer(profile, identity string, request *http.Request) (*http.Response, error) {
+	return askServerWithin(profile, identity, request, serverAnswersWithin)
+}
+
+// askServerWithin is askServer for an answer the server may hold.
+func askServerWithin(profile, identity string, request *http.Request, within time.Duration) (*http.Response, error) {
 	if identity == "" {
-		client := &http.Client{Timeout: 20 * time.Second}
+		client := &http.Client{Timeout: within}
 		if request.Header.Get("Authorization") != "" {
 			client.CheckRedirect = func(next *http.Request, _ []*http.Request) error {
 				if next.URL.Scheme != request.URL.Scheme || next.URL.Host != request.URL.Host {
@@ -172,12 +194,12 @@ func askServer(profile, identity string, request *http.Request) (*http.Response,
 		}
 		return client.Do(request)
 	}
-	return askVouched(profile, identity, request)
+	return askVouched(profile, identity, request, within)
 }
 
 // askVouched sends the request over a connection whose certificate the
 // remembered identity signed.
-func askVouched(profile, identity string, request *http.Request) (*http.Response, error) {
+func askVouched(profile, identity string, request *http.Request, within time.Duration) (*http.Response, error) {
 	conn, reader, shown, err := vouchedConnection(profile, true)
 	if err != nil {
 		return nil, err
@@ -186,6 +208,9 @@ func askVouched(profile, identity string, request *http.Request) (*http.Response
 		conn.Close()
 		return nil, errNoticeIdentity
 	}
+	_ = conn.SetDeadline(time.Now().Add(within))
+	// The connection is this ask's alone, and goes with it.
+	context.AfterFunc(request.Context(), func() { conn.Close() })
 	request.Close = true
 	if err := request.Write(conn); err != nil {
 		conn.Close()

@@ -1,4 +1,5 @@
 import type { Session } from "@/types";
+import { LiveSocket } from "../../../shared-web/src/liveSocket";
 import { signInProtocols } from "./roomParams";
 import { endSharedReads } from "./sameTaskReads";
 import { serverWebSocketUrl } from "./serverOrigin";
@@ -26,7 +27,7 @@ export function changeSocketOpener(session: Session, workspaceId: string): () =>
   return () => {
     // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
     const since = heard ? `heard=${encodeURIComponent(heard)}` : `unheard=${Math.max(0, Math.round(performance.now()))}`;
-    const socket = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket?${since}`),
+    const socket = new LiveSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket?${since}`),
       [MISSED_PROTOCOL, ...signInProtocols(session)]);
     // What a screen reads again as the socket says something changed, or as
     // it opens where the server doesn't say what was missed and the screen

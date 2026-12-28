@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -242,6 +244,27 @@ func readDatabaseSprintState(app core.App, readerID, dataSourceID string) (datab
 		titles[summaries[index].ID] = &summaries[index].Title
 	}
 	pageTitlesAsRead(app, readerID, titles, true)
+	// The tasks may be open to someone the sprints' database is closed to:
+	// they learn which sprint runs, which the tasks' views go by, and not
+	// what it is called or when, as its relation in a task shows them none.
+	opens, err := openablePageIDs(app, readerID, slices.Collect(maps.Keys(titles)))
+	if err != nil {
+		return databaseSprintStateWire{}, err
+	}
+	// Its dates are a value of its own, shown by its property's rule; which
+	// sprint runs is the sprints' own.
+	sight := newDatabaseValueSight(app, readerID)
+	for index := range summaries {
+		if !opens[summaries[index].ID] {
+			summaries[index].Title, summaries[index].Start, summaries[index].End = "", "", ""
+			continue
+		}
+		if shown, err := sight.shows(summaries[index].ID, stored.DatesPropertyID); err != nil {
+			return databaseSprintStateWire{}, err
+		} else if !shown {
+			summaries[index].Start, summaries[index].End = "", ""
+		}
+	}
 	views := stored.views()
 	state := databaseSprintStateWire{
 		Enabled: true, Revision: stored.Revision,

@@ -1,4 +1,5 @@
 import { afterNextPaint } from "./afterPress";
+import { giveHeldInPlace, heldKeptInPlace } from "./heldInPlace";
 import { heldTypingPlaying, heldTypingReadying } from "./heldTypingPlayback";
 import { holdingTyping, holdingTypingForAnotherPage, holdsNothingYet } from "./pageTitleFocus";
 
@@ -20,10 +21,15 @@ export function watchPressesBehindHeldTyping() {
   if (typeof window === "undefined") return;
   // Capture on the window, ahead of everything the page listens with: no part of the press reaches it.
   window.addEventListener("pointerdown", (event) => {
-    if (!event.isTrusted || event.button !== 0 || !(waiting.length || wordsOnTheirWay())) return;
+    // What is typed in its title's place is the title's before the press goes on; one on those words themselves was made
+    // on what held them, gone by now, and puts the title's caret there.
+    const onWords = heldKeptInPlace() && event.target instanceof HTMLTextAreaElement && event.target.dataset.newPageTypingHold !== undefined;
+    giveHeldInPlace();
+    if (!event.isTrusted || event.button !== 0 || !(onWords || waiting.length || wordsOnTheirWay())) return;
     stop(event);
     const { clientX: x, clientY: y, pointerId, shiftKey, metaKey, ctrlKey, altKey } = event;
-    const target = event.target instanceof Element ? event.target : null, box = target?.getBoundingClientRect();
+    if (onWords) caretToPoint(x, y);
+    const target = !onWords && event.target instanceof Element ? event.target : null, box = target?.getBoundingClientRect();
     // Where it was made, kept by what it was made on — the place in its text, the point on it — as what the words set off may
     // move it (a new comment sent makes room beside the page's text for its card).
     const caret = target && fieldOf(target)?.isContentEditable ? caretRangeAt(x, y) : null;
@@ -122,6 +128,14 @@ function pressAgain() {
 // The field a press landed in: text being written, not a block drawn in it that takes no typing (a database, a
 // picture), which takes the press itself.
 const fieldOf = (target: Element) => target.closest<HTMLElement>("[contenteditable], input, textarea");
+
+/** Puts the caret of the field that has the focus where a point on screen falls in its words. */
+function caretToPoint(x: number, y: number) {
+  const field = document.activeElement, caret = caretRangeAt(x, y);
+  if (!caret) return;
+  if (field instanceof HTMLInputElement) { if (caret.startContainer === field) field.setSelectionRange(caret.startOffset, caret.startOffset); }
+  else if (field?.contains(caret.startContainer)) document.getSelection()?.collapse(caret.startContainer, caret.startOffset);
+}
 
 /** The collapsed range a point on screen falls in, by the browser's own caret placement. */
 function caretRangeAt(x: number, y: number): Range | null {

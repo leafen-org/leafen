@@ -67,3 +67,19 @@ export function drawnOrder(
   kept.set(graph.blocks, ways);
   return order;
 }
+
+/**
+ * Drawn blocks chosen together, with where each was chosen: what a synced
+ * copy draws goes with the copy when the copy is among them.
+ */
+export function chosenDrawn(drawn: readonly DrawnBlock[]) {
+  // In reading order a copy's blocks follow it, named under it.
+  const kept: DrawnBlock[] = [];
+  let under = "";
+  for (const entry of drawn) {
+    if (under && entry.at.startsWith(under)) continue;
+    kept.push(entry);
+    under = `${entry.at}/`;
+  }
+  return { selection: new Set(kept.map(({ block }) => block.id)), places: new Map(kept.map(({ block, at }) => [block.id, at] as const)) };
+}

@@ -44,7 +44,7 @@ var organizationManagedUserWorkspaceChoicesSQL = `
 		CROSS JOIN {{leafen_workspaces}} [[owned]] ON [[owned]].[[workspace_owner]] = [[managed]].[[user_id]]
 	)
 	SELECT [[workspace]].[[id]], [[workspace]].[[name]], lower([[workspace]].[[name]]) AS [[sort_name]],
-		EXISTS (SELECT 1 FROM {{leafen_sso_connections}} [[scoped]] WHERE ` + leafen.SSOScopeSQL("[[scoped]].[[id]]") + `
+		EXISTS (SELECT 1 FROM {{leafen_sso_connections}} [[scoped]] WHERE ` + leafen.SSOConnectionRowSQL("[[scoped]].[[id]]") + ` AND ` + leafen.SSOScopeSQL("[[scoped]].[[id]]") + `
 			AND ` + leafen.SSOExternalWorkspaceSQL("[[workspace]].[[organization]]", "[[scoped]].[[id]]") + `) AS [[external]]
 	FROM [[link]] CROSS JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[link]].[[workspace_id]]
 	WHERE [[workspace]].[[deletion_job_id]] = ''

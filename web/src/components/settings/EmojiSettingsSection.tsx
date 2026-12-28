@@ -1,6 +1,7 @@
 import { SwitchMark } from "@/components/Switch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { activeDateLocale } from "@/lib/i18n";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { CustomEmojiAddDialog } from "@/components/page/CustomEmojiAddDialog";
@@ -160,7 +161,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
               <input className={styles.searchField} value={query} autoFocus placeholder={t("emojiSearch")} aria-label={t("emojiSearch")}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
+                  if (!fieldEscape(event)) return;
                   event.stopPropagation();
                   setQuery("");
                   setSearching(false);
@@ -174,33 +175,35 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
               <button type="button" className={styles.add} onClick={(event) => setAdding(event.currentTarget)}>{t("emojiAdd")}</button>
             ) : null}
           </div>
-          <div className={styles.table} role="table" aria-label={t("navEmoji")}>
-            <div className={styles.head} role="row">
-              <span role="columnheader">{t("emojiColumnPicture")}</span>
-              <span role="columnheader">{t("emojiColumnName")}</span>
-              <span role="columnheader">{t("emojiColumnAddedBy")}</span>
-              <span role="columnheader" aria-sort="descending" className={styles.sorted}>
-                {t("emojiColumnAdded")}<ArrowDown pixels={10} aria-hidden="true" />
-              </span>
-              <span role="columnheader" aria-hidden="true" />
-            </div>
-            {shown.map((emoji) => (
-              <div key={emoji.id} className={styles.row} role="row" data-custom-emoji={emoji.id} data-focus-leaves>
-                <span role="cell" className={styles.picture} aria-hidden="true"><CustomEmojiImage emoji={emoji} /></span>
-                <span role="cell" className={styles.text} {...ownWords()}>{emoji.name}</span>
-                <span role="cell" className={styles.text}>{emoji.creatorName ?? ""}</span>
-                <span role="cell" className={styles.text}>{dateFormat.format(emoji.createdAt)}</span>
-                <span role="cell">
-                  {emoji.canChange ? (
-                    <button type="button" className={styles.more} aria-label={t("emojiEditNamed", { name: emoji.name })}
-                      aria-haspopup="menu" aria-expanded={menuFor?.id === emoji.id} disabled={busy === emoji.id}
-                      onClick={(event) => { menuButton.current = event.currentTarget; setMenuFor(emoji); }}>
-                      <DotsHorizontal size="regular" aria-hidden="true" />
-                    </button>
-                  ) : null}
+          <div className={styles.scroller}>
+            <div className={styles.table} role="table" aria-label={t("navEmoji")}>
+              <div className={styles.head} role="row">
+                <span role="columnheader">{t("emojiColumnPicture")}</span>
+                <span role="columnheader">{t("emojiColumnName")}</span>
+                <span role="columnheader">{t("emojiColumnAddedBy")}</span>
+                <span role="columnheader" aria-sort="descending" className={styles.sorted}>
+                  {t("emojiColumnAdded")}<ArrowDown pixels={10} aria-hidden="true" />
                 </span>
+                <span role="columnheader" aria-hidden="true" />
               </div>
-            ))}
+              {shown.map((emoji) => (
+                <div key={emoji.id} className={styles.row} role="row" data-custom-emoji={emoji.id} data-focus-leaves>
+                  <span role="cell" className={styles.picture} aria-hidden="true"><CustomEmojiImage emoji={emoji} /></span>
+                  <span role="cell" className={styles.text} {...ownWords()}>{emoji.name}</span>
+                  <span role="cell" className={`${styles.text} ${styles.adder}`}>{emoji.creatorName ?? ""}</span>
+                  <span role="cell" className={styles.text}>{dateFormat.format(emoji.createdAt)}</span>
+                  <span role="cell">
+                    {emoji.canChange ? (
+                      <button type="button" className={styles.more} aria-label={t("emojiEditNamed", { name: emoji.name })}
+                        aria-haspopup="menu" aria-expanded={menuFor?.id === emoji.id} disabled={busy === emoji.id}
+                        onClick={(event) => { menuButton.current = event.currentTarget; setMenuFor(emoji); }}>
+                        <DotsHorizontal size="regular" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
           {cursor ? (
             <button type="button" className={styles.loadMore} onClick={() => void load(cursor)}>{t("emojiMore")}</button>

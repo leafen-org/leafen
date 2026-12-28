@@ -18,6 +18,9 @@ type (
 	ServerDomainInput                  = serverDomainInput
 	ServerDomainChangeInput            = serverDomainChangeInput
 	CompanyGroupResponse               = companyGroupResponse
+	CompanyGroupMemberResponse         = companyGroupMemberResponse
+	CompanyGroupCandidateResponse      = companyGroupCandidateResponse
+	CompanyGroupCandidatesResponse     = companyGroupCandidatesResponse
 	CompanyGroupListResponse           = companyGroupListResponse
 	CompanyGroupInput                  = companyGroupInput
 	CompanyGroupMembersInput           = companyGroupMembersInput
@@ -40,6 +43,7 @@ const (
 	CompanyGroupSourceAdmin              = companyGroupSourceAdmin
 	CompanyGroupSourceClaim              = companyGroupSourceClaim
 	CompanyGroupMade                     = companyGroupMade
+	ServerCompanyGroupsID                = serverCompanyGroupsID
 	CompanyGroupRenamed                  = companyGroupRenamed
 	CompanyGroupDeleted                  = companyGroupDeleted
 	CompanyGroupJoined                   = companyGroupJoined
@@ -84,6 +88,8 @@ var (
 	ReadSSOAuthority                   = readSSOAuthority
 	SSOAuthorityOfRequest              = ssoAuthorityOfRequest
 	SSOScopeSQL                        = ssoScopeSQL
+	SSOConnectionRowSQL                = ssoConnectionRowSQL
+	KeepServerCompanyGroups            = keepServerCompanyGroups
 	SSOConnectionDomainsSQL            = ssoConnectionDomainsSQL
 	ServerVerifiedDomainsSQL           = serverVerifiedDomainsSQL
 	JoinSSOArrivalWorkspaces           = joinSSOArrivalWorkspaces
@@ -112,6 +118,9 @@ var (
 	APIErrorAboutOnly                  = apiErrorAboutOnly
 	RefuseMissingInput                 = refuseMissingInput
 	CompanyGroupMemberNowSQL           = companyGroupMemberNowSQL
+	PersonAccountSQL                   = personAccountSQL
+	AccountFoundSQL                    = accountFoundSQL
+	GuestsOfServer                     = guestsOfServer
 	PartialIndexKey                    = partialIndexKey
 	CompanyGroupMemberKeptSQL          = companyGroupMemberKeptSQL
 	CompanyGroupsSynced                = companyGroupsSynced

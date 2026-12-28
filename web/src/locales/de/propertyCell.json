@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Datei oder Bild hinzufügen",
   "buttonExecutionFailed": "Der Button konnte nicht ausgeführt werden",
+  "buttonExecutionPropertyClosed": "Dieser Button verwendet eine Eigenschaft, die du weder sehen noch ändern kannst, und wurde daher nicht ausgeführt. Bitte eine Person mit Vollzugriff auf die Datenbank, dir Zugriff auf die Eigenschaft zu geben.",
   "buttonExecutionRefused": "Diese Button-Eigenschaft enthält eine Aktion, die nicht ausgeführt werden kann. Überprüfe sie unter „Eigenschaft bearbeiten“.",
   "buttonExecutionTargetMissing": "Eine Datenbank oder Seite, auf die die Aktion dieser Button-Eigenschaft verweist, ist nicht vorhanden. Wähle sie unter „Eigenschaft bearbeiten“ erneut aus.",
   "calendarWeekdays": {

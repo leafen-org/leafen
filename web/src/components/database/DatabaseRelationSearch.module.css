@@ -34,7 +34,8 @@
   color: var(--icon-secondary);
 }
 /* "⛁ T에 새 〈words〉 페이지 생성" (English "New 〈words〉 in ⛁ T"): its parts side
-   by side, the spaces between them dropped, the words 4 from either side
+   by side, the spaces between them dropped and 4 kept where a language has
+   one (lib/wordsInParts.ts), the words 4 from either side
    and the database 4 after what comes before, its name 4 after its icon;
    "에 새" ("New", "in") quieter. */
 .relationCreateText {
@@ -44,6 +45,10 @@
   overflow: hidden;
   line-height: 1.2;
   white-space: nowrap;
+}
+.relationCreateText > [data-spaced] {
+  flex: none;
+  margin-inline-start: 4px;
 }
 .relationCreateQuiet {
   color: var(--text-secondary);

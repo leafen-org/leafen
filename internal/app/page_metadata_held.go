@@ -40,7 +40,7 @@ func answerPageMetadataRefused(event *core.RequestEvent, principalID, pageID str
 // while its job held it, heard "Page not found." and was dropped). Any other
 // is a change the person may not make (answerPageChangeRefused).
 func answerPageMetadataMissing(event *core.RequestEvent, principalID, pageID string) error {
-	if busy := pageHeldForMember(event.App, principalID, pageID); busy != "" {
+	if busy := pageHeldForMember(event.App, principalID, pageID); busy != "" && !heldBackFromOthers(event.App, principalID, pageID, busy) {
 		return answerPageHeld(event, pageID, busy)
 	}
 	return answerPageChangeRefused(event, principalID, pageID)

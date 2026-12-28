@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Nafasi hii ya kazi inasimamiwa na programu. Watu wanaoweza kutumia programu wanaona ukurasa huu, na mmiliki wa shirika au msimamizi wa IT huwachagua.",
   "noAccessOpenApp": "Fungua programu-jalizi",
   "noAccessOpenPlatform": "Fungua programu",
+  "noAccessUnproven": "<name>{{account}}</name> bado haijathibitishwa kuwa yako, kwa hivyo mwaliko uliotumwa kwa anwani hiyo haukufungulii kurasa. Ingia kwa kiungo cha mwaliko ulichopewa, au mwombe aliyeshiriki ukurasa aushiriki nawe kwa jina.",
   "noAccessAccount": "Umeingia kama <name>{{account}}</name>",
   "noAccessAddAccount": "Ongeza akaunti nyingine",
   "requestAccess": "Omba ufikiaji",

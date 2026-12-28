@@ -39,6 +39,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/apps/{installId}/guests/{guestId}/report", userKeyScopeRead, userKeyPlacePerson, ""),
 	// Server administration.
 	userKeyRoute("POST", "/admin/accounts", userKeyScopeAdmin, userKeyPlacePerson, ""),
+	userKeyRoute("POST", "/admin/accounts/belongings", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("PUT", "/admin/accounts/{accountId}/administrator", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("PUT", "/admin/accounts/{accountId}/owner", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
@@ -141,6 +142,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/pages/{pageId}/database-starter", userKeyScopeStructure, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("POST", "/pages/{id}/link-targets", userKeyScopeRead, userKeyPlacePageParam, "id"),
 	userKeyRoute("POST", "/pages/{id}/copy-mentions", userKeyScopeRead, userKeyPlacePageParam, "id"),
+	userKeyRoute("POST", copiedStepsPath, userKeyScopeRead, userKeyPlacePageParam, "pageId"),
 	userKeyRoute("PUT", "/pages/{id}/lock/me", userKeyScopeContent, userKeyPlacePageParam, "id"),
 	userKeyRoute("PATCH", "/pages/{id}/metadata", userKeyScopeContent, userKeyPlacePageParam, "id").reaching("parentId", "teamspaceId").askedWhereItOpens(),
 	userKeyRoute("PUT", "/pages/{id}/notification-preference", userKeyScopeContent, userKeyPlacePageParam, "id"),

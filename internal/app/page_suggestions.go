@@ -339,10 +339,7 @@ func (p *pocketBaseYgoPersistence) createSuggestion(
 			return err
 		}
 		// A replacement's facts hold its new words and, apart, the old ones.
-		words := suggestionReplacementWords{
-			added: suggestionWordsOfKind(document.GetText(root), textSuggestionInsert),
-			away:  suggestionWordsOfKind(document.GetText(root), textSuggestionDelete),
-		}
+		words := suggestionReplacementWordsOf(document.GetText(root))
 		thread, err := saveSuggestionThreads(txApp, authorization, actorID, input, edit, threads, texts, words, lines)
 		if err != nil {
 			return err
@@ -355,8 +352,8 @@ func (p *pocketBaseYgoPersistence) createSuggestion(
 func (p *pocketBaseYgoPersistence) resolveSuggestion(
 	actorID string, surface suggestionSurface, commentID string, input suggestionResolveInput,
 ) (commentMutationResponse, error) {
-	input.RequestID = strings.TrimSpace(input.RequestID)
-	accept := input.Decision == "accept"
+	input.RequestID, input.Undoes = strings.TrimSpace(input.RequestID), strings.TrimSpace(input.Undoes)
+	accept, takeBack := input.Decision == "accept", input.Decision == "undo"
 	switch {
 	case !validCommentIdentifier(surface.Room) || !validCommentIdentifier(commentID):
 		return commentMutationResponse{}, commentInvalid("%s", firstNonempty(commentIdentifierProblem("the comment ID in the path", commentID), queryPathProblem))
@@ -364,12 +361,19 @@ func (p *pocketBaseYgoPersistence) resolveSuggestion(
 		return commentMutationResponse{}, commentInvalid("%s", commentIdentifierProblem("requestId", input.RequestID))
 	case commentRevisionProblem(input.ExpectedRevision) != "":
 		return commentMutationResponse{}, commentInvalid("%s", commentRevisionProblem(input.ExpectedRevision))
-	case !accept && input.Decision != "reject":
-		return commentMutationResponse{}, commentInvalid("decision %q isn't accept or reject", input.Decision)
+	case takeBack && commentIdentifierProblem("undoes", input.Undoes) != "":
+		return commentMutationResponse{}, commentInvalid("%s: the requestId that accepted or rejected the suggestion", commentIdentifierProblem("undoes", input.Undoes))
+	case !takeBack && input.Undoes != "":
+		return commentMutationResponse{}, commentInvalid("undoes goes with decision \"undo\"")
+	case !accept && !takeBack && input.Decision != "reject":
+		return commentMutationResponse{}, commentInvalid("decision %q isn't accept, reject or undo", input.Decision)
 	}
 	hash, err := commentRequestHash("settle", surface.targetKey(), commentID, input)
 	if err != nil {
 		return commentMutationResponse{}, err
+	}
+	if takeBack {
+		return p.takeBackSuggestionSettling(actorID, surface, commentID, input, hash)
 	}
 	// A removal takes its blocks away as it is accepted (page_suggestion_removals.go).
 	if removed, err := p.suggestionRemovedBlocks(actorID, surface, commentID); err != nil {
@@ -412,10 +416,11 @@ func (p *pocketBaseYgoPersistence) resolveSuggestion(
 		if err != nil {
 			return err
 		}
-		if err := settleSuggestionWords(ctx, txApp, authorization, actorID, input.RequestID, surface.Room, row, body, accept); err != nil {
+		past := &suggestionPast{Accepted: accept}
+		if err := settleSuggestionWords(ctx, txApp, authorization, actorID, input.RequestID, surface.Room, row, body, past); err != nil {
 			return err
 		}
-		response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, accept)
+		response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, past)
 		return err
 	})
 	return response, err
@@ -434,8 +439,8 @@ func checkSuggestionSettle(
 	if !isSuggestion {
 		return storedComment{}, suggestionThreadBody{}, commentInvalid("comment %q isn't an edit suggestion", commentID)
 	}
-	if authorization.Page.AccessRole < pageAccessRoleEdit && (accept || row.AuthorID != actorID) {
-		return storedComment{}, suggestionThreadBody{}, permissionDenied()
+	if err := permitSuggestionSettle(authorization, row, actorID, accept); err != nil {
+		return storedComment{}, suggestionThreadBody{}, err
 	}
 	if row.Resolved || body.Suggestion.State != "" {
 		return storedComment{}, suggestionThreadBody{}, errSuggestionSettled
@@ -447,16 +452,36 @@ func checkSuggestionSettle(
 	return row, body, nil
 }
 
+// permitSuggestionSettle refuses a person who can't accept, or reject, a
+// suggestion: an editor of the page can, and the suggester can reject their
+// own.
+func permitSuggestionSettle(authorization commentAuthorization, row storedComment, actorID string, accept bool) error {
+	if authorization.Page.AccessRole < pageAccessRoleEdit && (accept || row.AuthorID != actorID) {
+		return permissionDenied()
+	}
+	return nil
+}
+
 // finishSuggestionSettle resolves a settled suggestion's thread with how it
-// was settled, and answers the request.
+// was settled, and answers the request; its receipt keeps what it changed
+// (page_suggestion_past.go).
 func finishSuggestionSettle(
 	app core.App, authorization commentAuthorization, actorID string, row storedComment,
-	body suggestionThreadBody, requestID, hash string, accept bool,
+	body suggestionThreadBody, requestID, hash string, past *suggestionPast,
 ) (commentMutationResponse, error) {
 	body.Suggestion.State = suggestionStateRejected
-	if accept {
+	if past.Accepted {
 		body.Suggestion.State = suggestionStateAccepted
 	}
+	return answerSuggestionSettle(app, authorization, actorID, row, body, requestID, hash, past)
+}
+
+// answerSuggestionSettle saves the thread of a suggestion settled, or whose
+// settling was taken back (past is nil), and answers the request.
+func answerSuggestionSettle(
+	app core.App, authorization commentAuthorization, actorID string, row storedComment,
+	body suggestionThreadBody, requestID, hash string, past *suggestionPast,
+) (commentMutationResponse, error) {
 	row, err := rewriteSuggestionThread(app, row, body, time.Now().UTC())
 	if err != nil {
 		return commentMutationResponse{}, err
@@ -473,6 +498,6 @@ func finishSuggestionSettle(
 	}
 	response := commentMutationResponse{Comment: record}
 	return response, insertCommentReceipt(
-		app, actorID, row.WorkspaceID, authorization.Target.StoragePageID, requestID, hash, "update", response,
+		app, actorID, row.WorkspaceID, authorization.Target.StoragePageID, requestID, hash, "update", past.receipt(response),
 	)
 }

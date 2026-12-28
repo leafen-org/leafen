@@ -19,7 +19,7 @@ import (
 
 const (
 	// memoryMost is the most memory the engine's process may take; past it,
-	// it ends. Compiled the first time it takes about 320 MB, and 50 to 100
+	// it ends. Compiled the first time it takes about 400 MB, and 50 to 100
 	// after, for a page of text.
 	memoryMost = 1 << 30
 	// memoryKept is what it may go on with after a request: past it the
@@ -75,6 +75,10 @@ func serve(ctx context.Context, input io.Reader, output io.Writer, cache string)
 	defer pdfium.close()
 	if !say(answer{}) {
 		return
+	}
+	if memoryTaken() > memoryKept && runsApart() {
+		// What compiling it took goes back at once: it may wait a minute for its first request.
+		debug.FreeOSMemory()
 	}
 	for {
 		var wanted request

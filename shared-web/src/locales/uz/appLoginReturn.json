@@ -1,0 +1,18 @@
+{
+  "title": "Shu serverga ulansinmi?",
+  "body": "Bu server siz hozirgina kirgan hisobdan foydalana oladigan bo‘ladi.",
+  "help": "Faqat bu kirishni o‘sha serverda, shu kompyuterdagi Leafen ilovasida o‘zingiz boshlagan bo‘lsangiz ulang. Aks holda “Bekor qilish”ni tanlang. Leafen bu kompyuterda bu server haqida qayta so‘ramaydi.",
+  "connect": "Ulash",
+  "cancel": "Bekor qilish",
+  "doneTitle": "Leafen’ga qaytishingiz mumkin",
+  "doneBody": "{account} hisobi {app} ilovasiga ulandi.",
+  "doneUnnamed": "Hisobingiz {app} ilovasiga ulandi.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Hisobni tanlash uchun Leafen’ga qayting",
+  "heldBody": "Siz {account} sifatida kirdingiz, lekin {app} ilovasiga boshqa hisob ulangan. U qaysi biridan foydalanishini Leafen’da tanlang.",
+  "heldUnnamed": "Siz {app} ilovasiga ulangan hisobga emas, boshqa hisobga kirdingiz. U qaysi biridan foydalanishini Leafen’da tanlang.",
+  "failedTitle": "Ulanmadi",
+  "failedBody": "Sababini ko‘rish uchun Leafen’ga qayting.",
+  "canceledTitle": "Bekor qilindi",
+  "canceledBody": "Hech qanday yangi narsa ulanmadi. Bu sahifani yopishingiz mumkin."
+}

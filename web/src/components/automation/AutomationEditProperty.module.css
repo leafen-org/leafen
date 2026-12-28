@@ -677,6 +677,8 @@
    266, "날짜 선택"'s days 248 or its widest line. */
 .popover {
   position: fixed;
+  /* The editor in it scrolls: this scrolling too (popoverPlacement's) cut its border and shadow off. */
+  overflow: visible !important;
   width: 260px;
   outline: none;
 }

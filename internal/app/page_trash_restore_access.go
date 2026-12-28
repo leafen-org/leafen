@@ -28,22 +28,36 @@ func pageRestoreClosedTo(app core.App, readerID, pageID string) (bool, error) {
 	return false, err
 }
 
-// markTrashedPagesRestoreClosed marks, of the pages a reader is given, those
-// in the trash they may not bring back. Only a page in the trash is asked:
-// one under it goes by it (web restoreClosedFor).
-func markTrashedPagesRestoreClosed(app core.App, readerID string, pages []pageResponse) error {
+// markTrashedPagesClosed marks, of the pages a reader is given, those in the
+// trash they may not bring back, and those they may not delete for good. Only
+// a page in the trash is asked: one under it goes by it (web restoreClosedFor, deleteClosedFor).
+func markTrashedPagesClosed(app core.App, readerID string, pages []pageResponse) error {
 	memo := withAccessMemo(app)
 	for index := range pages {
 		if !pages[index].InTrash {
 			continue
 		}
-		closed, err := pageRestoreClosedTo(memo, readerID, pages[index].ID)
-		if err != nil {
+		if err := markTrashedPageClosed(memo, readerID, &pages[index]); err != nil {
 			return err
 		}
-		pages[index].RestoreClosed = closed
 	}
 	return nil
+}
+
+// markTrashedPageClosed marks what a page in the trash refuses its reader:
+// its restore, and its deletion for good (page_permanent_delete_access.go),
+// which one they may not change refuses them too.
+func markTrashedPageClosed(app core.App, readerID string, page *pageResponse) error {
+	closed, err := pageRestoreClosedTo(app, readerID, page.ID)
+	if err != nil {
+		return err
+	}
+	if page.RestoreClosed = closed; closed {
+		page.DeleteClosed = pageDeletionForGoodClosedByAccess
+		return nil
+	}
+	page.DeleteClosed, err = pageDeletionForGoodClosedTo(app, readerID, page.ID)
+	return err
 }
 
 // databaseRowRestoreClosedTo tells whether the reader may not bring an item
@@ -73,12 +87,13 @@ func databaseRowRestoreClosedTo(app core.App, readerID, rowID string, pageWritab
 	return false, err
 }
 
-// pageInTrashRestoreClosedTo is pageRestoreClosedTo for a page read alone:
-// false for one outside the trash, which has nothing to bring back.
-func pageInTrashRestoreClosedTo(app core.App, readerID, pageID string) (bool, error) {
-	trashed, err := pageInTrashPath(app, pageID)
+// markPageReadInTrashClosed is markTrashedPageClosed for a page read alone,
+// itself in the trash or under a page there; one outside it has nothing to
+// bring back or delete for good.
+func markPageReadInTrashClosed(app core.App, readerID string, page *pageResponse) error {
+	trashed, err := pageInTrashPath(app, page.ID)
 	if err != nil || !trashed {
-		return false, err
+		return err
 	}
-	return pageRestoreClosedTo(app, readerID, pageID)
+	return markTrashedPageClosed(withAccessMemo(app), readerID, page)
 }

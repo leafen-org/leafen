@@ -1,0 +1,26 @@
+{
+  "about": "The repositories of their own that Leafen is built with, each in the folder of its name here (scripts/apps.sh brings them in at the commits APP_COMMITS names), and what Leafen's checks and generators read of each, by its folder there: the screens (a web app), the server's code, the contracts and the engines' package folders. This is the one place that says so: scripts/app-repositories.mjs gives it to what runs in node, scripts/apprepositories to what runs in Go, and both stop when one of these folders isn't here.",
+  "repositories": [
+    {
+      "folder": "leafen-messenger",
+      "screens": "messenger-web",
+      "server": "messenger",
+      "contracts": "contracts",
+      "engines": []
+    },
+    {
+      "folder": "leafen-drive",
+      "screens": "drive-web",
+      "server": "drive",
+      "contracts": "contracts",
+      "engines": []
+    },
+    {
+      "folder": "leafen-office",
+      "screens": "office-web",
+      "server": "",
+      "contracts": "contracts",
+      "engines": ["office-editor", "hwp-viewer"]
+    }
+  ]
+}

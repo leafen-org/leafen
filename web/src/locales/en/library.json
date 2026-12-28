@@ -137,6 +137,7 @@
     "partial": {
       "length": "Only the beginning is searchable — the rest is beyond the length search covers",
       "size": "Contents aren’t searchable — the file is larger than 64 MB",
+      "letters": "Some words aren’t searchable — their font doesn’t say which letters they are",
       "unread": "Contents aren’t searchable — the file couldn’t be read"
     },
     "table": "Documents",

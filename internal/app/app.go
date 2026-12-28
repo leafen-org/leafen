@@ -216,6 +216,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerNativeOperationDispatcher(event)
 		registerReadBatchRoute(event)
 		registerBrowserSessionAuthority(event)
+		registerSendsAnsweredOnce(event)
 		registerRouteClassBoundary(event)
 		registerWriteLane(event)
 		registerOrganizationUserKeyPolicyRoutes(event)
@@ -261,6 +262,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerNotionAdminTokenRoutes(event)
 		registerURLMetadataRoutes(event, urlMetadata)
 		registerHealthRoutes(event)
+		registerOpenedTabRoutes(event)
+		registerLiveLineRoutes(event)
 		registerServerVersionRoute(event)
 		registerCommercialLicenseRoutes(event)
 		event.Router.GET(apiRoot+"/collaboration/{room}", func(request *core.RequestEvent) error {
@@ -285,8 +288,11 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 			return err
 		}
 		// The pages' doors in front of the routes just built (pages_compatibility_doors.go).
+		keepRootRoutes(event) // root_names.go
 		servePagesCompatibilityDoors(event)
 		markTryingPages(event)
+		// The live connections a proxy stopped, by plain requests (live_line.go).
+		serveLiveLineDoor(event)
 		// Every route is registered by now.
 		if err := checkRouteClasses(event.App, event.Router); err != nil {
 			return err
@@ -346,6 +352,8 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		resumeProductAfterwork(event.App)
 		// Its data files are checked behind it, once (data_damage.go).
 		startDataDamageCheck(event.App)
+		// The administrators hear once of the accounts only they can place (account_belongings_notice.go).
+		tellAccountsUnplaced(event.App)
 		return nil
 	})
 
@@ -447,6 +455,9 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 				ygoCompaction.Shutdown,
 				collaborationShutdown,
 			)
+			// The rooms have closed: the lines that carried them end, which
+			// their screens hear while the listener still answers (live_line.go).
+			stopLiveLines(event.App)
 			// The requests' writes still running end, and their requests are
 			// answered, before the listener closes (request_write_stop.go).
 			endRequestWrites(ctx, event.App)

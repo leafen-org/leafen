@@ -8,7 +8,7 @@ import { keyCameLast } from "@/lib/lastPress";
 import { pointerMoved } from "@/lib/pointerHover";
 import { besideRowOffset } from "@/lib/besideRowOffset";
 import { isTextField } from "@/lib/menuKeyboard";
-import { noteBesideList, trackPointer } from "@/lib/submenuHoverHold";
+import { noteBesideList, trackPointer, useFocusLeftToPointedMenu } from "@/lib/submenuHoverHold";
 import { useBesideListLeaving } from "@/lib/besideListLeaving";
 import { inlineEndKey, inlineStartKey } from "@/lib/readingDirection";
 import { useEdgeFadeAsSized } from "@/lib/edgeFade";
@@ -152,15 +152,7 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
   }, [row]);
   // Closed with its menu staying, it fades out (besideListLeaving.ts).
   useBesideListLeaving(true, () => ref.current, () => row);
-  // Closed by the pointer resting on another row of its menu (useSubmenuHover), the focus it held goes to that
-  // menu's own owner, its search or itself, and the row the pointer is on stays the menu's one lit row: given back to its row, the menu lit that row again beside the pointer's.
-  useLayoutEffect(() => () => {
-    const list = ref.current, menu = row.closest<HTMLElement>("[data-native-menu]");
-    if (!list?.contains(document.activeElement) || !menu?.isConnected) return;
-    // The pointer's row lit: it took the menu's light, as a row the pointer only passes on its way to the list doesn't.
-    const pointed = menu.querySelector('[data-native-menu-item][data-focused="true"]:hover');
-    if (pointed && pointed !== row) (menu.querySelector<HTMLElement>("[data-native-menu-search]") ?? menu).focus({ preventScroll: true });
-  }, [row]);
+  useFocusLeftToPointedMenu(ref, useCallback(() => row, [row]));
   // It starts on its first row however it opened: ringed where a key came
   // after the last press — the keys' own → or Enter on its row, or the
   // pointer resting there after them — and shaded with no ring where the

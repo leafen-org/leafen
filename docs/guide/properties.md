@@ -110,7 +110,10 @@ view, filter, form and export. **Settings** › **Edit properties** ›
 **Deleted properties** lists them, with **Restore** and
 **Permanently delete** (which can't be undone) for each, and
 **Permanently delete all**. A deleted property stays there until someone
-deletes it for good or the database is deleted.
+deletes it for good or the database is deleted. One you made or duplicated
+and took back with undo is not listed, and redo brings it back; if someone
+wrote a value in it, commented on one or changed its settings meanwhile, it
+is listed as deleted. What an agent or an app deletes is always listed.
 
 ### Property access
 

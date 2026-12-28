@@ -11,14 +11,15 @@
    near it, keeping a one-line row's 37px (or the height it last had): a page
    opening with three tables of 50 rows below its fold laid all of them out
    at once, and a sidebar folding beside it styled them all again (240 ms, 30
-   after). Kept whole while it holds the focus — its written cell's box and
+   after). Kept whole while it holds the focus, or a cell of it is drawn open —
+   its written cell's box and
    its chosen cell's fill dot stand over the rows around it — while someone
    else is in it (their mark stands above the cell), and in a table whose
    rows take their values' height, which it can't know unlaid.
    A row new to a table already drawn is painted whole in its first frame
    (data-arriving, lib/arrivingWhole.ts): skipped there, its cells showed
    empty for a frame. */
-.tableRow:not([data-wraps="true"], [data-row-remote="true"], :focus-within, :has([data-cell-held]), [data-arriving]) {
+.tableRow:not([data-wraps="true"], [data-row-remote="true"], :focus-within, :has([data-cell-held], [data-field-held]), [data-arriving]) {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 37px;
 }
@@ -56,12 +57,12 @@
 }
 /* After a row's last property its bottom line goes on to the table's end as
    the head's does — under its "+" at least that column's 64px when the table
-   scrolls (with no "+", over what is left alone) — a chosen row's tint too. */
+   scrolls (with no "+", over what is left alone) — a chosen row's tint too,
+   and a press there chooses the row (TableGridRow). */
 .trailingGridCell {
   min-width: 56px;
   min-height: 37px;
   border-bottom: 1px solid var(--table-grid-border);
-  pointer-events: none;
 }
 .tableRow[data-row-selected] > .trailingGridCell {
   background: var(--bg-block-selected);
@@ -107,7 +108,7 @@
   background: rgba(35, 131, 226, 0.07);
   pointer-events: none;
 }
-:is(.cell, .timelineTableCell):is(:focus:not([data-row-focus="true"]), [data-cell-held="true"])::before {
+:is(.cell, .timelineTableCell):is(:focus:not([data-row-focus="true"], [data-cell-fills]), [data-cell-held="true"])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -135,7 +136,7 @@
   background: var(--bg-app);
   cursor: ns-resize;
 }
-.cell:is(:focus:not([data-row-focus="true"]), [data-cell-held="true"]):not(:global([data-phone="true"]) *) > .cellFill {
+.cell:is(:focus:not([data-row-focus="true"], [data-cell-fills]), [data-cell-held="true"]):not(:global([data-phone="true"]) *) > .cellFill {
   display: block;
 }
 .table[data-cell-range="true"] .cell:is(:focus, [data-cell-held="true"]) > .cellFill {
@@ -190,6 +191,8 @@
 :is(.cell, .timelineTableCell):has(.cellInput:is(:focus, [data-field-held])) {
   z-index: 4;
 }
+/* The cell keeps meanwhile the height it had for its value (noteCellHeight), over the least a title's or a phone's has. */
+.cell.cell[data-table-cell][data-cell-rest]:has(.cellInput:is(:focus, [data-field-held])) { min-height: var(--cell-rest); }
 /* The editor asks after its own focus (a :has() on the cell before it had
    every element put in the page work out more of its styles again, AppShell
    .main). */
@@ -259,9 +262,14 @@
 }
 /* A cell that only shows its value (a locked page's) draws the cell it draws
    when it may be edited, its editing parts asleep: a press is its cell's,
-   choosing it, as it was over the value shown read-only (cellReadOnly.ts). */
+   choosing it, as it was over the value shown read-only — but on what the
+   value names, a link, a related page or a rollup's, which opens it
+   (cellReadOnly.ts). */
 .cellEditor[data-cell-read-only="true"] {
   pointer-events: none;
+}
+.cellEditor[data-cell-read-only="true"] :is(a.linkText, [data-related-page-link], [data-rollup-page-link]) {
+  pointer-events: auto;
 }
 /* The title's page icon sits 8px into its cell and its text 32px, after the
    toggle's room while sub-items are on. */
@@ -300,25 +308,23 @@
    lets multi-value/long content flow onto multiple lines. */
 .cell .cellEditor .chips,
 .cell .cellEditor .relationChips,
-.cell .cellEditor .personChips,
-.cell .cellEditor [data-file-attachments] {
+.cell .cellEditor :is(.personChips, .peopleReadonly) {
   flex-wrap: nowrap;
   overflow: hidden;
 }
 .cell[data-wrap="true"] .cellEditor .chips,
 .cell[data-wrap="true"] .cellEditor .relationChips,
-.cell[data-wrap="true"] .cellEditor .personChips,
-.cell[data-wrap="true"] .cellEditor [data-file-attachments] {
+.cell[data-wrap="true"] .cellEditor :is(.personChips, .peopleReadonly) {
   flex-wrap: wrap;
   overflow: visible;
 }
-/* A files value: its files 8px apart on one line, each narrowed to no less
-   than its icon's 40px, or, wrapped, one under another 6px apart from 6px
+/* A files value: its files 8px apart on one line, a pill narrowed to no less
+   than its icon's 40px (DatabaseFileCells), or, wrapped, one under another 6px apart from 6px
    down, each at most the cell's width; one file is one line, the row 37
    either way. Its "+" takes no room and shows to the keyboard only, as any
    table cell's "+" (DatabasePeopleDateCells): the cell shows none under the
    pointer. */
-.cell .cellEditor [data-file-attachments] {
+.cell .cellEditor .filesChips {
   gap: 8px;
 }
 .cell .cellEditor [data-file-attachments] > .fileChip {
@@ -333,6 +339,9 @@
   gap: 6px 8px;
   min-height: 0;
   padding-block: 6px 5px;
+}
+.cell[data-wrap="true"] .cellEditor .filesChips[data-readonly] {
+  gap: 6px 8px;
 }
 /* Unwrapped, related pages — a relation's or a rollup's — keep their whole
    names and the cell cuts the line, a long one with no "…", as an
@@ -369,6 +378,15 @@
   padding-top: 8px;
   padding-bottom: 8px;
 }
+/* People too start 8px down there, chosen or worked out, their names level
+   with the row's title and date, and have 8px under the last line; the mark a
+   comment gives them keeps its place and its row's height. */
+.cell[data-wrap="true"] .cellEditor :is(.personChips, .peopleReadonly) {
+  align-items: flex-start;
+  align-content: flex-start;
+  padding-block: 8px;
+}
+.cell[data-wrap="true"]:is([data-property-discussed="true"], [data-cell-discussing]) .personChips > .valueMark { margin-block: -1px -6px; }
 /* A long option stays on one line, cut with "…" at the cell's width, wrapped
    or not (a 184px chip in a 200px cell); the cell's hidden "+" takes no
    room, so it never wraps under the value. Unwrapped, options keep their own

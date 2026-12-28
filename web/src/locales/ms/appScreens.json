@@ -313,6 +313,10 @@
       "lossCanvasWhy": "Disimpan sebagai fail",
       "lossExcalidraw": "Lukisan Excalidraw",
       "lossExcalidrawWhy": "Disimpan sebagai fail",
+      "lossCellFiles": "Gambar dan fail dalam sel jadual",
+      "lossCellFilesWhy": "Diletakkan terus selepas jadual",
+      "lossTitleFiles": "Gambar dan fail dalam tajuk sorotan",
+      "lossTitleFilesWhy": "Diletakkan di bahagian atas dalam sorotan",
       "lossKept": "Fail yang tidak disimpan oleh Leafen (SVG, HTML, fail kosong)",
       "lossKeptWhy": "Tidak dipindahkan"
     },
@@ -361,6 +365,7 @@
   },
   "hwp-viewer": {
     "loading": "Membuka dokumen…",
+    "opening": "Membuka editor… Apa yang anda taip akan dimasukkan sebaik sahaja ia dibuka.",
     "failed": "Dokumen ini tidak dapat dibuka.",
     "none": "Tekan fail HWP atau HWPX pada halaman untuk membukanya di sini.",
     "page": "Halaman {{at}} daripada {{of}}",
@@ -372,6 +377,7 @@
     "notSavedNotice": "Fail tidak dapat disimpan. Cuba lagi.",
     "printFailed": "Tidak dapat mencetak. Cuba lagi.",
     "downloadFailed": "Tidak dapat memuat turun fail. Cuba lagi.",
+    "linkNowhere": "Pautan ini tidak menuju ke halaman web atau alamat e-mel, jadi ia tidak boleh dibuka di sini.",
     "savedAsHwpx": "HWP ini tidak dapat ditulis semula sepenuhnya, jadi ia disimpan sebagai HWPX.",
     "noEditor": "Editor tidak dapat dimulakan di sini, jadi dokumen dipaparkan untuk dibaca.",
     "touch": "Dipaparkan untuk dibaca dahulu pada skrin sentuh.",
@@ -391,7 +397,11 @@
       "open": "Buka",
       "unknown": "Fail Hangul yang dilindungi dengan cara ini belum boleh dibuka di sini. Buang kata laluannya dalam Hancom Office, simpan fail itu dan lampirkannya semula.",
       "distribution": "Fail .hwpx ini disimpan untuk edaran, jadi ia tidak boleh dibuka di sini. Muat turun fail itu dan buka dalam Hancom Office.",
-      "short": "Fail ini dibuka untuk dibaca sahaja: ia tidak boleh disimpan semula dengan kata laluannya, yang kurang daripada lima aksara."
+      "short": "Fail ini dibuka untuk dibaca sahaja: ia tidak boleh disimpan semula dengan kata laluannya, yang kurang daripada lima aksara.",
+      "leftOff": "Akan disimpan tanpa kata laluan",
+      "leftOffWhat": "Format ini tidak boleh dikunci dengan kata laluan, jadi sesiapa yang mempunyai fail yang disimpan boleh membukanya.",
+      "cancel": "Batal",
+      "download": "Muat turun"
     }
   },
   "import-toolbox": {
@@ -406,7 +416,7 @@
       "item4": "Alat Markdown — vault Obsidian, atau eksport Markdown daripada Bear, Joplin, Craft, Roam dan lain-lain"
     },
     "markdownPick": "Muat naik eksport Markdown (.zip)",
-    "markdownLead": "Untuk vault Obsidian, mampatkan folder vault itu ke dalam ZIP dan pilihnya. Daripada alat lain, eksport nota anda sebagai Markdown (Bear: Eksport Nota › Markdown atau TextBundle; Joplin: Eksport › MD; Craft: Eksport › Markdown; Roam: Eksport Semua › Markdown), mampatkan folder itu ke dalam ZIP dan pilihnya.",
+    "markdownLead": "Untuk vault Obsidian, mampatkan folder vault itu ke dalam ZIP dan pilihnya. Daripada alat lain, eksport nota anda sebagai Markdown (Bear: Eksport Nota → Markdown atau TextBundle; Joplin: Eksport → MD; Craft: Eksport → Markdown; Roam: Eksport Semua → Markdown), mampatkan folder itu ke dalam ZIP dan pilihnya.",
     "markdownReading": "Membaca nota… {{done}} daripada {{total}}",
     "markdownAgain": "Eksport ini pernah dipindahkan ke sini sebelum ini: hanya apa yang berubah sejak itu akan dimasukkan.",
     "obsidianAgain": "Vault ini pernah dipindahkan ke sini: hanya kandungan yang berubah sejak itu akan dimasukkan.",
@@ -449,7 +459,7 @@
       "lossTagsWhy": "Dikekalkan sebagai teks, bukan sebagai pilihan berbilang"
     },
     "siyuanPick": "Muat naik buku nota SiYuan (.zip)",
-    "siyuanLead": "Mampatkan folder data ruang kerja (SiYuan › Settings › About menunjukkan lokasinya) sebagai ZIP, atau pilih Export › SiYuan .sy.zip pada buku nota. Setiap buku nota menjadi halaman dengan dokumen di bawahnya.",
+    "siyuanLead": "Mampatkan folder data ruang kerja (SiYuan → Settings → About menunjukkan lokasinya) sebagai ZIP, atau pilih Export → SiYuan .sy.zip pada buku nota. Setiap buku nota menjadi halaman dengan dokumen di bawahnya.",
     "siyuanReading": "Membaca dokumen… {{done}} daripada {{total}}",
     "siyuanAgain": "Buku nota ini pernah dipindahkan ke sini: hanya yang berubah sejak itu akan dimasukkan.",
     "noSiyuan": "Tiada dokumen SiYuan (.sy) dalam ZIP ini.",
@@ -461,7 +471,7 @@
     "journals": "Jurnal",
     "evernotePick": "Muat naik eksport Evernote (.enex)",
     "evernoteChosen_other": "{{count}} fail",
-    "evernoteLead": "Dalam Evernote: ⋯ buku nota › Eksport buku nota… › ENEX. Pilih fail beberapa buku nota sekali gus, atau ZIP daripadanya. Setiap buku nota menjadi pangkalan data.",
+    "evernoteLead": "Dalam Evernote: ⋯ buku nota → Eksport buku nota… → ENEX. Pilih fail beberapa buku nota sekali gus, atau ZIP daripadanya. Setiap buku nota menjadi pangkalan data.",
     "evernoteReading": "Membaca nota… {{done}}",
     "evernoteAgain": "Pernah dipindahkan dari Evernote ke sini: buku nota ini meneruskan pemindahan itu.",
     "noEnex": "Tiada fail ENEX antara fail itu.",
@@ -488,7 +498,7 @@
     "loadingSpaces": "Membaca ruang pada laman…",
     "noSpaces": "Akaun ini tidak boleh membaca mana-mana ruang pada laman itu.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Buat token API di id.atlassian.com › Security › API tokens — token berskop yang boleh membaca Confluence juga boleh digunakan. Halaman, pokok halaman, lampiran dan komen akan dipindahkan.",
+    "apiLead": "Buat token API di id.atlassian.com → Security → API tokens — token berskop yang boleh membaca Confluence juga boleh digunakan. Halaman, pokok halaman, lampiran dan komen akan dipindahkan.",
     "siteMissing": "Taip alamat laman dahulu.",
     "authFailed": "Confluence tidak menerima e-mel dan token API itu.",
     "siteFailed": "Tidak dapat mencapai laman Confluence itu.",
@@ -496,7 +506,7 @@
     "pick": "Muat naik eksport Confluence (.zip)",
     "choose": "Pilih fail",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Dalam Confluence: Space settings › Export space › HTML. Catatan blog dan komen tiada dalam eksport itu.",
+    "confluenceLead": "Dalam Confluence: Space settings → Export space → HTML. Catatan blog dan komen tiada dalam eksport itu.",
     "go": "Import",
     "reading_other": "Membaca eksport… {{done}} daripada {{count}} halaman",
     "handing": "Menyerahkannya kepada Leafen…",
@@ -526,8 +536,12 @@
     "lossMissingFileWhy": "Eksport tidak menyertakannya",
     "lossOutsideImage": "Gambar daripada laman lain",
     "lossOutsideImageWhy": "Dikekalkan sebagai penanda buku ke alamatnya",
-    "lossCellBlocks": "Gambar, senarai dan kod dalam sel jadual",
-    "lossCellBlocksWhy": "Sel hanya menyimpan teks",
+    "lossCellBlocks": "Senarai, kod dan jadual dalam sel jadual",
+    "lossCellBlocksWhy": "Senarai dan kod disimpan sebagai teks sel, jadual diletakkan terus selepasnya",
+    "lossCellFiles": "Gambar dan fail dalam sel jadual",
+    "lossCellFilesWhy": "Diletakkan terus selepas jadual",
+    "lossTitleFiles": "Gambar dan fail dalam tajuk sorotan",
+    "lossTitleFilesWhy": "Diletakkan di bahagian atas dalam sorotan",
     "lossOtherPage": "Pautan ke halaman di luar ruang",
     "lossOtherPageWhy": "Dikekalkan sebagai teks",
     "lossResolvedComments": "Komen diselesaikan",
@@ -620,7 +634,7 @@
   },
   "office-editor": {
     "loading": "Membuka dokumen…",
-    "opening": "Membuka editor… Anda hanya boleh membaca sehingga itu.",
+    "opening": "Membuka editor… Apa yang anda taip akan dimasukkan sebaik sahaja ia dibuka.",
     "failed": "Dokumen ini tidak dapat dibuka.",
     "none": "Tekan fail docx, xlsx atau pptx pada halaman untuk membukanya di sini.",
     "reading": "Baca sahaja",
@@ -639,6 +653,7 @@
     "downloadFailed": "Tidak dapat memuat turun",
     "undo": "Buat asal",
     "redo": "Buat semula",
+    "font": "Fon",
     "openElsewhere": "Fail lain dibuka daripada halaman masing-masing: tetingkap ini mengedit fail yang anda buka di sini.",
     "pressWhere": "Tempat yang anda tekan tidak dapat ditemui. Tekan tempat yang anda mahu tulis.",
     "newElsewhere": "Dokumen baharu dibuat dalam Pustaka Leafen → Dokumen dengan “Dokumen baharu”: tetingkap ini mengedit fail yang anda buka di sini.",
@@ -656,12 +671,62 @@
     "sealedWrong": "Kata laluan itu tidak betul. Cuba lagi.",
     "sealedPassword": "Kata laluan",
     "sealedOpen": "Buka",
-    "sealedUnknown": "Fail yang dilindungi dengan cara ini belum boleh dibuka di sini. Buang kata laluannya dalam Word, Excel atau PowerPoint, simpan fail itu dan lampirkannya semula."
+    "sealedUnknown": "Fail yang dilindungi dengan cara ini belum boleh dibuka di sini. Buang kata laluannya dalam Word, Excel atau PowerPoint, simpan fail itu dan lampirkannya semula.",
+    "sealedLeftOff": "Akan disimpan tanpa kata laluan",
+    "sealedLeftOffWhat": "Format ini tidak boleh dikunci dengan kata laluan, jadi sesiapa yang mempunyai fail yang disimpan boleh membukanya.",
+    "sealedCancel": "Batal",
+    "sealedDownload": "Muat turun",
+    "refuses": {
+      "other": "Perkara ini tidak boleh dilakukan di sini.",
+      "protected": "Helaian ini dilindungi, jadi ia tidak boleh diubah.",
+      "workbook": "Helaian bagi fail ini dilindungi, jadi tidak boleh ditambah, dipindahkan atau dinamakan semula.",
+      "array": "Anda tidak boleh mengubah sebahagian daripada hasil formula tatasusunan. Pilih keseluruhan tatasusunan untuk mengubahnya.",
+      "arrayInTable": "Jadual tidak boleh mengandungi formula tatasusunan yang mengisi beberapa sel.",
+      "name": "Itu bukan nama atau alamat sel yang sah.",
+      "nameTaken": "Nama itu sudah digunakan. Masukkan nama lain.",
+      "cutSize": "Sel yang dipotong dan julat yang anda tampal mempunyai saiz yang berbeza. Pilih satu sel atau julat yang sama saiz.",
+      "cutHidden": "Sel yang dipotong tidak boleh ditampal ke baris yang disembunyikan oleh penapis.",
+      "cutInside": "Baris atau lajur yang dipotong tidak boleh disisipkan di dalam dirinya sendiri.",
+      "merged": "Ini hanya berfungsi apabila semua sel yang digabungkan mempunyai saiz yang sama.",
+      "pushedOff": "Ini akan menolak sel yang mempunyai kandungan ke luar helaian.",
+      "tableShift": "Ini akan memindahkan sel jadual pada helaian ini.",
+      "several": "Ini tidak berfungsi apabila beberapa julat dipilih.",
+      "tooLarge": "Julat ini terlalu besar untuk diisi.",
+      "longFormula": "Formula terlalu panjang.",
+      "unchecked": "Hanya bahasa Inggeris disemak ejaannya di sini. Teks dalam bahasa lain tidak disemak."
+    },
+    "unlike": {
+      "gone": "Menyimpan meninggalkan apa yang tidak disokong editor ini: {{things}}.",
+      "some": "Fail ini menggunakan ciri yang tidak disokong editor ini, jadi menyimpan mungkin meninggalkan sebahagiannya.",
+      "kept": "Perkara ini tidak berfungsi dalam editor ini tetapi kekal dalam fail: {{things}}.",
+      "things": {
+        "slicers": "slicer",
+        "timelines": "garis masa",
+        "model": "model data dan sambungan data",
+        "formatting": "sebahagian pemformatan bersyarat",
+        "pivots": "sebahagian PivotTable (nilainya kekal)",
+        "macros": "makro",
+        "controls": "kawalan borang dan objek terbenam",
+        "headerPictures": "gambar dalam pengepala dan pengaki",
+        "links": "pautan ke fail lain",
+        "sheets": "sebahagian helaian",
+        "charts": "sebahagian carta",
+        "objects": "objek seperti bentuk berkumpulan dan SmartArt",
+        "formulas": "sebahagian formula (nilainya kekal)",
+        "values": "nilai sel yang tidak dapat dibaca",
+        "other": "ciri lain"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Hidupkan Tailscale (alamat awam percuma) dalam Pentadbir pelayan → Akses dari luar: Leafen mendapat alamat https, dan alamat ini bertukar kepadanya.",
     "member": "Setelah pentadbir pelayan menghidupkan Pentadbir pelayan → Akses dari luar, Leafen mempunyai alamat https dan alamat ini bertukar kepadanya. Minta mereka melakukannya.",
     "turnOn": "Hidupkan akses luar"
+  },
+  "typedAhead": {
+    "notYet": "Membuka editor… Anda boleh tampal sebaik sahaja ia dibuka.",
+    "where": "Tidak jelas di mana “{{words}}” perlu diletakkan. Tekan di tempat yang anda mahu, dan ia akan dimasukkan di situ.",
+    "field": "Teks yang akan dimasukkan selepas editor dibuka"
   },
   "unopened": {
     "damaged": {
@@ -670,7 +735,8 @@
       "pptx": "Fail ini rosak atau bukan pembentangan PowerPoint.",
       "hangul": "Fail ini rosak atau bukan dokumen Hangul."
     },
-    "next": "Muat turun untuk membukanya dengan aplikasi lain."
+    "next": "Muat turun untuk membukanya dengan aplikasi lain.",
+    "partly": "Sebahagian fail rosak, jadi ia dipaparkan untuk dibaca sahaja. Bahagian yang rosak mungkin tidak dipaparkan."
   },
   "appFailure": {
     "codes": {

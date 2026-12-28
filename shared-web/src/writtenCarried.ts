@@ -18,6 +18,7 @@
 // that a piece may end anywhere.
 import { kept, OWNER, SAVED } from "./keptByServices";
 import { LEFT_NOTE } from "./sendsFirstHere";
+import { AMONG, BYTES, LEFT_DATABASE, LEFT_STORE, mostTaken, QUICK, TAKEN } from "./writtenAsLeft";
 import { DATABASE, STORE, writtenNames } from "./writtenHere";
 import { TAB_REST_MARK } from "./tabRest";
 
@@ -27,7 +28,7 @@ const CARRIED = `(is) => async (asked) => {
     const root = document.documentElement;
     if (root) root.setAttribute(is.mark, JSON.stringify({ ask: asked.ask, ...said })); else setTimeout(answer, 10, said);
   };
-  const BYTES = "leafen:bytes";
+  const BYTES = is.bytes;
   const base64 = (bytes) => { let text = ""; for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768)); return btoa(text); };
   const pack = async (value) => {
     if (value === null || ["string", "boolean"].includes(typeof value) || Number.isFinite(value)) return value;
@@ -58,14 +59,15 @@ const CARRIED = `(is) => async (asked) => {
   try {
     if (asked.more) return piece();
     if (asked.keeps && asked.on) { held.keeps += asked.keeps; return answer({ may: true }); }
-    const disk = await new Promise((done, failed) => {
-      const opened = indexedDB.open(is.database, 1);
-      opened.onupgradeneeded = () => opened.result.createObjectStore(is.store);
+    const diskOf = (database, store) => new Promise((done, failed) => {
+      const opened = indexedDB.open(database, 1);
+      opened.onupgradeneeded = () => opened.result.createObjectStore(store);
       opened.onsuccess = () => done(opened.result);
       opened.onerror = () => failed(opened.error);
     });
-    const work = (how, does) => new Promise((done, failed) => {
-      const going = disk.transaction(is.store, how, how === "readwrite" ? { durability: "strict" } : {}), said = does(going.objectStore(is.store));
+    const disk = await diskOf(is.database, is.store);
+    const work = (how, does, on = disk, named = is.store) => new Promise((done, failed) => {
+      const going = on.transaction(named, how, how === "readwrite" ? { durability: "strict" } : {}), said = does(going.objectStore(named));
       going.oncomplete = () => done(said);
       going.onerror = going.onabort = () => failed(going.error);
     });
@@ -76,6 +78,30 @@ const CARRIED = `(is) => async (asked) => {
     const cachesHere = typeof caches !== "undefined";
     const isChange = (cache, place) => is.changes.some((one) => one.holds === cache && place.startsWith(one.under));
     const ownChange = (answer) => answer?.headers.get(is.owner) === asked.user;
+    // What a page put beside it as it was left is taken in first (writtenAsLeft.ts).
+    if (!asked.keeps && asked.left === undefined) {
+      const beside = await diskOf(is.beside.database, is.beside.store), all = await work("readonly", (store) => store.getAll(), beside, is.beside.store);
+      const quick = Object.keys(localStorage).filter((name) => name.startsWith(is.beside.quick))
+        .map((name) => ({ ...unpack(JSON.parse(localStorage.getItem(name))), key: name.slice(is.beside.quick.length) }));
+      const own = [...all.result, ...quick.filter(({ mark }) => !all.result.some((one) => one.mark === mark))]
+        .filter(({ key }) => ofWhom(key)).sort((one, other) => parseInt(one.mark) - parseInt(other.mark));
+      if (own.length) await work("readwrite", (store) => {
+        const among = own.map((one) => ("without" in one ? store.get(is.beside.among + one.key) : null)), before = store.get(is.beside.taken);
+        before.onsuccess = () => {
+          const taken = before.result ?? [], fresh = own.filter(({ mark }) => !taken.includes(mark));
+          for (const one of fresh) {
+            const there = among[own.indexOf(one)]?.result === one.mark, value = "without" in one ? one.without : one.value;
+            if ("without" in one) store.delete(is.beside.among + one.key);
+            if (there) continue;
+            if (value === undefined) store.delete(one.key); else store.put(value, one.key);
+          }
+          store.put([...taken, ...fresh.map(({ mark }) => mark)].slice(-is.beside.most), is.beside.taken);
+        };
+      });
+      if (own.length) await work("readwrite", (store) => own.forEach(({ key, mark }) => store.delete(key + "\\n" + mark)), beside, is.beside.store);
+      for (const { key } of own) localStorage.removeItem(is.beside.quick + key);
+      beside.close();
+    }
     if (asked.keeps) {
       const given = JSON.parse(held.keeps + asked.keeps), names = [];
       held.keeps = "";
@@ -179,6 +205,6 @@ const PIECE = 6 * 1024 * 1024;
 export function writtenCarriedScript(): string {
   return `(${CARRIED})(${JSON.stringify({
     database: DATABASE, store: STORE, names: writtenNames, changes: kept.map(({ holds, changes }) => ({ holds, under: changes })), owner: OWNER, saved: SAVED,
-    left: LEFT_NOTE, mark: TAB_REST_MARK, most: MOST, piece: PIECE,
+    bytes: BYTES, beside: { database: LEFT_DATABASE, store: LEFT_STORE, taken: TAKEN, most: mostTaken, quick: QUICK, among: AMONG }, left: LEFT_NOTE, mark: TAB_REST_MARK, most: MOST, piece: PIECE,
   })})`;
 }

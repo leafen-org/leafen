@@ -1,6 +1,11 @@
 package platform
 
-import "encoding/json"
+import (
+	"cmp"
+	"encoding/json"
+
+	"leafen.org/leafen/internal/outbound"
+)
 
 // Where each installed version came from, kept beside it: Leafen's list of
 // apps, which takes only versions it reviewed, another catalog the server
@@ -15,8 +20,9 @@ type source struct {
 	// Kind is sourceCatalog, sourceGitHub or sourceFile; "" for a version
 	// installed before sources were kept.
 	Kind string `json:"kind"`
-	// Catalog and CatalogName are the catalog's id and name, Repo and Tag
-	// the repository (owner/name) and its release.
+	// Catalog and CatalogName are the catalog's id and name; Repo the app's
+	// repository (owner/name), as the catalog has it or as it was installed
+	// from there, and Tag the release it was then.
 	Catalog     string `json:"catalog,omitempty"`
 	CatalogName string `json:"catalogName,omitempty"`
 	Repo        string `json:"repo,omitempty"`
@@ -41,4 +47,20 @@ func readSource(text string) source {
 func (from source) kept() string {
 	raw, _ := json.Marshal(from)
 	return string(raw)
+}
+
+// listRepo is the repository Leafen's own list of apps is kept in, for people to read.
+const listRepo = "leafen-org/apps"
+
+// agent is the name the app's calls outside go by. The owner of a site may ask
+// what reads it, or turn one app away and no other: an app from Leafen's own list
+// is named, with where its source is, or the list where it was installed before
+// that was kept. Any other app goes by the relay's name alone: what a company
+// calls an app it made may say whose server this is.
+func (app *installed) agent() string {
+	from := app.source
+	if from.Kind != sourceCatalog || !from.Reviewed {
+		return ""
+	}
+	return outbound.Agent(app.manifest.Slug, "https://github.com/"+cmp.Or(from.Repo, listRepo))
 }

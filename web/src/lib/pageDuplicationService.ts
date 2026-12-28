@@ -1,8 +1,9 @@
 import { api } from "@/api";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
+import { serverReadsNoField } from "@/lib/earlierServer";
 import { derivedPageId, newId } from "@/lib/ids";
 import { askPageCopy, endPageCopy, setPageCopyProgress } from "@/lib/pageCopyProgress";
-import { pageDuplicationErrorCodes, pageDuplicationStatuses, type PageDuplicationInput, type PageDuplicationResponse } from "@/pageDuplicationWire.generated";
+import { pageDuplicationBounds, pageDuplicationErrorCodes, pageDuplicationStatuses, type PageDuplicationInput, type PageDuplicationResponse } from "@/pageDuplicationWire.generated";
 import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import type { Page, Session } from "@/types";
 import { pageTextStored } from "@/lib/pageTextStored";
@@ -17,8 +18,14 @@ import { pageBusyNoticeKey } from "@/lib/pageBusy";
 export type PageDuplicationOptions = {
   /** Called with the copy's page as the server has taken the copy on, and what settles when it ends. */
   onStarted?: (targetPageId: string, finished: Promise<unknown>) => void;
+  /** Hears the copy's job once the copy is made. */
+  onMade?: (jobId: string) => void;
   /** The request the copy is asked under, when its page is drawn ahead under pageCopyId's ID; a new one otherwise. */
   requestId?: string;
+  /** The copies of blocks made beside it in the same step, by their jobs: the copy names what they made. */
+  besideCopies?: readonly string[];
+  /** It goes inside a block it is copied with, a toggle pasted say: the copy keeps its name. */
+  carried?: boolean;
   withoutContent?: boolean; parentId?: string; workspaceId?: string; teamspaceId?: string; toPrivatePages?: boolean;
 };
 
@@ -127,6 +134,7 @@ export async function duplicateNativePage(
     destinationParentId: options.parentId ?? page.parentId,
     title: "",
     withoutContent: options.withoutContent === true,
+    ...(options.besideCopies?.length ? { besideCopyJobIds: options.besideCopies.slice(0, pageDuplicationBounds.besideCopies) } : {}), ...(options.carried ? { carried: true } : {}),
     ...(options.workspaceId && options.workspaceId !== page.workspaceId ? {
       destinationWorkspaceId: options.workspaceId,
       ...(options.teamspaceId ? { destinationTeamspaceId: options.teamspaceId } : {}),
@@ -136,7 +144,12 @@ export async function duplicateNativePage(
   // answer, which answers the copy it took — never told it failed while the server makes it, and never made twice
   // (2026-12-11, NAS-class server: a start's answer lost after it was taken said "couldn't duplicate" and took the
   // copy's row away while the server made the copy).
-  const initial = await sentUntilAnswered(() => api.startPageDuplication(session, page.id, input, signal), signal);
+  const start = (asked: PageDuplicationInput) => sentUntilAnswered(() => api.startPageDuplication(session, page.id, asked, signal), signal);
+  // A server of an earlier release copies the page as it stands, naming the first of what was copied beside it.
+  const initial = await start(input).catch((error: unknown) => {
+    if (!serverReadsNoField(error, "besideCopyJobIds") && !serverReadsNoField(error, "carried")) throw error;
+    return start({ ...input, besideCopyJobIds: undefined, carried: undefined });
+  });
   // The copy opens now; its wait goes on if the menu that asked for it closes,
   // so the page it opened on is told when the copy is ready.
   const targetId = initial.targetRootPageId;
@@ -174,5 +187,6 @@ export async function duplicateNativePage(
     });
   }
   signal.throwIfAborted();
+  options.onMade?.(result.jobId);
   return result;
 }

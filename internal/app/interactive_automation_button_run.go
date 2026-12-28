@@ -52,7 +52,7 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 	run.stored, run.found = stored, found
 	if found {
 		if stored.OwnerID != auth.Workspace.OwnerID || stored.WorkspaceID != auth.Workspace.WorkspaceID ||
-			stored.PageID != run.locator.PageID || stored.SourceKind != run.locator.Kind ||
+			stored.PageID != run.locator.PageID || stored.SourceKind != run.locator.keptKind() ||
 			stored.SourceID != run.locator.sourceID() {
 			return empty, automationRunRefused("executionId is a run of another button or page: a new run takes a new id")
 		}
@@ -170,7 +170,7 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 		digest := sha256.Sum256([]byte(run.input.ConfirmationToken))
 		run.stored = storedInteractiveAutomationExecution{ActorID: run.user.Id, ExecutionID: run.input.ExecutionID,
 			OwnerID: auth.Workspace.OwnerID, WorkspaceID: auth.Workspace.WorkspaceID, PageID: auth.Page.Id,
-			SourceKind: run.locator.Kind, SourceID: run.locator.sourceID(), TargetHash: targetHash, DocumentHash: run.documentHash,
+			SourceKind: run.locator.keptKind(), SourceID: run.locator.sourceID(), TargetHash: targetHash, DocumentHash: run.documentHash,
 			ConfirmationHash: hex.EncodeToString(digest[:]), CreatedAt: executionTime.UnixMilli()}
 	}
 	if source.Kind != interactiveAutomationSourceLegacyTemplate {
@@ -322,6 +322,9 @@ func (run *interactiveAutomationButtonRun) finish(app core.App, auth pageAuthori
 		if len(run.response.Effects.Edited) > 0 && !interactiveAutomationRunChangedPages(run.progress) {
 			run.response.Effects.Edited, run.response.Effects.Unchanged = nil, true
 			run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0) && !run.progress.Undone
+		} else if effects := run.response.Effects; run.plan.leftAsIs && len(effects.Edited)+len(effects.Pages)+len(effects.Blocks) == 0 {
+			// So do edits whose values name no option their properties have.
+			run.response.Effects.Unchanged = true
 		}
 	}
 	return saveInteractiveAutomationResult(app, run.stored, run.found, run.response, run.progress)

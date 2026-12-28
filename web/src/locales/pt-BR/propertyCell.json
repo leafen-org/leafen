@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Adicionar arquivo ou imagem",
   "buttonExecutionFailed": "Não foi possível executar o botão",
+  "buttonExecutionPropertyClosed": "Este botão usa uma propriedade que você não pode ver nem alterar, então ele não foi executado. Peça a alguém com acesso completo à base de dados que dê a você acesso à propriedade.",
   "buttonExecutionRefused": "Esta propriedade de botão tem uma ação que não pode ser executada. Verifique em Editar propriedade.",
   "buttonExecutionTargetMissing": "Uma base de dados ou página para a qual a ação desta propriedade de botão aponta não está aqui. Escolha novamente em Editar propriedade.",
   "calendarWeekdays": {

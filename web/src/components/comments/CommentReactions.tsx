@@ -235,8 +235,8 @@ export function CommentReactionChips({ reactions, userId, workspaceId, canReact,
   /** What the row ends with on its right, as a feed post's viewers. */
   trailing?: ReactNode;
   className?: string;
-  /** A page's own reactions, heading its comments. */
-  variant?: "page";
+  /** A page's own reactions, heading its comments, or a feed post's, under its body: their counts are 14px. */
+  variant?: "page" | "post";
 }) {
   const { t } = useTranslation("commentsPanel");
   if (reactions.length === 0 && !addButton && !trailing) return null;

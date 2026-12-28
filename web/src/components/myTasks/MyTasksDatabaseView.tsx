@@ -17,6 +17,7 @@ import { rememberRowUntitledNames } from "@/lib/untitledRowNames";
 import type { NativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
+import type { TitleValue } from "@/lib/titleMerge";
 import { currentUserFilterValue } from "@/shared/database/queryFilterPolicy";
 import type { Session } from "@/types";
 import { MyTaskSourceValue } from "./MyTaskSourcePath";
@@ -265,7 +266,7 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     restoreView: async (view) => { await saveViews([...latestViews.current, view]); },
     addDashboardWidget: async () => null, duplicateDashboardWidget: async () => null,
     retypeDashboardWidget: async () => {}, removeDashboardWidget: async () => null, arrangeDashboard: async () => {},
-    turnViewIntoDashboard: async () => false, turnDashboardInto: async () => false,
+    turnViewIntoDashboard: async () => false,
   }), [chooseView, firstView, latestViews, recordStep, saveViews, sourceId, t]);
 
   // What a row's cells change goes to its task (useMyTaskWrites), and a task made from any view starts with what its place gives it (useMyTaskMaking).
@@ -292,14 +293,14 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
       return isCurrent() ? row : null;
     },
     publishCreatedRow: (row: GraphRow) => row,
+    fillCreatedRow: () => undefined,
     // Shown at once and sent behind (useTaskEditsShownAtOnce).
-    commitRows: async (next: readonly GraphRow[], _isCurrent: () => boolean, typed?: boolean) => { commitRows(next, { typed }); },
+    commitRows: async (next: readonly GraphRow[], _isCurrent: () => boolean, typed?: boolean, typedOn?: TitleValue | null) => { commitRows(next, { typed, typedOn }); },
     // A list's, table's, gallery's or timeline's tasks moved in the view's own order, a step of ⌘Z; those dropped in
     // another status's group take its status in that step, as a board's card (commitRows).
     moveRows: async (_rows: readonly GraphRow[], view: GraphView | undefined, rowIds: readonly string[], _isCurrent: () => boolean,
       values?: Readonly<Record<string, GraphRow["values"]>>, withDates?: boolean) => {
-      if (!view) return;
-      const placed = placeInOrder(view, { ids: rowIds, values });
+      const placed = view ? placeInOrder(view, { ids: rowIds, values }) : { step: null, saved: undefined };
       const moved = Object.entries(values ?? {}).flatMap(([rowId, set]) => latestRows.current.filter(({ id }) => id === rowId).map((row) => ({ ...row, values: set })));
       const dates = withDates ? barDates.current : null, alongside = [...(dates ? [dates] : []), ...(placed.step ? [placed.step] : [])];
       if (dates?.key) recordStep.drop(dates.key);

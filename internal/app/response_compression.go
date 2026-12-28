@@ -79,7 +79,7 @@ func serviceJSONRead(request *http.Request) bool {
 	if request.URL.Query().Get("alt") == "media" || strings.HasSuffix(path, "/export") {
 		return false
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		for _, root := range service.JSONReads {
 			if strings.HasPrefix(path, root) {
 				return true

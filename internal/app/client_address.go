@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // Who a request comes from — the address every limit counts it by
@@ -60,7 +62,7 @@ var clientAddressHeader = func() string {
 	if err != nil {
 		panic("leafen: no randomness for the client address")
 	}
-	return "Leafen-Client-" + suffix
+	return outbound.InnerHeaders + "Client-" + suffix
 }()
 
 // tunnelDoorPassedKey marks a request whose address came through Leafen's

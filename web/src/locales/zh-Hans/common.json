@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · 仅供查看",
       "shared": "共享数据",
-      "kept": "应用保存的数据",
+      "kept": "插件保留的数据",
       "mine": "{{name}} · 我的数据"
     },
     "wikiNames": {
@@ -163,6 +163,8 @@
     "retry": "再试一次",
     "openLink": "插件想要打开 {{host}}，这是 Leafen 之外的网站。要打开吗？",
     "openLinkAction": "打开",
+    "openSignIn": "插件想要打开一个登录窗口来连接账号。要打开吗？",
+    "openTab": "插件想要在新标签页中打开页面。要打开吗？",
     "by": "由 {{developer}} 提供",
     "openWorkspace": "打开插件的工作空间",
     "more": "更多",

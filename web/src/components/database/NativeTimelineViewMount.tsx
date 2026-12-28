@@ -22,6 +22,7 @@ import { effectiveOpenPageIn } from "./databaseViewShared";
 import { firstLoadLimit, groupRowLoads, loadMoreStep, topRowCount } from "./queryProjection";
 import { graphRowsIdentity, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
 import { useNativePropertyCells } from "./useNativePropertyCells";
+import { HeldRowSourceContext, useHeldRowSource } from "./heldRowSource";
 import { rowsInViewOrder, viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./viewRowOrder";
 import { timelineDependencySettings } from "./timelineDependencySettings";
 import { rowsById } from "./presentedPages";
@@ -319,9 +320,14 @@ export function NativeTimelineViewMount({
   }, [subitems, readOnly, windowKey, adapter, cellAdapter, dataSource, dependencySnapshotIdentity, onError, onOpenGroupSettings,
     onOpenRow, onCloseRow, openRowContextMenu, openRowContextMenuFromElement, revision, rowContextMenu, trashRows, duplicateRows,
     view]);
-  // Its table, searched or filtered to no row, shows a table's two actions there (TimelineTableNoResults).
-  const queryShown = useMemo(() => ({ view, properties, bounds: nativeBoardQueryBounds, commands: noResults }), [noResults, properties, view]);
+  // Its table without a row shows a table's two actions there (TimelineTableNoResults).
+  const queryShown = useMemo(() => ({ view, properties, bounds: nativeBoardQueryBounds, commands: noResults, openGroupSettings: onOpenGroupSettings }),
+    [noResults, onOpenGroupSettings, properties, view]);
+  // A row whose value is written in its table, gone from these rows, closes its editor (useHeldCellEditor).
+  const inSource = useHeldRowSource(rows);
   return <TimelineQueryShownContext.Provider value={queryShown}>
-    <TimelineView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} />
+    <HeldRowSourceContext.Provider value={inSource}>
+      <TimelineView snapshot={snapshot} operations={operations} readOnly={readOnly || !adapter} />
+    </HeldRowSourceContext.Provider>
   </TimelineQueryShownContext.Provider>;
 }

@@ -8,6 +8,7 @@
   },
   "openRelation": "Відкрити {{title}}",
   "openOrDownloadFile": "Відкрити або завантажити {{name}}",
+  "computing": "Обчислення",
   "noAccess": "Немає доступу",
   "formulaError": "Помилка"
 }

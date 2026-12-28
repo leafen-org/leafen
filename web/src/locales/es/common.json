@@ -167,6 +167,8 @@
     "retry": "Reintentar",
     "openLink": "El plugin quiere abrir {{host}}, un sitio fuera de Leafen. ¿Quieres abrirlo?",
     "openLinkAction": "Abrir",
+    "openSignIn": "El plugin quiere abrir una ventana de inicio de sesión para conectar una cuenta. ¿Abrirla?",
+    "openTab": "El plugin quiere abrir una página en una pestaña nueva. ¿Abrirla?",
     "by": "Por {{developer}}",
     "openWorkspace": "Abrir espacio de trabajo del plugin",
     "more": "Ver más",

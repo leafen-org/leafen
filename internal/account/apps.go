@@ -35,6 +35,11 @@ type App struct {
 // go by the name each is mounted with.
 const AppPages = "pages"
 
+// AppInvitations is what an app does as a person beside the services: it
+// invites others to dates by mail, in the person's name and with their mail
+// address, once they let it.
+const AppInvitations = "invitations"
+
 // AppMay is what an app may do in a service as a person.
 type AppMay string
 
@@ -260,7 +265,12 @@ type Apps struct {
 	// Services are the pages and the mounted services that take apps'
 	// requests and answer now, each by its name and title.
 	Services func(ctx context.Context) []AppService
-	// Allowed is what a person lets an app do, false when they let it nothing.
+	// Off is a mounted service that takes apps' requests and is off, by its
+	// name, as Services gives it once it is on.
+	Off func(name string) (AppService, bool)
+	// Allowed is what a person lets an app do now, false when they let it
+	// nothing. Nothing, and true, is what they let it held back until they are
+	// asked again (the server's app.Service.AppOutgrown).
 	Allowed func(ctx context.Context, appID, userID string) (AppAccess, bool, error)
 	// Workspaces are the pages' workspaces an app reaches as the person,
 	// which the pages' API is asked by; none where they haven't let it use

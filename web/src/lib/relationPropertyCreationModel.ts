@@ -68,6 +68,27 @@ export type RelationPropertyCommand = {
   targetDatabaseId: string;
 };
 
+/**
+ * Saves what a relation's window asked for: a property of another type turned
+ * into one takes its type, its database and its name in one change, so it
+ * keeps its values until then and one undo brings them back; any other is
+ * made new.
+ */
+export async function commitRelationProperty<Property extends { id: string }, Made>(
+  command: RelationPropertyCommand,
+  properties: readonly Property[],
+  { change, make }: {
+    change(property: Property & { type: "relation"; name: string; config: Record<string, unknown> }): unknown;
+    make(): Made | Promise<Made>;
+  },
+) {
+  const turned = command.existingPropertyId ? properties.find(({ id }) => id === command.existingPropertyId) : undefined;
+  if (!turned) return make();
+  const relation = { ...turned, type: "relation" as const, name: command.name, config: command.propertyConfig };
+  await change(relation);
+  return relation;
+}
+
 export type CurrentRelationPropertyOperation = {
   complete: () => void;
   isCurrent: () => boolean;

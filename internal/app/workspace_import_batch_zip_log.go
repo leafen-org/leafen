@@ -182,7 +182,7 @@ func sortWorkspaceImportZipLogMappings(mappings []workspaceImportZipLogMapping) 
 
 // workspaceImportZipLogBody is the page's Markdown; the database of
 // unreferenced attachments and the mapping file come after it.
-func workspaceImportZipLogBody(text map[string]string, log workspaceImportZipLog, workspaceID, jobID string) string {
+func workspaceImportZipLogBody(text map[string]string, log workspaceImportZipLog, workspaceID, jobID, leftOut string) string {
 	failed := workspaceImportBatchFailedList(log.language, log.items)
 	var body strings.Builder
 	summary := countwords.Sprintf(text["zipPages"], log.pages)
@@ -192,10 +192,11 @@ func workspaceImportZipLogBody(text map[string]string, log workspaceImportZipLog
 	// Documents and files that didn't come in are said in the box, the
 	// documents with why, the files each with its page.
 	icon := "✅"
-	if len(log.missing) > 0 || failed != "" {
+	if len(log.missing) > 0 || failed != "" || leftOut != "" {
 		icon = "⚠️"
 	}
 	body.WriteString("<callout icon=\"" + icon + "\">\n\t" + summary + "\n" + failed + workspaceImportMissingFilesList(text, log.missing) + "</callout>\n")
+	body.WriteString(leftOut)
 	body.WriteString("<details>\n<summary>" + text["zipDebug"] + "</summary>\n")
 	// A list of the two, the name bold and the value code, as Notion's (seen 2026-11-07).
 	body.WriteString("\t- **" + text["zipDebugWorkspace"] + "** `" + workspaceID + "`\n")

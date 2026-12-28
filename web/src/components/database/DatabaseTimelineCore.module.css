@@ -377,12 +377,14 @@
   flex: 0 0 auto;
   height: 1px;
 }
-/* The title keeps its width on one line with the values beside it, so many
-   linked pages neither hide the title nor make the bar taller; what the
-   bar cannot hold runs on past its end. */
+/* The title and the values beside it on one line, so many linked pages
+   neither hide the title nor make the bar taller; what the bar cannot hold
+   runs on past its end, a name to 400px, and ends in "…" there
+   (timelineBarFit.ts). A bar that holds that much of a longer name cuts it
+   where its values start, or at its own end. */
 .timelineBarTitle {
   overflow: hidden;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   max-width: 100%;
   font-size: 14px;
   font-weight: 500;

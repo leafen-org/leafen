@@ -37,12 +37,21 @@ import { errorField } from "@/lib/errorField";
 // ID its typing was kept under on the device (typedDraftSender.ts), and is
 // merged as it goes with the value the server holds then (sendKeptRowValues).
 
-/** A row page's values write as its route takes it; its ID, if given, the kept change's. */
-export type RowValuesWrite = NonNullable<NativeRowValues["input"]> & { mutationId?: string };
+/**
+ * A row page's values write as its route takes it; its ID, if given, the
+ * kept change's. `overShown`: its `expected` is what its place showed, which
+ * may be a render behind what was typed there and sent before, not what its
+ * field says it was typed on.
+ */
+export type RowValuesWrite = NonNullable<NativeRowValues["input"]> & { mutationId?: string; overShown?: boolean };
 /** The server's answer to a row's values, with the value written in place of the one typed when it was merged with another (sendKeptRowValues). */
 export type RowValuesAnswer = DatabaseRowPageActionResponse & { merged?: Record<string, DatabaseRowPageValue> };
 type TaskStatus = NonNullable<NativeRowValues["taskStatus"]>;
 type Presentation = NonNullable<NativeRowValues["presentation"]>;
+
+// The words written here and not sent once yet, by their change's ID: the server holds none of them, as it may of
+// those sent again, their answer lost or their tab gone before it heard (sendKeptRowValues).
+const unsent = new Set<string>();
 
 /**
  * Writes a row's values, kept in the outbox as it is called, so writes made
@@ -59,7 +68,8 @@ export async function sendRowValues(session: Session, rowId: string, write: RowV
   signal?: AbortSignal): Promise<RowValuesAnswer | null> {
   // One value typed and kept on the device goes as the change its record names (typedDraftSender.ts).
   const only = Object.keys(write.values), typed = only.length === 1 && !write.mutationId ? typedRowChange(rowId, only[0]) : undefined;
-  const { mutationId = typed?.mutationId ?? newId(), ...input } = write;
+  const { mutationId = typed?.mutationId ?? newId(), overShown, ...input } = write;
+  if (input.expected && !overShown) unsent.add(mutationId);
   const sent = keepRowWrite(session, { rowId, input }, mutationId, pageId, signal) as Promise<RowValuesAnswer | null>;
   typed?.went(sent);
   return sent;
@@ -128,7 +138,8 @@ async function keepRowWrite(session: Session, rowValues: NativeRowValues, mutati
   if (ahead) await ahead;
   const outbox = contentGraphOutboxOf(session), place = pageRowMadeOn(rowValues.rowId) ?? pageId;
   if (!outbox || !place) return sendKeptRowValues(session, { mutationId, rowValues }, signal);
-  const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowValues }, signal);
+  const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowValues }, signal)
+    .finally(() => unsent.delete(mutationId));
   if (delivery.state === "committed") return delivery.result;
   await whenKeptChangeWent(outbox, place, mutationId);
   return null;
@@ -143,10 +154,12 @@ async function keepRowWrite(session: Session, rowValues: NativeRowValues, mutati
  * is merged with it and written again over that one, by the one rule a typed
  * title goes by (typedTitleSend.ts), the answer saying what was written
  * (`merged`); the server holding what was typed already, nothing is written.
+ * Sent for the first time, what was typed and what the other typed at one
+ * place both stay whole (mergeTitleValues `unsent`).
  */
 export function sendKeptRowValues(session: Session, { mutationId, rowValues }: { mutationId: string; rowValues: NativeRowValues },
   signal?: AbortSignal): Promise<unknown> {
-  const { rowId, input, taskStatus, presentation, archive, lock } = rowValues;
+  const { rowId, input, taskStatus, presentation, archive, lock } = rowValues, first = unsent.delete(mutationId);
   if (archive) {
     return sendToRowOrPageNow(session, rowId, { isArchived: archive.archived }, { ...archive, mutationId },
       () => setDatabaseRowPageArchive(session, rowId, keptRowArchiveInput(archive, mutationId), signal), signal);
@@ -163,15 +176,14 @@ export function sendKeptRowValues(session: Session, { mutationId, rowValues }: {
   if (presentation) return writePresentationAsHeld(session, rowId, { ...presentation, mutationId }, signal);
   const write = (values: NonNullable<NativeRowValues["input"]>, id: string) => writeDatabaseRowPageValues(session, rowId, { ...values, mutationId: id }, signal);
   const only = Object.keys(input?.values ?? {}), propertyId = only[0], typed = input?.values[propertyId], base = input?.expected?.[propertyId];
-  const words = typed && wordsOf(typed), over = base && wordsOf(base);
+  const words = typed && rowValueWords(typed), over = base && rowValueWords(base);
   if (!input || only.length !== 1 || !words || !over || Object.keys(input.expected ?? {}).length !== 1 || input.options) {
     return write({ values: {}, ...input }, mutationId);
   }
   let tries = 0;
-  const value = (title: TitleValue): DatabaseRowPageValue => ({ type: typed.type, value: title.title,
-    ...(title.spans?.length ? { spans: title.spans.map((span) => ({ ...span })) as DatabaseRowPageValue["spans"] } : {}) });
+  const value = (title: TitleValue) => rowValueOf(typed.type, title);
   return sendTitleOverBase<TitleValue, RowValuesAnswer | null>({
-    base: over, typed: words, changed: isRowValueChanged, overLast: true,
+    base: over, typed: words, changed: isRowValueChanged, overLast: true, unsent: first,
     readNow: () => rowValueNow(session, rowId, propertyId), titleOf: (now) => now,
     async write(title, now) {
       // Each try after the first goes as a change of its own, the same each time this change is sent again.
@@ -187,9 +199,14 @@ export function sendKeptRowValues(session: Session, { mutationId, rowValues }: {
   });
 }
 
-// A title's or a text's words, which a merge takes; none for any other value.
-function wordsOf(value: DatabaseRowPageValue): TitleValue | null {
-  if ((value.type !== "title" && value.type !== "rich_text") || (value.value !== null && typeof value.value !== "string")) return null;
+/** A title or a text of these words, as a row holds it. */
+export function rowValueOf(type: string, words: TitleValue): DatabaseRowPageValue {
+  return { type, value: words.title, ...(words.spans?.length ? { spans: words.spans.map((span) => ({ ...span })) as DatabaseRowPageValue["spans"] } : {}) };
+}
+
+/** A title's or a text's words, which a merge takes; none for any other value. */
+export function rowValueWords(value: DatabaseRowPageValue | null | undefined): TitleValue | null {
+  if (!value || (value.type !== "title" && value.type !== "rich_text") || (value.value !== null && typeof value.value !== "string")) return null;
   return { title: String(value.value ?? ""), ...(value.spans?.length ? { spans: value.spans as TitleValue["spans"] } : {}) };
 }
 

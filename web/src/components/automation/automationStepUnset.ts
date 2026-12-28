@@ -1,9 +1,22 @@
-import type { AutomationAction, AutomationPropertyChange, AutomationValueExpression, ButtonTemplateBlock } from "@/lib/types";
+import type { AutomationAction, AutomationPropertyChange, AutomationValueExpression, ButtonTemplateBlock, DbProperty, EditPropertyAutomationAction } from "@/lib/types";
+
+/** Whether words kept for a number have one in them, which the run reads ("12원" is 12): without a digit they would clear what they are set to. */
+export const automationWordsHoldNumber = (words: string) => /\p{Nd}/u.test(words);
+
+/** Whether an edit sets a number to words with none in them, which the run would clear it by; no words at all are the clearing chosen. */
+export function automationNumberUnread(action: EditPropertyAutomationAction, properties?: readonly DbProperty[]): boolean {
+  const words = action.value.kind === "literal" ? action.value.value : undefined;
+  return typeof words === "string" && words.trim() !== "" && !automationWordsHoldNumber(words)
+    && properties?.find((property) => property.id === action.propertyId)?.type === "number";
+}
+
+/** A number typed that can't be read, by itself or as one of a place's coordinates: nothing to save till it can. */
+const unread = (value: unknown): boolean => Number.isNaN(value) || typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).some(Number.isNaN);
 
 /** A value nothing was chosen for — a formula, a variable or a property not named among them; the empty value that clears a property is one chosen. */
 function valueUnset(value: AutomationValueExpression) {
   switch (value.kind) {
-    case "literal": return value.value === undefined;
+    case "literal": return value.value === undefined || unread(value.value);
     case "formula": return !value.expression.trim();
     case "variable": return !value.name.trim();
     case "trigger_property": return !value.propertyId.trim();
@@ -33,7 +46,7 @@ export function automationStepUnset(action: AutomationAction): boolean {
       return Boolean(action.recipientSources?.some((source) => source.kind === "person_property" && !source.propertyId?.trim()
         || source.kind === "formula" && !source.expression?.trim()));
     case "show_confirmation": return !action.message.trim() && !action.messageFormula?.trim();
-    case "run_app_action": return !action.appInstallId || !action.appAction;
+    case "run_app_action": return !action.appInstallId || !action.appAction || unread(action.appInput);
     case "set_page_icon":
     case "send_email":
     case "send_webhook":

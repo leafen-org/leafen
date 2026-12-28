@@ -6,8 +6,8 @@ is installed at first: an administrator turns them on from "Browse apps", on
 a closed network too. A build without the app platform (`leafen_noapps`)
 leaves this folder out. The office's Word, Excel, PowerPoint and Hangul
 editors aren't among them: they are the office's own, in every build
-(`internal/drive/engine_packages.go`; their packages are in
-`catalog-apps/office-editor` and `builtin-apps/hwp-viewer`). Leafen's other apps — Drive,
+(`leafen-drive/drive/engine_packages.go`; their packages are in
+`leafen-office/office-editor` and `leafen-office/hwp-viewer`). Leafen's other apps — Drive,
 Mail, Approvals, Daily Briefing and Team Quiz — aren't built in: they ship
 through Leafen's app catalog (`catalog-apps/README.md`).
 

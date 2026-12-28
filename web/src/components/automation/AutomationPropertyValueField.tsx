@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
+import { NumberBox } from "../../../../shared-web/src/numberBox";
 import type { AutomationAction, DbProperty, EditPropertyAutomationAction } from "@/lib/types";
 import { usePageNames } from "@/lib/pageNames";
 import { useAutomationRelationPages } from "./automationRelationRows";
@@ -12,6 +13,7 @@ import type { FormulaScopeName } from "@/components/database/formulaEditorModel"
 import {
   AUTOMATION_WORDS_TYPES, AutomationNumberField, AutomationWordsField, automationWordsOf, automationWordsValue, type AutomationFormulaOpen,
 } from "./AutomationWordsField";
+import { automationWordsHoldNumber } from "./automationStepUnset";
 
 export function AutomationPropertyValueField({
   action,
@@ -35,7 +37,7 @@ export function AutomationPropertyValueField({
   onChange: (action: AutomationAction) => void;
 }) {
   const pageNames = usePageNames();
-  const { t } = useTranslation(["databaseView"]);
+  const { t, i18n } = useTranslation(["databaseView"]);
   const property = properties.find((candidate) => candidate.id === action.propertyId);
   const relationPages = useAutomationRelationPages(property?.config?.relationDatabaseId ?? property?.databaseId, property?.type === "relation");
   const literal = action.value.kind === "literal" ? action.value.value : undefined;
@@ -78,10 +80,11 @@ export function AutomationPropertyValueField({
   if (property?.type === "number" && line && words) {
     return <AutomationNumberField value={literal} label={label} onFormula={words.onFormula} onChange={updateLiteral} />;
   }
+  // What says no number stays as it is typed, as a line's does, and the run reads it ("12원" is 12): it was the value that clears the property.
   if (property?.type === "number") {
-    return <input type="number" aria-label={label} placeholder={t("databaseView:value")}
-      value={typeof literal === "number" ? literal : ""}
-      onChange={(event) => updateLiteral(event.target.value === "" ? null : Number(event.target.value))} />;
+    return <NumberBox optional language={i18n.language} aria-label={label} placeholder={t("databaseView:value")} takes={automationWordsHoldNumber}
+      value={typeof literal === "number" ? literal : null} words={typeof literal === "string" ? literal : ""}
+      onNumber={(typed, text) => updateLiteral(typed ?? (text.trim() ? text : null))} />;
   }
   // A date's value is a list, from a field where a line holds it (AutomationDateValue).
   if (property?.type === "date") {
@@ -107,8 +110,9 @@ export function AutomationPropertyValueField({
     const place = literal && typeof literal === "object" && !Array.isArray(literal)
       ? literal as { lat?: unknown; lon?: unknown }
       : {};
-    const updateCoordinate = (key: "lat" | "lon", raw: string) => {
-      const parsed = raw === "" ? undefined : Number(raw);
+    // One that can't be read is kept as none that can be saved (automationStepUnset), and only an empty box takes its coordinate out.
+    const updateCoordinate = (key: "lat" | "lon", typed: number | null, text: string) => {
+      const parsed = typed ?? (text.trim() ? NaN : undefined);
       const lat = key === "lat" ? parsed : typeof place.lat === "number" ? place.lat : undefined;
       const lon = key === "lon" ? parsed : typeof place.lon === "number" ? place.lon : undefined;
       updateLiteral(lat === undefined && lon === undefined
@@ -117,20 +121,10 @@ export function AutomationPropertyValueField({
     };
     return (
       <div className={styles.valueRow}>
-        <input
-          type="number"
-          step="any"
-          aria-label={t("databaseView:latitudeForAction", { number })}
-          value={typeof place.lat === "number" ? place.lat : ""}
-          onChange={(event) => updateCoordinate("lat", event.target.value)}
-        />
-        <input
-          type="number"
-          step="any"
-          aria-label={t("databaseView:longitudeForAction", { number })}
-          value={typeof place.lon === "number" ? place.lon : ""}
-          onChange={(event) => updateCoordinate("lon", event.target.value)}
-        />
+        <NumberBox optional least={-90} most={90} language={i18n.language} aria-label={t("databaseView:latitudeForAction", { number })}
+          value={typeof place.lat === "number" ? place.lat : null} onNumber={(lat, text) => updateCoordinate("lat", lat, text)} />
+        <NumberBox optional least={-180} most={180} language={i18n.language} aria-label={t("databaseView:longitudeForAction", { number })}
+          value={typeof place.lon === "number" ? place.lon : null} onNumber={(lon, text) => updateCoordinate("lon", lon, text)} />
       </div>
     );
   }

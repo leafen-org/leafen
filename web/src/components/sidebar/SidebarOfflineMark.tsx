@@ -27,10 +27,12 @@ export function SidebarOfflineMark() {
   useOfflineMarkHost(phone && sidebarOpen && !covered);
   if (!pill || pill.held || pill.unsaved) return null;
   // At an address that no longer reaches Leafen, no reconnecting here: the band at the top takes the new one.
-  const body = pill.addressGone ? t(pill.readOnly ? "addressGoneReadOnly" : "addressGone") : t("offlineMark.body");
+  const body = pill.addressGone ? t(pill.readOnly ? "addressGoneReadOnly" : "addressGone")
+    : pill.liveLost ? t(pill.readOnly ? "liveLost.tipReadOnly" : "liveLost.tip") : t("offlineMark.body");
+  const title = t(pill.liveLost ? "liveLost.label" : "offlineMark.title");
   return (
-    <span className={styles.wsOffline} role="img" aria-label={t("offlineMark.title")} data-sidebar-offline
-      data-icon-tip={`**${t("offlineMark.title")}**\n${body}`} data-tip-wrap>
+    <span className={styles.wsOffline} role="img" aria-label={title} data-sidebar-offline
+      data-icon-tip={`**${title}**\n${body}`} data-tip-wrap>
       <CloudOffIcon size="regular" aria-hidden="true" />
     </span>
   );

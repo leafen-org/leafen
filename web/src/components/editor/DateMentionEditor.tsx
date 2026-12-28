@@ -71,7 +71,7 @@ export function DateMentionEditor({
   onClose: () => void;
   /** Escape's own close, where it differs from a press outside's. */
   onEscape?: () => void;
-  /** Escape's close once a day, a switch or a row was pressed, where it differs from its plain close. */
+  /** Escape's close once a day or a switch was pressed, where it differs from its plain close. */
   onEscapeAfterPress?: () => void;
   /** A press beside it's own close, where it differs from the sheet's (its date taking the focus back). */
   onOutsidePress?: () => void;
@@ -91,10 +91,18 @@ export function DateMentionEditor({
   // A press inside past its text fields — a day of the calendar, a switch, a
   // row — lets Escape close it as a press beside it would not: the focus left
   // nowhere, nothing ringed (a day pressed, or "시간 포함" turned on, then
-  // Escape — its date unringed); Escape before any such press is its own (onEscape).
+  // Escape — its date unringed); Escape before any such press is its own (onEscape),
+  // and so it is when all that was pressed is a row's list (a reminder's, a
+  // format's), a choice of it made or not: its date ringed, Enter opening it again.
   // A field's window may close the same either way (onEscapeAfterPress).
   const pressedInside = useRef(false);
   const escape = () => (pressedInside.current ? onEscapeAfterPress : onEscape)();
+  // Its rows' lists are drawn outside it, their presses told to it all the same.
+  function notePress(target: EventTarget, panel: HTMLElement) {
+    if (target instanceof HTMLInputElement) return;
+    const list = target instanceof Element && (!panel.contains(target) || target.closest('[aria-haspopup="listbox"]'));
+    if (!list) pressedInside.current = true;
+  }
   // Under the date's text with no gap; turned over above it when only there
   // it fits whole, the date left in sight; moved up to
   // show whole where neither side has room.
@@ -308,7 +316,7 @@ export function DateMentionEditor({
     <>
       <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} />
       <div ref={panelRef} className={styles.panel} style={popoverPlacementStyle(place)} {...dialogProps} data-date-mention-editor
-        onPointerDownCapture={(event) => { if (!(event.target instanceof HTMLInputElement)) pressedInside.current = true; }}>
+        onPointerDownCapture={(event) => notePress(event.target, event.currentTarget)}>
         {parts}
       </div>
     </>

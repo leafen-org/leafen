@@ -17,14 +17,17 @@ import type {
 import { nativeNotionMigrationPlanProblems } from "../../notionImportWire.generated";
 import { localizedPropertyTypeLabel } from "../database/propertyTypes";
 import type { PropertyType } from "../../lib/types";
+import type { Session } from "../../types";
 import { useProductPages } from "../product/productPagesContext";
 import { showInNotionWindow } from "./NotionFailureLine";
+import { NotionMigrationPlanPages } from "./NotionMigrationPlanPages";
 import styles from "./NotionMigrationWindow.module.css";
 import { fromTo } from "../../../../shared-web/src/fromTo";
 
 // The plan, read only: where it goes and each database's line with its
 // properties' mapping — for a database of several data sources, each data
-// source's under its name, as Notion keeps each source's properties apart.
+// source's under its name, as Notion keeps each source's properties apart —
+// and the pages by name (NotionMigrationPlanPages).
 // The agenda is the draft's "그대로 옮길 수 없는 것" over it, said once
 // (2026-11-07: it came again at the plan's end), and so are the problems that
 // keep it from running (NotionMigrationPlanProblems). It is changed in the talk
@@ -221,8 +224,9 @@ export function NotionMigrationPlanProblems({ agent, problems, summary }: {
   );
 }
 
-export function NotionMigrationPlanView({ migration, summary, state, workspaceId }: {
+export function NotionMigrationPlanView({ migration, session, summary, state, workspaceId }: {
   migration: NativeNotionMigration;
+  session: Session;
   /** The scan, read a window at a time (useNotionMigrationDraft). */
   summary: NativeNotionMigrationSummary | null;
   state: NativeNotionMigrationPlanState;
@@ -269,6 +273,7 @@ export function NotionMigrationPlanView({ migration, summary, state, workspaceId
           </details>
         );
       })}
+      <NotionMigrationPlanPages migration={migration} plan={plan} session={session} workspaceId={workspaceId} />
     </div>
   );
 }

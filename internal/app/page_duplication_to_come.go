@@ -20,7 +20,7 @@ func pageDuplicationChosenPages(app core.App, jobID string, pageIDs []string) (m
 	if err != nil {
 		return nil, err
 	}
-	named, err := pageDuplicationReferenceMappings(app, jobID, "page", pageIDs)
+	named, err := pageDuplicationOwnMappings(app, jobID, "page", pageIDs)
 	if err != nil {
 		return nil, err
 	}

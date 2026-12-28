@@ -21,16 +21,17 @@
 //
 //   node scripts/check-packed-lines.mjs [file]...
 //
-// Without files it reads every tracked file (git ls-files; on a copy without
-// git, such as the Docker build's, every file but node_modules and build
-// output).
+// Without files it reads every tracked file, of Leafen's and of the
+// messenger's, the drive's and the office's repositories (git ls-files; on a
+// copy without git, such as the Docker build's, every file but node_modules
+// and build output: scripts/tracked-files.mjs).
 
-import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runDirectly } from './run-directly.mjs'
+import { trackedFiles } from './tracked-files.mjs'
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(join(productRoot, 'web/package.json'))('typescript')
@@ -43,27 +44,6 @@ const sourceFormat = /\.(?:go|tsx?|css)$/u
 const generatedName = /\.generated\.|\.min\.css$/u
 // Go's mark of a generated file, which other generators write too.
 const generatedMark = /^\/\/ Code generated .* DO NOT EDIT\.$/mu
-
-function trackedFiles() {
-  try {
-    const listed = execFileSync('git', ['ls-files', '-z'], { cwd: productRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
-    return listed.split('\0').filter(Boolean)
-  } catch {
-    const files = []
-    const walk = (directory) => {
-      for (const entry of readdirSync(directory, { withFileTypes: true })) {
-        const path = join(directory, entry.name)
-        if (entry.isDirectory()) {
-          if (!skippedFolders.has(entry.name)) walk(path)
-        } else if (entry.isFile()) {
-          files.push(relative(productRoot, path).split(sep).join('/'))
-        }
-      }
-    }
-    walk(productRoot)
-    return files
-  }
-}
 
 /** Each line's first character's position. */
 function lineStarts(text) {
@@ -255,7 +235,7 @@ export function checkFile(path, text) {
 }
 
 /** The files the check reads, of the files given (paths from the product's folder). */
-export function checkedFiles(files = trackedFiles()) {
+export function checkedFiles(files = trackedFiles(skippedFolders)) {
   return files.filter((file) => sourceFormat.test(file)
     && !file.endsWith('.d.ts')
     && !generatedName.test(file)

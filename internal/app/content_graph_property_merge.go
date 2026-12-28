@@ -67,11 +67,18 @@ func mergeGraphPropertyBase(property *graphProperty, base, stored graphPropertyB
 			}
 		}
 	}
-	merged, err := json.Marshal(mergedGraphPropertyValue(configs[0], configs[1], configs[2]))
+	merged := mergedGraphPropertyValue(configs[0], configs[1], configs[2])
+	if read, _ := configs[0].(map[string]any); property.Type == graphValueTypeButton && read[databaseButtonLabelKey] != nil {
+		if written, _ := merged.(map[string]any); written != nil && written[databaseButtonLabelKey] == nil {
+			// A button's name its writer took away, not one the write leaves unsaid.
+			written[databaseButtonLabelKey] = ""
+		}
+	}
+	encoded, err := json.Marshal(merged)
 	if err != nil {
 		return err
 	}
-	property.Config = merged
+	property.Config = encoded
 	return nil
 }
 

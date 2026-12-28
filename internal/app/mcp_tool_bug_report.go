@@ -11,7 +11,8 @@ import (
 
 // leafen_bug_report drafts a report of a problem in Leafen itself for the
 // repository's bug form, as the app's Report issue opens it
-// (bug_report_form.go): the six fields, the server's version, system and
+// (bug_report_form.go), or in an installed app for the app's own repository
+// (bug_report_apps.go): the six fields, the server's version, system and
 // install filled in, the new-issue link with the draft in it and the issues
 // already there with the same words. It posts nothing: the agent shows the
 // person the draft and posts it, or hands them the link, only on their yes
@@ -35,67 +36,58 @@ func registerMCPBugReportTool(server *mcp.Server, app core.App) {
 		if err != nil {
 			return nil, leafenMCPBugReportOutput{}, err
 		}
-		return nil, draftBugReport(ctx, app, authority.owner(), authority.Resource, input), nil
+		return nil, draftBugReport(ctx, app, bugReportBy{userID: authority.owner(), address: authority.Resource, authority: &authority}, input), nil
 	})
 }
 
-// draftBugReport drafts a report for an agent of the person userID's,
-// connected to the server at address.
-func draftBugReport(ctx context.Context, app core.App, userID, address string, input leafenMCPBugReportInput) leafenMCPBugReportOutput {
+// draftBugReport drafts a report for an agent.
+func draftBugReport(ctx context.Context, app core.App, by bugReportBy, input leafenMCPBugReportInput) leafenMCPBugReportOutput {
 	title := strings.Join(strings.Fields(input.Title), " ")
+	subject := bugReportSubjectOf(ctx, app, by, input)
+	place := subject.place
 	answers := map[string]string{
-		"version": currentServerBuild(app).Build, "system": bugReportSystem(app, input.Client), "service": bugReportPart(input.Service),
-		"data": input.Data, "steps": input.Steps, "result": input.Result, "fix": input.Fix, "details": input.Details,
+		"version": currentServerBuild(app).Build, "system": bugReportSystem(app, input.Client), "service": subject.service,
+		bugReportAppField: subject.line(),
+		"data":            input.Data, "steps": input.Steps, "result": input.Result, "fix": input.Fix, "details": input.Details,
+	}
+	// Leafen's form asks for no app: one Leafen carries is named in its details.
+	if subject.of != nil && place.leafens() {
+		answers["details"] = strings.TrimSpace("App: " + subject.line() + "\n" + input.Details)
 	}
 	draft := leafenMCPBugReportOutput{
-		Title: title, Version: answers["version"], System: answers["system"], Service: answers["service"], Body: bugReportBody(answers),
-		Repository: bugReportForm.Repository, Security: bugReportForm.Security, SimilarSearch: bugReportSearchPage(title),
+		Title: title, Version: answers["version"], System: answers["system"], Service: answers["service"], Body: place.body(answers),
+		Repository: string(place), Similar: []bugReportIssue{}, App: subject.of, Apps: subject.choose,
+		Security: subject.security,
 	}
 	if title == "" {
 		draft.Missing = append(draft.Missing, "Title")
 	}
-	if draft.Service == "" {
+	if draft.Service == "" && subject.of == nil {
 		draft.Parts = bugReportParts()
 	}
-	for _, field := range bugReportForm.Fields {
+	for _, field := range place.fields() {
 		if field.Required && strings.TrimSpace(answers[field.ID]) == "" {
 			draft.Missing = append(draft.Missing, field.Label)
 		}
 	}
-	draft.Personal = bugReportPersonal(app, userID, address, title, input.Data, input.Steps, input.Result, input.Fix, input.Details, input.Client)
-	draft.NewIssueURL, draft.NotInLink = bugReportLink(title, answers)
-	draft.Similar, draft.SimilarNote = bugReportSimilar(ctx, title)
-	draft.Licensed = bugReportLicensed(app, title)
-	draft.Next = bugReportNext(draft)
+	draft.Personal = bugReportPersonal(app, by.userID, by.address, title, input.Data, input.Steps, input.Result, input.Fix, input.Details, input.Client)
+	unsaid := subject.unsaid(title, input.Data, input.Steps, input.Result, input.Fix, input.Details, input.Client, input.Service)
+	if place != "" {
+		draft.NewIssueURL, draft.NotInLink = place.link(title, answers)
+	}
+	switch {
+	case place == "":
+		draft.SimilarNote = "Not searched: nothing of a report that goes nowhere public is sent out."
+	case len(unsaid) > 0:
+		draft.SimilarNote = "Not searched: the report names an app whose repository isn't known here, and GitHub isn't told of it."
+	default:
+		draft.SimilarSearch = place.searchPage(title)
+		draft.Similar, draft.SimilarNote = place.similar(ctx, title)
+	}
+	// The license's private way is Leafen's own: an app's report isn't for it.
+	if place.leafens() {
+		draft.Licensed = bugReportLicensed(app, title)
+	}
+	draft.Next = bugReportNext(draft, subject, unsaid, by.administers(app))
 	return draft
-}
-
-// bugReportNext says what the agent does with the draft.
-func bugReportNext(draft leafenMCPBugReportOutput) string {
-	steps := []string{}
-	if draft.Licensed != nil {
-		steps = append(steps, "This server holds Leafen's commercial license: ask the person whether to send the report privately, by mail to "+
-			draft.Licensed.Mail+" with the license number (the subject in licensed), or as a public issue below whose link they then mail there with the number. "+
-			"By mail their own data may stay; company data (page content, names, addresses, personal data in logs) goes only by mail, never into a public issue.")
-	}
-	if len(draft.Personal) > 0 {
-		steps = append(steps, "Replace with made-up data what looks like "+strings.Join(draft.Personal, ", ")+", then call this again.")
-	}
-	if len(draft.Missing) > 0 {
-		steps = append(steps, "Ask the person, one thing at a time, for what is missing: "+strings.Join(draft.Missing, ", ")+".")
-	}
-	if len(draft.Similar) > 0 {
-		steps = append(steps, "Look at the similar issues with the person: if one is the same problem, suggest adding to it (a comment with what is new) instead of a new issue.")
-	} else {
-		steps = append(steps, "Before a new issue, look through similarSearch for the same symptom.")
-	}
-	steps = append(steps,
-		"Show the person the title and body as they would be posted, in full, and ask whether to post it. Post nothing before their yes.",
-		"On their yes: with a GitHub login (gh), run gh issue create --repo "+draft.Repository+" with the title and the body as it is; "+
-			"without one, give them newIssueUrl to check and submit themselves.")
-	if len(draft.NotInLink) > 0 {
-		steps = append(steps, "The link leaves out "+strings.Join(draft.NotInLink, ", ")+": they paste it from the body into the form.")
-	}
-	steps = append(steps, "If they say no, drop it and don't offer this report again.")
-	return strings.Join(steps, " ")
 }

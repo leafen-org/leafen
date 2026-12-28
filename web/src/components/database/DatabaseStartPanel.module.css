@@ -143,18 +143,12 @@
 .search:focus { outline: none; box-shadow: var(--name-field-ring-focus); }
 /* The search a database opened alone starts with: "입력 값 지우기" over its end,
    2px in, its words 6px in and up to 26px from its end while it holds any;
-   focused, a 2px ring half in and half out. 12px under it the first row,
-   18px the "기존 데이터 소스" a search found, 8px the band where it found none. */
+   focused, a 2px ring half in and half out. 12px under it the first row. */
 .searchBox { position: relative; display: block; margin: 8px; }
 .searchBox > .search { display: block; width: 100%; margin: 0; }
 .searchBox > .search:focus { box-shadow: var(--name-field-ring-focus); }
 .search[data-filled] { padding-inline-end: 26px; }
 .searchBox + .rows > .start:first-child { margin-top: 12px; }
-.searchBox + .rows > .listHeading:first-child { margin-top: 18px; }
-/* What that search found ends on "+ 새 '〈search〉' 데이터 소스" and "CSV 가져오기" in
-   a band of the menu's ground the panel's width, 4px apart from what is
-   over it and 4px around its rows. */
-.foot { margin: 4px -4px 0; padding: 4px; background: var(--bg-elevated); }
 /* The sources' lists, alike in each screen that lists them: a gray
    heading 14px under what is over it, then the sources 1px apart, 9px
    under it — 45px with their place on a second line in the paler gray, 28

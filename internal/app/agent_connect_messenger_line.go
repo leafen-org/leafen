@@ -15,7 +15,7 @@ import (
 // a server that doesn't mount it — the question is as it was.
 
 // messengerServiceName is the messenger's name among the services
-// (internal/messenger.Name).
+// (leafen-messenger/messenger.Name).
 const messengerServiceName = "messenger"
 
 var agentConnectAskMessenger = mcpWords{

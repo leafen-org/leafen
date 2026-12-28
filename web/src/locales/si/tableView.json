@@ -10,6 +10,7 @@
   "editProperty": "ගුණාංගය සංස්කරණය කරන්න",
   "verified": "සත්‍යාපිතයි",
   "verifiedUntil": "{{date}} දක්වා",
+  "verificationExpiredAgo": "කල් ඉකුත් වූයේ {{ago}}",
   "verifiedForTip": "<name>{{name}}</name> විසින් සත්‍යාපනය කර ඇත; වලංගු වන්නේ {{start}} සිට {{end}} ({{time}}) දක්වා",
   "verifiedOnTip": "<name>{{name}}</name> විසින් {{date}} දින සත්‍යාපනය කර ඇත",
   "verificationFilterVerified": "සත්‍යාපිතයි",

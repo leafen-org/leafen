@@ -1,0 +1,8 @@
+/* The box of a link in a file shown in its frame (shared-web linkBox.ts), in the pages' colours. */
+.link-leads {
+  --accent: var(--accent-blue);
+  --copy-by-hand-card: var(--bg-elevated);
+  --copy-by-hand-shadow: var(--shadow-popover);
+  --copy-by-hand-text: var(--text-default);
+  --copy-by-hand-hint: var(--text-secondary);
+}

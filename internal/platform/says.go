@@ -21,45 +21,27 @@ import (
 // language's file, English's where that lacks it, and the plural form the
 // language takes for a number named count.
 
-// localeOf are the languages of Leafen's a tag may name another way.
-var localeOf = map[string]string{"zh": "zh-Hans", "zh-CN": "zh-Hans", "zh-SG": "zh-Hans", "zh-TW": "zh-Hant", "zh-HK": "zh-Hant", "zh-MO": "zh-Hant",
-	"pt": "pt-BR", "no": "nb", "tl": "fil", "iw": "he", "in": "id"}
-
-// localesFor are the files an app may have for a language, the nearest first.
-func localesFor(tag string) []string {
-	names := []string{}
-	for name := tag; name != ""; {
-		if known := localeOf[name]; known != "" {
-			names = append(names, known)
-		}
-		names = append(names, name)
-		cut := strings.LastIndex(name, "-")
-		name = name[:max(cut, 0)]
-	}
-	return names
-}
-
 // locale is one of an app's files of words.
 type locale struct {
 	language string
 	words    map[string]any
 }
 
-// localeIn reads an app's words in a language, false where it has none.
+// localeIn reads an app's words in the language of Leafen's a tag names, false where it has none.
 func (service *Service) localeIn(ctx context.Context, app *installed, tag string) (locale, bool, error) {
-	for _, name := range localesFor(tag) {
-		if !languagePattern.MatchString(name) {
-			continue
-		}
-		file, found, err := service.file(ctx, app.manifest.Slug, localesFolder+name+".json")
-		if err != nil {
-			return locale{}, false, err
-		}
-		if words := map[string]any{}; found && json.Unmarshal(file, &words) == nil {
-			return locale{name, words}, true, nil
-		}
+	name := appwords.LanguageOf(tag)
+	if name == "" {
+		return locale{}, false, nil
 	}
-	return locale{}, false, nil
+	file, found, err := service.file(ctx, app.manifest.Slug, localesFolder+name+".json")
+	if err != nil || !found {
+		return locale{}, false, err
+	}
+	words := map[string]any{}
+	if json.Unmarshal(file, &words) != nil {
+		return locale{}, false, nil
+	}
+	return locale{name, words}, true, nil
 }
 
 // word is the word at a name, in the plural form its count takes; false for none.
@@ -115,17 +97,36 @@ func numberText(number float64) string { return strconv.FormatFloat(number, 'f',
 var valuePlace = regexp.MustCompile(`\{\{\s*([\w.]+)\s*\}\}`)
 
 // filled is a word with its {{name}} places filled, once: what a value holds
-// is never read as a place.
+// is never read as a place. A text people wrote (keptText) and what is filled
+// in right beside it stand a space apart, so that nothing someone else gives
+// becomes the end of an address in it; a value that is empty stands nowhere.
 func filled(word string, values map[string]any) string {
-	return valuePlace.ReplaceAllStringFunc(word, func(place string) string {
-		switch value := values[valuePlace.FindStringSubmatch(place)[1]].(type) {
+	out, end, beside, wasKept := strings.Builder{}, 0, false, false
+	for _, place := range valuePlace.FindAllStringSubmatchIndex(word, -1) {
+		text, kept := word[place[0]:place[1]], false
+		switch value := values[word[place[2]:place[3]]].(type) {
 		case string:
-			return value
+			text = value
 		case float64:
-			return numberText(value)
+			text = numberText(value)
+		case keptText:
+			text, kept = string(value), true
 		}
-		return place
-	})
+		if place[0] > end {
+			beside = false
+		}
+		out.WriteString(word[end:place[0]])
+		end = place[1]
+		if text == "" {
+			continue
+		}
+		if beside && (kept || wasKept) {
+			out.WriteByte(' ')
+		}
+		out.WriteString(text)
+		beside, wasKept = true, kept
+	}
+	return out.String() + word[end:]
 }
 
 // said are the parts of the words an app says by their name — a mail's

@@ -1,7 +1,7 @@
 import type { GraphProperty, GraphRow, GraphRowValue } from "@/contentGraph";
-import { readCSVCheckbox, readCSVNumber } from "@/lib/csvImportModel";
-import { directoryPeople, personName } from "@/lib/peopleDirectory";
-import type { DbProperty, Page } from "@/lib/types";
+import { readCSVCheckbox, readCSVNumber, type CSVColumnDayOrder } from "@/lib/csvImportModel";
+import { directoryInvitees, directoryPeople, personName } from "@/lib/peopleDirectory";
+import type { DbProperty, FileAttachment, Page } from "@/lib/types";
 import { absolutePageUrl } from "@/lib/navigation";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { evaluateFormula, evaluateRollupShownValues, evaluateRollupWithComputedDisplay, formatFormulaValue, formulaDisplay } from "./formula";
@@ -17,8 +17,10 @@ import { rollupShownFunction } from "./rollupPolicy";
 import { rollupFormatProperty, rollupNumberText } from "./rollupNumberDisplay";
 import { valueAsRead } from "./valueAsRead";
 import { copiedDateForProperty, formatDateForProperty, instantOnViewerClock } from "./dateUtils";
-import { pastedDateColumnDayFirst, pastedDateValue } from "./tablePasteDates";
-import { fileAttachmentAddress, normalizeFileAttachments } from "./files";
+import { pastedDateColumnOrder, pastedDateValue } from "./tablePasteDates";
+import { namedIn, nameKey, namedThings, type NamedThings } from "./pastedNames";
+import type { PastedNames } from "./pasteNamesAsked";
+import { fileAttachmentAddress, linkedFile, normalizeFileAttachments } from "./files";
 import { pagesWord } from "@/lib/pagesAddressSpace.mjs";
 
 // Copied cells read: a number "3.5", an option's name, options joined by
@@ -136,7 +138,7 @@ export function tableCellText(property: GraphProperty, row: GraphRow, pages: Tab
     case "rollup":
       return computedValueText(row.id, { ...property, databaseId: property.dataSourceId } as unknown as DbProperty, pages);
     case "created_time":
-      return row.createdAt ? formatDateForProperty(instantOnViewerClock(row.createdAt), property as never) : "";
+      return row.createdAt ? formatDateForProperty(instantOnViewerClock(row.madeAt ?? row.createdAt), property as never) : "";
     case "last_edited_time":
       return row.updatedAt ? formatDateForProperty(instantOnViewerClock(row.updatedAt), property as never) : "";
     case "created_by":
@@ -187,49 +189,59 @@ function storedCellText(property: CopiedProperty, stored: unknown, pages: TableC
 }
 
 const READ_ONLY = new Set(["formula", "rollup", "unique_id", "created_time", "last_edited_time", "created_by", "last_edited_by",
-  "button", "verification", "files", "place"]);
+  "button", "verification", "place"]);
 
-/** Whether a paste writes this column: not what is worked out or is a file. */
+/** Whether a paste writes this column: not what is worked out. A files column takes addresses alone (pastedFiles). */
 export function tableColumnTakesPaste(property: GraphProperty) {
   return !READ_ONLY.has(property.type);
 }
 
-function splitList(text: string) {
-  return text.split(/\s*,\s*/u).map((part) => part.trim()).filter(Boolean);
-}
-
 /**
- * The options pasted text names: its comma pieces, a run of them that is one
- * option's name together taken as that option — one named with a comma
- * before option names held none (optionNameText.ts), as a copy of its cell
- * gives it.
+ * The files a files cell takes from pasted text: one linked file named by its
+ * address, as the add window's link tab makes it, or one for each where the
+ * text is a copy of a files cell, its addresses joined by commas. Null for
+ * other words: no file comes of them, and the cell keeps what it holds.
  */
-function optionsNamedIn(text: string, all: readonly Option[]) {
-  const parts = text.split(",");
-  const chosen: string[] = [];
-  for (let start = 0; start < parts.length;) {
-    let found: Option | undefined;
-    let end = parts.length;
-    for (; end > start && !found; end -= 1) found = byName(all, parts.slice(start, end).join(","));
-    if (found) chosen.push(found.id);
-    start = found ? end + 1 : start + 1;
-  }
-  return chosen;
+export function pastedFiles(text: string): FileAttachment[] | null {
+  const typed = text.trim(), linked = (address: string) => {
+    const file = linkedFile(address);
+    return /\s/u.test(address) || !fileAttachmentAddress(file) ? null : file;
+  };
+  const each = typed.split(/\s*,\s*/u).filter(Boolean).map(linked);
+  if (each.length > 1 && each.every((file) => file !== null)) return each;
+  const one = linked(typed);
+  return one && [one];
 }
 
-function byName<T extends { name: string }>(list: readonly T[], name: string) {
-  const wanted = name.trim().toLocaleLowerCase();
-  return list.find((item) => item.name.trim().toLocaleLowerCase() === wanted);
+/** The options, the people or the pages a column's pasted text may name, read once for all its cells (pastedLines). */
+export function columnNames(property: GraphProperty, pages: TableClipboardPages): NamedThings {
+  if (property.type === "relation") {
+    const target = relationTarget(property);
+    return namedThings(Object.values(pages.pagesById).flatMap((page) => inDatabase(page, target) ? [{ id: page.id, name: page.title ?? "" }] : []));
+  }
+  if (property.type !== "person") return namedThings(options(property));
+  // By a name first, then by an address, those only invited having no other name.
+  const people = directoryPeople();
+  return namedThings([...people.map((person) => ({ id: person.userId, name: person.displayName ?? "" })),
+    ...[...people, ...directoryInvitees()].map((person) => ({ id: person.userId, name: person.email ?? "" }))]);
+}
+
+function inDatabase(page: Page | undefined, databaseId: string | undefined) {
+  return page?.parentType === "database" && page.parentId === databaseId && !page.inTrash;
 }
 
 /**
  * The value pasted text gives a cell of this column, null when its type reads
  * nothing in it; a date's days of two numbers in the order its pasted column
- * reads them (`dayFirst`, tablePasteDates.ts), the cell's own when it is alone.
+ * reads them (`dayOrder`, tablePasteDates.ts), the cell's own when it is alone.
+ * The people and the pages it names that aren't found go to `names`, which
+ * also gives the people found by asking (pasteNamesAsked.ts).
  */
-export function tableCellFromText(property: GraphProperty, text: string, pages: TableClipboardPages, dayFirst?: boolean): GraphRowValue {
+export function tableCellFromText(property: GraphProperty, text: string, pages: TableClipboardPages, dayOrder?: CSVColumnDayOrder, names?: PastedNames,
+  known: () => NamedThings = () => columnNames(property, pages)): GraphRowValue {
   const typed = text.trim();
   const value = (next: unknown): GraphRowValue => ({ type: property.type, value: next });
+  const named = (ids: readonly string[]) => value(ids.length ? ids : null);
   if (!typed) return value(null);
   switch (property.type) {
     case "number":
@@ -238,35 +250,21 @@ export function tableCellFromText(property: GraphProperty, text: string, pages: 
       return value(readCSVCheckbox(typed) ?? false);
     case "select":
     case "status":
-      return value(byName(options(property), typed)?.id ?? null);
-    case "multi_select": {
-      const chosen = optionsNamedIn(typed, options(property));
-      return value(chosen.length ? [...new Set(chosen)] : null);
-    }
-    case "person": {
-      const people = directoryPeople().map((person) => ({ id: person.userId, name: person.displayName ?? "", email: person.email ?? "" }));
-      const chosen = splitList(typed).map((name) => (byName(people, name)
-        ?? people.find((person) => person.email && person.email.toLocaleLowerCase() === name.toLocaleLowerCase()))?.id)
-        .filter((id): id is string => Boolean(id));
-      return value(chosen.length ? [...new Set(chosen)] : null);
-    }
-    case "relation": {
-      const target = relationTarget(property);
-      const rows = Object.values(pages.pagesById)
-        .filter((page) => page.parentType === "database" && page.parentId === target && !page.inTrash)
-        .map((page) => ({ id: page.id, name: page.title ?? "" }));
+      return value(known().byKey.get(nameKey(typed)) ?? null);
+    case "multi_select":
+      return named(namedIn(typed, known()));
+    case "person":
+      return named(namedIn(typed, known(), names?.people, (part) => names?.found.get(nameKey(part))));
+    case "relation":
       // A page's address (as a copy gives it, in either form) or its name.
-      const addressed = (part: string) => {
+      return named(namedIn(typed, known(), names?.pages, (part) => {
         const under = /\/pages\/([^/?#\s]+)/u.exec(part)?.[1];
         const id = /\/p\/([^/?#\s]+)/u.exec(part)?.[1] ?? (under && !pagesWord(under) ? under : undefined);
-        return id ? rows.find((row) => row.id === id) : undefined;
-      };
-      const chosen = splitList(typed).map((name) => (addressed(name) ?? byName(rows, name))?.id).filter((id): id is string => Boolean(id));
-      return value(chosen.length ? [...new Set(chosen)] : null);
-    }
+        return id && inDatabase(pages.pagesById[id], relationTarget(property)) ? id : undefined;
+      }));
     case "date": {
       const dateFormat = (property.config as { dateFormat?: string } | undefined)?.dateFormat;
-      return value(pastedDateValue(typed, dateFormat, dayFirst ?? pastedDateColumnDayFirst([typed], dateFormat)));
+      return value(pastedDateValue(typed, dateFormat, dayOrder ?? pastedDateColumnOrder([typed], dateFormat)));
     }
     default:
       return value(typed);

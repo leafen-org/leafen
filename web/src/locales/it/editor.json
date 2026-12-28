@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Impossibile creare il database",
   "pasteRefused": "Il contenuto degli appunti è troppo grande, ha un annidamento troppo profondo o non è supportato. Non è stato incollato nulla. Copia una sezione più piccola e riprova.",
+  "pasteOnDatabasePage": "Qui puoi incollare solo elementi copiati da questo database. Per incollare qualsiasi altra cosa, apri una pagina e incollala al suo interno.",
   "pasteTooLarge": "Non è stato incollato nulla: un singolo incollaggio può contenere fino a {{lines}} righe. Incolla in più parti oppure importalo come file.",
   "pasteLimits": "Visualizza i limiti",
   "starter": {

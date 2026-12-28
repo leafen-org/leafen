@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { ChevronLeft, ChevronRight } from "@/icons/leafen";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { Page, TextSpan } from "@/lib/types";
 import { inlineSign } from "@/lib/readingDirection";
 import { InfoIcon } from "../icons";
@@ -46,7 +47,7 @@ export function RowPagePinnedProperties({ pinned, properties, labels, icons, val
   valueRow: Page;
   editableRow?: Page;
   propertyValueContext: PropertyValueReadContext;
-  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[]) => void;
+  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[], typedOn?: TitleValue | null) => void;
   propertyCellEnvironment?: PropertyCellEnvironment;
   details?: RowPageDetails;
   menu?: PinnedPropertyMenu;

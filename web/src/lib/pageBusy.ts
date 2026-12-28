@@ -161,9 +161,9 @@ export function usePageBusy(pageId: string | null | undefined): string | null {
   return useSyncExternalStore(follow, () => (pageId && busy?.pageId === pageId ? busy.reason : null), () => null);
 }
 
-/** Whether the page shows held by an operation now, and each time that changes till the returned stop, as usePageBusy says it. */
+/** Whether the page shows closed to edits by an operation now, and each time that changes till the returned stop, as usePageBusy says it. */
 export function followPageHeld(pageId: string, heard: (held: boolean) => void): { held: () => boolean; stop: () => void } {
-  const held = () => busy?.pageId === pageId;
+  const held = () => busy?.pageId === pageId && busy.reason !== pageBusyDatabaseMovingBack;
   let was = held();
   const stop = follow(() => { if (held() !== was) heard(was = held()); });
   return { held, stop };
@@ -242,11 +242,27 @@ export function keepingHeldRefusal<Value>(read: () => Promise<Value>): { read: (
 // undo_hold_reading.go): the page says so in a band while it lasts
 // (components/page/PageHeldBackBand.tsx), where any other hold, over in a
 // moment, is said once.
-const HELD_BACK = ["movingBack", "workspaceMovingBack"] as const;
+// "databaseMovingBack" is a page whose own blocks are all back and only one of
+// whose databases is not: it is edited as ever, that database alone read only
+// (lib/heldDatabases.ts), and nothing takes the page whole meanwhile.
+const HELD_BACK = ["movingBack", "workspaceMovingBack", "databaseMovingBack"] as const;
+/** The hold of a page that takes edits, all but of the database being moved back. */
+export const pageBusyDatabaseMovingBack = "databaseMovingBack";
 
 /** The reason, where it is a move stuck on its way back; null for any other hold, or none. */
 export function heldBackReason(reason: string | null | undefined): (typeof HELD_BACK)[number] | null {
   return HELD_BACK.find((each) => each === reason) ?? null;
+}
+
+/**
+ * The move stuck on its way back that refused a request, or null for any other
+ * failure. Such a hold lasts till a later try works, or an update or an
+ * administrator ends it, so what it refused is told, as a lock's is, and
+ * doesn't wait for it (nativePageMutationFailure.ts).
+ */
+export function heldBackRefusal(error: unknown): (typeof HELD_BACK)[number] | null {
+  const cause = isPageBusyRefusal(error) ? errorField(error, "causeKey") : null;
+  return typeof cause === "string" ? heldBackReason(cause) : null;
 }
 
 /** The page's notice for a reason. */

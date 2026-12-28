@@ -13,14 +13,17 @@ import (
 // acts on it, as one deleted for good meanwhile isn't: both read as not
 // found. The trash's actions tell them apart by where the database is now.
 // Asked to restore it again, the trash is answered with where it is, as its
-// restore answers, and opens it there, as a page restored elsewhere opens;
-// asked to delete it for good, it is refused as restored meanwhile, and the
-// database stays. One deleted for good stays not found.
+// restore answers, told so (alreadyBack), and opens it there, as a page
+// restored elsewhere opens; asked to delete it for good, it is refused as
+// restored meanwhile, and the database stays. One deleted for good stays not
+// found.
 
 // deletedDatabaseBackSince is where a database the trash names by `id` is
 // now, back out of the trash on a page of the workspace the person may
 // change: its block on that page, or, for a data source its database kept in
 // the trash where it stands, that database, opened at the source's first view.
+// On its way from one page to another it is on neither for a moment, and is
+// where it goes: read as gone for good then, it was refused.
 func deletedDatabaseBackSince(app core.App, userID, workspaceID, id string) (deletedDatabaseRestored, bool, error) {
 	place := struct {
 		PageID   string `db:"page_id"`
@@ -38,6 +41,11 @@ func deletedDatabaseBackSince(app core.App, userID, workspaceID, id string) (del
 		JOIN {{leafen_database_containers}} AS [[container]] ON [[container]].[[id]] = [[member]].[[container_id]]
 		WHERE [[member]].[[data_source_id]] = {:id} AND [[container]].[[workspace_id]] = {:workspaceId}
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_data_source_trash_in_place}} WHERE [[data_source_id]] = {:id})
+		UNION ALL
+		SELECT [[move]].[[destination_page_id]], [[item]].[[block_id]], '' FROM {{leafen_block_move_jobs}} AS [[move]]
+		JOIN {{leafen_jobs}} AS [[base]] ON [[base]].[[id]] = [[move]].[[job_id]] AND [[base]].[[status]] = 'queued'
+		JOIN {{leafen_block_move_items}} AS [[item]] ON [[item]].[[job_id]] = [[move]].[[job_id]] AND [[item]].[[block_id]] = {:id}
+		WHERE [[move]].[[workspace_id]] = {:workspaceId} AND [[move]].[[operation]] = 'move' AND [[move]].[[phase]] NOT IN ('completed', 'failed')
 		LIMIT 1
 	`).Bind(dbx.Params{"id": id, "type": graphBlockTypeInlineDatabase, "workspaceId": workspaceID}).One(&place)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -56,7 +64,7 @@ func deletedDatabaseBackSince(app core.App, userID, workspaceID, id string) (del
 	if authorization.Workspace.WorkspaceID != workspaceID || authorization.Page.GetBool("in_trash") {
 		return deletedDatabaseRestored{}, false, nil
 	}
-	back := deletedDatabaseRestored{PageID: place.PageID, BlockID: place.BlockID}
+	back := deletedDatabaseRestored{PageID: place.PageID, BlockID: place.BlockID, AlreadyBack: true}
 	if place.SourceID != "" {
 		// dropped read: where the database opens only; unread, it opens at its database
 		if view, err := firstViewOfSourceIn(app, place.BlockID, place.SourceID); err == nil {

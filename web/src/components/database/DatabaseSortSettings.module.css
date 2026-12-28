@@ -39,6 +39,12 @@
 :global([data-view-settings-screen="sort"]) .addWrap {
   margin-top: 3px;
 }
+/* The viewer's own sorts' rows (DatabaseOwnQueryRows) stand apart from "정렬
+   제거", their line 28 under its row, so a press meant for one isn't the
+   other's. */
+:global([data-view-settings-screen="sort"]) .list > [data-own-view-query] {
+  margin-top: 27px;
+}
 
 .handle {
   display: inline-flex;

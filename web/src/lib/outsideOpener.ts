@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPackagedClient } from "./packagedClient";
 import { openOutsidePage } from "./outsidePage";
+import { openTabAhead, sendTabOn } from "../../../shared-web/src/tabAhead";
 
 /**
  * A page outside Leafen the person goes on to after a press, whose address
@@ -8,8 +9,8 @@ import { openOutsidePage } from "./outsidePage";
  * public address (2026-10-27: the person was left looking at a waiting line
  * and a button to find). Pressed, Leafen opens each address as it comes, once:
  * the desktop and phone apps hand it to the computer's browser; a page opens
- * an empty tab at the press — a tab opened later is a blocked pop-up — and
- * puts the first address in it, closing it if none comes. A browser cuts the
+ * a tab at the press — a tab opened later is a blocked pop-up — and sends it
+ * to the first address, closing it if none comes. A browser cuts the
  * tab off from Leafen as soon as it leaves for another site (Leafen's pages,
  * and Tailscale's own, keep their windows to their own sites), so a page's
  * next address — the page that allows the address, after the sign-in — is
@@ -18,7 +19,7 @@ import { openOutsidePage } from "./outsidePage";
  * Only a press opens anything: a screen opened on a sign-in already waiting
  * shows its button. "Opened" is said only of a tab that did open, or once
  * the person pressed the button. The page outside isn't told the server's
- * address (sendOn).
+ * address (2026-11-11: Tailscale's sign-in was; shared-web/src/tabAhead.ts).
  */
 export function useOutsideOpener(address: string, finished: boolean) {
   const armed = useRef(false);
@@ -31,7 +32,7 @@ export function useOutsideOpener(address: string, finished: boolean) {
     // The app opens addresses in the system's browser; a browser opens its
     // tab now, in the click's turn, or its blocker stops it later.
     if (isPackagedClient() || (tab.current && !tab.current.closed)) return;
-    tab.current = window.open("", "_blank");
+    tab.current = openTabAhead();
     if (tab.current) tab.current.opener = null;
   }, []);
 
@@ -51,7 +52,7 @@ export function useOutsideOpener(address: string, finished: boolean) {
     }
     // A tab lost or closed leaves the button to press.
     if (tab.current && !tab.current.closed) {
-      sendOn(tab.current, address);
+      sendTabOn(tab.current, address);
       setOpened(address);
     }
   }, [address]);
@@ -65,25 +66,4 @@ export function useOutsideOpener(address: string, finished: boolean) {
   const pressed = useCallback(() => setOpened(address), [address]);
 
   return { prepare, settle, pressed, opened: Boolean(address) && opened === address };
-}
-
-/**
- * Sends the tab on without this page's address as the referrer (2026-11-11:
- * Tailscale's sign-in was sent the server's address). A tab this page sends on
- * goes with this page's referrer policy as it is when the navigation starts —
- * the tab's own page, Tailscale's once signed in, can't be reached to send it
- * — so the page says "no-referrer" for that moment only, then the browsers'
- * default again (Leafen's page sets none of its own).
- */
-function sendOn(tab: Window, address: string) {
-  const policy = document.createElement("meta");
-  policy.name = "referrer";
-  policy.content = "no-referrer";
-  document.head.append(policy);
-  try {
-    tab.location.href = address;
-  } finally {
-    policy.content = "strict-origin-when-cross-origin";
-    policy.remove();
-  }
 }

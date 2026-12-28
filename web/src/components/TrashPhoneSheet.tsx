@@ -32,8 +32,8 @@ export type TrashEntry = {
   deleteForever?: () => void;
   /**
    * Why the reader may not delete it forever, said on its dim delete as the
-   * trashed page's band says it: the workspace's owner alone may,
-   * or an active legal hold keeps it.
+   * trashed page's band says it: the workspace's owner alone may, the page
+   * takes more of them (deleteClosed), or an active legal hold keeps it.
    */
   deleteRefused?: string;
 };

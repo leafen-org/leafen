@@ -21,9 +21,10 @@ import (
 // policy and their sign-in rule, ends with their account, and is named on
 // what the app changes. The connection itself is the permission — the app's
 // id in app_install_id, what it was let do in oauth_scope
-// (account.AppAccess) — so nothing else says an app may act as someone. It
-// has no key: only a call the server makes for the app goes under it
-// (person_app_calls.go).
+// (account.AppAccess) — so nothing else says an app may act as someone, and one
+// thing alone holds it back: the app may send what it sees further since than
+// they were told (Service.AppOutgrown). It has no key: only a call the server
+// makes for the app goes under it (person_app_calls.go).
 
 // personAppPrefix starts the id of an app of the platform ("app:" and the id its maker gave it);
 // a page plugin's install has an id of letters and digits.
@@ -43,6 +44,7 @@ func (key userKeyAuthority) pagePlugin() bool { return key.AppInstallID != "" &&
 func personApps(app core.App) account.Apps {
 	return account.Apps{
 		Services: personAppServices,
+		Off:      personAppServiceOff,
 		Allowed: func(ctx context.Context, appID, userID string) (account.AppAccess, bool, error) {
 			_, access, found, err := personAppConnection(ctx, app, appID, userID)
 			return access, found, err
@@ -71,7 +73,7 @@ func personApps(app core.App) account.Apps {
 // requests and answers now, once each.
 func personAppServices(ctx context.Context) []account.AppService {
 	offered := []account.AppService{{Name: account.AppPages, Title: "Pages"}}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		named := slices.ContainsFunc(offered, func(each account.AppService) bool { return each.Name == service.Name })
 		if service.Apps != nil && !named && serviceAnswers(ctx, service) {
 			offered = append(offered, account.AppService{Name: service.Name, Title: service.Title, Says: service.AppsSay})
@@ -80,8 +82,53 @@ func personAppServices(ctx context.Context) []account.AppService {
 	return offered
 }
 
-// personAppConnection is the connection a person let an app act as them by.
+// personAppServiceOff is a mounted service that takes apps' requests and is
+// off, as people call it.
+func personAppServiceOff(name string) (account.AppService, bool) {
+	if ServiceOn(name) {
+		return account.AppService{}, false
+	}
+	for _, service := range mountedServices {
+		if service.Name == name && service.Apps != nil {
+			return account.AppService{Name: name, Title: serviceTitle(name), Says: service.AppsSay}, true
+		}
+	}
+	return account.AppService{}, false
+}
+
+// personAppConnection is the connection a person let an app act as them by,
+// and what it may do now: nothing, the connection still there, once the app
+// outgrew what they let it, till they are asked again. All that an app may do
+// as someone is read here.
 func personAppConnection(ctx context.Context, app core.App, appID, userID string) (id string, access account.AppAccess, found bool, err error) {
+	id, access, found, err = keptPersonAppConnection(ctx, app, appID, userID)
+	if err != nil || !found {
+		return id, access, found, err
+	}
+	for _, service := range servicesOn() {
+		if service.AppOutgrown == nil {
+			continue
+		}
+		if outgrown, err := service.AppOutgrown(ctx, appID, userID); err != nil || outgrown {
+			return id, account.AppAccess{}, err == nil, err
+		}
+	}
+	return id, access, true, nil
+}
+
+// appPicturesOutside is what the service that installs apps says of the
+// pictures one shows from outside (Service.AppPictures).
+func appPicturesOutside(ctx context.Context, person account.Identity, addresses []string) (string, error) {
+	for _, service := range servicesOn() {
+		if service.AppPictures != nil {
+			return service.AppPictures(ctx, person, addresses)
+		}
+	}
+	return "The app isn't installed.", nil
+}
+
+// keptPersonAppConnection is that connection as they let it, whatever holds it back.
+func keptPersonAppConnection(ctx context.Context, app core.App, appID, userID string) (id string, access account.AppAccess, found bool, err error) {
 	granted := ""
 	err = app.DB().NewQuery(`SELECT [[id]], [[oauth_scope]] FROM {{leafen_mcp_connections}}
 		WHERE [[owner_id]] = {:owner} AND [[app_install_id]] = {:app} AND [[revoked_at]] = 0 ORDER BY [[created]] DESC LIMIT 1`).
@@ -253,7 +300,7 @@ func allowPersonApp(ctx context.Context, app core.App, by account.App, userID st
 		if err != nil {
 			return err
 		}
-		id, _, found, err := personAppConnection(ctx, tx, by.ID, userID)
+		id, _, found, err := keptPersonAppConnection(ctx, tx, by.ID, userID)
 		if err != nil {
 			return err
 		}

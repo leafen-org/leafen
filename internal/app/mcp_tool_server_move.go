@@ -32,7 +32,8 @@ func leafenMCPServerMoveInstructions(language string) string {
 		"The person makes a code on the new server (" + mcpScreen(language, "serverAdmin", "serverRestore", "serverMoveIn") + ") and pastes it into " +
 		"the old server's " + mcpScreen(language, "serverMove") + " themselves: never ask for the code in the chat. From then the old server takes no changes " +
 		"and gives its address to the new server, which starts again with everything. On the new server, receiving.state \"moved\" with expected and actual " +
-		"counts tells whether everything arrived. Afterwards the person switches their apps and phones to the new server (the old server's band opens it), " +
+		"counts tells whether everything arrived: compare services too, each service's kind by kind (one missing on a side holds none; unread is a count " +
+		"nobody has, never none; without servicesCounted the old server, an earlier version, counted no services: look in them with the person). Afterwards the person switches their apps and phones to the new server (the old server's band opens it), " +
 		"gives outside agents the new connection text (" + mcpScreen(language, "settings", "agents") + ") and checks the new server's backup place. " +
 		"The old server stays, reading only; deleting it is the person's own decision."
 }

@@ -12,6 +12,7 @@ import {
   type MarkdownPasteBounds,
   type MarkdownPasteContext,
 } from "./markdownPasteBudget";
+import { rowsBackInTables } from "./looseTableRows";
 import type { PastedBlock } from "./markdownPasteTypes";
 import { otherServerBlock, pastedContent, type OtherServerCopy } from "./otherServerBlocks";
 import { broughtFileOf } from "./pastedFileCopies";
@@ -95,7 +96,9 @@ function normalizeInternalBlocks(values: unknown[], context: MarkdownPasteContex
     const frame = stack.pop();
     if (!frame) break;
     if (frame.kind === "finalize") {
-      if (frame.children.length > 0) frame.block.children = frame.children;
+      if (frame.children.length > 0) {
+        frame.block.children = frame.block.type === "table" ? frame.children : rowsBackInTables(frame.children);
+      }
       continue;
     }
     const value = frame.value;
@@ -128,7 +131,7 @@ function normalizeInternalBlocks(values: unknown[], context: MarkdownPasteContex
       });
     }
   }
-  return roots;
+  return rowsBackInTables(roots);
 }
 
 export function parseInternalPastedBlocks(
@@ -146,11 +149,12 @@ export function parseInternalPastedBlocks(
       !matchesInternalClipboardGeneration(payload, data, context) ||
       !Array.isArray(payload.blocks)
     ) return [];
+    const from = otherServerCopy(payload);
     // A page's link copy pastes as the address it is, copied here or on another server, as one copied from another
     // app: where it lands takes it as an address — a line of text offers its "붙여넣기 형식" menu, the page's mention
-    // first (PastedLinkMenu), its HTML naming the link for other apps alone.
-    if (payload.pageLink === true) return [];
-    const from = otherServerCopy(payload);
+    // first (PastedLinkMenu), its HTML naming the link for other apps alone. One copied here by its keys is the
+    // page's mention (copyPageLinkAsMention).
+    if (payload.pageLink === true && (from || payload.mention !== true)) return [];
     return normalizeInternalBlocks(payload.blocks, context, from, from ? null : copyWorkspace(payload));
   } catch (error) {
     if (error instanceof RangeError) throw error;
@@ -185,8 +189,8 @@ export function internalPasteSource(data: DataTransfer, bounds: MarkdownPasteBou
     const payload = JSON.parse(raw) as unknown;
     if (!isRecord(payload) || !matchesInternalClipboardGeneration(payload, data, context) || !isRecord(payload.source)) return null;
     // Blocks of another server's page have nothing here to sync with or link to, nor cut ones, which
-    // move: a paste of cut blocks on another page offers no choice.
-    if (otherServerCopy(payload) || payload.source.cut === true) return null;
+    // move: a paste of cut blocks on another page offers no choice. Nor do words chosen over lines, whose blocks hold more than them.
+    if (otherServerCopy(payload) || payload.source.cut === true || payload.source.words === true) return null;
     const { pageId, blockIds, workspaceId } = payload.source;
     if (!validId(pageId) || !Array.isArray(blockIds) || blockIds.length === 0 || blockIds.length > bounds.maxBlocks || !blockIds.every(validId)) return null;
     return { pageId, blockIds, ...validId(workspaceId) ? { workspaceId } : {} };

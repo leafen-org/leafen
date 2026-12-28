@@ -102,7 +102,13 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
       // in its box, went across the page, needed only the text's 545 there
       // and came back, every 0.4s for ever.
       const table = scroller.closest('[data-database-page="true"]') ? null : scroller.firstElementChild;
-      const need = table ? Math.max(columnsWidth + addColumnWidth(table),
+      // A reader's has no "+ ⋯", and its lines run on for its room all the same
+      // (READER_ROOM) where its columns fit the text; wider ones end at their last,
+      // and so do a phone's, which would scroll sideways to that room alone.
+      const added = table ? addColumnWidth(table) : 0;
+      const lines = table && !added && columnsWidth <= box.width && scroller.matches('[data-table-scroll]:not([data-phone="true"] *)')
+        ? columnsWidth + READER_ROOM : 0;
+      const need = table ? Math.max(columnsWidth + added, lines,
         parseFloat(getComputedStyle(table).getPropertyValue("--table-least")) || 0) : columnsWidth;
       const pageWidth = page.clientWidth;
       // It fits when its box holds it: the box starts 8px into the text and
@@ -120,15 +126,13 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
       // 96px, where the text still keeps 96, so there the box stands a little
       // right of the page. At the page's edge where the margin is less, on a
       // full width page and on a database's own page, whose text is not
-      // centred.
-      // On a phone it stands as on a centred page, its margin the text's less
-      // 2, so its box starts 6px left of the screen and that margin follows
-      // "⋯".
+      // centred. A phone's is never centred either, held sideways too: its box
+      // is the screen's width, from one side of it to the other.
       const margin = (pageWidth - 708) / 2;
       const centred = margin >= CENTRED_MARGIN_FROM
-        && !scroller.closest('[data-full-width="true"], [data-database-page="true"]');
-      const edge = centred ? Math.round((margin + 8 - offset) * 10) / 10 : scroller.closest('[data-phone="true"]') ? 6 : 0;
-      const across = { offset, pageWidth, edge, room: box.width, gutterRoom: offset };
+        && !scroller.closest('[data-full-width="true"], [data-database-page="true"], [data-phone="true"]');
+      const edge = centred ? Math.round((margin + 8 - offset) * 10) / 10 : 0;
+      const across = { offset, pageWidth, edge, room: box.width, gutterRoom: offset, lines };
       carried.set(section, across);
       holdStyleWrite(() => writeWide(scroller, across));
     };
@@ -156,11 +160,14 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
   }); }, [ref, columnsWidth, wide]);
 }
 
+/** What a reader's table keeps after its last column: the width of the "+" and "⋯" an editor has there. */
+const READER_ROOM = 64;
+
 /** The least centred margin a wide table is laid by. */
 const CENTRED_MARGIN_FROM = 88.5;
 
-/** How a view's box is drawn: across the page by its measures and its box's width (room), in its box ("boxed"), or as it is (null). */
-type WideDrawing = { offset: number; pageWidth: number; edge: number; room: number; gutterRoom: number } | "boxed" | null;
+/** How a view's box is drawn: across the page by its measures and its box's width (room), a reader's rows as wide as its lines, in its box ("boxed"), or as it is (null). */
+type WideDrawing = { offset: number; pageWidth: number; edge: number; room: number; gutterRoom: number; lines: number } | "boxed" | null;
 
 // The motion each table waits for before it takes the place it settles at.
 const awaited = new WeakMap<HTMLElement, Animation>();
@@ -185,12 +192,15 @@ function heldAcross(scroller: HTMLElement, again: () => void) {
   const read = (name: string) => parseFloat(scroller.style.getPropertyValue(name));
   const held = { offset: read("--page-wide-offset"), edge: read("--page-wide-edge"), gutterRoom: read("--page-wide-gutter-room") };
   if (![held.offset, held.edge, held.gutterRoom].every(Number.isFinite)) return null;
+  const lines = parseFloat(gridOf(scroller)?.style.getPropertyValue("--table-lines") ?? "") || 0;
   if (awaited.get(scroller) !== motion) {
     awaited.set(scroller, motion);
     motion.finished.then(again, again);
   }
-  return held;
+  return { ...held, lines };
 }
+
+const gridOf = (scroller: HTMLElement) => scroller.querySelector<HTMLElement>(":scope > [role='grid']");
 
 // Each database's last worked out (by its inline section, which its views share).
 const carried = new WeakMap<Element, WideDrawing>();
@@ -241,11 +251,16 @@ function writeWide(scroller: HTMLElement, drawing: WideDrawing) {
   // stylesheet works it out on the scroller: WebKit (the Mac app, Safari, iOS)
   // kept what the table took of it with `inherit` as it changed, its first
   // column where the page's earlier width put it.
-  const table = scroller.querySelector<HTMLElement>(":scope > [role='grid']");
-  const pad = across && `calc(${across.offset + across.edge}px - var(--table-gutter-width))`;
-  if (!table || (table.style.getPropertyValue("--table-scroll-pad") || null) === pad) return;
-  if (pad === null) table.style.removeProperty("--table-scroll-pad");
-  else table.style.setProperty("--table-scroll-pad", pad);
+  const table = gridOf(scroller);
+  const ofTable: Record<string, string | null> = {
+    "--table-scroll-pad": across && `calc(${across.offset + across.edge}px - var(--table-gutter-width))`,
+    "--table-lines": across?.lines ? `${across.lines}px` : null,
+  };
+  for (const [name, value] of table ? Object.entries(ofTable) : []) {
+    if ((table!.style.getPropertyValue(name) || null) === value) continue;
+    if (value === null) table!.style.removeProperty(name);
+    else table!.style.setProperty(name, value);
+  }
 }
 
 /** Blink (Chrome, Edge, Android's web views): its user agent names Chrome, a headless one's HeadlessChrome; WebKit's (Safari, the Mac app, iOS) and Gecko's don't. */

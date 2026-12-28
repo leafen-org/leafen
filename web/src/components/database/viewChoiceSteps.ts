@@ -182,6 +182,14 @@ export function chooseAllInView(root: HTMLElement | null, ownPage: boolean, choo
 /** An item's own parts ⌘A with none chosen goes from as from a chosen one: a row's box or handle, a card or list row, a list row's handle. */
 const VIEW_ITEM_PART = "[data-table-row-select], [data-row-menu-handle], [data-card-choice], [data-card-handle-for]";
 
+/**
+ * A link that keeps the focus of the press that opened it elsewhere — a cell's
+ * address, a bookmark — as the person comes back: ⌘A there is its view's or
+ * its page's, or the browser chose the whole screen, menus and all, and a copy
+ * began with "본문으로 건너뛰기".
+ */
+export const PRESSED_LINK = "a[href]";
+
 /** Tells the page around the view that ↑ or ↓, Shift with them or not, went past its items; whether the page took it. */
 export function choiceOut(root: HTMLElement | null, down: boolean, shift = false) {
   return Boolean(root) && !root!.dispatchEvent(new CustomEvent<ViewChoiceOut>(VIEW_CHOICE_OUT, { bubbles: true, cancelable: true, detail: { down, shift } }));
@@ -206,7 +214,7 @@ export function chooseInView(holder: Element | null, edge: ViewChoiceIn["edge"])
  * `choose` chooses one item and shows it. ⌘A with none chosen goes as
  * chooseAllInView says (`chooseAll` choosing every item): from the page
  * itself on a database that is its page's, or from an item's own part, as a
- * row's box Escape left the focus on.
+ * row's box Escape left the focus on or a link in it (PRESSED_LINK).
  */
 export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head, ownPage, afterBox = false, enabled = true }: {
   root: RefObject<HTMLElement | null>;
@@ -243,11 +251,12 @@ export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head
         && keysReachSurfaceOf(root.current);
       if (chooseAllKey(event) && !event.defaultPrevented && !imeComposing(event)) {
         // Not text being written: a database drawn in a page's text stands in its editable root.
-        const onItem = target instanceof HTMLElement && root.current?.contains(target) && target.closest(VIEW_ITEM_PART)
+        const onItem = target instanceof HTMLElement && root.current?.contains(target) && target.closest(`${VIEW_ITEM_PART}, ${PRESSED_LINK}`)
           && !target.isContentEditable && !target.closest("input:not([type=checkbox]), textarea, select");
         if (!(ownPage && onPage) && !onItem) return;
         event.preventDefault();
         event.stopPropagation();
+        if (target?.matches(PRESSED_LINK)) target.blur();
         chooseAllInView(root.current, ownPage, () => latest.current.chooseAll(), () => {});
         return;
       }

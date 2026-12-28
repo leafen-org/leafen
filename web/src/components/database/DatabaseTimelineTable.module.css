@@ -118,6 +118,10 @@
   color: var(--text-secondary);
   font-size: 14px;
 }
+/* Held at the page's top, its ground's strip there has its top line on it. */
+.timelineTableHead[data-sticky-head] {
+  --sticky-head-ground: linear-gradient(var(--border-subtle) 0 0) 0 100% / 100% 1px no-repeat, var(--bg-app);
+}
 /* Held at the page's top over its rows (useStickyViewHeads), on the page's ground. */
 .timelineTablePane > .timelineTableHead {
   background: var(--bg-app);
@@ -299,17 +303,17 @@
   color: var(--text-default);
   outline: none;
 }
-.timelineTableRow > span:not([data-emoji-glyph]) {
+.timelineTableRowIcon { display: inline-flex; flex: none; }
+.timelineTableRow > span:not([data-emoji-glyph], .timelineTableRowIcon) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Its comment count 5px after the name, kept whole. */
+/* Its comment count right after the name, as far from it as a table's, kept whole. */
 .timelineTableCell[data-title="true"] > [data-row-comment-count],
 .timelineTableRow > [data-row-comment-count] {
   flex: none;
-  margin-inline-start: -1px;
   overflow: visible;
 }
 /* A group's name keeps its width. On the days its head runs the canvas's
@@ -328,6 +332,18 @@
    over the row. */
 .timelineTableTreeRow {
   position: relative;
+}
+/* A row the view has no more, drawn on while its value is written: the value's box alone shows, where it opened (useHeldCellEditor). */
+.timelineTableTreeRow[data-row-held-out="true"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--timeline-table-inset);
+  /* As wide as the rows, wider than their pane shows where it scrolls. */
+  width: var(--timeline-table-width, 280px);
+  visibility: hidden;
+}
+.timelineTableTreeRow[data-row-held-out="true"] > .timelineTableCell > .cellEditor[data-cell-editor-held="true"] {
+  visibility: visible;
 }
 /* A table row's "+" 44px before it, shown as its ⠿ is. */
 .timelineRowAdd {

@@ -12,6 +12,7 @@ import {
 import type { InlineSlashKind, SlashAction, SlashGroup } from "./blockDefinitions";
 import { embedService } from "./embedServices";
 import { blockColorStyle } from "./blockHandleModel";
+import type { BlockTurnChoice } from "./blockTurnInto";
 
 type PreservedBlockIconType = GraphBlockType
   | "heading_1"
@@ -63,17 +64,21 @@ type BlockIconDefinition = {
   app?: unknown;
   /** "페이지 위치:" of "Turn into". */
   pageIn?: true;
+  /** How many columns a columns item makes. */
+  columnCount?: number;
   type: PreservedBlockIconType;
 };
 
 type Props = {
-  def?: Pick<BlockIconDefinition, "id" | "databaseView" | "glyph" | "group" | "inline" | "action" | "colorToken" | "content" | "app" | "pageIn" | "type">;
+  def?: Pick<BlockIconDefinition, "id" | "databaseView" | "glyph" | "group" | "inline" | "action" | "colorToken" | "content" | "app" | "pageIn" | "columnCount" | "type">;
   type?: PreservedBlockIconType;
+  /** How many columns the icon of a column list shows, two unless told. */
+  columns?: number;
   glyph?: string;
   size?: LeafenIconSize;
 };
 
-export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
+export function BlockIcon({ def, type, columns, glyph, size = "regular" }: Props) {
   const blockType = type ?? def?.type;
   const fallback = glyph ?? def?.glyph ?? "¶";
 
@@ -152,10 +157,7 @@ export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
   if (blockType === "synced_block") return <SyncedBlockIcon size={size} aria-hidden="true" />;
   if (blockType === "button") return <ButtonBlockIcon size={size} aria-hidden="true" />;
   if (blockType === "tab") return <TabsIcon size={size} aria-hidden="true" />;
-  if (blockType === "column_list") {
-    const count = Number(def?.id?.match(/^column_list_(\d)$/)?.[1] ?? 2);
-    return <ColumnsSplitIcon count={count} size={size} aria-hidden="true" />;
-  }
+  if (blockType === "column_list") return <ColumnsSplitIcon count={columns ?? def?.columnCount} size={size} aria-hidden="true" />;
   if (blockType === "table" || blockType === "table_row") return <TableIcon size={size} aria-hidden="true" />;
   if (blockType === "image") return <ImageBlockIcon size={size} aria-hidden="true" />;
   if (blockType === "video") return <VideoBlockIcon size={size} aria-hidden="true" />;
@@ -171,4 +173,9 @@ export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
   if (blockType === "file") return <PaperclipBlockIcon size={size} aria-hidden="true" />;
 
   return <>{fallback}</>;
+}
+
+/** What a choice of "전환" turns a block into, in every list of them: as many columns as it makes, a page's link for "페이지 위치:". */
+export function TurnChoiceIcon({ choice, size }: { choice: Pick<BlockTurnChoice, "type" | "columns" | "placeIn">; size?: LeafenIconSize }) {
+  return <BlockIcon type={choice.placeIn ? "link_to_page" : choice.type} columns={choice.columns} size={size} />;
 }

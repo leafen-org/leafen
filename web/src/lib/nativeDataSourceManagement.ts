@@ -137,6 +137,17 @@ export function databaseBlockTabs(block: GraphBlock, views: readonly GraphView[]
 }
 
 /**
+ * The tab a database block shows once a view of `dataSourceId` is gone from
+ * `views`: the next of that source, else its first; none of a source sent to
+ * the trash with its views.
+ */
+export function databaseTabAfter(block: GraphBlock, views: readonly GraphView[], dataSourceId: string) {
+  const gone = Array.isArray(block.content.trashedWithViewsDataSourceIds) ? block.content.trashedWithViewsDataSourceIds : [];
+  const tabs = databaseBlockTabs(block, views).filter((view) => view.containerId || !gone.includes(view.dataSourceId));
+  return tabs.find((view) => view.dataSourceId === dataSourceId) ?? tabs[0];
+}
+
+/**
  * The own sources a database block lists wherever sources are offered or
  * named — "데이터 소스 관리", a view's or a widget's "데이터베이스", a
  * dashboard's first widget: none for a view block, whose unnamed source only

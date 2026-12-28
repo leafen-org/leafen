@@ -140,7 +140,7 @@ func (p *pocketBaseYgoPersistence) finishPageHistoryRestore(
 ) ([]string, error) {
 	// A version from before 2026-11-21 may hold blocks under a synced
 	// copy, which go where they are seen (applyStoredContentGraphMutation).
-	p.bringSyncedCopyLeftoversIntoSight(pageID)
+	p.settleStoredBlocks(pageID)
 	// A database page's property values follow its body, as its values
 	// route writes them; a repeated request writes them again.
 	if err := p.restoreDatabaseRowPageHistoryValues(ctx, actorID, pageID, versionID, input.RequestID); err != nil {

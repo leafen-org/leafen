@@ -288,7 +288,7 @@ func noteDatabaseRowBodyChangeAt(
 // person can read the row; it takes edits only from someone who can write the
 // row, and none for a row in the trash, or on a page in the trash.
 func authorizeDatabaseRowBodyRoom(app core.App, userID, rowID string) (string, bool, error) {
-	fenced, err := blockMovePageFenceActive(app, rowID)
+	fenced, err := roomWritesHeld(app, rowID)
 	if err != nil {
 		return "", false, err
 	}

@@ -32,6 +32,7 @@ function keepNoticed(notice: NoticedChange, pageId: string, step: Noticed) {
  * Notes a change as one step from its press, gone again if the server refuses it (`saving` false or thrown). One whose
  * notice offers it back (`notice`) is known by its page, for the button to take the step itself (takeNoticedBack).
  * `shown`: what the step does shows at the key and goes to the server behind the ones before it (notePageHistoryStep).
+ * Gives the step as the history took it, for one that finds nothing of its own left to take back to leave it.
  */
 export function noteChangeStep(pageId: string, saving: Promise<unknown>, step: Step,
   { notice, history, shown }: { notice?: NoticedChange; history?: string | null; shown?: boolean } = {}) {
@@ -41,6 +42,7 @@ export function noteChangeStep(pageId: string, saving: Promise<unknown>, step: S
   const refused = () => taken?.drop();
   void saving.then((done) => { if (done === false || done === null) refused(); }, refused);
   if (taken && notice) keepNoticed(notice, pageId, { drop: taken.drop, along });
+  return taken;
 }
 
 /**
@@ -55,9 +57,10 @@ export function noteSavedChange<Change>(pageId: string, saving: Promise<unknown>
 
 /**
  * A rename in a popover is one step however many keys saved it, from its closing: from the name it opened with to the
- * last one given to be saved, or the last the server took of them.
+ * last one given to be saved, or the last the server took of them. `save` is given the name a step leaves too, which a
+ * row's name goes over, another's words saved since staying.
  */
-export function renameStep<Name>(pageId: string, before: Name, same: (left: Name, right: Name) => boolean, save: (name: Name) => Promise<unknown>) {
+export function renameStep<Name>(pageId: string, before: Name, same: (left: Name, right: Name) => boolean, save: (name: Name, over: Name) => Promise<unknown>) {
   let after = before, last: Promise<Name | null> = Promise.resolve(null);
   return {
     /** A name on its way to the server; `saving` false, null or thrown, it was refused. */
@@ -69,7 +72,7 @@ export function renameStep<Name>(pageId: string, before: Name, same: (left: Name
     close() {
       if (same(after, before)) return;
       const taken = last.then((name) => { after = name ?? after; return name !== null; });
-      noteChangeStep(pageId, taken, (forward) => save(forward ? after : before).then((done) => done !== false, () => false));
+      noteChangeStep(pageId, taken, (forward) => save(forward ? after : before, forward ? before : after).then((done) => done !== false, () => false));
     },
   };
 }

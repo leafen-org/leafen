@@ -121,8 +121,8 @@ func teamspaceAnsweringOwnersSQL(teamspaceCondition string) string {
 }
 
 // notifyTeamspaceJoinRequest tells the teamspace's owners of a request, with
-// its message under it in gray when it says why; one asked again after a
-// refusal tells them again.
+// its message under it in gray when it says why; one asked again after its
+// answer tells them again.
 func notifyTeamspaceJoinRequest(app core.App, teamspace storedTeamspace, request teamspaceJoinRequestWire) error {
 	approvers, err := teamspaceJoinRequestApprovers(app, teamspace.WorkspaceID, teamspace.ID, request.UserID)
 	if err != nil || len(approvers) == 0 {

@@ -39,6 +39,11 @@ function pollingError(
   return error;
 }
 
+/** The job itself ended without its file, which its card says with its cause: nothing went wrong in asking after it. */
+export function workspaceTransferEnded(error: unknown) {
+  return error instanceof Error && (error as Partial<WorkspaceTransferPollingError>).code === "LEAFEN_WORKSPACE_TRANSFER_TERMINAL";
+}
+
 function validWorkspaceTransferStatus(job: Pick<WorkspaceTransferJob, "status">) {
   return (
     job.status === "completed"

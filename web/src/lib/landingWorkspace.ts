@@ -28,6 +28,13 @@ export function rememberWorkspace(userId: string, workspaceId: string) {
   storePersonValue(LAST_WORKSPACE_KEY, workspaceId, { userId });
 }
 
+/** Calls `opened` when another tab or window here opens a workspace it wasn't on; returns the way to stop. */
+export function onWorkspaceRemembered(opened: () => void): () => void {
+  const kept = (event: StorageEvent) => { if (event.newValue && event.key?.includes(LAST_WORKSPACE_KEY)) opened(); };
+  window.addEventListener("storage", kept);
+  return () => window.removeEventListener("storage", kept);
+}
+
 /** The workspace the person last used on this browser, if any: where they came from to a screen of the server's. */
 export function rememberedWorkspace(userId: string): string | null {
   return personValue(LAST_WORKSPACE_KEY, { userId });

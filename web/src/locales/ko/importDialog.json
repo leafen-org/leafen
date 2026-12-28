@@ -131,6 +131,7 @@
     "pdfNoText": "스캔한 문서처럼 가져올 텍스트가 없는 PDF입니다.",
     "pdfUnreadable": "이 PDF의 텍스트를 읽지 못했습니다.",
     "pdfOmitted_other": "너무 빽빽하거나 깊이 겹쳐 읽지 못한 PDF 부분 {{count}}곳은 빠졌습니다.",
+    "pdfUnreadPages_other": "글꼴에 어떤 글자인지 적혀 있지 않아 읽지 못한 글이 빠졌습니다. 빠진 쪽: {{pages}}",
     "filesLeftOut_other": "사용하는 파일 {{count}}개를 가져오지 못했습니다: {{names}}",
     "moreNames_other": "{{names}} 외 {{count}}개",
     "filesMissing_other": "페이지에 쓰인 파일 {{count}}개를 가져오지 못했습니다: {{names}}. 페이지에 그 자리를 비워 두었으니 거기에 다시 넣을 수 있습니다.",
@@ -229,6 +230,22 @@
       "morePages_other": "외 {{count}}개",
       "template": "템플릿 “{{name}}”",
       "templateUnnamed": "템플릿",
+      "page_other": "페이지 {{count}}개 — {{why}}",
+      "page_or_database_other": "페이지나 데이터베이스 {{count}}개 — {{why}}",
+      "moved_other": "전에 옮긴 것 {{count}}개 — {{why}}",
+      "synced_block_other": "동기화 블록 {{count}}개 — {{why}}",
+      "page_link_other": "페이지 링크 {{count}}개 — {{why}}",
+      "database_template_other": "데이터베이스 템플릿 {{count}}개 — {{why}}",
+      "what": {
+        "page": "페이지",
+        "page_or_database": "페이지나 데이터베이스",
+        "database": "데이터베이스",
+        "linked_database": "링크된 데이터베이스",
+        "synced_block": "동기화 블록",
+        "page_link": "페이지 링크",
+        "database_template": "데이터베이스 템플릿",
+        "block": "블록"
+      },
       "why": {
         "unsupported_block_type": "리펜에 없는 블록이라 가져오지 않았습니다",
         "block_not_given": "Notion이 연결에 내용을 주지 않는 블록이라 가져오지 않았습니다",
@@ -268,9 +285,19 @@
         "stale_hidden_view_property_setting_ignored": "이제 없는 속성의 숨김 설정을 뺐습니다",
         "view_row_order_unavailable": "Notion이 직접 정한 행 순서를 주지 않습니다",
         "view_subitems_relation_unknown": "하위 항목을 어느 관계로 중첩하는지 Notion이 알려 주지 않습니다 — 리펜 데이터베이스의 추가 설정에서 하위 항목을 켜고 그 관계를 선택하세요",
-        "property_values_preserved": "계획에서 선택한 대로 Notion에 보이던 값을 텍스트로 남겼습니다"
+        "property_values_preserved": "계획에서 선택한 대로 Notion에 보이던 값을 텍스트로 남겼습니다",
+        "page_not_given": "Notion이 이 연결에 주지 않아 빠졌습니다",
+        "content_not_given": "Notion이 이 연결에 내용을 주지 않아 빈 페이지로 두었습니다",
+        "moved_not_given": "이번에는 Notion이 이 연결에 주지 않아, 전에 옮긴 그대로 두었습니다",
+        "synced_block_not_given": "Notion이 이 연결에 원본을 주지 않아 빠졌습니다",
+        "link_target_not_given": "Notion이 이 연결에 가리키는 페이지를 주지 않아 빠졌습니다",
+        "template_not_given": "Notion이 이 연결에 주지 않아 빠졌습니다"
       }
-    }
+    },
+    "notGiven_other": "Notion이 이 연결에 주지 않은 것 {{count}}개 — Notion을 닫기 전에 이것부터 확인하세요.",
+    "notGivenHint": "Notion에서 그 페이지(동기화 블록은 원본이 있는 페이지)의 “연결”에 이 연결을 추가하고 다시 가져오면 원래 자리에 들어옵니다.",
+    "mentionedIn": "“{{line}}”에서 멘션한 것",
+    "openInNotion": "Notion에서 열기"
   },
   "job": {
     "completed": "가져오기를 완료했습니다",
@@ -286,6 +313,21 @@
     "goToImport": "가져오기로 이동",
     "fileTooLarge": "{{kind}} 파일은 50 MiB 이하여야 합니다.",
     "requestTooLarge": "{{kind}} 파일의 전송 크기가 너무 큽니다. 파일을 나누어 다시 시도하세요."
+  },
+  "leftOutKinds": {
+    "refusedFiles_other": "서버로 보내지 못한 파일 {{count}}개: 자리를 비워 두었습니다",
+    "absentFiles_other": "가져온 파일에 들어 있지 않은 그림·파일 {{count}}개",
+    "brokenLinks_other": "가져온 파일에 없는 곳으로 가는 링크 {{count}}개: 글로 남겼습니다",
+    "footnotes_other": "각주·미주 {{count}}개: 옮기지 않았습니다",
+    "footnoteMarks_other": "각주 표시 {{count}}개: 글로 남겼습니다",
+    "comments_other": "댓글 {{count}}개: 옮기지 않았습니다",
+    "headers_other": "머리글·바닥글 {{count}}개: 옮기지 않았습니다",
+    "textBoxes_other": "글상자 {{count}}개: 옮기지 않았습니다",
+    "charts_other": "차트·도형 {{count}}개: 옮기지 않았습니다",
+    "media_other": "영상·소리·임베드 {{count}}개: 옮기지 않았습니다",
+    "drawings_other": "그려 넣은 그림 {{count}}개: 옮기지 않았습니다",
+    "formValues_other": "입력란에 적힌 값 {{count}}개: 옮기지 않았습니다",
+    "pdfParts_other": "읽지 못한 PDF 부분 {{count}}곳"
   },
   "archive": {
     "targetNotFresh": "리펜 파일은 페이지가 없는 빈 워크스페이스로만 가져올 수 있습니다. 워크스페이스 메뉴의 \"새 워크스페이스\"에서 \"다른 리펜에서 가져오기\"를 선택해 만들면 그곳에서 바로 가져옵니다.",
@@ -374,6 +416,8 @@
     "dayOrderMixedMonth": "“{{column}}” 열에는 일/월로 쓴 날짜와 월/일로 쓴 날짜가 섞여 있습니다. 한쪽으로만 읽히는 날짜는 그대로, 둘 다 되는 날짜는 월/일 순서로 읽습니다.",
     "dayOrderHint": "날짜 형식이 일/월/년이나 월/일/년이면 그 순서로 읽습니다.",
     "numbersUnread_other": "“{{column}}” 열의 {{count}}칸은 숫자로 읽히지 않아 비워 둡니다.",
+    "datesUnread_other": "“{{column}}” 열의 {{count}}칸은 날짜로 읽히지 않아 비워 둡니다.",
+    "checkboxesUnread_other": "“{{column}}” 열의 {{count}}칸은 체크박스로 읽히지 않아 체크하지 않은 채로 둡니다.",
     "automationsNotRun_other": "{{count}}행이 넘는 CSV라서, 이 가져오기로 더해지는 행에는 데이터베이스 자동화가 실행되지 않습니다."
   },
   "tabs": {
@@ -500,7 +544,7 @@
     "scanStoppedAgent": "옮길 페이지나 데이터베이스를 에이전트에게 알려 주세요. 그것만으로 다시 시작하고, 스캔도 그것만 읽습니다.",
     "reading": "초안을 읽는 중…",
     "draftTitle": "그대로 가져오기",
-    "draftLead": "Notion에 있는 그대로 모두 옮깁니다. 옮길 것과 놓을 위치를 확인하세요.",
+    "draftLead": "페이지와 데이터베이스를 내용과 함께 옮깁니다. 공유, 버전 기록, 자동화는 옮기지 않고, 그 밖에 그대로 오지 못한 것은 가져오기 보고서에 적습니다. 옮길 것과 놓을 위치를 확인하세요.",
     "moving": "옮길 것: 페이지 {{pages}} · 데이터베이스 {{databases}} · 행 {{rows}}",
     "rowsCapped": "(행은 상한까지 셈)",
     "place": "가져올 위치",
@@ -605,7 +649,7 @@
     "moved": "옮긴 것: 페이지 {{pages}} · 데이터베이스 {{databases}} · 행 {{rows}}",
     "movedPlanned": "계획: 페이지 {{pages}} · 데이터베이스 {{databases}} · 행 {{rows}}.",
     "movedFewer": "계획보다 적은 것은 실행 때 Notion이 주지 않은 것입니다 — 스캔 뒤 Notion에서 지우거나 옮겼거나, 이 연결에 공유되지 않은 원본입니다.",
-    "movedMore": "계획보다 많은 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 스캔 뒤 Notion에 생긴 것입니다.",
+    "movedMore": "계획보다 많은 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 스캔 뒤 Notion에 생겼거나 이 연결에 추가된 것입니다.",
     "commentsUnavailable": "Notion이 댓글을 주지 않아 댓글은 옮기지 못했습니다.",
     "commentsUnreadable_other": "페이지·블록 {{count}}개의 댓글은 Notion이 주지 않아 옮기지 못했습니다.",
     "filesSkipped_other": "파일 {{count}}개는 Notion에 두었습니다.",
@@ -642,7 +686,9 @@
     "phaseBodies_other": "본문 {{read}}/{{count}}개 읽음",
     "phaseInner_other": "본문 안 블록 {{read}}/약 {{count}}개 읽음",
     "phaseTrashedRows_other": "Notion 휴지통의 행 {{count}}개",
-    "phaseTemplates_other": "템플릿 {{count}}개(행으로 세지 않음)"
+    "phaseTemplates_other": "템플릿 {{count}}개(행으로 세지 않음)",
+    "notGiven_other": "Notion이 이 연결에 주지 않는 것 {{count}}개",
+    "notGivenHint": "옮기기 전에 Notion에서 그 페이지(동기화 블록은 원본이 있는 페이지)의 “연결”에 이 연결을 추가하면 함께 들어옵니다."
   },
   "useAnotherToken": "다른 토큰 사용",
   "window": {
@@ -733,7 +779,7 @@
     "scanning": "{{name}} 묶음을 스캔하는 중…",
     "scanContinues": "이 창을 닫아도 됩니다. 리펜이 {{name}} 묶음을 계속 읽고, 다시 열면 옮길 것을 보여 드립니다.",
     "scanFailed": "묶음 확인이 멈췄습니다. 플러그인에서 다시 보내 보세요.",
-    "draftLead": "{{name}}에서 온 그대로 모두 옮깁니다. 옮길 것과 놓을 위치를 확인하세요.",
+    "draftLead": "{{name}}에서 온 것을 옮깁니다. 그대로 오지 못한 것은 가져오기 보고서에 적습니다. 옮길 것과 놓을 위치를 확인하세요.",
     "filesSkipped_other": "파일 {{count}}개는 옮기지 못했습니다.",
     "phaseReading": "{{name}}에서 읽는 중…",
     "phaseCopying_other": "{{name}} 파일 {{count}}개를 복사하는 중",

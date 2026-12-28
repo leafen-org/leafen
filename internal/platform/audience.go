@@ -74,6 +74,18 @@ func (to audience) narrowed() bool {
 	return to.Some || len(to.Groups) > 0 || len(to.People) > 0
 }
 
+// OpenToCompany counts the apps every account of the server may use but its
+// guests.
+func (service *Service) OpenToCompany(context.Context) (int, error) {
+	count := 0
+	for _, app := range service.installedApps() {
+		if !app.audience.narrowed() && !app.audience.Guests {
+			count++
+		}
+	}
+	return count, nil
+}
+
 // mayUse says whether a person may use an app.
 func (service *Service) mayUse(ctx context.Context, app *installed, userID string) bool {
 	return service.usable(ctx, userID)(app)

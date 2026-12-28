@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { everyContract } from './app-repositories.mjs'
 
 // What the wire contracts say about the native API's operations, for the
 // native MCP's operation list: each operation's contract and name, and the
@@ -12,7 +13,6 @@ import { fileURLToPath } from 'node:url'
 //   node scripts/generate-native-operation-catalog.mjs [--check]
 
 const productRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const contractsRoot = join(productRoot, 'contracts')
 const target = join(productRoot, 'internal', 'app', 'native_operation_catalog.generated.json')
 
 // Routes whose contract describes their records without listing them as
@@ -24,8 +24,8 @@ const contractOfRoute = {
 
 const operations = { ...contractOfRoute }
 const contracts = {}
-for (const file of readdirSync(contractsRoot).filter((name) => name.endsWith('.json')).sort()) {
-  const contract = JSON.parse(readFileSync(join(contractsRoot, file), 'utf8'))
+for (const { name: file, path } of everyContract()) {
+  const contract = JSON.parse(readFileSync(join(productRoot, path), 'utf8'))
   const name = file.replace(/-wire\.json$|\.json$/u, '')
   const records = {}
   for (const record of contract.records ?? []) {

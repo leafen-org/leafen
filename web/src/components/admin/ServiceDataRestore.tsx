@@ -53,7 +53,7 @@ export function useServiceRestoreBack(session: Session, waiting: boolean, onBack
  * data here —, or by its address's word while it isn't installed or the name
  * hasn't come, and any other as the server knows it.
  */
-export function useServiceDataName(session: Session, services: readonly DataService[] | undefined) {
+export function useServiceDataName(session: Session, services: readonly Pick<DataService, "service">[] | undefined) {
   const { t } = useTranslation("serverConsole");
   const apps = services?.some((service) => service.service.startsWith(APP_SERVICE)) ?? false;
   const [appNames, setAppNames] = useState<ReadonlyMap<string, string>>(new Map());
@@ -140,6 +140,8 @@ function ServiceState({ service, nameOf, held }: { service: DataService; nameOf:
       {service.maintenance
         ? t("serviceData.maintenance", { reason: t(`serviceData.reason.${service.maintenance}`, { defaultValue: t("serviceData.reason.step") }) })
         : service.damaged ? t("serviceData.damaged") : t("serviceData.open")}
+      {/* A step's fault is the program's to put right: an older backup is no way out of it, and loses what came since. */}
+      {service.maintenance === "step" ? ` ${t("serviceData.goesOn")}` : null}
       {service.damaged && service.damageFound ? <><br />{t("damage.found", { found: service.damageFound })}</> : null}
       {service.maintenance && service.maintenanceError ? <><br />{t("schedule.failureReason", { reason: service.maintenanceError })}</> : null}
       {restoredAt ? <><br />{service.lastRestoreFailed

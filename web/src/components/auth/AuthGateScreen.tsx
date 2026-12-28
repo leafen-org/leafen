@@ -160,6 +160,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
   const [codeChosen, setCodeChosen] = useState(false), codeTyped = (useSetupStart().codeGiven || codeChosen) && props.setupCodeNeeded;
   const outsideGuide = props.setupCodeNeeded && !props.setupCode && !codeTyped;
   // A server's first setup asks its language first, unless one was chosen ahead: on the app's first screen, or carried to an account being added (lib/firstRunLanguage.ts).
+  // So does an invitation's name, which goes straight in after it, as its screen says.
   const [languageChosen, setLanguageChosen] = useState(() => languageChosenAhead() !== "");
   // An agent's conversation or another of the person's tabs may set the server up while this shows: the screen then goes on as
   // the administrator it made, or to sign-in — once this tab's own setup (busy: its claim, till kept) is refused, if it ran.
@@ -191,7 +192,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
   const lined = step === "signin" || step === "email" || step === "mfa" || step === "signup";
   // A suggested name not yet changed follows the language chosen.
   const followLanguage = (before: string, after: string) => props.setSuggestedName(suggestedNameIn(props.suggestedName, before, after));
-  if (step === "setup" && !languageChosen) return <FirstRunLanguageStep onChosen={(before, after) => { followLanguage(before, after); setLanguageChosen(true); }} />;
+  if ((step === "setup" || (step === "invitation" && !props.inWindow)) && !languageChosen) return <FirstRunLanguageStep onChosen={(before, after) => { followLanguage(before, after); setLanguageChosen(true); }} />;
   return (
     <Screen className={props.inWindow ? styles.screenInWindow : waitingIn ? wall.screen : styles.screen}>
       {waitingIn && !props.inWindow ? <PageWallBackdrop /> : null}
@@ -502,7 +503,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         {errorInForm ? null : errorLine}{waitingIn && !props.inWindow ? <PageWallShareHint step={step} /> : null}{props.inWindow ? null : <LegalNotice place="panel" />}
       </section>
       <SignInLanguage step={step} inWindow={props.inWindow} signedIn={props.signedIn} wall={Boolean(waitingIn)}
-        onChosen={followLanguage} />
+        onChosen={(before, after) => { followLanguage(before, after); setLanguageChosen(true); }} />
     </Screen>
   );
 }

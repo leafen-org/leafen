@@ -2,10 +2,9 @@ import { useEffect, type RefObject } from "react";
 import { touchScreen } from "@/lib/screenKind";
 import { layerOrigin } from "@/lib/overlayLayer";
 import type { CellToolsShown } from "./cellToolsShown";
+import { CELL_EDITOR_FIELD } from "./tableCellKeptChosen";
 
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn", "OS"]);
-// What the keys write in a value's editor over its cell, not a checkbox's box.
-const EDITOR_FIELD = '[data-cell-editor] :is(input:not([type="checkbox"]), textarea, [contenteditable="true"])';
 
 /**
  * A key pressed in a table puts away what its rows show under a still pointer —
@@ -32,7 +31,7 @@ export function useKeysHideRowTools(scrollRef: RefObject<HTMLElement | null>, ce
       if (MODIFIERS.has(event.key) || touchScreen() || !(event.target instanceof Element)) return;
       if (box.contains(event.target) || box.contains(layerOrigin(event.target))) putAway();
     };
-    const editing = (target: EventTarget | null) => target instanceof Element && box.contains(target) && target.matches(EDITOR_FIELD);
+    const editing = (target: EventTarget | null) => target instanceof Element && box.contains(target) && target.matches(CELL_EDITOR_FIELD);
     const opened = (event: FocusEvent) => { if (!touchScreen() && editing(event.target)) putAway(); };
     const show = (event: PointerEvent) => {
       const moved = event.type === "pointerdown" || !last || last.x !== event.clientX || last.y !== event.clientY;

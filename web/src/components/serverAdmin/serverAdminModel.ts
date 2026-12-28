@@ -102,7 +102,7 @@ export type ServerAdminPlace = {
   part?: string;
   appInstall?: string;
   appRow?: string;
-  /** The account whose profile the managed users open at. */
+  /** The account whose profile the managed users open at, or that the users' list opens on alone. */
   account?: string;
   /** The move its notice said is stuck going back, which the data section says when it no longer is; "" where the address names none. */
   heldMove?: string;
@@ -122,6 +122,9 @@ export function manageAppsPlaceOf(place: ServerAdminPlace): ManageAppsPlace {
     ...(place.appInstall ? { install: place.appInstall } : {}) };
 }
 
+// The sections an address opens at one account.
+const namesAccount = (section: string) => section === "server-managed" || section === "server-users";
+
 /** The page's address for a place on it; its general section is the page's own address. */
 export function serverAdminHref(place: ServerAdminPlace): string {
   const section = place.section === SERVER_ADMIN_LINE ? "server-general" : place.section;
@@ -131,7 +134,7 @@ export function serverAdminHref(place: ServerAdminPlace): string {
   if (place.part) query.set("part", place.part);
   if (section === "server-apps" && place.appInstall) query.set("install", place.appInstall);
   else if (section === "server-apps" && place.appRow) query.set("app", place.appRow);
-  if (section === "server-managed" && place.account) query.set("account", place.account);
+  if (namesAccount(section) && place.account) query.set("account", place.account);
   return query.size ? `${path}?${query}` : path;
 }
 
@@ -197,7 +200,7 @@ export function serverAdminPlaceAt(pathname: string, search: string): ServerAdmi
     ...(/^[a-z-]{1,32}$/u.test(part) ? { part } : {}),
     ...(section === "server-apps" && params.get("install") ? { appInstall: params.get("install") ?? undefined } : {}),
     ...(section === "server-apps" && !params.get("install") && params.get("app") ? { appRow: params.get("app") ?? undefined } : {}),
-    ...(section === "server-managed" && params.get("account") ? { account: params.get("account") ?? undefined } : {}),
+    ...(namesAccount(section) && params.get("account") ? { account: params.get("account") ?? undefined } : {}),
     ...(section === "server-data" && part === HELD_MOVES_PART ? { heldMove: params.get("move") ?? "" } : {}),
   };
 }

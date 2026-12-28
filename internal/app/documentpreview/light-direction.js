@@ -7,6 +7,7 @@
 // would pass over is said in words it keeps (directed), and before it draws it, the sides are the screen's
 // (layDirections). A document that says none of it is drawn as it was. Where its tables stand is said with it
 // (light-tables.js), as a table's place is counted from the side it is laid out from.
+import { wearLook } from "./light-cell-looks.js";
 import { dressTables, tablesSaid } from "./light-tables.js";
 
 const TURNED_BACK = /<(\w+):bidi\s+\1:val="(?:0|false|off)"\s*\/>/gu;
@@ -58,8 +59,8 @@ function layTable(table) {
   for (const row of table.children ?? []) for (const cell of row.children ?? []) turnLines(cell.cssStyle);
 }
 
-/** Has what docx-preview read of a file (directed) stand at the sides the file means, before it is drawn. */
-export function layDirections(model, styleOf) {
+/** Has what docx-preview read of a file (directed) stand at the sides the file means, before it is drawn, its cells' looks put to those `worn`. */
+export function layDirections(model, styleOf, worn) {
   dressTables(model, styleOf);
   const styles = new Map();
   let usual = null;
@@ -81,6 +82,7 @@ export function layDirections(model, styleOf) {
   };
   const lay = (element, tableStyle) => {
     if (element.type === "table") layTable(element);
+    if (element.type === "cell") wearLook(element, worn);
     if (element.type === "paragraph") {
       const own = (element.cssStyle ??= {});
       turnBack(own);

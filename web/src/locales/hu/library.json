@@ -137,6 +137,7 @@
     "partial": {
       "length": "Csak az eleje kereshető – a többi meghaladja a keresés által lefedett hosszt",
       "size": "A tartalom nem kereshető – a fájl nagyobb, mint 64 MB",
+      "letters": "Néhány szó nem kereshető – a betűtípusuk nem mondja meg, milyen betűk ezek.",
       "unread": "A tartalom nem kereshető – a fájlt nem sikerült beolvasni"
     },
     "table": "Dokumentumok",

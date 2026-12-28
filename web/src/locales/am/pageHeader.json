@@ -25,6 +25,7 @@
     "pickDate": "ቀን ምረጥ",
     "untilAction": "እስከዚህ ቀን አረጋግጥ",
     "verified": "ተረጋግጧል",
+    "expired": "ማረጋገጫው አልፏል",
     "someone": "አንድ ሰው",
     "verifiedUntil": "እስከ {{date}}",
     "verifiedIndefinitelyTip": "በ<name>{{name}}</name> ያለ ማብቂያ ቀን ተረጋግጧል",

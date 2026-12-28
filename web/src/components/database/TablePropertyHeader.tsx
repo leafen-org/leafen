@@ -109,7 +109,7 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
     const sign = inlineSign(event.currentTarget);
     resizeWidth.current = width;
     const move = (next: globalThis.PointerEvent) => {
-      resizeWidth.current = Math.max(tableColumnMinWidth(property.type), startWidth + (next.clientX - startX) * sign);
+      resizeWidth.current = Math.max(tableColumnMinWidth(property.type, startWidth), startWidth + (next.clientX - startX) * sign);
       setPreviewWidth(resizeWidth.current);
     };
     const finish = () => {

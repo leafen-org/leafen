@@ -60,8 +60,9 @@ var ownFileKinds = []string{"script", "style", "img", "font", "media"}
 // pageRules are an app's page's policy: frameRules, with the folder of the
 // app's own files a ticket opens, named beside 'self' — which is none of them
 // to a page with no origin in some browsers (appframe.FolderSource) —, and
-// the addresses its screen reaches directly where the server lets it.
-func (service *Service) pageRules(request *http.Request, app *installed, ticket string) string {
+// the addresses its screen reaches directly where the server lets it, and its
+// person (out: carriesOut).
+func (service *Service) pageRules(request *http.Request, app *installed, ticket string, out bool) string {
 	direct := map[string][]string{}
 	if service.checks.FrameOrigins != nil {
 		origins, _ := service.checks.FrameOrigins(request)
@@ -75,13 +76,15 @@ func (service *Service) pageRules(request *http.Request, app *installed, ticket 
 			}
 		}
 	}
-	// The rooms' sockets, for an app that has rooms (rooms.go).
+	// The rooms' sockets, for an app that has rooms (rooms.go), and the same
+	// address asked by plain requests where a proxy stops them (appframe.Live).
 	if app.manifest.Realtime != nil {
 		if origin, err := service.origin(request); err == nil {
-			direct["connect"] = append(direct["connect"], strings.Replace(strings.Replace(origin, "https://", "wss://", 1), "http://", "ws://", 1)+RoomsPrefix)
+			socket := strings.Replace(strings.Replace(origin, "https://", "wss://", 1), "http://", "ws://", 1)
+			direct["connect"] = append(direct["connect"], socket+RoomsPrefix, origin+RoomsPrefix)
 		}
 	}
-	if app.manifest.Network != nil && !service.throughServer(request.Context()) {
+	if out && app.manifest.Network != nil && !service.throughServer(request.Context()) {
 		for _, entry := range app.manifest.Network.Direct {
 			for _, kind := range entry.Kinds {
 				direct[kind] = append(direct[kind], appframe.CSPSource(entry.URL))

@@ -27,6 +27,8 @@ type runner struct {
 	log              Log
 	held             func() bool
 	wake             chan struct{}
+	// life is when it may send (RunWhile), nil for as long as the server runs.
+	life Life
 
 	mu     sync.Mutex
 	cancel context.CancelFunc
@@ -72,14 +74,58 @@ func (runner *runner) Wake() {
 	}
 }
 
+// ended says whether a runner's life is over and its last turn done, and it
+// has no more to do.
+func ended(runner *runner) bool {
+	if runner.life == nil {
+		return false
+	}
+	select {
+	case <-runner.life.Stopping():
+	default:
+		return false
+	}
+	runner.mu.Lock()
+	done := runner.done
+	runner.mu.Unlock()
+	if done == nil {
+		return true
+	}
+	select {
+	case <-done:
+		return true
+	default:
+		return false
+	}
+}
+
 func (runner *runner) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	var stopping <-chan struct{}
+	if runner.life != nil {
+		stopping = runner.life.Stopping()
+		select {
+		case <-runner.life.Begun():
+		case <-stopping:
+			return
+		case <-ctx.Done():
+			return
+		}
+	}
 	for {
+		select {
+		case <-stopping:
+			return
+		default:
+		}
 		// What is due waits while the server holds its work (Config.Held).
 		if runner.held != nil && runner.held() {
 			timer := time.NewTimer(runnerHeldLook)
 			select {
 			case <-ctx.Done():
+				timer.Stop()
+				return
+			case <-stopping:
 				timer.Stop()
 				return
 			case <-timer.C:
@@ -107,6 +153,9 @@ func (runner *runner) run(ctx context.Context, done chan struct{}) {
 		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-stopping:
 			timer.Stop()
 			return
 		case <-runner.wake:

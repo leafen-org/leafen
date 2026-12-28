@@ -10,6 +10,7 @@
   "editProperty": "Уреди својство",
   "verified": "Верификовано",
   "verifiedUntil": "До: {{date}}",
+  "verificationExpiredAgo": "Истекло {{ago}}",
   "verifiedForTip": "Верификација: <name>{{name}}</name>, важи {{start}} – {{end}} ({{time}})",
   "verifiedOnTip": "Верификовано {{date}} — <name>{{name}}</name>",
   "verificationFilterVerified": "Верификовано",

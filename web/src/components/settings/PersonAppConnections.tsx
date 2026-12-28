@@ -45,7 +45,8 @@ function PersonAppList({ session, apps, busy, revoke }: PersonAppConnectionsProp
   // A service by its name in this screen's words, one the screen doesn't know by the server's title.
   const service = (use: MCPConnectionListAppUse) => t(`personApps.services.${use.service}`, { defaultValue: use.title });
   const uses = (app: MCPConnectionListApp) => app.uses
-    .map((use) => t(use.may === "change" ? "personApps.changes" : "personApps.reads", { service: service(use) })).join(" · ");
+    .map((use) => use.service === "invitations" ? t("personApps.invites")
+      : t(use.may === "change" ? "personApps.changes" : "personApps.reads", { service: service(use) })).join(" · ");
   const withdraw = async (app: MCPConnectionListApp) => {
     const confirmed = await confirmAction({ message: t("personApps.withdrawConfirm", { name: app.name }),
       detail: t("personApps.withdrawConfirmDetail"), confirmLabel: t("personApps.withdraw"), danger: true });

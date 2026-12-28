@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { DragHandleIcon, Plus, Trash } from "@/icons/leafen";
 import { newId } from "@/lib/ids";
 import type { SelectOption } from "@/lib/types";
-import { useDragReorder } from "@/lib/useDragReorder";
+import { PICKS_LETTERS, useDragReorder } from "@/lib/useDragReorder";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { newOptionColor } from "./colors";
 import styles from "./FormQuestionCard.module.css";
@@ -111,7 +111,7 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange,
     }
   };
   return (
-    <div className={styles.questionChoices} role="list" aria-label={t("questionOptions")} data-form-question-options>
+    <div className={styles.questionChoices} role="list" aria-label={t("questionOptions")} data-form-question-options {...{ [PICKS_LETTERS]: "" }}>
       {options.map((option, index) => (
         <div key={option.id} role="listitem" className={styles.questionChoice} data-editable={editable || undefined}
           {...(editable ? reorder.row(option.id) : {})}>

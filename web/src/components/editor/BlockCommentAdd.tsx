@@ -5,6 +5,7 @@ import { holdsHoverStill } from "@/lib/pointerHover";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import { blockItemText } from "./blockItemLabels";
 import { useWordlessBlock } from "./blockOwnComment";
+import { raiseColumnMarks } from "./columnMarks";
 import { useHandlesDrawn } from "./drawnHandles";
 import { useHoldsPlaced } from "./boxHoldsPlaced";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -156,12 +157,13 @@ function marksLevel(row: HTMLElement) {
  * block's end, 913 by a nested line ending at 907). A block row ends at its text, 6px inside its
  * box and 6px more for each block it is held in, so the marks go that much
  * past their row (--block-marks-past). A block in a column keeps them at its
- * line's end.
+ * line's end, over the next column's (columnMarks.ts).
  */
 export function placeBlockMarks(marks: HTMLElement | null) {
   const row = marks?.parentElement;
   const top = row?.closest<HTMLElement>('[data-depth="0"]');
-  if (!marks || !row || !top || row.closest("[data-column-id]")) return;
+  if (!marks || !row || !top) return;
+  if (row.closest("[data-column-id]")) return raiseColumnMarks(marks);
   const place = () => {
     const box = top.getBoundingClientRect();
     const line = row.getBoundingClientRect();

@@ -24,7 +24,8 @@ import (
 // leafen_wait lets it rest and tells it when to stop (the app stopped, the
 // hour is nearly up). A run that ends is started again — a minute after it
 // returns, at once after its hour, after a growing pause when it fails —
-// and nothing runs while the app is stopped.
+// and nothing runs while the app is stopped. One of a version another was
+// installed over is told to stop, and the next is that version's.
 
 const (
 	// A run lasts as long as the engine lets a long call run.
@@ -39,6 +40,8 @@ const (
 
 type appLongRun struct {
 	installID, tenancy, worker, function string
+	// packageHash is the version's that runs.
+	packageHash string
 
 	stopping   atomic.Bool
 	stopSignal chan struct{}
@@ -136,11 +139,15 @@ func reconcileAppLongRuns(app core.App, now time.Time) error {
 					run = &appLongRun{installID: install.ID, tenancy: workspace.TenancyKey, worker: worker.Name, function: worker.Run, nextStart: now}
 					appLongRuns.runs[key] = run
 				}
+				if run.packageHash != install.PackageHash {
+					run.stop()
+				}
 				if !run.running && !now.Before(run.nextStart) && running < appLongRunsAtOnce() {
 					// Ready to be stopped before it begins.
 					// A run ends with the server too.
 					ctx, cancel := context.WithTimeout(background.ctx, appLongRunLifetime)
 					run.running, run.started, run.cancel, run.stopSignal = true, now, cancel, make(chan struct{})
+					run.packageHash, run.function = install.PackageHash, worker.Run
 					run.stopping.Store(false)
 					running++
 					starting = append(starting, due{install: install, manifest: manifest, run: run, ctx: ctx})
@@ -231,7 +238,7 @@ func stopAppLongRuns(installID string) {
 
 // runAppLongWorker runs one long call on a worker process of its own,
 // ended with the run's context.
-func runAppLongWorker(ctx context.Context, call appWorkerCall, host func(string, []byte) ([]byte, error)) ([]byte, error) {
+func runAppLongWorker(ctx context.Context, call appWorkerCall, host appWorkerAnswers) ([]byte, error) {
 	conn, err := appWorkerStart()
 	if err != nil {
 		return nil, err

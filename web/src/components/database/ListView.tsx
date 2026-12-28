@@ -17,6 +17,7 @@ import { useDataFindSource } from "@/lib/useDataFindSource";
 import { holdTypingForField, holdTypingWhileRowOpens, newRowOpensItsPage, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { newRowSeedsShow } from "./newViewRow";
 import { useKeyedRefs } from "@/lib/useKeyedRefs";
+import type { TitleCaret } from "./CardRowTitle";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { useWindowedRows, windowGapStyle } from "@/lib/useWindowedRows";
 import type { DbView, ViewConfig } from "@/lib/types";
@@ -52,11 +53,12 @@ import { GroupHeadContent } from "./GroupHeadContent";
 import { listGroups } from "./listGroups";
 import { tableGroupSeedValue } from "./tableGrouping";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { groupLine, lineGroup, viewLinesDrag } from "./viewGroupLines";
+import { groupLine, groupPlace, lineGroup, linePlace, placeInGroup, viewLinesDrag } from "./viewGroupLines";
 import { ViewGroupOptions, type ViewGroupMenuAt } from "./ViewGroupOptions";
 import { groupOptionNames } from "./TableGroupAddRow";
 import { ViewGroupAdd } from "./ViewGroupAdd";
 import { useViewAddsGroups, viewGroupAddedKey, viewGroupAddKind } from "./viewGroupAddKind";
+import { usePeopleNamesRead } from "./viewPeopleNames";
 import { tableConfigAfterGroupKept } from "./tableGroupSettingsModel";
 import { newNamedOption } from "./optionNameText";
 import { popoverAnchorOf } from "@/lib/popoverPlacement";
@@ -128,6 +130,7 @@ export interface ListViewOperations extends ViewNoResultsCommands, ViewRowsWrite
   createRow(seeds: ViewFilterSeedValues, context: ListViewOperationContext, parentId?: string | null,
     place?: { beforeRowId?: string; afterRowId?: string; beside?: boolean }, atOnce?: boolean, alongside?: (row: GraphRow, asking?: boolean) => void): Promise<GraphRow | null>;
   /** Moves rows before or after another in the view, with the values they take there by row. */
+  /** Beside `targetId`; "", in their group with no row to go beside (placeInGroup). */
   moveRows?(rowIds: readonly string[], targetId: string, side: "before" | "after", context: ListViewOperationContext, values?: Readonly<Record<string, Readonly<Record<string, unknown>>>>): Promise<void>;
   /** What a group's "⋯" changes: the view's settings (a person's change, `step`, a step of the page's ⌘Z), its property's colors, its pages to the trash, and the grouping settings it opens. */
   updateViewConfig?(config: Record<string, unknown>, context: ListViewOperationContext, step?: boolean): Promise<void>;
@@ -187,7 +190,7 @@ export function ListView({
   // A row just made here, its title edited in place.
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   // Where the caret goes in the title being typed, from the press that started it (titleCaretAt); its end otherwise.
-  const editCaret = useRef<number | undefined>(undefined);
+  const editCaret = useRef<TitleCaret | undefined>(undefined);
   const editStarted = useRef<string | null>(null);
   // The row just added, whose empty dates say how to fill them until its title is done.
   const [addedRowId, setAddedRowId] = useState<string | null>(null);
@@ -270,10 +273,11 @@ export function ListView({
   // "+ 새 페이지".
   const groupBy = snapshot.view.config?.groupBy;
   const groupProperty = typeof groupBy === "string" ? snapshot.properties.find((property) => property.id === groupBy) : undefined;
+  const groupsNamed = usePeopleNamesRead(groupProperty);
   const groups = useMemo(() => groupProperty ? listGroups({ property: groupProperty, properties: snapshot.properties,
     config: snapshot.view.config as Record<string, unknown>, currentUserId: snapshot.currentUserId, rows: shownRows, graphRows: snapshot.pagesById,
     pagesById: snapshot.propertyValueContext.pagesById, propsByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId }) : null,
-  [groupProperty, shownRows, snapshot.currentUserId, snapshot.pagesById, snapshot.properties, snapshot.propertyValueContext, snapshot.view.config]);
+  [groupProperty, groupsNamed, shownRows, snapshot.currentUserId, snapshot.pagesById, snapshot.properties, snapshot.propertyValueContext, snapshot.view.config]);
   type Group = NonNullable<typeof groups>[number];
   type Entry = (typeof hierarchy.entries)[number] | { kind: "groupHead"; group: Group } | { kind: "groupAdd"; group: Group; empty?: boolean } | { kind: "groupMore"; group: Group } | { kind: "newGroup" };
   // Under the last group "+ 신규 그룹" adds what its grouping takes (viewGroupAddKind), which shows at once though empty.
@@ -329,7 +333,7 @@ export function ListView({
   const newPageLabel = t("listView:newPageIn", { dbTitle: titleWithClosedMentions(snapshot.dataSource.title) });
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const newPageButton = (
-    <button type="button" disabled={createBusy} className={styles.listNew} data-edit-control
+    <button type="button" disabled={createBusy} className={styles.listNew} data-edit-control data-types-next=""
       title={newPageLabel} aria-label={newPageLabel} onClick={() => void createRow(null, newRowOpensItsPage())}>
       <Plus size="small" aria-hidden="true" /> {newItemText}
     </button>
@@ -479,11 +483,18 @@ export function ListView({
   const rowReorder = useDragReorder(`list-row:${view.id}`, (sourceId, targetId, side, carried) => {
     const moved = drag.moved(carried, targetId), context = operationContext(`row-order:${drag.rowOf(sourceId)}`);
     selection.chooseMany(moved.landed); // The rows dropped are chosen, each by its line where it lands.
-    void operations.moveRows?.(moved.rowIds, moved.targetId, side, context,
-      groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, snapshot.view.config as Record<string, unknown>,
-        snapshot.rows)).catch((error) =>
+    const place = placeInGroup(groups?.find(({ key }) => key === moved.to)?.rows.filter((row) => !row.subitemParentId), moved.rowIds, moved.targetId, side);
+    void operations.moveRows?.(moved.rowIds, place?.id ?? "", place?.side ?? side, context, takenThere(moved)).catch((error) =>
       operations.onError(error, context));
-  }, { band: true, next: (sourceId) => drag.next(sourceId), carry: (sourceId) => drag.carry(sourceId) });
+  }, { band: true, next: (sourceId) => drag.next(sourceId), carry: (sourceId) => drag.carry(sourceId), placeOf: groups ? linePlace : undefined });
+  const takenThere = (moved: ReturnType<typeof drag.moved>) =>
+    groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, snapshot.view.config as Record<string, unknown>, snapshot.rows);
+  // What a group draws around its rows, on which a row lands in the group; true, on the group itself (groupPlace).
+  const groupZone = (key: string, group: string) => rowReorder.zone(key, groupPlace(group), (sourceId) => {
+    const into = drag.into(sourceId, group);
+    return Boolean(into && takenThere(into));
+  });
+  const zoneElement = useKeyedRefs<string>((key, element) => { measureRow.current?.(element); return rowReorder.zoneElementRef(key)(element); });
   const measureRow = useRef(windowedRows.measure); measureRow.current = windowedRows.measure;
   const rowElement = useKeyedRefs<string>((id, element) => { measureRow.current?.(element); return rowReorder.elementRef(id)(element); });
 
@@ -513,7 +524,7 @@ export function ListView({
     contextMenu: (rowId, event) => { selection.menuChoose(event.currentTarget); operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); },
     // Its menu opens with the row chosen, and Escape leaves it chosen.
     handleMenu: (rowId, element) => { selection.choose(element.dataset.cardHandleFor ?? rowId); operations.openRowContextMenuFromElement(rowId, element, selection.copyHere(element, rowId)); },
-    handle: (rowId) => rowReorder.handle(rowId, true, {}),
+    handle: (rowId) => rowReorder.handle(rowId, true, {}), grip: (rowId) => rowReorder.grip(rowId),
     addNear: (row, before, line) => void createRow(row.subitemParentId ?? null, false,
       { key: lineGroup(line ?? "") ?? groupKeyOf(row.id) ?? "", beside: true, ...(before ? { beforeRowId: row.id } : { afterRowId: row.id }) }),
     toggle: toggleExpanded,
@@ -555,10 +566,11 @@ export function ListView({
           if (slot.kind === "gap") return <div key={slot.key} aria-hidden="true" style={windowGapStyle(slot.size)} />;
           const entry = entries[slot.index];
           if (entry.kind === "groupHead") {
-            const { group } = entry;
+            const { group } = entry, end = entries[slot.index + 1], landing = groupZone(entryKeys[slot.index]!, group.key) && !(end?.kind === "groupAdd" && end.empty);
             const topRows = group.rows.filter((row) => !row.subitemParentId || !group.rows.some((candidate) => candidate.id === row.subitemParentId));
             return (
-              <div key={entryKeys[slot.index]} ref={windowedRows.measure} data-index={slot.index} className={styles.listGroupHead} data-list-group-key={group.key}>
+              <div key={entryKeys[slot.index]} ref={zoneElement(entryKeys[slot.index]!)} data-index={slot.index} className={styles.listGroupHead} data-list-group-key={group.key}
+                data-group-drop={landing ? "after" : undefined}>
                 <GroupHeadContent group={group} collapsed={collapsedGroups.has(group.key)}
                   onToggle={() => setCollapsedGroups((current) => { const next = new Set(current); if (next.has(group.key)) next.delete(group.key); else next.add(group.key); return next; })}
                   count={snapshot.view.config?.showGroupCounts === true ? topRows.length : undefined}
@@ -581,10 +593,13 @@ export function ListView({
               </div>
             );
           }
-          if (entry.kind === "groupMore") return <ListGroupMore key={entryKeys[slot.index]} groupKey={entry.group.key} measure={windowedRows.measure} index={slot.index} loads={groupLoads} />;
+          if (entry.kind === "groupMore") groupZone(entryKeys[slot.index]!, entry.group.key);
+          if (entry.kind === "groupMore") return <ListGroupMore key={entryKeys[slot.index]} groupKey={entry.group.key} measure={zoneElement(entryKeys[slot.index]!)} index={slot.index} loads={groupLoads} />;
           if (entry.kind === "groupAdd") {
             const topRows = entry.group.rows.filter((row) => !row.subitemParentId || !entry.group.rows.some((candidate) => candidate.id === row.subitemParentId));
-            return <ListGroupEnd key={entryKeys[slot.index]} measure={windowedRows.measure} index={slot.index} groupKey={entry.group.key} disabled={createBusy}
+            const key = entryKeys[slot.index]!;
+            return <ListGroupEnd key={key} measure={zoneElement(key)} landing={groupZone(key, entry.group.key)}
+              index={slot.index} groupKey={entry.group.key} disabled={createBusy}
               empty={entry.empty === true} label={newItemText} onEditFilters={readOnly ? undefined : operations.openFilterSettings} onClearSearch={query.searching ? operations.clearSearch : undefined}
               onAdd={adds ? () => void createRow(null, newRowOpensItsPage(), { key: entry.group.key, afterRowId: topRows.at(-1)?.id }) : undefined} />;
           }

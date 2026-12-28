@@ -156,6 +156,7 @@ export interface EnterpriseSettingsService {
     workspaceId: string,
     clientId: string,
   ): Promise<MCPGovernancePolicy>;
+  readDLP(context: EnterpriseOperationContext): Promise<DLPPolicy>;
   updateDLP(
     context: EnterpriseOperationContext,
     input: DLPPolicyInput,
@@ -180,6 +181,7 @@ export interface EnterpriseSettingsService {
     context: EnterpriseOperationContext,
     legalHoldId: string,
   ): Promise<readonly LegalHold[]>;
+  readSharingSecurity(context: EnterpriseOperationContext): Promise<OrganizationSharingSecurityPolicy>;
   updateSharingSecurity(
     context: EnterpriseOperationContext,
     input: Omit<OrganizationSharingSecurityPolicyUpdateInput, "requestId">,
@@ -257,4 +259,4 @@ export function enterpriseDownloadText(download: EnterpriseDownload<unknown>) {
 }
 
 /** The organization module's part of the enterprise controls' changes. */
-export type EnterpriseModuleService = Omit<EnterpriseSettingsService, "updateSharingSecurity" | "writeClipboard">;
+export type EnterpriseModuleService = Omit<EnterpriseSettingsService, "readSharingSecurity" | "updateSharingSecurity" | "writeClipboard">;

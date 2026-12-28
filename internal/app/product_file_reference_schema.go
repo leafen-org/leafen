@@ -133,8 +133,9 @@ func deleteProductFileRowReferences(
 	workspaceID, pageID, rowID, propertyID string,
 ) error {
 	rows := []struct {
-		RowID  string `db:"owner_id"`
-		FileID string `db:"file_id"`
+		RowID      string `db:"owner_id"`
+		PropertyID string `db:"property_id"`
+		FileID     string `db:"file_id"`
 	}{}
 	err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_file_references}}
@@ -142,7 +143,7 @@ func deleteProductFileRowReferences(
 			AND [[owner_kind]] = {:ownerKind}
 			AND ({:rowId} = '' OR [[owner_id]] = {:rowId})
 			AND ({:propertyId} = '' OR [[property_id]] = {:propertyId})
-		RETURNING [[owner_id]], [[file_id]]
+		RETURNING [[owner_id]], [[property_id]], [[file_id]]
 	`).Bind(dbx.Params{
 		"workspaceId": workspaceID, "pageId": pageID,
 		"ownerKind": productFileReferenceOwnerRow,
@@ -153,7 +154,7 @@ func deleteProductFileRowReferences(
 	}
 	fileIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
-		if err := noteReleasedFiles(app, row.RowID, row.FileID); err != nil {
+		if err := noteReleasedValueFiles(app, row.RowID, row.PropertyID, row.FileID); err != nil {
 			return err
 		}
 		fileIDs = append(fileIDs, row.FileID)
@@ -192,8 +193,9 @@ func deleteProductFileSourceReferences(
 	workspaceID, pageID, sourceID string,
 ) error {
 	rows := []struct {
-		RowID  string `db:"owner_id"`
-		FileID string `db:"file_id"`
+		RowID      string `db:"owner_id"`
+		PropertyID string `db:"property_id"`
+		FileID     string `db:"file_id"`
 	}{}
 	err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_file_references}}
@@ -204,7 +206,7 @@ func deleteProductFileSourceReferences(
 				WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] = {:pageId}
 					AND [[data_source_id]] = {:sourceId}
 			)
-		RETURNING [[owner_id]], [[file_id]]
+		RETURNING [[owner_id]], [[property_id]], [[file_id]]
 	`).Bind(dbx.Params{
 		"workspaceId": workspaceID, "pageId": pageID,
 		"rowOwnerKind":  productFileReferenceOwnerRow,
@@ -216,7 +218,7 @@ func deleteProductFileSourceReferences(
 	}
 	fileIDs := make([]string, 0, len(rows))
 	for _, row := range rows {
-		if err := noteReleasedFiles(app, row.RowID, row.FileID); err != nil {
+		if err := noteReleasedValueFiles(app, row.RowID, row.PropertyID, row.FileID); err != nil {
 			return err
 		}
 		fileIDs = append(fileIDs, row.FileID)

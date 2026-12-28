@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Bestand of afbeelding toevoegen",
   "buttonExecutionFailed": "Kan de knop niet uitvoeren",
+  "buttonExecutionPropertyClosed": "Deze knop gebruikt een eigenschap die je niet kunt zien of wijzigen en is daarom niet uitgevoerd. Vraag iemand met volledige toegang tot de database om je toegang tot de eigenschap te geven.",
   "buttonExecutionRefused": "Deze knopeigenschap bevat een actie die niet kan worden uitgevoerd. Controleer dit bij Eigenschap bewerken.",
   "buttonExecutionTargetMissing": "Een database of pagina waarnaar de actie van deze knopeigenschap verwijst, is hier niet te vinden. Kies deze opnieuw bij Eigenschap bewerken.",
   "calendarWeekdays": {

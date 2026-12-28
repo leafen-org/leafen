@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-allowlisted-domains",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "records": ["AllowlistedDomains"], "methods": ["allowlistedDomains.get", "allowlistedDomains.put"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "records": ["AllowlistedDomains"], "methods": ["allowlistedDomains.get", "allowlistedDomains.put"] }
   ],
   "methods": [
     { "goName": "allowlistedDomainsGet", "tsName": "get", "name": "allowlistedDomains.get", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/allowlistedDomains" }, "answer": "AllowlistedDomains" },

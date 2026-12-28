@@ -5,12 +5,9 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/url"
-	"regexp"
 	"runtime"
 	"strings"
-	"sync/atomic"
 	"time"
 )
 
@@ -43,9 +40,9 @@ const maxTabSaid = 80 << 10
 // tabWatchScript has a page tell the app its title, its icon, and the two
 // marks it writes on its root element — its state (shared-web/src/tabState.ts)
 // and its answer to whether its tab may rest (tabRest.ts) —, as it comes and
-// each time one changes, and that the person pressed in it, not in a frame of
-// it, at most once a second; and the login it has its person go through again
-// in the computer's browser (window_tab_logins.go); and carry the window's
+// each time one changes, and that the person pressed in it, or wrote in a field
+// of it, not in a frame of it, each at most once a second; the login it has its person go through again
+// in the computer's browser (window_tab_logins.go); and its account's language as it read it (window_tabs_language.go); and carry the window's
 // marks, by which a service's screens know the window has tabs and takes such
 // a login there (shared-web/src/appWindow.ts). `post` is
 // how the system's script hands the app a text. It runs at each document's
@@ -65,6 +62,9 @@ const maxTabSaid = 80 << 10
 // across the top — is passed over for what it lies on. It is read again now and then while the page is seen, as
 // no page says that its colors changed (a theme turned dark, a screen drawn
 // late).
+//
+// A page gone back or on to that the web view kept as it was left has said it
+// all before, and the tab another page's since: shown again, it says it anew.
 func tabWatchScript(post string) string {
 	return `(() => {
   if (window.top !== window) return;
@@ -100,26 +100,48 @@ func tabWatchScript(post string) string {
     const sized = links.filter(wide).sort((a, b) => wide(a) - wide(b)), needs = 16 * Math.max(2, devicePixelRatio);
     return sized.find((link) => wide(link) >= needs) ?? sized.at(-1) ?? links[0];
   };
+  // A text, a picture or a PDF opened by its address has no title: it is named by its file, as a browser's tab names it.
+  const fileName = () => {
+    const last = document.contentType === "text/html" ? "" : location.pathname.split("/").at(-1);
+    try { return decodeURIComponent(last); } catch { return last; }
+  };
   const look = () => {
     const root = document.documentElement;
     if (!root) return;
     if (root.getAttribute("data-leafen-app-window") !== "tabs") root.setAttribute("data-leafen-app-window", "tabs");
-    if (!root.hasAttribute("data-leafen-app-window-logins")) root.setAttribute("data-leafen-app-window-logins", "");
+    if (!root.hasAttribute("data-leafen-app-window-logins")) root.setAttribute("data-leafen-app-window-logins", "apps");
     say("state", root.getAttribute("data-leafen-tab") ?? "");
     const rest = root.getAttribute("data-leafen-tab-rest");
     if (rest) say("rest", rest);
     const login = root.getAttribute("data-leafen-tab-login");
     if (login) say("login", login);
-    say("name", document.title);
+    const language = root.getAttribute("data-leafen-account-language");
+    if (language) say("language", language);
+    say("name", document.title || fileName());
     const icon = iconOf();
     if (icon) say("icon", icon.href);
   };
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    for (const what of ["name", "icon", "state", "ground"]) delete said[what];
+    look();
+    ground();
+  });
   const rescaled = () => matchMedia("(resolution: " + devicePixelRatio + "dppx)")
     .addEventListener("change", () => { look(); rescaled(); }, { once: true });
   rescaled();
-  let pressed = 0;
+  let pressed = 0, wrote = 0;
+  const writes = (event) => {
+    const at = event.composedPath()[0];
+    return event.type === "keydown" && (at?.isContentEditable || at?.matches?.("input, textarea"));
+  };
   const press = (event) => {
-    if (!event.isTrusted || performance.now() - pressed < 1000 && pressed) return;
+    if (!event.isTrusted) return;
+    if (writes(event) && !(performance.now() - wrote < 1000 && wrote)) {
+      wrote = performance.now();
+      post(JSON.stringify({ say: "writes", value: "" }));
+    }
+    if (performance.now() - pressed < 1000 && pressed) return;
     pressed = performance.now();
     post(JSON.stringify({ say: "press", value: "" }));
   };
@@ -148,29 +170,6 @@ func tabWatchScript(post string) string {
   }
 })();`
 }
-
-// HomeGround tells the row the ground the window's own page has along its
-// top, which home goes on into as a tab into its page: the page says it each
-// time it changes (web/src/lib/windowTab.ts tellHomeGround), as a tab's page
-// says its own above. It is "r,g,b", or "" where none is known.
-func (*Tabs) HomeGround(ctx context.Context, ground string) error {
-	if _, err := tabsWindow(ctx); err != nil {
-		return err
-	}
-	if ground != "" && !homeGroundForm.MatchString(ground) {
-		return errors.New("a ground is its red, green and blue")
-	}
-	homeGroundSaid.Store(ground)
-	tellRow(homeGroundEvent, ground)
-	return nil
-}
-
-// homeGroundSaid is the ground the window's own page said last, which the
-// row starts from (TabsStart).
-var homeGroundSaid atomic.Value
-
-// homeGroundForm is a ground as a page says it.
-var homeGroundForm = regexp.MustCompile(`^\d{1,3},\d{1,3},\d{1,3}$`)
 
 // pageCanvas is a script's function that says, as "r,g,b", the ground a page
 // stands on where neither it nor its body paints one, nor a picture: none
@@ -206,8 +205,14 @@ func tabHeard(id, text string) {
 	case "press":
 		tabs.pressed(id)
 		return
+	case "writes":
+		tabs.wrote(id)
+		return
 	case "login":
 		tabLogins.asked(id, said.Value)
+		return
+	case "language":
+		tabs.spoke(id, said.Value)
 		return
 	case "name", "icon":
 		// A page just begun has no name yet, and one passed through has another's: the tab keeps the one it has.
@@ -218,17 +223,16 @@ func tabHeard(id, text string) {
 	if tabs.isUnseen(id) {
 		return
 	}
-	user := ""
+	whose := TabSays{}
 	if said.Say == "state" {
-		user = tabs.ownPageShows(id, said.Value)
+		whose = tabs.ownPageShows(id, said.Value)
+		tabs.unreadSaid(id, said.Value)
 	}
 	tabs.says(id, func(says *TabSays) {
 		switch said.Say {
 		case "state":
 			says.State = &said.Value
-			if user != "" {
-				says.User = &user
-			}
+			says.nowOf(whose)
 		case "ground":
 			says.Ground = &said.Value
 		case "name":
@@ -239,25 +243,6 @@ func tabHeard(id, text string) {
 			}
 		}
 	})
-}
-
-// ownPageShows is the account a tab shows now, where it is one of the app's own
-// pages that says so in its state: the tab is that account's from then on.
-func (t *windowTabs) ownPageShows(id, state string) string {
-	shows := struct {
-		User string `json:"user"`
-	}{}
-	if json.Unmarshal([]byte(state), &shows) != nil || shows.User == "" {
-		return ""
-	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	tab := t.open[id]
-	if tab == nil || !tab.place.Own {
-		return ""
-	}
-	tab.place.User = shows.User
-	return shows.User
 }
 
 // isUnseen says whether a view is no tab's, but a page never shown (signInsAt).
@@ -282,6 +267,15 @@ func (t *windowTabs) pressed(id string) {
 	defer t.mu.Unlock()
 	if tab := t.open[id]; tab != nil {
 		tab.pressedAt = time.Now()
+	}
+}
+
+// wrote notes that the person writes in a field of a tab's page (askAboutAgent).
+func (t *windowTabs) wrote(id string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if tab := t.open[id]; tab != nil {
+		tab.wroteAt = time.Now()
 	}
 }
 
@@ -417,11 +411,12 @@ func tabFailed(id string) {
 
 // Again opens the tab shown once more, whose server didn't answer.
 func (*Tabs) Again(ctx context.Context) error {
-	if _, err := tabsWindow(ctx); err != nil {
+	window, err := tabsWindow(ctx)
+	if err != nil {
 		return err
 	}
 	tabs.mu.Lock()
-	tab := tabs.open[tabs.shown]
+	tab, turn := tabs.open[tabs.shown], tabs.turns[turnOfShown]
 	failed := tab != nil && tab.failed
 	var place TabPlace
 	if failed {
@@ -431,7 +426,7 @@ func (*Tabs) Again(ctx context.Context) error {
 	if !failed {
 		return nil
 	}
-	_, err := (&Tabs{}).Show(ctx, place)
+	_, err = tabs.showAsked(ctx, window, place, turn)
 	return err
 }
 
@@ -461,6 +456,7 @@ func (t *windowTabs) forget(id string) {
 	tabLogins.ends(id, "")
 	t.mu.Lock()
 	delete(t.open, id)
+	delete(t.turns, turnOfPlace+id)
 	t.mu.Unlock()
 }
 

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Ƙara fayil ko hoto",
   "buttonExecutionFailed": "An kasa gudanar da maɓallin",
+  "buttonExecutionPropertyClosed": "Wannan maɓallin yana amfani da sifar da ba za ku iya gani ko canzawa ba, don haka bai yi aiki ba. Ku nemi mai cikakken izini a rumbun bayanan ya buɗe muku sifar.",
   "buttonExecutionRefused": "Wannan sifar maɓalli tana da aikin da ba zai iya gudana ba. Ku duba shi a Gyara sifa.",
   "buttonExecutionTargetMissing": "Rumbun bayanai ko shafin da aikin wannan sifar maɓalli ke nufi ba ya nan. Ku sake zaɓar shi a Gyara sifa.",
   "calendarWeekdays": {

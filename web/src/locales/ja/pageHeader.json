@@ -23,6 +23,7 @@
     "pickDate": "日付を選択",
     "untilAction": "この日まで確認済みにする",
     "verified": "確認済み",
+    "expired": "確認の期限が切れました",
     "someone": "だれか",
     "verifiedUntil": "{{date}}まで有効",
     "verifiedIndefinitelyTip": "<name>{{name}}</name>が確認（無期限）",

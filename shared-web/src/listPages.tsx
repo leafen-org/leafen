@@ -6,7 +6,7 @@
 // screens did to it shows before the server says it (listEdits).
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { KeptLists, ListEdits } from "./listKept";
-export { keptLists, listEdits, type Kept, type KeptLists, type ListEdit, type ListEdits } from "./listKept";
+export { backAsListed, gone, keptLists, listEdits, placed, type Kept, type KeptLists, type ListEdit, type ListEdits } from "./listKept";
 
 /** A page of a list. `cut`: the search found more than it lists, or hasn't read the last changes yet. */
 export type Page<T> = { items: T[]; next?: string; cut?: boolean };
@@ -73,6 +73,7 @@ export function usePages<T>(read: (token?: string) => Promise<Page<T>>, key: str
       let items: T[] = [];
       let next: string | undefined;
       let cut = false;
+      const since = edits?.reading();
       try {
         do {
           const page = await reader.current(next);
@@ -82,13 +83,14 @@ export function usePages<T>(read: (token?: string) => Promise<Page<T>>, key: str
           cut ||= !!page.cut;
           // A page may come short, or empty, with more after it.
         } while (next && (items.length < again || items.length === 0));
-        // What the screens did that the server may not have said yet.
-        for (const edit of edits?.held() ?? []) items = edit(items, key, !!next) ?? items;
-        show({ key, items, next, cut });
+        // What the screens did that the server may not have had as it answered.
+        show({ key, items: since?.made(items, key, !!next) ?? items, next, cut });
       } catch (error) {
         if (turn.current !== mine) return;
         fail(error);
         setState((now) => ({ ...now, items: now.items ?? [] }));
+      } finally {
+        since?.end();
       }
       setReading(false);
     })();
@@ -104,24 +106,30 @@ export function usePages<T>(read: (token?: string) => Promise<Page<T>>, key: str
   // From where the list stands: the next page, or every page to the end.
   const go = useCallback(async (toEnd: boolean): Promise<T[]> => {
     const mine = ++turn.current;
-    const items = [...(shown.current.items ?? [])];
+    const { key } = shown.current;
+    let items = shown.current.items ?? [];
     let at = next;
     setReading(true);
+    const since = edits?.reading();
     try {
       do {
         const page = await reader.current(at);
-        if (turn.current !== mine) return items;
-        items.push(...page.items);
-        at = page.next;
         const now = shown.current;
-        show({ ...now, items: [...items], next: at, cut: now.cut || page.cut });
+        if (turn.current !== mine || now.key !== key) return items;
+        at = page.next;
+        // After those shown by now, which the screens may have changed as it was read.
+        items = [...(now.items ?? []), ...page.items];
+        items = since?.made(items, key, !!at) ?? items;
+        show({ ...now, items, next: at, cut: now.cut || page.cut });
       } while (toEnd && at);
     } catch (error) {
       if (turn.current === mine) (fail(error), setState((now) => ({ ...now, next: undefined })));
+    } finally {
+      since?.end();
     }
     if (turn.current === mine) setReading(false);
     return items;
-  }, [next, fail, show]);
+  }, [next, fail, show, edits]);
   const mine = state.key === key;
   const more = useCallback(() => void go(false), [go]);
   const all = useCallback(() => (next ? go(true) : Promise.resolve(shown.current.items ?? [])), [next, go]);

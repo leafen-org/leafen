@@ -4,6 +4,8 @@ import type {
   AdministratorAccountCleanupCommitInput,
   AdministratorAccountCleanupStartInput,
   AdministratorAccountDevices,
+  AdministratorAccountBelongingInput,
+  AdministratorAccountBelongings,
   AdministratorAccountDirectory,
   AdministratorAccountInput,
   AdministratorAccountMutation,
@@ -142,6 +144,10 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       const suffix = query.size ? `?${query}` : "";
       return request<AdministratorAccountDirectory>(`${administratorAccountsPath}${suffix}`, { signal }, session);
     },
+    administratorAccountBelongings: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorAccountBelongings>(`${administratorAccountsPath}/belongings`, { signal }, session),
+    chooseAdministratorAccountBelongings: (session: Session, input: AdministratorAccountBelongingInput) =>
+      request<AdministratorAccountBelongings>(`${administratorAccountsPath}/belongings`, { method: "POST", body: JSON.stringify(input) }, session),
     sendAdministratorSMTPTest: (session: Session, input: AdministratorSMTPTestInput, signal?: AbortSignal) =>
       request<AdministratorSMTPTestResult>(
         "/admin/settings/smtp-test",

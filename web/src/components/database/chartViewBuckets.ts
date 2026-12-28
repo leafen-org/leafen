@@ -3,7 +3,7 @@ import { lineWithClosedMentions } from "@/lib/closedMentions";
 import { activeDateLocale, isKoreanLocale } from "@/lib/i18n";
 import type { PersonValueBounds } from "@/lib/peopleDirectory";
 import { pageNamedTitle } from "@/components/page/PageNamed";
-import { pageNamesNow } from "@/lib/pageNames";
+import { pageNamesNow, type PageNameReader } from "@/lib/pageNames";
 import { rowGoneHere } from "@/lib/rowsGoneHere";
 import type { DbProperty, Page } from "@/lib/types";
 import { chartDateBucketRange, type ChartDateRange } from "./chartDateBucketRange";
@@ -14,7 +14,7 @@ import { shownDateKey } from "./dateUtils";
 import { computedFormulaValue, formulaItemText } from "./formula";
 import { isFormulaReference } from "./formulaValues";
 import { formatNumberForProperty } from "./numberFormat";
-import { percentPresentationProperty } from "./rollupNumberDisplay";
+import { shownNumberConfig } from "./rollupNumberDisplay";
 import { normalizePersonIds, personLabel } from "./people";
 import { cellValue } from "./query";
 import { admitPageLookup, createRollupBudget, valueAsIdsWithin } from "./rollupPolicy";
@@ -95,6 +95,8 @@ export type ChartValueContext = {
   pagesById: Record<string, Page>;
   bounds: SummaryValueBounds;
   propertiesByDatabaseId?: Record<string, DbProperty[]>;
+  /** Names the pages its groups are, the chart drawing them following them (usePageNames). */
+  names?: PageNameReader;
 };
 
 // "Priority 없음".
@@ -409,7 +411,7 @@ const RELATION_TITLE_ORDER = new Intl.Collator("en").compare;
 /** Computed lists and relations group each distinct member once per row. */
 function computedBuckets(rows: readonly Page[], prop: DbProperty, context: ChartValueContext, dateBy: ChartDateBy, weekStart: 0 | 1,
   own = true): ChartBucket[] {
-  const numberProperty = percentPresentationProperty(prop, context.properties, context.propertiesByDatabaseId);
+  const numberConfig = shownNumberConfig(prop, context.properties, context.propertiesByDatabaseId), names = context.names ?? pageNamesNow;
   const groups = new Map<string, { label: string; rank: number; rows: Page[] }>();
   const empty: Page[] = [], blank: Page[] = [];
   for (const row of rows) {
@@ -428,7 +430,7 @@ function computedBuckets(rows: readonly Page[], prop: DbProperty, context: Chart
       for (const id of valueAsIdsWithin(raw, context.bounds.projection, budget)) {
         if (!id) continue;
         admitPageLookup(id, context.bounds.projection, budget);
-        add(id, pageNamedTitle(context.pagesById[id] ?? (rowGoneHere(id) ? undefined : "unseen"), pageNamesNow));
+        add(id, pageNamedTitle(context.pagesById[id] ?? (rowGoneHere(id) ? undefined : "unseen"), names));
       }
     } else {
       const visit = (value: ReturnType<typeof computedFormulaValue>) => {
@@ -436,7 +438,7 @@ function computedBuckets(rows: readonly Page[], prop: DbProperty, context: Chart
         if (value === "" && prop.type === "formula") blankText = true;
         if (value == null || value === "" || value === false) return;
         if (typeof value === "number") {
-          if (Number.isFinite(value)) add(`number:${value}`, formatNumberForProperty(value, { config: { ...numberProperty.config } }), value);
+          if (Number.isFinite(value)) add(`number:${value}`, formatNumberForProperty(value, { config: numberConfig }), value);
         } else if (value === true) {
           add("checked", prop.name);
         } else if (computedDateText(value, prop)) {
@@ -445,7 +447,7 @@ function computedBuckets(rows: readonly Page[], prop: DbProperty, context: Chart
           if (group) add(group.key, group.label, group.rank);
         } else if (isFormulaReference(value)) {
           admitPageLookup(value.id, context.bounds.projection, budget);
-          add(`${value.kind}:${value.id}`, value.kind === "page" ? pageNamesNow.title(context.pagesById[value.id]) : personLabel(value.id));
+          add(`${value.kind}:${value.id}`, value.kind === "page" ? names.title(context.pagesById[value.id]) : personLabel(value.id));
         } else {
           // A mention its reader may not open, in marks, reads as its cell shows it (closedMentions.ts).
           const label = formulaItemText(value, context.bounds.formula).trim();

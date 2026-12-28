@@ -142,6 +142,10 @@ func readWorkspaceCSVMergeTarget(event *core.RequestEvent) error {
 	if err != nil {
 		return workspaceImportAPIError(event, err, "csv-merge-target")
 	}
+	// One closed to them takes no column of theirs, and isn't named.
+	if stored, err = shownProperties(event.App, user.Id, stored, func(property workspaceCSVMergeProperty) string { return property.ID }); err != nil {
+		return workspaceImportAPIError(event, err, "csv-merge-target")
+	}
 	names := newListedNames()
 	names.source(destination.DataSourceID, &destination.Title)
 	names.asRead(event.App, user.Id)

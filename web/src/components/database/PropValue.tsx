@@ -50,8 +50,12 @@ import { rowCellSpans } from "./richTextCellModel";
 import { valueAsRead } from "./valueAsRead";
 import { shortUrlParts, useUrlDisplay } from "./urlDisplay";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
+import { useCellReadOnly } from "./cellReadOnly";
 import { ReadonlyRelationChip, UnseenRelationChip, type RelationChipWays } from "./ReadonlyRelationChip";
 import { formulaRelatedReady, formulaRelatedSources } from "./formulaRelatedSources";
+import { computedWaits } from "./computedReach";
+import { ComputedWaitMark } from "./ComputedWaitMark";
+import { useDatabasesComing } from "@/lib/databasesComing";
 import { RollupPageLinks } from "./RollupPageLinks";
 import { useRelationChipsDrawn } from "./relationChipsDrawn";
 import { ownWords } from "@/lib/textDirection";
@@ -121,8 +125,10 @@ function LeafenPropValue({
   checkboxName?: boolean;
 }) {
   const { t } = useTranslation(["propValue", "common", "tableView", "topBar"]);
+  const coming = useDatabasesComing();
   const urlDisplay = useUrlDisplay(prop);
   const openRelated = useRelatedPageOpener();
+  const shownOnly = useCellReadOnly();
   // What a related page's chip does, as this value is now drawn (ReadonlyRelationChip).
   const relationWays = useRef<RelationChipWays>(null!);
   // A long relation draws its first pages as it shows and the rest after (relationChipsDrawn.ts).
@@ -259,9 +265,11 @@ function LeafenPropValue({
         else openRelated(pageId);
       },
     };
+    // Where the value only shows, its pages are links; editable, its press is its picker's (cellReadOnly.ts).
+    const link = Boolean(onOpenPage && (interactive || shownOnly));
     // On a row's page a page is a line pressed as one, for those who only read it too (relatedPageOpen.ts).
-    const pressedLine = presentation === "rowDetail" && !(interactive && onOpenPage);
-    const link = Boolean(interactive && onOpenPage), chips = pages.length + (unseenAt === null ? 0 : 1);
+    const pressedLine = presentation === "rowDetail" && !link;
+    const chips = pages.length + (unseenAt === null ? 0 : 1);
     return (
       <>
         <span className={styles.relationChips} data-readonly="true">
@@ -308,6 +316,7 @@ function LeafenPropValue({
     // Nothing through a database closed to the reader, whose properties never come, nor on a row relating no page while they are awaited.
     if (rollupClosed(prop, context.propsByDatabaseId, sourceProps) || relationProp && !targetProps.length && !relatedIds.length) return null;
     if (unreadableRelationIds(relatedIds, pagesById, context.hydratedRelationTargetIds).length > 0) return <span className={styles.cardField} data-rollup-no-access>{t("propValue:noAccess")}</span>;
+    if (computedWaits(row, prop, context.propsByDatabaseId, coming, context.bounds.rollup)) return <span className={styles.cardField}><ComputedWaitMark /></span>;
     const target = targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId);
     // Pages shown as they are are those pages, as a relation's on a
     // card, each a link to its page where a value's links open
@@ -358,6 +367,7 @@ function LeafenPropValue({
   }
   if (prop.type === "formula") {
     if (!formulaRelatedReady(row, prop, sourceProps, { propsByDb, pagesById, hydrated: context.hydratedRelationTargetIds, bounds: context.bounds.rollup })) return null; // Not worked out without the pages it reads.
+    if (computedWaits(row, prop, context.propsByDatabaseId, coming, context.bounds.rollup)) return <span className={styles.cardField}><ComputedWaitMark /></span>;
     const ran = evaluateFormulaRun({ row, prop, props: sourceProps, pagesById, propsByDb, bounds: context.bounds });
     // One reading itself, by itself or through other formulas, says so on every page (FormulaErrorValue).
     if (ran.run?.key === "cycle") return <span className={styles.cardField}><FormulaErrorValue /></span>;
@@ -482,6 +492,7 @@ function LeafenPropValue({
       verified: t("tableView:verified"),
       expired: t("topBar:expired"),
       verifiedUntil: (date) => t("tableView:verifiedUntil", { date }),
+      expiredAgo: (ago) => t("tableView:verificationExpiredAgo", { ago }),
     });
     return text ? (
       <span className={styles.cardField} data-structured-property="verification">{text}</span>

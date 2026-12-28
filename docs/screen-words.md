@@ -8,8 +8,8 @@ The table is read by `scripts/check-screen-words.mjs`, which the web build
 runs: the words in the last two columns may not appear in the Korean and
 English catalogs (`web/src/locales`), in what the server writes (notices,
 mail, push, errors — Go string literals under `internal/`, `desktop/`,
-`organization/`, `cmd/`), or in the built-in and catalog
-apps' screens. A word in `/…/` is a regular expression; several are
+`organization/`, `cmd/` and in the messenger's and the drive's server code), or
+in the built-in and catalog apps' screens and the office's engines'. A word in `/…/` is a regular expression; several are
 separated by ` · `. Other languages follow English when they are filled in.
 
 When a new screen needs a word, find it here first. A concept that isn't
@@ -67,6 +67,7 @@ change.
 | Connection | 연결 | connection | 연동 | |
 | Webhook | 웹훅 | webhook | 웹후크 | |
 | Legal hold | 법적 보존 | legal hold | 법적 홀드 | |
+| Information barrier | 정보 장벽 | information barrier | | |
 | Audit log | 감사 로그 | audit log | 감사 기록 · 감사로그 | |
 | Custom emoji | 사용자 지정 이모지 | custom emoji | 사용자 정의 이모지 · 커스텀 이모지 | |
 | Directory | 디렉토리 | directory | 디렉터리 | |

@@ -41,27 +41,30 @@ func durableJobWithoutContent(app core.App, jobID string) (bool, error) {
 
 // pageDuplicationPayload is a page duplication's job payload: whether it
 // leaves database rows behind, the placeholder its copy's block replaces and
-// whether that copy is named as a duplicate (pageDuplicationNumbered), and
+// whether that copy is named as a duplicate (pageDuplicationNumbered), the
+// copies made beside it (page_duplication_beside.go), and
 // the connection its call came through, which its writes name
 // (durable_job_connection.go).
-func pageDuplicationPayload(withoutContent bool, placeholderID string, numbered bool, teamspaceID string, private, quietMentions bool,
-	connection pageHistoryConnection) string {
+func pageDuplicationPayload(input pageDuplicationInput, placeholderID string, numbered, quietMentions bool, connection pageHistoryConnection) string {
 	payload := withJobConnection(connection, map[string]any{})
 	if quietMentions {
 		payload["quietMentions"] = true
 	}
-	if private {
+	if len(input.BesideCopyJobIDs) > 0 {
+		payload["besideCopyJobIds"] = input.BesideCopyJobIDs
+	}
+	if input.ToPrivatePages {
 		payload["toPrivatePages"] = true
 	}
-	if withoutContent {
+	if input.WithoutContent {
 		payload["withoutContent"] = true
 	}
 	if placeholderID != "" {
 		payload["copyPlaceholderId"] = placeholderID
 		payload["copyNumbered"] = numbered
 	}
-	if teamspaceID != "" {
-		payload["destinationTeamspaceId"] = teamspaceID
+	if input.DestinationTeamspaceID != "" {
+		payload["destinationTeamspaceId"] = input.DestinationTeamspaceID
 	}
 	encoded, _ := json.Marshal(payload)
 	return string(encoded)

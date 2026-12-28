@@ -1,6 +1,9 @@
 import { Selection, TextSelection, type EditorState } from "@tiptap/pm/state";
+import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { inlineDatabaseTitleJoin } from "@/lib/inlineDatabaseRequests";
 import type { ResolvedPos } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import { caretStep, stepLeavesText } from "./caretStep";
 import { nativeTiptapEditorAround, nativeTiptapEditorsWithin } from "./nativeTiptapFocus";
 import { mergedCellCaret } from "./simpleTableMerges";
 import { closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines";
@@ -14,6 +17,11 @@ import { closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines
 // above; ↑↓ keep the caret's place across). Before, an arrow went past the
 // copy to the line after it, and ↓ from its last line went to the page's
 // line before it.
+//
+// A database's name in the page is text too: ↓ and → from the line above it
+// go to the name's start, and from the name on to the text after the
+// database, or back to the text before it. Before, they went past the
+// database, and ↓ at the name's end went up to the line above it.
 
 /** Whether the text at a place is drawn: one in a collapsed toggle is not. */
 export function shown(view: EditorView, pos: number) {
@@ -70,16 +78,44 @@ export function acrossInText(view: EditorView, $pos: ResolvedPos, left: number) 
 
 type Way = { dir: 1 | -1; vertical: boolean; left: number; line?: { top: number; bottom: number } };
 
+/** A place with a caret of its own standing among the view's lines, and the caret's way into it. */
+type Stop = { dom: Element; pos: number; enter(way: Way): boolean };
+
 /**
- * The editor of a copy's original standing between `from` and the view's
- * next text that way (to its end with none), nearest first; a vertical move
- * takes only one below or above the caret's line, not one beside it in a
- * column. Null with none.
+ * The name of the inline database at a place, when the caret can go into it:
+ * null for any other block, a linked view, and a name not shown or not the
+ * reader's to change.
  */
-function editorBetween(view: EditorView, from: number, entry: Selection | null, way: Way) {
+export function databaseNameAt(view: EditorView, pos: number) {
+  const node = view.state.doc.nodeAt(pos), dom = view.nodeDOM(pos);
+  if (node?.attrs.kind !== "inline_database" || !(dom instanceof Element)) return null;
+  const title = inlineDatabaseTitleJoin(String(node.attrs.sourceId || node.attrs.id), dom);
+  return title?.caretAtStart ? { caretAtStart: title.caretAtStart } : null;
+}
+
+/** Whether a place across the page is off the column a block stands in, one the caret isn't in. */
+function offItsColumn(view: EditorView, from: number, pos: number, left: number) {
+  const $block = view.state.doc.resolve(pos);
+  for (let depth = $block.depth; depth > $block.sharedDepth(from); depth--) {
+    if ($block.node(depth).attrs.kind !== "column") continue;
+    const column = view.nodeDOM($block.before(depth));
+    if (!(column instanceof Element)) return false;
+    const box = column.getBoundingClientRect();
+    return left < box.left || left > box.right;
+  }
+  return false;
+}
+
+/**
+ * The first place with a caret of its own — a copy's editor or, going on, a
+ * database's name — standing between `from` and the view's next text that
+ * way (to its end with none); a vertical move takes only one below or above
+ * the caret's line, not one beside it in a column. Null with none.
+ */
+function stopBetween(view: EditorView, from: number, entry: Selection | null, way: Way) {
   const { doc } = view.state;
   const [low, high] = way.dir > 0 ? [from, entry ? entry.from : doc.content.size] : [entry ? entry.to : 0, from];
-  const found: EditorView[] = [];
+  const found: Stop[] = [];
   if (low < high) {
     doc.nodesBetween(low, high, (node, pos, parent) => {
       // A closed toggle's lines draw no editor.
@@ -87,15 +123,17 @@ function editorBetween(view: EditorView, from: number, entry: Selection | null, 
       if (node.type.name !== "nativeBlock") return true;
       const dom = view.nodeDOM(pos);
       if (!(dom instanceof Element)) return true;
+      const name = way.dir > 0 ? databaseNameAt(view, pos) : null;
+      if (name) { found.push({ dom, pos, enter: () => { name.caretAtStart(); return true; } }); return false; }
       const inner = nativeTiptapEditorsWithin(dom, view);
-      found.push(...inner);
+      found.push(...inner.map((editor): Stop => ({ dom: editor.dom, pos, enter: (into) => enter(editor, into) })));
       return inner.length === 0;
     });
   }
-  const placed = found.filter((inner) => {
+  const placed = found.filter(({ dom, pos }) => {
     if (!way.line) return true;
-    const box = inner.dom.getBoundingClientRect();
-    return way.dir > 0 ? box.top >= way.line.bottom - 2 : box.bottom <= way.line.top + 2;
+    const box = dom.getBoundingClientRect();
+    return (way.dir > 0 ? box.top >= way.line.bottom - 2 : box.bottom <= way.line.top + 2) && !offItsColumn(view, from, pos, way.left);
   });
   return (way.dir > 0 ? placed : placed.reverse())[0] ?? null;
 }
@@ -105,8 +143,7 @@ function enter(view: EditorView, way: Way): boolean {
   if (!view.editable) return false;
   const edge = way.dir > 0 ? 0 : view.state.doc.content.size;
   const entry = visibleText(view, view.state, edge, way.dir);
-  const deeper = editorBetween(view, edge, entry, { ...way, line: undefined });
-  if (deeper && enter(deeper, way)) return true;
+  if (stopBetween(view, edge, entry, { ...way, line: undefined })?.enter(way)) return true;
   if (!entry) return false;
   place(view, way.vertical ? atAcross(view, entry, way.left) : entry);
   return true;
@@ -136,8 +173,7 @@ function leave(view: EditorView, way: Way): boolean {
   if (!held) return false;
   const from = way.dir > 0 ? held.pos + held.size : held.pos;
   const entry = visibleText(outer, outer.state, from, way.dir);
-  const inner = editorBetween(outer, from, entry, { ...way, line: undefined });
-  if (inner && enter(inner, way)) return true;
+  if (stopBetween(outer, from, entry, { ...way, line: undefined })?.enter(way)) return true;
   if (entry) {
     place(outer, way.vertical ? atAcross(outer, entry, way.left) : entry);
     return true;
@@ -146,7 +182,8 @@ function leave(view: EditorView, way: Way): boolean {
 }
 
 /**
- * Moves the caret at a line's edge across into or out of a copy's editor
+ * Moves the caret at a line's edge across into a database's name, or into or
+ * out of a copy's editor,
  * when that is where the arrow goes next (`entry`: the view's own next text
  * that way); false when the view moves it itself. At a copy's last line with
  * nothing after it anywhere, the caret stays in it.
@@ -154,8 +191,22 @@ function leave(view: EditorView, way: Way): boolean {
 export function caretAcrossEditors(view: EditorView, $head: ResolvedPos, dir: 1 | -1, vertical: boolean, entry: Selection | null) {
   const here = view.coordsAtPos($head.pos);
   const way: Way = { dir, vertical, left: here.left, line: vertical ? { top: here.top, bottom: here.bottom } : undefined };
-  const inner = editorBetween(view, dir > 0 ? $head.after() : $head.before(), entry, way);
-  if (inner && enter(inner, way)) return true;
+  if (stopBetween(view, dir > 0 ? $head.after() : $head.before(), entry, way)?.enter(way)) return true;
   if (entry) return false;
   return leave(view, way) || nativeTiptapEditorAround(view) !== null;
+}
+
+/**
+ * A key at the edge of a database's name in a page takes the caret on to the
+ * text after the database, or back to the text before it; with none that way
+ * it stays in the name. False for a key that moves within the name, and for
+ * a name in no page's text (a database open alone).
+ */
+export function caretOutOfDatabaseName(name: EditorView, event: KeyboardEvent) {
+  const { selection } = name.state;
+  if (imeComposing(name) || imeComposing(event) || !(selection instanceof TextSelection) || !selection.empty) return false;
+  const step = caretStep(name, event);
+  if (!step || step.inLine || !stepLeavesText(name, step) || !nativeTiptapEditorAround(name)) return false;
+  leave(name, { dir: step.dir, vertical: step.vertical, left: name.coordsAtPos(selection.head).left });
+  return true;
 }

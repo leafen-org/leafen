@@ -221,7 +221,7 @@ func publishWorkspaceArchiveSettings(
 	if err := publishWorkspaceArchiveWikis(txApp, jobID, authorization, now); err != nil {
 		return err
 	}
-	if err := publishWorkspaceArchiveTaskSettings(txApp, jobID, authorization, now, payload.KeepIDs, &payload.ArchiveLeftOut); err != nil {
+	if err := publishWorkspaceArchiveTaskSettings(txApp, jobID, authorization, now, payload.KeepIDs, &payload.LeftOut); err != nil {
 		return err
 	}
 	return applyWorkspaceMovePageLimits(txApp, jobID, authorization, payload.MoveAccess, payload.People, now)

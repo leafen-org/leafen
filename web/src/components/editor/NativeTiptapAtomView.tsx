@@ -16,6 +16,7 @@ import { dateMentionTarget, openTextBlockMention } from "./textBlockMentionClick
 import styles from "./NativeTiptapAtomView.module.css";
 import { DateMentionEditor, type DateMentionTarget } from "./DateMentionEditor";
 import { MentionCard, type MentionCardTarget } from "./MentionCard";
+import { caretAfterEquation } from "./caretAfterEquation";
 import { InlineEquationEditor } from "./InlineEquationEditor";
 import { HtmlSpanWithCustomEmoji, InlineCustomEmoji } from "./InlineCustomEmoji";
 import type { PopoverRect } from "@/lib/popoverPlacement";
@@ -23,6 +24,20 @@ import { captureNativeTiptapRange, mapNativeTiptapRange, resolveNativeTiptapRang
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { withoutThreadMarks } from "@/lib/clipboardServer";
+
+/**
+ * The date drawn in a piece, able to take the focus. Drawn anew with what its
+ * window changes, it goes; in a row's or a template's window, which gives a
+ * focus that went to what stands next (keepModalFocus), the mention after it
+ * had it then, ringed once the date's window closed. Its going leaves it.
+ */
+function focusableDate(piece: HTMLElement | null) {
+  const chip = piece?.querySelector<HTMLElement>('[data-mention="date"]');
+  if (!chip) return null;
+  chip.tabIndex = -1;
+  chip.setAttribute("data-focus-leaves", "");
+  return chip;
+}
 
 /** Noneditable atom visuals. The engine still owns their surrounding DOM. */
 export function NativeTiptapAtomView(props: NodeViewProps) {
@@ -67,17 +82,15 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
   // (DateMentionEditor).
   const escapeDate = useCallback(() => {
     closeDate();
-    const chip = wrapper.current?.querySelector<HTMLElement>('[data-mention="date"]');
-    if (chip) { chip.tabIndex = -1; chip.focus({ preventScroll: true }); }
+    focusableDate(wrapper.current)?.focus({ preventScroll: true });
   }, [closeDate]);
   // A press beside the window (the page's text, its title) only closes it and
   // gives the date the focus back once the closing is painted, ringless until a
   // key comes, a letter going nowhere (the date takes the ring at the letter).
   const pressedAwayFromDate = useCallback(() => {
     closeDate();
-    const chip = wrapper.current?.querySelector<HTMLElement>('[data-mention="date"]');
+    const chip = focusableDate(wrapper.current);
     if (!chip) return;
-    chip.tabIndex = -1;
     giveFocusBack({ to: chip, keepScroll: true, ring: () => false, when: () => !document.activeElement || document.activeElement === document.body });
   }, [closeDate]);
   function begin() {
@@ -123,9 +136,15 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
         text: tex, payload: JSON.stringify({ ...metadata, equation: tex }),
       }, target.node.marks);
       else tr.delete(target.position, target.position + 1);
-      tr.setSelection(TextSelection.create(tr.doc, target.position + (tex ? 1 : 0)));
-      props.editor.view.dispatch(tr); props.editor.view.focus();
+      props.editor.view.dispatch(caretAfterEquation(tr, target.position + (tex ? 1 : 0))); props.editor.view.focus();
     });
+  }
+  function equationCancelled() {
+    const target = current(); lease.current = null; setEquation(null); setPreview(null);
+    if (props.editor.isDestroyed) return;
+    const { state, view } = props.editor;
+    if (target) view.dispatch(caretAfterEquation(state.tr, target.position + 1));
+    view.focus();
   }
   // A workspace emoji shows its picture (InlineCustomEmoji).
   if (span.mention === "custom_emoji" && span.customEmojiId) {
@@ -155,6 +174,6 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
       onOutsidePress={pressedAwayFromDate} onRemove={remove} />, document.body)}
     {card && createPortal(<MentionCard adapter={adapter} target={card} onClose={() => setCard(null)} />, document.body)}
     {equation && !adapter.readOnly && <InlineEquationEditor anchor={equation} initial={span.equation ?? ""}
-      onPreview={setPreview} onDone={equationDone} onCancel={() => { lease.current = null; setEquation(null); setPreview(null); props.editor.view.focus(); }} />}
+      onPreview={setPreview} onDone={equationDone} onCancel={equationCancelled} />}
   </NodeViewWrapper>;
 }

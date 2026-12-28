@@ -77,10 +77,14 @@ func updateSharedPermissionTelling(
 	app core.App, authorization pageAuthorization, state storedPublicMutationState, input publicMutationInput,
 	before *storedPublicMutationPermission, now time.Time,
 ) error {
-	if err := updatePublicMutationPermission(app, state, input, now); err != nil {
+	if err := updatePublicMutationPermission(app, state, input, now); err != nil || before == nil {
 		return err
 	}
-	if before == nil || pageShareRoleRank(input.Role) == pageShareRoleRank(before.Role) {
+	if err := settlePersonShares(app, pageShareHolder, state.WorkspaceID, state.PageID, authorization.Workspace.PrincipalID,
+		before.PrincipalType, before.PrincipalID, input.Role, now); err != nil {
+		return err
+	}
+	if pageShareRoleRank(input.Role) == pageShareRoleRank(before.Role) {
 		return nil
 	}
 	return notifyPageSharePermissionChange(app, authorization, *before, input.Role, now)
@@ -128,7 +132,7 @@ func removeSharedPermissionTelling(
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	if err := removePageSharePermission(app, authorization, state, input); err != nil || before.ID == "" {
+	if err := removePageSharePermission(app, authorization, state, input, before, now); err != nil || before.ID == "" {
 		return err
 	}
 	return notifyPageSharePermissionChange(app, authorization, before, "", now)
@@ -312,6 +316,6 @@ func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holde
 	if err != nil {
 		return false, err
 	}
-	noteWorkspaceNotices(map[[2]string]struct{}{{workspaceID, holderID}: {}})
+	noteWorkspaceNotices(app, map[[2]string]struct{}{{workspaceID, holderID}: {}})
 	return true, nil
 }

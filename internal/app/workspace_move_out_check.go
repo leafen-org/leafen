@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // What a workspace's move asks the new server before anything of it begins:
@@ -31,10 +33,15 @@ func (out *workspaceMoveOut) check(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, check)
 }
 
-// workspaceMoveCheckOf asks the new server, at the address that answers.
+// workspaceMoveCheckOf asks the new server, at the address that answers. That
+// may be one inside this server's network, where someone keeps a server of
+// their own; but anyone may start a workspace and make up a code, so one that
+// takes no workspace is told at the same moments whatever is there, a machine
+// or no one's name (outbound.ToldLater).
 func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization workspaceAuthorization, code serverMoveCode) (workspaceMoveCheck, string, error) {
 	answer := workspaceMoveAccountsAnswer{}
 	reached := ""
+	asked := time.Now()
 	var lastErr error
 	for _, origin := range []string{code.To, code.Also} {
 		if origin == "" {
@@ -46,7 +53,7 @@ func workspaceMoveCheckOf(ctx context.Context, app core.App, authorization works
 		}
 	}
 	if reached == "" {
-		return workspaceMoveCheck{}, "", errors.Join(errors.New("no answer"), lastErr)
+		return workspaceMoveCheck{}, "", errors.Join(errors.New("no answer"), lastErr, outbound.ToldLater(ctx, asked))
 	}
 	schema, err := dataSchemaVersion(app)
 	if err != nil {

@@ -8,7 +8,9 @@ import { primaryKeyName } from "@/lib/keyboardShortcuts";
 import { useWaitingNote } from "@/lib/pendingChoice";
 import { uploadWorkspaceFile, type WorkspaceFileTarget } from "@/lib/storage";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
-import { CustomEmojiPreview, emojiNameOfFile } from "./CustomEmojiAddDialog";
+import { emojiNameOfFile } from "@/lib/customEmojiName";
+import { CustomEmojiPreview } from "./CustomEmojiAddDialog";
+import { CustomEmojiNameField, customEmojiNameTaken, useCustomEmojiNameProblem } from "./CustomEmojiNameField";
 import { readImageLink } from "./pageIconImageLink";
 import { useWorkspaceCustomEmojis } from "./useWorkspaceCustomEmojis";
 import dialog from "./CustomEmojiAddDialog.module.css";
@@ -41,7 +43,6 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
 }) {
   const { t } = useTranslation("emojiPicker");
   const checkId = useId();
-  const nameId = useId();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [toLibrary, setToLibrary] = useState(false);
   const [name, setName] = useState("");
@@ -59,6 +60,9 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
   const { canAdd } = useWorkspaceCustomEmojis(workspaceId, 0);
   const offerLibrary = Boolean(workspaceId && canAdd && onPickCustomEmoji) && !phone;
   const mod = primaryKeyName();
+  const [taken, setTaken] = useState("");
+  const read = useCustomEmojiNameProblem(toLibrary ? workspaceId : undefined, toLibrary ? name : "");
+  const problem = read || (toLibrary && taken && taken === name.trim() ? "taken" : "");
 
   useEffect(() => () => { abortRef.current?.abort(); reading.current?.abort(); }, []);
   useEffect(() => () => { if (picked && "file" in picked) URL.revokeObjectURL(picked.url); }, [picked]);
@@ -127,7 +131,7 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
     }
     const session = loadSession();
     const trimmed = name.trim();
-    if (!uploadTarget || !workspaceId || !session || (toLibrary && !trimmed)) return;
+    if (!uploadTarget || !workspaceId || !session || (toLibrary && (!trimmed || problem))) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setSaving(true);
@@ -155,7 +159,8 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
       onPickCustomEmoji?.(emoji);
     } catch (error) {
       if (controller.signal.aborted) return;
-      setError(uploadRefusalReason(error) ?? t("custom.uploadFailed"));
+      if (customEmojiNameTaken(error)) setTaken(trimmed);
+      else setError(uploadRefusalReason(error) ?? t("custom.uploadFailed"));
       setSaving(false);
     }
   }
@@ -224,16 +229,12 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
         </label>
       ) : null}
       {toLibrary ? (
-        <>
-          <label className={dialog.nameLabel} htmlFor={nameId}>{t("custom.add.name")}</label>
-          <input ref={nameRef} id={nameId} className={dialog.field} value={name} placeholder={t("custom.add.namePlaceholder")}
-            maxLength={100} onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (!fieldEnter(event)) return;
-              event.preventDefault();
-              void save();
-            }} />
-        </>
+        <CustomEmojiNameField inputRef={nameRef} value={name} problem={problem} onChange={setName}
+          onKeyDown={(event) => {
+            if (!fieldEnter(event)) return;
+            event.preventDefault();
+            void save();
+          }} />
       ) : null}
       {error ? <div className={dialog.error} role="alert">{error}</div>
         : waitingNote ? <div className={dialog.error} role="status" data-write-uncertain="">{waitingNote}</div> : null}
@@ -242,7 +243,7 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
       ) : (
         <div className={dialog.actions}>
           <button type="button" className={dialog.cancel} onClick={back}>{t("custom.back")}</button>
-          <button type="button" className={dialog.save} disabled={saving || (toLibrary && !name.trim())} aria-busy={saving}
+          <button type="button" className={dialog.save} disabled={saving || (toLibrary && (!name.trim() || Boolean(problem)))} aria-busy={saving}
             onClick={() => void save()}>{t("custom.add.save")}</button>
         </div>
       )}

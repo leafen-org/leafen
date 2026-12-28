@@ -131,6 +131,7 @@
     "pdfNoText": "このPDFにはインポートできるテキストがありません（スキャンした文書など）。",
     "pdfUnreadable": "このPDFのテキストを読み取れませんでした。",
     "pdfOmitted_other": "このPDFのうち{{count}}件の部分は、密度が高すぎるかネストが深すぎて読み取れなかったため除外されました。",
+    "pdfUnreadPages_other": "フォントがどの文字かを示していない語は読み取れなかったため、{{pages}}ページで除外しました。",
     "filesLeftOut_other": "このファイルが使用する{{count}}件のファイルをインポートできませんでした：{{names}}",
     "moreNames_other": "{{names}}、他{{count}}件",
     "filesMissing_other": "ページで使用されている{{count}}件のファイルが取り込まれませんでした：{{names}}。ページ上のそれぞれの場所は空のままにしてあるので、そこにもう一度追加できます。",
@@ -228,6 +229,22 @@
       "morePages_other": "他{{count}}件",
       "template": "テンプレート「{{name}}」",
       "templateUnnamed": "テンプレート",
+      "page_other": "{{count}}件のページ — {{why}}",
+      "page_or_database_other": "{{count}}件のページまたはデータベース — {{why}}",
+      "moved_other": "以前に移動した{{count}}件 — {{why}}",
+      "synced_block_other": "{{count}}個の同期ブロック — {{why}}",
+      "page_link_other": "{{count}}件のページリンク — {{why}}",
+      "database_template_other": "{{count}}件のデータベーステンプレート — {{why}}",
+      "what": {
+        "page": "ページ",
+        "page_or_database": "ページまたはデータベース",
+        "database": "データベース",
+        "linked_database": "リンクされたデータベース",
+        "synced_block": "同期ブロック",
+        "page_link": "ページリンク",
+        "database_template": "データベーステンプレート",
+        "block": "ブロック"
+      },
       "why": {
         "unsupported_block_type": "Leafenにない種類のブロックのため、除外されました",
         "block_not_given": "Notionが接続に内容を提供しないブロックのため、除外されました",
@@ -267,9 +284,19 @@
         "stale_hidden_view_property_setting_ignored": "存在しないプロパティの非表示設定は除外しました",
         "view_row_order_unavailable": "Notionは手動で設定した順序を提供しません",
         "view_subitems_relation_unknown": "サブアイテムの入れ子に使うリレーションが、Notionから提供されませんでした。Leafenでデータベースの「その他の設定」から「サブアイテム」をオンにして、リレーションを選択してください",
-        "property_values_preserved": "計画で選択したとおり、Notionでの表示どおりにテキストとして保持しました"
+        "property_values_preserved": "計画で選択したとおり、Notionでの表示どおりにテキストとして保持しました",
+        "page_not_given": "Notionがこの接続に提供しなかったため除外",
+        "content_not_given": "Notionがこの接続に内容を提供しなかったため、空のまま",
+        "moved_not_given": "今回はNotionがこの接続に提供しなかったため、以前に移動した状態のまま",
+        "synced_block_not_given": "Notionがこの接続に元のブロックを提供しなかったため除外",
+        "link_target_not_given": "Notionがこの接続にリンク先のページを提供しなかったため除外",
+        "template_not_given": "Notionがこの接続に提供しなかったため除外"
       }
-    }
+    },
+    "notGiven_other": "Notionがこの接続に提供しなかったもの：{{count}}件 — Notionの利用をやめる前に確認してください。",
+    "notGivenHint": "Notionでそのページ（同期ブロックの場合は元のページ）の「接続」にこの接続を追加し、もう一度インポートすると、元の位置に取り込まれます。",
+    "mentionedIn": "「{{line}}」で言及されています",
+    "openInNotion": "Notionで開く"
   },
   "job": {
     "completed": "インポート完了",
@@ -285,6 +312,21 @@
     "goToImport": "インポートへ移動",
     "fileTooLarge": "{{kind}}ファイルは50 MiB以下にしてください",
     "requestTooLarge": "この{{kind}}ファイルは大きすぎて送信できません。ファイルを分割して、もう一度お試しください。"
+  },
+  "leftOutKinds": {
+    "refusedFiles_other": "{{count}}件のファイルはアップロードできませんでした：それぞれの場所は空のままです",
+    "absentFiles_other": "ファイルの中に{{count}}件の画像とファイルがありませんでした",
+    "brokenLinks_other": "ファイルの中にないものへの{{count}}件のリンクは、文字のままにしました",
+    "footnotes_other": "{{count}}件の脚注と文末脚注はインポートされませんでした",
+    "footnoteMarks_other": "{{count}}件の脚注記号は文字のままにしました",
+    "comments_other": "{{count}}件のコメントはインポートされませんでした",
+    "headers_other": "{{count}}件のヘッダーとフッターはインポートされませんでした",
+    "textBoxes_other": "{{count}}件のテキストボックスはインポートされませんでした",
+    "charts_other": "{{count}}件のグラフと図形はインポートされませんでした",
+    "media_other": "{{count}}件の動画、オーディオ、埋め込みはインポートされませんでした",
+    "drawings_other": "{{count}}件の描画はインポートされませんでした",
+    "formValues_other": "{{count}}件のフォームに入力された値はインポートされませんでした",
+    "pdfParts_other": "{{count}}件のPDFの部分を読み取れませんでした"
   },
   "archive": {
     "targetNotFresh": "Leafenファイルは空のワークスペースにのみインポートできます。ワークスペースメニューで「新規ワークスペース」を選択し、次に「別のLeafenからインポート」を選択すると、そこにインポートされます。",
@@ -372,6 +414,8 @@
     "dayOrderMixedMonth": "「{{column}}」には、日を先に書いた日付と月を先に書いた日付が混在しています。それぞれ当てはまるほうの順で読み取り、どちらにも当てはまる日付は月を先として読み取ります。",
     "dayOrderHint": "日付の形式が日/月/年または月/日/年の場合、その順で読み取ります。",
     "numbersUnread_other": "「{{column}}」の{{count}}個のセルは数値として読み取れないため、空のままになります。",
+    "datesUnread_other": "「{{column}}」の{{count}}件のセルは日付として読み取れないので、空のままになります。",
+    "checkboxesUnread_other": "「{{column}}」の{{count}}件のセルはチェックボックスとして読み取れないので、チェックが付かないままになります。",
     "automationsNotRun_other": "このCSVは{{count}}行を超えているため、このインポートで追加される行ではデータベースのオートメーションは実行されません。"
   },
   "tabs": {
@@ -498,7 +542,7 @@
     "scanStoppedAgent": "移動するページやデータベースをエージェントに伝えてください。それらだけを対象にやり直し、スキャンもそれらだけを読み取ります。",
     "reading": "下書きを読み込み中…",
     "draftTitle": "そのままインポート",
-    "draftLead": "Notionにあるそのままの状態ですべてインポートされます。何がどこに移動するかを確認してください。",
+    "draftLead": "ページとデータベースは中身ごと移動します。共有設定、バージョン履歴、オートメーションは移動しません。ほかにそのままの状態で移動できないものは、インポートレポートに一覧で示されます。何がどこに移動するかを確認してください。",
     "moving": "移動するもの：ページ{{pages}} · データベース{{databases}} · 行{{rows}}",
     "rowsCapped": "（行は上限までカウント）",
     "place": "インポート先",
@@ -603,7 +647,7 @@
     "moved": "移動済み：ページ{{pages}} · データベース{{databases}} · 行{{rows}}",
     "movedPlanned": "計画では、ページ{{pages}} · データベース{{databases}} · 行{{rows}}でした。",
     "movedFewer": "計画より少ないのは、実行時にNotionが渡さなかったものです。スキャン後にNotionで削除または移動されたか、この接続に共有されていないソースです。",
-    "movedMore": "計画より多いのは、実行がスキャンを超えて見つけたものです。実行は行の本文の中まで読み込み、そこでスキャンが見つけられなかったページやデータベースを見つけたか、スキャン後にNotionで作成されたものです。",
+    "movedMore": "計画より多い分は、実行中にスキャンの範囲を超えて見つかったものです。実行では行の本文の中まで読み込み、そこでスキャンでは見つからなかったページやデータベースが見つかったか、スキャンの後にNotionで作成されたか、この接続に追加されたものです。",
     "commentsUnavailable": "Notionがコメントを提供しなかったため、コメントは移動されませんでした。",
     "commentsUnreadable_other": "{{count}}件のページまたはブロックのコメントは、Notionが提供しなかったため移動されませんでした。",
     "filesSkipped_other": "{{count}}件のファイルはNotionに残しました。",
@@ -640,7 +684,9 @@
     "phaseBodies_other": "本文{{count}}件中{{read}}件を読み込み済み",
     "phaseInner_other": "本文内のブロック約{{count}}件中{{read}}件を読み込み済み",
     "phaseTrashedRows_other": "Notionのゴミ箱内の{{count}}行",
-    "phaseTemplates_other": "{{count}}件のテンプレート（行には数えません）"
+    "phaseTemplates_other": "{{count}}件のテンプレート（行には数えません）",
+    "notGiven_other": "Notionがこの接続に提供しなかったもの：{{count}}件",
+    "notGivenHint": "インポートする前に、Notionでそのページ（同期ブロックの場合は元のページ）の「接続」にこの接続を追加すると、一緒に取り込まれます。"
   },
   "useAnotherToken": "別のトークンを使用",
   "window": {
@@ -731,7 +777,7 @@
     "scanning": "{{name}}のバンドルを読み込み中…",
     "scanContinues": "このウィンドウは閉じてもかまいません。Leafenは{{name}}のバンドルの読み取りを続けます。再度開くと、移動される内容を確認できます。",
     "scanFailed": "バンドルの読み込みが停止しました。プラグインからもう一度送信してください。",
-    "draftLead": "{{name}}から取り込んだとおりに、すべてを移動します。何がどこに移動するかを確認してください。",
+    "draftLead": "{{name}}から取り込んだものを移動します。元のままの状態で移動できないものは、インポートレポートに一覧で示されます。何がどこに移動するかを確認してください。",
     "filesSkipped_other": "{{count}}件のファイルを移動できませんでした。",
     "phaseReading": "{{name}}を読み込み中…",
     "phaseCopying_other": "{{name}}から{{count}}件のファイルをコピー中",

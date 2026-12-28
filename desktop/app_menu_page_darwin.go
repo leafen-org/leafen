@@ -2,35 +2,20 @@
 
 package main
 
-/*
-#cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework AppKit
-
-#include <stdlib.h>
-
-void leafenEditInFront(void *window, const char *command);
-*/
-import "C"
-
 import (
-	"context"
 	"math"
-	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // The menu bar's items for the page the window shows (service_window.go):
 // loading it again, going back and forward, its zoom, its sidebar and its
-// PDF, and undoing, redoing and choosing all as its own keys do. Those the
-// page does itself are asked of it by an event
-// (web/src/lib/desktopMenuCommands.ts, desktopMenuKeys.ts).
+// PDF. Those the page does itself are asked of it by an event
+// (web/src/lib/desktopMenuCommands.ts); what 편집 does there,
+// app_menu_edit_darwin.go says.
 const (
 	toggleSidebarEvent = "leafen:toggle-sidebar"
 	exportPageEvent    = "leafen:export-page"
-	undoEvent          = "leafen:undo"
-	redoEvent          = "leafen:redo"
-	selectAllEvent     = "leafen:select-all"
 )
 
 // The page's zoom steps by 0.1 between these, as a browser's does.
@@ -73,56 +58,6 @@ func (background *Background) serviceShown(shown bool) {
 // asks is an item that asks the window's page for what it is for.
 func asks(event string) func(*application.Context) {
 	return func(*application.Context) { askWindow(event) }
-}
-
-// edits is an item of 편집 the page in front does as its own key does: the
-// app window's or the command search's. Where neither is in front — a site's
-// page in a pop-up, a save panel's name — it is AppKit's own command, for
-// what has the focus there; so it is for a server's page in a tab
-// (window_tabs.go), which hears none of the app's events.
-func edits(event, command string) func(*application.Context) {
-	return func(*application.Context) {
-		window := application.Get().Window.Current()
-		if app := links.appWindow(); app != nil && (window == nil || window == app) {
-			if id, own := tabs.shownOwn(); !own {
-				onMain(func() { editShownPage(app, command) })
-				return
-			} else if id != "" {
-				tellTab(app, id, event, app.Name())
-				return
-			}
-		}
-		if window != nil {
-			application.Get().Event.Emit(event, window.Name())
-			return
-		}
-		onMain(func() { editInFront(nil, command) })
-	}
-}
-
-// editInFront sends an editing command to a window's page, or, for none, to
-// what has the focus in the app; on the main thread.
-func editInFront(native unsafe.Pointer, command string) {
-	name := C.CString(command)
-	defer C.free(unsafe.Pointer(name))
-	C.leafenEditInFront(native, name)
-}
-
-// PageKeys is what the page asks for a key of the menu bar's it leaves.
-type PageKeys struct{}
-
-// SelectAll chooses all of what has the focus in the asking page, a frame in
-// it included, which the page can't reach into.
-func (*PageKeys) SelectAll(ctx context.Context) {
-	window, _ := ctx.Value(application.WindowKey).(application.Window)
-	if window == nil {
-		return
-	}
-	onMain(func() {
-		if native := window.NativeWindow(); native != nil {
-			editInFront(native, "selectAll:")
-		}
-	})
 }
 
 // onWindow is an item that does something to the app's window.

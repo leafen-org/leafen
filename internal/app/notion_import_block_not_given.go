@@ -14,6 +14,9 @@ func notionImportLeftOutBlockReason(block notionProviderObject) string {
 	if block.Type != "unsupported" {
 		return notionImportIssueUnsupportedBlock
 	}
+	if notionImportNotGivenLinkTarget(block) {
+		return notionImportIssueLinkNotGiven
+	}
 	if _, leafenHas := graphBlockTypes[notionImportIssueBlockType(block)]; leafenHas {
 		return notionImportIssueBlockNotGivenRemake
 	}

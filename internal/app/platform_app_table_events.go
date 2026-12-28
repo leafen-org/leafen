@@ -25,7 +25,8 @@ import (
 // however often its page changes meanwhile, and is handed to the app once
 // saved, in the order their turns come, five times at most, longer apart
 // each time, not counting those it was too busy for. The app's own changes
-// don't call it back.
+// don't call it back. The databases elsewhere that its people have it follow
+// go through the same queue (platform_app_follows.go).
 
 const (
 	// platformAppEventsAtOnce bounds the events handed to one app at once;
@@ -149,6 +150,7 @@ type platformAppEventRow struct {
 	ID           string `db:"id"`
 	AppID        string `db:"app_id"`
 	Rule         string `db:"rule"`
+	Topic        string `db:"topic"`
 	Organization string `db:"organization_id"`
 	Change       string `db:"change"`
 	Attempts     int    `db:"attempts"`
@@ -184,7 +186,7 @@ func deliverPlatformAppEventsTo(ctx context.Context, app core.App, appID string,
 		return nil
 	}
 	rows := []platformAppEventRow{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[app_id]], [[rule]], [[organization_id]], [[change]], [[attempts]], [[received_at]]
+	if err := app.DB().NewQuery(`SELECT [[id]], [[app_id]], [[rule]], [[topic]], [[organization_id]], [[change]], [[attempts]], [[received_at]]
 		FROM {{leafen_platform_app_events}} WHERE [[app_id]] = {:app} AND [[status]] = 'waiting' AND [[next_attempt_at]] <= {:now}
 		ORDER BY [[next_attempt_at]], [[received_at]] LIMIT {:limit}`).Bind(dbx.Params{"app": appID, "now": now.UnixMilli(), "limit": free}).All(&rows); err != nil {
 		return err
@@ -215,8 +217,7 @@ func deliverPlatformAppEventsTo(ctx context.Context, app core.App, appID string,
 		}
 		go func() {
 			handed := guardedError(app, "platform app event "+row.Rule, func() error {
-				return watch.deliver(ctx, account.AppEvent{Rule: row.Rule, OrganizationID: row.Organization,
-					Change: json.RawMessage(row.Change), At: time.UnixMilli(row.ReceivedAt), Last: row.Attempts+1 >= platformAppEventTries})
+				return handPlatformAppEvent(ctx, app, watch, row)
 			})
 			notePlatformAppEventHanded(ctx, app, row, handed)
 			end()
@@ -275,6 +276,9 @@ func endPlatformApp(ctx context.Context, app core.App, appID string, keep bool) 
 	platformAppWatches.Lock()
 	delete(platformAppWatches.byApp, appID)
 	platformAppWatches.Unlock()
+	platformAppFollows.Lock()
+	delete(platformAppFollows.byApp, appID)
+	platformAppFollows.Unlock()
 	if _, err := app.DB().Delete(platformAppEventsTable, dbx.HashExp{"app_id": appID, "status": "waiting"}).Execute(); err != nil {
 		return err
 	}

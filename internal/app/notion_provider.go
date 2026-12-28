@@ -285,7 +285,10 @@ func (client notionProviderClient) requestOnce(
 			}
 			return &notionProviderRateLimitError{retryAt: retryAt}
 		}
-		return &notionProviderStatusError{status: response.StatusCode, blocked: notionProviderAnswerBlocked(response.StatusCode, answer)}
+		return &notionProviderStatusError{
+			status: response.StatusCode, blocked: notionProviderAnswerBlocked(response.StatusCode, answer),
+			missing: notionProviderAnswerMissing(response.StatusCode, answer),
+		}
 	}
 	decoder := json.NewDecoder(composedReader(io.LimitReader(response.Body, 16<<20))) // stored composed (composed_text.go)
 	if err := decoder.Decode(target); err != nil {

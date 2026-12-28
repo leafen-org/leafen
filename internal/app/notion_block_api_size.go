@@ -15,14 +15,60 @@ import "encoding/json"
 // notionBlockSize is a framed block's size, named as a file block's content
 // names it (graphFileBlockContent).
 type notionBlockSize struct {
-	Width       float64 `json:"width,omitempty"`
-	SizedWidth  float64 `json:"sizedWidth,omitempty"`
-	FullWidth   bool    `json:"fullWidth,omitempty"`
-	Height      float64 `json:"height,omitempty"`
-	Align       string  `json:"align,omitempty"`
-	NaturalSize bool    `json:"naturalSize,omitempty"`
-	ColumnWide  bool    `json:"columnWide,omitempty"`
-	BlockWidth  float64 `json:"blockWidth,omitempty"`
+	Width         float64 `json:"width,omitempty"`
+	SizedWidth    float64 `json:"sizedWidth,omitempty"`
+	FullWidth     bool    `json:"fullWidth,omitempty"`
+	Height        float64 `json:"height,omitempty"`
+	Align         string  `json:"align,omitempty"`
+	NaturalSize   bool    `json:"naturalSize,omitempty"`
+	WithinOwnSize bool    `json:"withinOwnSize,omitempty"`
+	ColumnWide    bool    `json:"columnWide,omitempty"`
+	BlockWidth    float64 `json:"blockWidth,omitempty"`
+}
+
+// givenAnotherPicture is the size a block of current's content has once it is
+// given another picture, as the editor gives one (replacedPictureSize): one
+// uploaded in the page leaves its width, which the new picture fills however
+// small; any other leaves the width its handles gave it as a place, the new
+// picture in it no wider than it is itself ("withinOwnSize").
+func (size notionBlockSize) givenAnotherPicture(blockType string, current map[string]any) notionBlockSize {
+	if blockType != graphBlockTypeImage {
+		return size
+	}
+	leaves := graphPictureLeavesWidth(current)
+	size.WithinOwnSize = size.sized() && !leaves
+	if size.sized() || !leaves {
+		return size
+	}
+	// Never sized, the width it was drawn at: the column's, or its own less 32px.
+	if own, _ := current["pixelWidth"].(float64); own > graphUploadDrawnNarrowerMost {
+		size.Width = 100
+	} else if own > 32 {
+		size.SizedWidth = own - 16
+	}
+	return size
+}
+
+// sized says whether side handles, or an upload replaced, gave a block its width.
+func (size notionBlockSize) sized() bool {
+	return size.FullWidth || size.SizedWidth != 0 || size.Width != 0
+}
+
+// graphUploadDrawnNarrowerMost is the widest picture uploaded in the page that
+// is drawn 32px narrower than it is, its block 16; a wider one spans its
+// column (the editor's UPLOAD_DRAWN_NARROWER_MOST).
+const graphUploadDrawnNarrowerMost = 708
+
+// graphPictureLeavesWidth says whether a picture leaves its width to one put
+// in its place: an upload made in the page, never the block API's or an
+// import's ("naturalSize") nor one within its own size, and a link in the
+// width such an upload left, which says so ("withinOwnSize" kept false).
+func graphPictureLeavesWidth(content map[string]any) bool {
+	if within, said := content["withinOwnSize"].(bool); said {
+		return !within
+	}
+	natural, _ := content["naturalSize"].(bool)
+	return !natural && stringNotionBlockValue(content["fileId"]) != ""
 }
 
 // notionAPIPDFHeight is how high Notion draws the pages of a PDF its block
@@ -61,6 +107,7 @@ func (size notionBlockSize) into(content map[string]any) {
 func (size notionBlockSize) onto(blockType string, content *graphFileBlockContent) {
 	kept := graphFileBlockSizesOf(blockType, content.ContentType)
 	content.NaturalSize = size.NaturalSize && kept.Natural
+	content.WithinOwnSize = size.WithinOwnSize && kept.Natural
 	content.ColumnWide = size.ColumnWide && kept.Column
 	content.BlockWidth = 0
 	if kept.Box {
@@ -166,8 +213,8 @@ func sizeNewNotionMarkdownBlock(blockType string, content json.RawMessage, broug
 // upload the block API makes takes, as a link is drawn.
 func notionKeptBlockSize(blockType string, current map[string]any) notionBlockSize {
 	size := notionBlockSizeOf(current)
-	if stringNotionBlockValue(current["fileId"]) == "" {
+	if stringNotionBlockValue(current["fileId"]) == "" && !graphPictureLeavesWidth(current) {
 		size = size.uploadedThroughAPI(blockType)
 	}
-	return size
+	return size.givenAnotherPicture(blockType, current)
 }

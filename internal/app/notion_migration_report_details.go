@@ -67,6 +67,9 @@ type notionMigrationReportDetails struct {
 	// The pages whose own comments came each as a thread of its own
 	// (notion_migration_comment_threads.go).
 	PageThreads int
+	// Where a run again made, changed, moved or took away something
+	// (notion_migration_touched.go).
+	Touched notionMigrationTouchedPlaces
 }
 
 func loadNotionMigrationReportDetails(app core.App, jobID, migrationID string) (notionMigrationReportDetails, error) {

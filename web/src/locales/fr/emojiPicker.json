@@ -102,6 +102,8 @@
       "hint": "Toutes les personnes de l’espace de travail peuvent utiliser l’émoji que vous ajoutez",
       "upload": "Charger une image",
       "name": "Nom de l’émoji",
+      "nameForm": "Les majuscules et les symboles ne sont pas autorisés, sauf - et _.",
+      "nameTaken": "Un autre émoji utilise déjà ce nom.",
       "namePlaceholder": "feuille-joyeuse",
       "cancel": "Annuler",
       "save": "Enregistrer",

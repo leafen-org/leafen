@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { XCircleIcon } from "@/icons/leafen";
 import type { DbProperty, FilterOperator, ViewFilter } from "@/lib/types";
 import { usePageNames } from "@/lib/pageNames";
+import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { DatabaseFilterValueInput } from "./DatabaseFilterValueInput";
 import { filterOperatorChange } from "./DatabaseFilterEditors";
@@ -85,11 +86,13 @@ function rulePlaceholder(text: string) {
  * a picked value's (ruleText), a typed value 16px too. A rule's day condition
  * picked from "오늘 기준" or "범위 내" starts "오늘", in both.
  */
-export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty = true, onChange }: {
+export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty = true, operatorsFor = filterOperatorsFor, onChange }: {
   filter: ViewFilter;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
   showProperty?: boolean;
+  /** The conditions offered on its property, all a filter takes unless said otherwise. */
+  operatorsFor?(property: DbProperty): FilterOperator[];
   onChange(patch: Partial<ViewFilter>): void;
 }) {
   const labels = databaseViewLabels();
@@ -162,7 +165,7 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
       ) : null}
       {picking === "operator" ? (
         <PhoneChoiceSheet title={labels.sheetCondition} onClose={close} data={{ "data-filter-operators": "" }}
-          choices={filterOperatorsFor(property).map((key) => ({ key, label: filterOperatorLabel(key, property) }))}
+          choices={operatorsFor(property).map((key) => ({ key, label: filterOperatorLabel(key, property) }))}
           onPick={(key) => onChange(filterOperatorChange(filter, property, key as FilterOperator, true))} />
       ) : null}
       {picking === "value" ? (
@@ -268,6 +271,8 @@ function PhoneRuleValue({ filter, property, operator, properties, snapshot, onCh
   onOptions(): void;
 }) {
   const pageNames = usePageNames();
+  // Its people are named as their names come.
+  usePeopleDirectoryRevision(PEOPLE_TYPES.has(property.type));
   const labels = databaseViewLabels();
   const rowRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState(false);

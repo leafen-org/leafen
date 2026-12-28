@@ -62,7 +62,7 @@ func appOpenedFileHeld(app core.App, userID string, opened appOpenedFile) (strin
 		} else if err != nil {
 			return "", false, nil
 		}
-		target, err := rowFileIn(app, row, opened.PropertyID, opened.FileID)
+		target, err := rowFileIn(app, userID, row, opened.PropertyID, opened.FileID)
 		if errors.As(err, new(rowFileMissing)) {
 			return "", false, nil
 		}
@@ -97,7 +97,16 @@ func appOpenedFileHeld(app core.App, userID string, opened appOpenedFile) (strin
 // appOpenedFileKeep adds what a token reaches — a copy the screen kept,
 // a block or a files property's file — to it.
 func appOpenedFileKeep(app core.App, authority userKeyAuthority, held string) error {
+	if slices.Contains(authority.OpenedBlockIDs, held) {
+		return nil
+	}
 	return appOpenedFileHold(app, authority, append(slices.Clone(authority.OpenedBlockIDs), held))
+}
+
+// appOpenedFileReaches is whether a token may save to what is held by a name
+// so: any but one held to the file it opened may, as far as its person may.
+func appOpenedFileReaches(authority userKeyAuthority, held string) bool {
+	return authority.DelegationHash == "" || authority.OpenedPageID == "" || slices.Contains(authority.OpenedBlockIDs, held)
 }
 
 // appOpenedFileFollow moves a token held to a files property's file to the
@@ -185,7 +194,7 @@ func appOpenedFileAllows(app core.App, request *http.Request, authority userKeyA
 				if fileID != match[1] {
 					continue
 				}
-				holds, err := appOpenedRowFileHolds(app, authority.OpenedPageID, propertyID, fileID)
+				holds, err := appOpenedRowFileHolds(app, authority.OwnerID, authority.OpenedPageID, propertyID, fileID)
 				if err != nil {
 					return refusedUnlessStorage(errAppOpenedFileOutside, err)
 				}
@@ -224,15 +233,15 @@ func appOpenedFileWorkspace(app core.App, pageID string) string {
 }
 
 // appOpenedRowFileHolds is whether a database page's files property holds a
-// stored file now.
-func appOpenedRowFileHolds(app core.App, pageID, propertyID, fileID string) (bool, error) {
+// stored file its reader sees now.
+func appOpenedRowFileHolds(app core.App, readerID, pageID, propertyID, fileID string) (bool, error) {
 	row, err := loadDatabaseRowPageAuthority(app, pageID)
 	if storageFailure(err) {
 		return false, err
 	} else if err != nil {
 		return false, nil
 	}
-	_, err = rowFileIn(app, row, propertyID, fileID)
+	_, err = rowFileIn(app, readerID, row, propertyID, fileID)
 	if errors.As(err, new(rowFileMissing)) {
 		return false, nil
 	}

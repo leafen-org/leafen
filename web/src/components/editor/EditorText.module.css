@@ -33,26 +33,43 @@
   line-height: 22px;
   min-height: 28px;
 }
+/* A formula in a touch screen's line is as tall as what it draws, not as
+   KaTeX's own line of 1.2 times its 1.21em letters: that is 23px and over, so
+   "x²" made its 22px line 2 to 3px taller. A fraction or a matrix still makes
+   the room it needs, by the struts in it. What stands stacked in it (its
+   scripts, a fraction's halves, a matrix's rows) keeps KaTeX's line, which
+   Safari places them by. */
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.editable, .simpleTableCell, .caption) [data-equation] :global(.katex) {
+  line-height: 0.9;
+}
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.editable, .simpleTableCell, .caption) [data-equation] :global(.katex .vlist-t) {
+  line-height: 1.2;
+}
 /* A list item's text stands at the top of its 30px line, 1px nearer it than
    a text block's box would put it, its marker's line reaching 2px under a
    single line (its text box 2px under its 28px row's top, the row 6px into
    the block or 1px in a run; text block to first item 38px, item to item
    30,
-   item to text block 40, a 7-line to-do 170 to the next text block). */
+   item to text block 40, a 7-line to-do 170 to the next text block). Those
+   30px are the item's, not its text's: its own blocks start 28px after its
+   last line, of one line or several, 2px nearer than the next item would
+   (at 402px, iOS Safari and Android Chrome alike). */
+:global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
+  > .blockBody {
+  min-height: 30px;
+}
 :global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
   > .blockBody > * > * > :global(.node-nativeText) .editable {
   padding-block: 3px;
   line-height: 22px;
-  min-height: 30px;
+  min-height: 28px;
 }
-/* Its blocks start 2px nearer its line than the next item would: 28px from
-   line to line, not 30 (at 402px, iOS Safari and Android Chrome alike). */
-:global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
-  > .blockBody > * > * > :global(.node-nativeChildren) > .children {
-  margin-top: -2px;
-}
+/* A tablet's large quote keeps the page's own line, its letters being 1.2
+   times the text's: on 22px they would all but touch. */
 :global([data-phone="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
-  > .blockBody > * > * > :global(.node-nativeText) .editable {
+  > .blockBody > * > * > :global(.node-nativeText) .editable,
+:global([data-touch="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
+  > .blockBody > * > * > :global(.node-nativeText) .editable:not(.quote[data-size="large"] .editable) {
   line-height: 22px;
 }
 /* A text line's hint only under the caret, a page's only line too. */
@@ -151,6 +168,10 @@
   line-height: 24px;
   text-align: start;
   cursor: pointer;
+}
+/* A phone's toggle line is 28px, its item keeping the other 2 (above). */
+:global([data-phone="true"]) .toggleEmptyHint:not([data-heading="true"]) {
+  margin-block-start: 0;
 }
 .toggleEmptyHint[data-heading="true"] {
   color: var(--text-tertiary);
@@ -300,9 +321,9 @@
 }
 /* The marks grow and shrink with the text in a 24px column, in small text
    too: 18px and 15px of a 16px page. */
-/* The dot is one size in every page font and sits at its first line's
-   middle (serif and mono as the default's). Drawn in the UI
-   font, it keeps the default's dot; its top follows the line's height. */
+/* A mark is one size in every page font and sits at its first line's middle
+   (serif and mono as the default's); its top follows the line's height. In a
+   touch screen's rows, whose lines are lower, the dot is the UI font's. */
 .bulletDot {
   flex: 0 0 auto;
   width: 24px;
@@ -312,6 +333,20 @@
   line-height: 1;
   padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 2px);
   color: var(--block-color, var(--text-default));
+}
+/* A ring and a square, which the UI font has none of, are Arial's, at one and
+   a half times the text: as large as the dot, and one line's weight on every
+   device, whose own faces draw them thin, small or as an emoji. */
+.bulletDot[data-bullet-mark] {
+  font-family: Arial, var(--font-ui);
+  font-size: 1.5em;
+  padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3px);
+}
+/* On a computer the dot is Arial's with them, the three of one weight. */
+.bulletDot:not(:global(:is([data-phone="true"], [data-touch="true"])) *) {
+  font-family: Arial, var(--font-ui);
+  font-size: 1.5em;
+  padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3.5px);
 }
 /* A numbered marker is its text's size and font on its text's line height,
    in the middle of its column (in the default, serif, mono and small-text
@@ -372,6 +407,10 @@
 .todo > input[type="checkbox"]:checked {
   background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
   border-color: var(--accent-blue-ground);
+}
+/* Held by its page's lock, a press on it is its block's (heldControlPress.ts). */
+.todo > input[type="checkbox"]:disabled[data-held-by-lock] {
+  pointer-events: none;
 }
 .todo > input[type="checkbox"]:focus-visible {
   outline: none;

@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { listed } from "@/lib/sentenceGap";
 import { askedSentences, readsText } from "./PlatformAppAsks";
@@ -10,6 +9,8 @@ import own from "./PlatformAppReview.module.css";
 /** The names of the ways out that reach anyone, by what the lines of the part say; one that reaches less, or another part, goes by its lines. */
 const NAMES: Record<string, (items: readonly PlatformAskedItem[]) => string | false | undefined> = {
   "network.web": () => "network_web",
+  "network.webHttp": () => "network_webHttp",
+  "network.hooks": () => "network_hooks",
   "network.mail": (items) => items.some((item) => item.address) && "network_mail",
   "network.outside": (items) => items.some((item) => item.key === "*") && "network_outside",
   "network.relay": (items) => items.some((item) => item.setting) && "network_relay",
@@ -59,7 +60,7 @@ export function PlatformAppBoxes({ boxes, kind, reads, reviewed = false, ticked,
             <span>
               {links ? <strong>{sentenceWith((names) => t("apps.platform.box.links", { names }), (box.apps ?? []).map((name) => <Named key={name}>{name}</Named>))}</strong>
                 : name ? <strong>{name}</strong> : null}
-              {links ? <span>{t("apps.platform.boxLinksNote")}</span> : lines.map((line, at) => name ? <span key={at}>{line}</span> : <Fragment key={at}>{line}</Fragment>)}
+              {links ? <span>{t("apps.platform.boxLinksNote")}</span> : lines.map((line, at) => <span key={at} className={name ? undefined : own.boxLine}>{line}</span>)}
             </span>
           </label>
         );

@@ -47,9 +47,11 @@ func normalizeInteractiveAutomationPeopleMode(value *interactiveAutomationValueE
 }
 
 // cellFor is the cell an action's value sets on a row's property: the value
-// as this run makes it, a person's people found and put by its mode, a
-// multi-select's options put by its mode, kept as the property's type keeps
-// it.
+// as this run makes it, a person's people found and put by its mode, options
+// found by what names them and a multi-select's put by its mode, kept as the
+// property's type keeps it. sets is false where the value names no option of a
+// property that holds options, which then stays as it is
+// (interactive_automation_options.go).
 func (plan *interactiveAutomationPlan) cellFor(
 	property interactiveAutomationProperty,
 	expression interactiveAutomationValueExpression,
@@ -57,48 +59,53 @@ func (plan *interactiveAutomationPlan) cellFor(
 	variables map[string]json.RawMessage,
 	triggerValues map[string]json.RawMessage,
 	executionTime time.Time,
-) (interactiveAutomationRowValue, error) {
+) (cell interactiveAutomationRowValue, sets bool, err error) {
 	evaluated, err := evaluateInteractiveAutomationValue(expression, variables, triggerValues, executionTime, plan.formulas)
 	if err != nil {
-		return interactiveAutomationRowValue{}, automationValueRefused(err)
+		return cell, false, automationValueRefused(err)
 	}
+	options, named := plan.options.optionsHeld(property, expression, evaluated)
+	if !named {
+		return cell, false, plan.leaveOptions(property, row, evaluated)
+	}
+	evaluated = options
 	if property.Type == graphValueTypePerson && expression.Kind == "literal" {
 		people, err := plan.people(evaluated)
 		if err != nil {
-			return interactiveAutomationRowValue{}, err
+			return cell, false, err
 		}
 		if people, err = plan.byMode(expression.Mode, row, property, people); err != nil {
-			return interactiveAutomationRowValue{}, err
+			return cell, false, err
 		}
 		evaluated, _ = json.Marshal(people)
 	} else if property.Type == graphValueTypeRelation && expression.Kind == "literal" {
 		pages, err := plan.relationPages(evaluated)
 		if err != nil {
-			return interactiveAutomationRowValue{}, err
+			return cell, false, err
 		}
 		if pages, err = plan.byMode(expression.Mode, row, property, pages); err != nil {
-			return interactiveAutomationRowValue{}, err
+			return cell, false, err
 		}
 		evaluated, _ = json.Marshal(pages)
 	} else if property.Type == graphValueTypeMultiSelect && expression.Kind == "literal" && expression.Mode != "" {
 		options, err := plan.byMode(expression.Mode, row, property, interactiveAutomationOptionIDs(evaluated))
 		if err != nil {
-			return interactiveAutomationRowValue{}, err
+			return cell, false, err
 		}
 		evaluated, _ = json.Marshal(options)
 	} else if held, holds := interactiveAutomationReferencesHeld(property.Type, evaluated); !holds {
-		return interactiveAutomationRowValue{}, automationValueFitRefused(expression, property.Type)
+		return cell, false, automationValueFitRefused(expression, property.Type)
 	} else if evaluated = held; property.Type == graphValueTypePerson {
 		evaluated = peopleValueByLeafenID(evaluated)
 	}
 	cell, valid := interactiveAutomationCellForType(property, evaluated)
 	if !valid {
-		return cell, automationValueFitRefused(expression, property.Type)
+		return cell, false, automationValueFitRefused(expression, property.Type)
 	}
 	if err := plan.writtenPeopleRefusal(property, expression, row, cell); err != nil { // interactive_automation_people_here.go
-		return cell, err
+		return cell, false, err
 	}
-	return cell, plan.relationTargetsRefusal(property, expression, row, cell) // interactive_automation_relations.go
+	return cell, true, plan.relationTargetsRefusal(property, expression, row, cell) // interactive_automation_relations.go
 }
 
 // people is a person value's people by ID, each once in the order written:

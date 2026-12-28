@@ -36,6 +36,7 @@
     "ownAway": "Pelayan komputer ini tidak menjawab",
     "server": "Bersambung ke {{server}}",
     "serverAway": "{{server}} tidak menjawab. Setelah ia menjawab, anda boleh membukanya.",
+    "serverAwayFiles": "{{server}} tidak menjawab. Dalam Drive dan Office, fail pada peranti ini masih boleh dibuka.",
     "thisComputer": "Komputer ini",
     "addServer": "Tambah pelayan lain",
     "openOwnSpace": "Buka ruang saya sendiri pada komputer ini",
@@ -53,9 +54,7 @@
     "updates_other": "{{count}} kemas kini",
     "more": "Lagi",
     "addApp": "Tambah aplikasi",
-    "featuredInstall": "Pasang",
-    "featuredAbout": "Sebaik sahaja dipasang, ia berada di skrin mula semua orang di pelayan ini. Hanya pentadbir yang melihat ini.",
-    "setAside": "Ketepikan",
+    "offeredAbout": "Masih mati. Hanya pentadbir yang dapat melihatnya.",
     "praise": {
       "title": "Tinggalkan sepatah kata baik",
       "about": "Ia amat bermakna bagi kami",
@@ -84,6 +83,7 @@
     "about": "Butiran aplikasi dan kebenaran",
     "update": "Kemas kini",
     "hide": "Sembunyikan daripada skrin saya",
+    "turnOn": "Hidupkan…",
     "show": "Tunjukkan semula",
     "turnOff": "Matikan pada pelayan ini…",
     "removeApp": "Buang daripada pelayan ini…",
@@ -104,6 +104,29 @@
       "apps": "Aplikasi berikut tidak dapat menggunakan failnya sehingga Drive dihidupkan semula: {{names}}",
       "restarts": "Pelayan dimulakan semula sebentar.",
       "manual": "Ia berkuat kuasa apabila pelayan dimulakan semula."
+    },
+    "on": {
+      "title": {
+        "messenger": "Hidupkan Messenger?",
+        "drive": "Hidupkan Drive?",
+        "office": "Hidupkan Office?"
+      },
+      "messenger": "Bercakap dalam saluran dan mesej langsung, serta berkongsi fail.",
+      "drive": "Simpan fail dan folder di satu tempat dan kongsi.",
+      "office": "Cipta dan edit dokumen, hamparan dan slaid dalam pelayar.",
+      "withDrive": "Drive juga dihidupkan.",
+      "turning": "Menghidupkan…",
+      "slow": "Datanya sedang dikemas kini kepada versi ini, yang mengambil masa. Ia akan terus berjalan jika anda menutup tetingkap ini.",
+      "failed": {
+        "staysOff": "Tidak dapat menghidupkannya. Ia mati, seperti sebelum ini.",
+        "noRoom": "Cakera pelayan tiada ruang untuknya.",
+        "noWrite": "Pelayan tidak boleh menulis ke folder datanya.",
+        "noCopy": "Pelayan tidak dapat menyimpan salinan datanya daripada sebelum kemas kini.",
+        "newer": "Versi Leafen yang lebih baharu telah mengemas kini datanya. Kemas kini pelayan ini dahulu.",
+        "step": "Datanya tidak dapat dikemas kini kepada versi ini.",
+        "accounts": "Ia tidak dapat menerima akaun yang berubah semasa ia mati.",
+        "stopping": "Pelayan sedang berhenti atau dimulakan semula. Hidupkannya semula sebentar lagi."
+      }
     },
     "remove": {
       "title": "Buang {{name}}?",
@@ -132,6 +155,7 @@
     "installedApp": "Aplikasi dipasang",
     "on": "Hidup",
     "off": "Mati",
+    "neverOn": "Tidak pernah dihidupkan",
     "alwaysOn": "Sentiasa hidup",
     "everyone": "Semua orang",
     "everyoneAndGuests": "Semua orang, tetamu juga",
@@ -142,7 +166,7 @@
     "remove": "Buang",
     "update": "Kemas kini",
     "bySettings": "Dimatikan oleh tetapan pelayan",
-    "needsDrive": "Tersedia setelah Drive dihidupkan",
+    "withDrive": "Drive juga dihidupkan",
     "keptMessenger": "perbualannya disimpan",
     "keptDrive": "failnya disimpan",
     "keptOffice": "dokumennya disimpan dalam Drive",

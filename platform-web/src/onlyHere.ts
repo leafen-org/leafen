@@ -13,8 +13,8 @@ import { wordsIn } from "./words";
 /** The server's no: `at` is where an administrator turns outside access on, left out for anyone else. */
 export type SaidOnlyHere = { onlyHere?: unknown; at?: unknown };
 
-/** What stands where the window is drawn: how a page is opened, and room for a window in a page's place. */
-export type Shows = { open: (path: string) => void; roomFor?: () => () => void };
+/** What stands where the window is drawn: how a page is opened. */
+export type Shows = { open: (path: string) => void };
 
 /** What the app's screen is told: not_set, in words for whoever is there. */
 export function onlyHere(language: string, said: SaidOnlyHere, account: boolean): { ok: false; error: string; message: string } {
@@ -23,11 +23,10 @@ export function onlyHere(language: string, said: SaidOnlyHere, account: boolean)
 }
 
 /** Tells the person too, where they pressed for the link and no other window stands; done as it closes. */
-export async function showOnlyHere(language: string, said: SaidOnlyHere, { open, roomFor }: Shows, pressed: boolean): Promise<void> {
+export async function showOnlyHere(language: string, said: SaidOnlyHere, { open }: Shows, pressed: boolean): Promise<void> {
   if (!pressed || await windowBusy()) return;
   const text = wordsIn(language, "onlyHere"), leave = element("button", text.close), at = said.at;
   leave.type = "button";
-  const back = roomFor?.();
   await openWindow({ asked: true, language, label: text.title, name: { onlyHere: "" }, first: () => leave, draw: (over) => {
     leave.addEventListener("click", () => over.close(true));
     const acts = element("div", undefined, "acts");
@@ -43,5 +42,4 @@ export async function showOnlyHere(language: string, said: SaidOnlyHere, { open,
     acts.append(leave);
     over.card.replaceChildren(element("h2", text.title), element("p", onlyHere(language, said, true).message), acts);
   } });
-  back?.();
 }

@@ -12,7 +12,7 @@ export function LibraryAddRow({ parentId, indent, onAdd }: { parentId: string; i
   return (
     <div className={styles.row} role="row" data-library-add-row={parentId}>
       <span className={styles.nameColumn} role="cell" style={{ paddingInlineStart: indent }}>
-        <button type="button" className={panelStyles.addInside} onClick={onAdd}>
+        <button type="button" className={panelStyles.addInside} data-types-next="" onClick={onAdd}>
           <Plus size="small" aria-hidden="true" /><span>{t("addPageInside")}</span>
         </button>
       </span>

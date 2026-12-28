@@ -9,10 +9,12 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/google/uuid"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -145,6 +147,9 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 		)},
 		contentGraphMutationHooks{
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
+				if err := openBesideHeldDatabaseOf(txApp, pageID, dataSourceID); err != nil {
+					return pageAuthorization{}, err
+				}
 				current, authorizeErr := authorizeDatabaseToolbarConfig(
 					txApp, principalID, pageID, dataSourceID, permissionWorkspaceRead,
 				)
@@ -386,11 +391,33 @@ func applyDatabaseToolbarTemplateRowBody(
 	if size > databaseRowPageMaxBodyBytes {
 		return databaseToolbarStateRefused("the template's body is %d bytes, over the %d a row's page keeps", size, databaseRowPageMaxBodyBytes)
 	}
-	// A template with nothing in it leaves the page with no body: its icon the
-	// empty document's, and it asks for a template again (no blocks under such
-	// a page, made in the app or by the Public API, and the template prompt on
-	// it after a reload).
+	line, err := databaseTemplateEmptyLine(app, template.ID, synced)
+	if err != nil {
+		return err
+	}
+	if line != nil {
+		return writeNewRowPageBody(app, rowID, use.ActorID, line, time.Now().UTC().UnixMilli())
+	}
 	return duplicateDatabaseTemplateBodyText(app, template.ID, rowID, workspaceID, use.ActorID, use.resolve, synced)
+}
+
+// databaseTemplateEmptyLine is the body the app gives a page from a template
+// with nothing in it: one empty line, so the page, whose template was just
+// chosen, doesn't ask for one again. None for a template that holds a block,
+// and none for the Public API and MCP, whose page from such a template has no
+// blocks.
+func databaseTemplateEmptyLine(app core.App, templateID string, synced rowPageBodySynced) ([]newRowPageBlock, error) {
+	if synced != rowPageBodySyncedAsCopies {
+		return nil, nil
+	}
+	holds := false
+	if err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_blocks}} WHERE [[page_id]] = {:templateId})`).
+		Bind(dbx.Params{"templateId": templateID}).Row(&holds); err != nil || holds {
+		return nil, err
+	}
+	return []newRowPageBlock{{
+		ID: uuid.NewString(), Position: "p0000000000", Type: graphBlockTypeParagraph, Content: map[string]any{},
+	}}, nil
 }
 
 func loadDatabaseToolbarTemplateRowResponse(

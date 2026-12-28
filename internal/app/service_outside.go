@@ -22,7 +22,7 @@ func ServiceOutsideClient() *http.Client {
 			net.DefaultResolver.LookupNetIP, dialer.DialContext)
 	}
 	return &http.Client{
-		Transport: transport, Timeout: databaseAutomationDeliveryRequestTimeout,
+		Transport: givenAddresses(transport), Timeout: databaseAutomationDeliveryRequestTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }

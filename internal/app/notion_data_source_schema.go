@@ -42,17 +42,23 @@ func loadNotionDataSourceProperties(
 	if err != nil {
 		return nil, err
 	}
+	settings := connectionSettingsSight(app, authorization.Identity)
 	properties := make(map[string]any, len(rows))
 	for _, row := range rows {
 		if !notionDatabaseRowPagePropertyVisible(row.Type) {
 			continue
 		}
+		config, err := settings.rawPropertyConfig(authorization.Container.DataSource, row.Type, json.RawMessage(row.Config))
+		if err != nil {
+			return nil, err
+		}
+		row.Config = string(config)
 		if hidden, err := notionSchemaPropertyHidden(reader, authorization.Container.DataSource, row.ID); err != nil {
 			return nil, err
 		} else if hidden {
 			continue
 		}
-		projected, visible, err := projectNotionDataSourceProperty(app, authorization, row, formula, byID)
+		projected, visible, err := projectNotionDataSourceProperty(app, authorization, row, formula, byID, settings)
 		if err != nil {
 			return nil, err
 		}
@@ -106,6 +112,7 @@ func projectNotionDataSourceProperty(
 	stored storedNotionDataSourceProperty,
 	formula notionFormulaScope,
 	byID map[string]storedNotionDataSourceProperty,
+	settings *settingsSight,
 ) (map[string]any, bool, error) {
 	nativeType := normalizeNotionDatabaseRowPagePropertyType(stored.Type)
 	officialType := notionDatabaseRowPageOfficialPropertyType(nativeType)
@@ -115,7 +122,7 @@ func projectNotionDataSourceProperty(
 		return nil, false, errNotionDatabaseRowPageProjectionInvalid
 	}
 	projectedConfig, visible, err := notionDataSourcePropertyConfig(
-		app, authorization, stored, nativeType, config, formula, byID,
+		app, authorization, stored, nativeType, config, formula, byID, settings,
 	)
 	if err != nil || !visible {
 		return nil, visible, err
@@ -140,6 +147,7 @@ func notionDataSourcePropertyConfig(
 	config map[string]any,
 	formula notionFormulaScope,
 	byID map[string]storedNotionDataSourceProperty,
+	settings *settingsSight,
 ) (any, bool, error) {
 	switch nativeType {
 	case graphValueTypeTitle, graphValueTypeRichText, graphValueTypeCheckbox,
@@ -224,10 +232,11 @@ func notionDataSourcePropertyConfig(
 				return nil, false, err
 			}
 			if exists && pair.DataSourceID == targetID && pairConfig["relatedPropertyId"] == stored.ID {
+				name, err := settings.propertyNamed(pair.ID, pair.Name, targetIDs.publicID(pair.ID))
 				return map[string]any{
 					"database_id": publicDatabaseID, "data_source_id": publicID, "limit": limit, "type": "dual_property",
-					"dual_property": map[string]any{"synced_property_id": targetIDs.publicID(pair.ID), "synced_property_name": pair.Name},
-				}, true, nil
+					"dual_property": map[string]any{"synced_property_id": targetIDs.publicID(pair.ID), "synced_property_name": name},
+				}, true, err
 			}
 			// A pair asked for and not made yet — the server makes it right
 			// after the change — reads as it will be, a name taken there
@@ -253,7 +262,7 @@ func notionDataSourcePropertyConfig(
 			"single_property": map[string]any{},
 		}, true, nil
 	case graphValueTypeRollup:
-		return notionDataSourceRollupConfig(app, authorization, stored, byID)
+		return notionDataSourceRollupConfig(app, authorization, stored, byID, settings)
 	default:
 		return nil, false, &notionDatabaseRowPagePropertyTypeError{Type: nativeType}
 	}
@@ -292,6 +301,7 @@ func notionDataSourceRollupConfig(
 	authorization notionDatabaseRowPageAuthorization,
 	stored storedNotionDataSourceProperty,
 	byID map[string]storedNotionDataSourceProperty,
+	settings *settingsSight,
 ) (any, bool, error) {
 	config, err := decodeDatabaseComputedConfig(stored.Config)
 	if err != nil {
@@ -331,9 +341,17 @@ func notionDataSourceRollupConfig(
 	if err != nil {
 		return nil, false, err
 	}
+	publicID := notionPropertyRawID(targetIDs.publicID(targetID))
+	if targetName, err = settings.propertyNamed(targetID, targetName, publicID); err != nil {
+		return nil, false, err
+	}
+	relationName, err := settings.propertyNamed(relationID, relation.Name, notionPropertyRawID(relation.rowPageProperty().publicID()))
+	if err != nil {
+		return nil, false, err
+	}
 	return map[string]any{
-		"relation_property_name": relation.Name, "relation_property_id": notionPropertyRawID(relation.rowPageProperty().publicID()),
-		"rollup_property_name": targetName, "rollup_property_id": notionPropertyRawID(targetIDs.publicID(targetID)),
+		"relation_property_name": relationName, "relation_property_id": notionPropertyRawID(relation.rowPageProperty().publicID()),
+		"rollup_property_name": targetName, "rollup_property_id": publicID,
 		"function": function,
 	}, true, nil
 }

@@ -113,7 +113,7 @@ export function ConnectionSAMLLogin({ busy, canManageSecurity, organizationId, r
   }
 
   return (
-    <section className={styles.section} role="region" aria-label={t("enterpriseSsoTitle")} data-saml-section>
+    <section className={styles.section} role="region" aria-label={t("enterpriseSsoTitle")} data-saml-section data-settings-part="saml">
       <div className={styles.sectionTitle}>{t("enterpriseSsoTitle")}</div>
       {/* The section opens with the guide's help on single sign-on. */}
       <GuideSettingsRow place="identity" words="singleSignOn" spacing="first" />

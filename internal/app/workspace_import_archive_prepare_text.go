@@ -47,7 +47,7 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 			return err
 		}
 		if err := validateWorkspaceImportArchiveReferences(tx); err != nil {
-			return workspaceImportAt(err, workspaceExportEntitiesPath+": a reference")
+			return err
 		}
 		state.Phase = workspaceImportArchivePreparePhaseTransform
 		state.TotalItems = workspaceImportArchiveOperationCountFromCounts(state.EntityCounts) +
@@ -55,15 +55,7 @@ func (r *durableJobRunner) materializeWorkspaceArchiveTextsTurn(
 		// A moved workspace may have no pages; one put in by Settings ›
 		// Import brings some.
 		if state.TotalItems < 1 && !payload.KeepIDs {
-			return workspaceImportInputError()
-		}
-		var unreferencedFiles int
-		if err := tx.QueryRow(`SELECT COUNT(*) FROM files WHERE reference_count = 0`).Scan(&unreferencedFiles); err != nil {
-			return workspaceImportStorageErrorAt(err, "archive-text-file-reference")
-		}
-		if unreferencedFiles != 0 {
-			return workspaceImportInvalid(fmt.Sprintf("%d of %s's files aren't named by any line of %s",
-				unreferencedFiles, workspaceExportFilesIndexPath, workspaceExportEntitiesPath))
+			return workspaceImportInvalid(workspaceExportEntitiesPath + " holds no page to import")
 		}
 		if err := saveWorkspaceImportArchivePreparationState(tx, state); err != nil {
 			return err

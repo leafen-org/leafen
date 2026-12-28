@@ -96,7 +96,7 @@ func (w *notionMarkdownWriter) ownBlock(block workspaceExportMarkdownBlock, pref
 		}
 		opening := prefix + `<synced-block url="` + address(w.syncedAddress(block.ID)) + `">`
 		lines := []string{opening}
-		lines = append(lines, w.flow(w.children[block.ID], prefix)...)
+		lines = append(lines, w.syncedOriginalHeld(block, func(held []workspaceExportMarkdownBlock) []string { return w.flow(held, prefix) })...)
 		return append(lines, prefix+"</synced-block>"), true
 	}
 	return nil, false
@@ -121,25 +121,42 @@ func (w *notionMarkdownWriter) syncedAddress(blockID string) string {
 
 // syncedOriginal writes what an original synced block holds, for a reference
 // to it, by a writer of its own: its blocks aren't this page's to account for.
+// Written around the reference already, it holds nothing here
+// (synced_copies_written.go).
 func (w *notionMarkdownWriter) syncedOriginal(blockID string) []string {
+	var lines []string
+	w.syncedCopies().copy(blockID, func() { lines = w.syncedOriginalAnew(blockID) })
+	if w.copies.copies == 0 {
+		clear(w.copies.read)
+	}
+	return lines
+}
+
+func (w *notionMarkdownWriter) syncedOriginalAnew(blockID string) []string {
 	children := w.children
 	if _, here := w.children[blockID]; !here {
 		if w.mentions.SyncedBlocks == nil {
 			return nil
 		}
-		children = map[string][]workspaceExportMarkdownBlock{}
-		held, more := w.mentions.SyncedBlocks(blockID)
-		for _, block := range held {
-			children[block.ParentID] = append(children[block.ParentID], block)
+		original, read := w.copies.read[blockID]
+		if !read {
+			original.children = map[string][]workspaceExportMarkdownBlock{}
+			var held []workspaceExportMarkdownBlock
+			held, original.more = w.mentions.SyncedBlocks(blockID)
+			for _, block := range held {
+				original.children[block.ParentID] = append(original.children[block.ParentID], block)
+			}
+			w.copies.read[blockID] = original
 		}
+		children = original.children
 		// What it holds past the records the Markdown takes is left out, and
 		// the Markdown says it is cut, as for the page's own blocks.
-		w.truncated = w.truncated || more
+		w.truncated = w.truncated || original.more
 	}
 	reader := &notionMarkdownWriter{
 		children: children, publicPageID: w.publicPageID, publicBlockID: w.publicBlockID, references: w.references,
 		mentions: w.mentions, visited: map[string]bool{}, blank: map[string]bool{},
-		underItem: map[string]bool{},
+		underItem: map[string]bool{}, copies: w.syncedCopies(),
 	}
 	defer func() { w.truncated = w.truncated || reader.truncated }()
 	if w.mentions.APIForm {

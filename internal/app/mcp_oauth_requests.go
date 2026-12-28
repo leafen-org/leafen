@@ -115,9 +115,7 @@ func beginMCPOAuthAuthorization(event *core.RequestEvent) error {
 		}
 		return event.Redirect(http.StatusSeeOther, localOwnerWaitingPath+"?"+url.Values{"ticket": []string{ticket}}.Encode())
 	}
-	destination := &url.URL{Path: "/"}
-	destination.RawQuery = url.Values{"mcpAuthorization": []string{sealed}}.Encode()
-	return event.Redirect(http.StatusSeeOther, destination.String())
+	return event.Redirect(http.StatusSeeOther, mcpConsentPlace(sealed))
 }
 
 func readMCPOAuthConsent(event *core.RequestEvent) error {

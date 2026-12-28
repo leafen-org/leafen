@@ -141,6 +141,7 @@
     "partial": {
       "length": "Doar începutul poate fi căutat — restul depășește lungimea acoperită de căutare",
       "size": "Conținutul nu poate fi căutat — fișierul este mai mare de 64 MB",
+      "letters": "Unele cuvinte nu pot fi căutate — fontul lor nu arată ce litere sunt",
       "unread": "Conținutul nu poate fi căutat — fișierul nu a putut fi citit"
     },
     "table": "Documente",

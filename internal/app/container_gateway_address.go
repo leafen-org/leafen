@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/hex"
-	"fmt"
 	"net/http"
 	"net/netip"
 	"os"
@@ -156,8 +155,6 @@ func defaultRouteGatewaysIPv6(routes string) []netip.Addr {
 	return gateways
 }
 
-var addressHiddenPlace = mcpWords{"%s (도커 네트워크 너머 — 실제 주소는 가려짐)", "%s (beyond the Docker network; the real address is hidden)"}
-
 // writtenAddressPlace is where a request came from as an approval says it
 // to a person: its address and the address's country, or, where a
 // container's port mapping hid the person's address, the gateway's address
@@ -167,13 +164,18 @@ func writtenAddressPlace(written, language string) string {
 	if written == "" {
 		return "?"
 	}
+	return writtenAddressSaid(written).in(language)
+}
+
+// writtenAddressSaid is that for a notice, which says it in each language.
+func writtenAddressSaid(written string) saidWords {
 	if clientAddressHidden(written) {
-		return hiddenAddressMarked(written, language)
+		return saysAddressHidden(saidText(written))
 	}
 	if country := deviceCountry(written); country != "" {
-		return written + " (" + country + ")"
+		return saidText(written + " (" + country + ")")
 	}
-	return written
+	return saidText(written)
 }
 
 // hiddenAddressMarked is an address as a notice writes it: as written, or
@@ -182,5 +184,5 @@ func hiddenAddressMarked(written, language string) string {
 	if !clientAddressHidden(written) {
 		return written
 	}
-	return fmt.Sprintf(addressHiddenPlace.in(language), written)
+	return saysAddressHidden(saidText(written)).in(language)
 }

@@ -332,7 +332,7 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 	}
 	if len(operations) > 0 {
 		if state.Kind == "data_source" {
-			if err := nameBlockCopyDatabase(app, job, operations); err != nil {
+			if err := nameBlockCopyDatabases(app, job, operations); err != nil {
 				return err
 			}
 		}
@@ -366,50 +366,6 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 		"now": time.Now().UTC().UnixMilli(),
 	}).Execute()
 	return err
-}
-
-// nameBlockCopyDatabase names a database copied by itself — ⌘D and paste —
-// as a copy; one carried by a copy of other blocks
-// keeps its name, as a page's does — a page's whole body copied too, whose
-// root is the page (admitPageBodyCopy).
-func nameBlockCopyDatabase(app core.App, job storedBlockMoveJob, operations []graphOperation) error {
-	root := struct {
-		Type    string `db:"type"`
-		Content string `db:"content"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[type]],[[content]] FROM {{leafen_blocks}}
-		WHERE [[owner]]={:ownerId} AND [[page_id]]={:pageId} AND [[id]]={:blockId}
-	`).Bind(dbx.Params{
-		"ownerId": job.sourceOwner(), "pageId": job.SourcePageID, "blockId": job.RootBlockID,
-	}).One(&root); errors.Is(err, sql.ErrNoRows) && job.RootBlockID == job.SourcePageID {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	if root.Type != graphBlockTypeInlineDatabase {
-		return nil
-	}
-	if placement, err := loadBlockMovePlacement(app, job.ID); err != nil || placement.KeepName {
-		return err
-	}
-	content, err := parseDatabaseContainerBlockContent(json.RawMessage(root.Content))
-	if err != nil {
-		return err
-	}
-	sources := content.dataSourceIDs()
-	mappings, err := pageDuplicationReferenceMappings(app, job.ID, "data_source", sources)
-	if err != nil {
-		return err
-	}
-	for _, source := range sources {
-		for index := range operations {
-			if named := operations[index].DataSource; named != nil && named.ID == mappings[source] {
-				named.Title, named.TitleSpans = duplicateCopyName(named.Title, named.TitleSpans)
-			}
-		}
-	}
-	return nil
 }
 
 // rollbackBlockCopyDatabaseLane removes what the copy made on the destination

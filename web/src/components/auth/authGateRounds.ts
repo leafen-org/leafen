@@ -27,11 +27,16 @@ export function deadResetLink(caught: unknown) {
   return code === authErrorCodes.authTokenInvalid || code === authErrorCodes.authTokenConsumed;
 }
 
+// The round begun last, whose line and failure the screen shows.
+let latestRound = 0;
+
 /**
  * One sign-in through the system's browser (the app's own way, app_sign_in.go
  * and a provider's): the browser opens and the screen stays usable; once it
  * brings the sign-in back the screen is busy while it is exchanged and
  * finished. Nothing coming back leaves the screen as it was; a failure says why.
+ * A way pressed again, or another pressed, ends the round before it: that one
+ * ends in silence, the screen saying what the new one waits for.
  */
 export async function signInThroughBrowserRound<T>(round: {
   open: () => Promise<{ code: string; verifier: string } | null>;
@@ -41,17 +46,21 @@ export async function signInThroughBrowserRound<T>(round: {
   setNotice: (notice: AuthText) => void;
   fail: (caught: unknown) => void;
 }) {
+  latestRound += 1;
+  const mine = latestRound;
   try {
     const returned = await round.open();
     if (!returned) {
-      round.setNotice("");
+      if (mine === latestRound) round.setNotice("");
       return;
     }
     round.setBusy(true);
     await round.finish(await round.exchange(returned.code, returned.verifier));
   } catch (caught) {
-    round.setNotice("");
-    round.fail(caught);
+    if (mine === latestRound) {
+      round.setNotice("");
+      round.fail(caught);
+    }
     round.setBusy(false);
   }
 }

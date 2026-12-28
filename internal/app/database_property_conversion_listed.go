@@ -15,7 +15,7 @@ import (
 // options its value names, in any case: a text by its comma-separated parts
 // ("Z, b, A" takes B with A and B listed), a multi-select by its options'
 // names, a number, checkbox or URL by what it shows; a select takes the first
-// so named. A date names none. A change back to a type the property had
+// so named. A date and people name none. A change back to a type the property had
 // reads the values it had then by the same rule (a multi-select made a
 // select and a multi-select again with A and c listed has A and c on the
 // rows that had A and C).
@@ -53,9 +53,6 @@ func newDatabasePropertyListedConversion(
 // listedValue is a cell's value as the listed options read it, nil when it
 // names none of them.
 func (conversion *databasePropertyConversion) listedValue(raw json.RawMessage) (json.RawMessage, error) {
-	if conversion.from == graphValueTypeDate {
-		return nil, nil
-	}
 	// An option's name is read whole, a comma of an older one too
 	// (database_option_names.go); a text by its comma pieces.
 	parts := []string(nil)

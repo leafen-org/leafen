@@ -98,7 +98,8 @@ func subPageLinesCloser(lines map[string]bool) searchMentionCloser {
 }
 
 // workspaceSearchReading is one search's reading of its found pages for its
-// reader: the pages it read again, by page.
+// reader: the pages it read again and keeps, by page, and every one it read
+// so (readAs).
 type workspaceSearchReading struct {
 	reader      wordsReader
 	workspaceID string
@@ -106,17 +107,45 @@ type workspaceSearchReading struct {
 	keywords    workspaceSearchKeywords
 	tiered      bool
 	reads       map[string]searchPageProjection
+	again       map[string]searchPageProjection
+	// standings reads how pages found by their paths stand to the reader
+	// (pathStandings), set by the tiers that find them.
+	standings func(pageIDs []string) (map[string]int64, error)
+	// closed tells what is certainly closed to the reader
+	// (workspace_search_hidden.go).
+	closed *workspaceSearchHiddenReader
 }
 
-func newWorkspaceSearchReading(reader wordsReader, workspaceID string, match workspaceSearchMatch, plainQuery string, tiered bool) *workspaceSearchReading {
+func newWorkspaceSearchReading(app core.App, reader wordsReader, workspaceID string, match workspaceSearchMatch, plainQuery string, tiered bool) (*workspaceSearchReading, error) {
+	closed, err := newWorkspaceSearchHiddenReader(app, workspaceID, reader.principalID)
 	return &workspaceSearchReading{reader: reader, workspaceID: workspaceID, plainQuery: plainQuery, keywords: match.Keywords,
-		tiered: tiered, reads: map[string]searchPageProjection{}}
+		tiered: tiered, reads: map[string]searchPageProjection{}, again: map[string]searchPageProjection{}, closed: closed}, err
 }
 
-// keep leaves out, of found pages the reader may read, those a line closed
-// to them found, and reads again those it keeps that hold such a line, until
-// it keeps as many as are wanted.
+// readAs reads a page again without its lines closed to the reader, once a
+// search.
+func (reading *workspaceSearchReading) readAs(app core.App, pageID string, lines map[string]bool) (searchPageProjection, error) {
+	if read, again := reading.again[pageID]; again {
+		return read, nil
+	}
+	read, err := workspaceSearchReadAs(app, reading.workspaceID, pageID, lines)
+	if err == nil {
+		reading.again[pageID] = read
+	}
+	return read, err
+}
+
+// keep leaves out, of found pages the reader may read, those a title above
+// them or a line closed to them found, and reads again those it keeps that
+// hold such a line, until it keeps as many as are wanted. One found by every
+// keyword that holds only some of them as it is read is listed among the
+// pages matching some: in their tiers (lessAsRead), or, by time, where each
+// is listed once, where it is.
 func (reading *workspaceSearchReading) keep(app core.App, candidates []workspaceSearchCandidate, want int) ([]workspaceSearchCandidate, error) {
+	candidates, err := reading.byPath(candidates)
+	if err != nil {
+		return nil, err
+	}
 	ids := make([]string, 0, len(candidates))
 	for _, candidate := range candidates {
 		ids = append(ids, candidate.PageID)
@@ -136,12 +165,20 @@ func (reading *workspaceSearchReading) keep(app core.App, candidates []workspace
 			kept = append(kept, candidate)
 			continue
 		}
-		read, err := workspaceSearchReadAs(app, reading.workspaceID, candidate.PageID, lines)
+		read, err := reading.readAs(app, candidate.PageID, lines)
 		if err != nil {
 			return nil, err
 		}
-		if read.Deleted || !reading.answers(candidate, read) {
+		if read.Deleted {
 			continue
+		}
+		if !reading.answers(candidate, read) {
+			if candidate.Row, err = reading.standsLess(candidate, read); err != nil {
+				return nil, err
+			}
+			if candidate.Row == 0 {
+				continue
+			}
 		}
 		reading.reads[candidate.PageID] = read
 		kept = append(kept, candidate)
@@ -157,14 +194,10 @@ func (reading *workspaceSearchReading) namedFound(app core.App, candidates []wor
 	if reading.keywords.empty() {
 		return candidates
 	}
-	unnamed := reading.madeNameUnread(app, ids)
-	// A page kept for search with its source's whole name, before it left out
-	// the words of the pages that name mentions, isn't found by them.
-	for id, read := range madeNamesAsRead(app, reading.closer(app), ids, true) {
-		if holdsMentionMarks(read) {
-			if all, some := reading.keywords.matchPage(withoutMentionMarks(read), ""); !all && !some {
-				unnamed[id] = true
-			}
+	unnamed := map[string]bool{}
+	for id, name := range reading.namesRead(app, ids) {
+		if all, some := reading.keywords.matchPage(name, ""); !all && !some {
+			unnamed[id] = true
 		}
 	}
 	if len(unnamed) == 0 {
@@ -179,10 +212,83 @@ func (reading *workspaceSearchReading) namedFound(app core.App, candidates []wor
 	return found
 }
 
-// madeNameUnread is, of the pages, those the search's reader reads without
-// a name (madeNameUnreadPages).
-func (reading *workspaceSearchReading) madeNameUnread(app core.App, ids []string) map[string]bool {
-	return madeNameUnreadPages(app, reading.closer(app), ids)
+// namesRead is, of the pages, those whose names the search's reader isn't to
+// find them by as the index keeps them, each with the words they find it by:
+// none, reading it without a name (madeNameUnreadPages), or, a page kept for
+// search with its source's whole name before it left out the words of the
+// pages that name mentions, those left without them.
+func (reading *workspaceSearchReading) namesRead(app core.App, ids []string) map[string]string {
+	names := map[string]string{}
+	for id, read := range madeNamesAsRead(app, reading.closer(app), ids, true) {
+		if read == "" || holdsMentionMarks(read) {
+			names[id] = withoutMentionMarks(read)
+		}
+	}
+	return names
+}
+
+// byPath leaves out, of found pages, those a path holding the keywords for
+// the index alone found (pathStandings): a title above them closed to the
+// reader. By their tiers, one its path still finds in a later tier is listed
+// there, so it stays out of the pages holding some by their words only while
+// its path finds it before them; by time, where each is listed once, it is
+// found in the tier it stands in.
+func (reading *workspaceSearchReading) byPath(candidates []workspaceSearchCandidate) ([]workspaceSearchCandidate, error) {
+	if reading.standings == nil {
+		return candidates, nil
+	}
+	pathTier := func(tier int64) bool { return tier == workspaceSearchTierPath || tier == workspaceSearchTierSomePath }
+	ids := []string{}
+	for _, candidate := range candidates {
+		if tier := candidate.tier(reading.tiered); pathTier(tier) || reading.tiered && workspaceSearchSomeTier(tier) {
+			ids = append(ids, candidate.PageID)
+		}
+	}
+	if len(ids) == 0 {
+		return candidates, nil
+	}
+	standings, err := reading.standings(ids)
+	if err != nil {
+		return nil, err
+	}
+	kept := make([]workspaceSearchCandidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		tier, stands := candidate.tier(reading.tiered), standings[candidate.PageID]
+		switch {
+		case !pathTier(tier):
+			if reading.tiered && stands == workspaceSearchTierPath && workspaceSearchSomeTier(tier) {
+				continue
+			}
+		case reading.tiered:
+			if stands != tier {
+				continue
+			}
+		case stands == 0:
+			continue
+		default:
+			candidate.Row = stands
+		}
+		kept = append(kept, candidate)
+	}
+	return kept, nil
+}
+
+// standsLess is the tier a page a time sort found by every keyword stands in
+// as its reader reads it, holding only some of them there: by its path, or
+// among the pages matching some by its own words. It is 0 for a page nothing
+// finds, one found by some already, and a search in tiers, which lists it in
+// that tier itself.
+func (reading *workspaceSearchReading) standsLess(candidate workspaceSearchCandidate, read searchPageProjection) (int64, error) {
+	if reading.tiered || workspaceSearchSomeTier(candidate.Row) {
+		return 0, nil
+	}
+	if reading.standings != nil {
+		standings, err := reading.standings([]string{candidate.PageID})
+		if err != nil || standings[candidate.PageID] != 0 {
+			return standings[candidate.PageID], err
+		}
+	}
+	return reading.keywords.someTierOf(read), nil
 }
 
 // closer is the search's reader's closer, made once it is first asked.

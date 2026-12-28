@@ -29,7 +29,10 @@ const (
 	maxLaterBytes = 100 << 20
 	// laterTries is how often one is tried before it is let go.
 	laterTries = 5
-	// laterRunLimit is how long one try takes at most, whatever the manifest's timeoutSeconds.
+	// laterRunLimit is how long one try takes at most, whatever the manifest's
+	// timeoutSeconds: an app may have as many wait as it likes, and on a server
+	// that plans for under 6 GB of memory all that runs behind has one place
+	// (later_line.go), so another app's reminder is as late as one of them is long.
 	laterRunLimit = 10 * time.Second
 )
 

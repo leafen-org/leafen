@@ -1,6 +1,9 @@
 {
   "schemaVersion": 1,
   "name": "native-notion-import",
+  "tsImports": [
+    { "names": ["SaidWords"], "from": "./commentWire.generated" }
+  ],
   "bounds": [
     { "goName": "notionImportProviderPageItems", "tsName": "providerPageItems", "value": 32 },
     { "goName": "notionImportConnectionPageItems", "tsName": "connectionPageItems", "value": 32 },
@@ -106,6 +109,12 @@
         { "goName": "notionImportIssueUnsupportedBlock", "tsName": "unsupportedBlock", "value": "unsupported_block_type" },
         { "goName": "notionImportIssueBlockNotGiven", "tsName": "blockNotGiven", "value": "block_not_given" },
         { "goName": "notionImportIssueBlockNotGivenRemake", "tsName": "blockNotGivenRemake", "value": "block_not_given_remake" },
+        { "goName": "notionImportIssuePageNotGiven", "tsName": "pageNotGiven", "value": "page_not_given" },
+        { "goName": "notionImportIssueContentNotGiven", "tsName": "contentNotGiven", "value": "content_not_given" },
+        { "goName": "notionImportIssueMovedNotGiven", "tsName": "movedNotGiven", "value": "moved_not_given" },
+        { "goName": "notionImportIssueSyncedNotGiven", "tsName": "syncedNotGiven", "value": "synced_block_not_given" },
+        { "goName": "notionImportIssueLinkNotGiven", "tsName": "linkNotGiven", "value": "link_target_not_given" },
+        { "goName": "notionImportIssueTemplateNotGiven", "tsName": "templateNotGiven", "value": "template_not_given" },
         { "goName": "notionImportIssueInvalidBlock", "tsName": "invalidBlock", "value": "block_content_invalid" },
         { "goName": "notionImportIssueSettingOmitted", "tsName": "settingOmitted", "value": "block_setting_omitted" },
         { "goName": "notionImportIssueTextLinkOmitted", "tsName": "textLinkOmitted", "value": "text_link_omitted" },
@@ -251,6 +260,7 @@
         { "goName": "Rows", "jsonName": "rows", "goType": "int", "tsType": "number" },
         { "goName": "FilesCopied", "jsonName": "filesCopied", "goType": "int", "tsType": "number" },
         { "goName": "FilesOmitted", "jsonName": "filesOmitted", "goType": "int", "tsType": "number" },
+        { "goName": "NotGivenIssues", "jsonName": "notGivenIssues", "goType": "int", "tsType": "number" },
         { "goName": "BlockIssues", "jsonName": "blockIssues", "goType": "int", "tsType": "number" },
         { "goName": "PropertyIssues", "jsonName": "propertyIssues", "goType": "int", "tsType": "number" },
         { "goName": "ViewIssues", "jsonName": "viewIssues", "goType": "int", "tsType": "number" },
@@ -261,7 +271,7 @@
       "goName": "notionImportNotWhole",
       "tsName": "NativeNotionImportNotWhole",
       "fields": [
-        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"block\" | \"property\" | \"view\"" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "\"not_given\" | \"block\" | \"property\" | \"view\"" },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" },
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
         { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true },
@@ -280,6 +290,7 @@
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true, "omitWhenZero": true },
         { "goName": "Template", "jsonName": "template", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true },
         { "goName": "Subject", "jsonName": "subject", "goType": "string", "tsType": "string" },
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true },
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
       ]
     },
@@ -488,6 +499,8 @@
         { "goName": "CommentBlocks", "jsonName": "commentBlocks", "goType": "int", "tsType": "number" },
         { "goName": "Say", "jsonName": "say", "goType": "string", "tsType": "string" },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "\"\" | \"more_found\" | \"slower_reading\" | \"slower_making\" | \"slower_comments\"", "optional": true },
+        { "goName": "ReasonFound", "jsonName": "reasonFound", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "ReasonCounted", "jsonName": "reasonCounted", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "StartedAt", "jsonName": "startedAt", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "EndsAt", "jsonName": "endsAt", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "ChangedAt", "jsonName": "changedAt", "goType": "int64", "tsType": "number", "optional": true },
@@ -608,7 +621,9 @@
         { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Detail", "jsonName": "detail", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "SourceTitle", "jsonName": "sourceTitle", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "ParentID", "jsonName": "parentId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "ParentTitle", "jsonName": "parentTitle", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true },
+        { "goName": "Address", "jsonName": "address", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true }
       ]
     },
     {
@@ -659,6 +674,7 @@
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" },
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "int64", "tsType": "number" },
         { "goName": "RunEndedAt", "jsonName": "runEndedAt", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Ended", "jsonName": "ended", "goType": "any", "tsType": "SaidWords", "tsOptional": true, "omitWhenZero": true, "description": "How a done run ended, against its source and in what couldn't move, for a screen to say in its language (importEnding, a saidWords: an MCP answer's schema can't hold a type that holds itself)." },
         { "goName": "Live", "jsonName": "live", "goType": "*notionMigrationLive", "tsType": "NativeNotionMigrationLive | null", "optional": true, "omitWhenZero": true }
       ]
     },
@@ -746,7 +762,8 @@
         { "goName": "Estimate", "jsonName": "estimate", "goType": "*notionMigrationEstimate", "tsType": "NativeNotionMigrationEstimate | null", "optional": true },
         { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true },
         { "goName": "Corrected", "jsonName": "corrected", "goType": "int", "tsType": "number", "optional": true },
-        { "goName": "Moved", "jsonName": "moved", "goType": "*notionMigrationMovedCounts", "tsType": "NativeNotionMigrationMovedCounts | null", "optional": true }
+        { "goName": "Moved", "jsonName": "moved", "goType": "*notionMigrationMovedCounts", "tsType": "NativeNotionMigrationMovedCounts | null", "optional": true },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "*int", "tsType": "number", "tsOptional": true, "omitWhenZero": true, "description": "How many things the report says couldn't move as they were; absent on a run from before it was counted." }
       ]
     },
     {
@@ -791,7 +808,8 @@
         { "goName": "Remaining", "jsonName": "remaining", "goType": "[]notionMigrationVerifyDifference", "tsType": "NativeNotionMigrationVerifyDifference[]" },
         { "goName": "RemainingTotal", "jsonName": "remainingTotal", "goType": "int", "tsType": "number" },
         { "goName": "RemainingGroups", "jsonName": "remainingGroups", "goType": "[]notionMigrationVerifyGroupCount", "tsType": "NativeNotionMigrationVerifyGroupCount[]", "optional": true },
-        { "goName": "Unchecked", "jsonName": "unchecked", "goType": "[]notionMigrationFormatsLeftKind", "tsType": "NativeNotionMigrationFormatsLeftKind[]" }
+        { "goName": "Unchecked", "jsonName": "unchecked", "goType": "[]notionMigrationFormatsLeftKind", "tsType": "NativeNotionMigrationFormatsLeftKind[]" },
+        { "goName": "NotGiven", "jsonName": "notGiven", "goType": "int", "tsType": "number", "optional": true, "omitWhenZero": true }
       ]
     },
     {

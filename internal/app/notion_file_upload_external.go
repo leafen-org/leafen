@@ -25,6 +25,9 @@ func validateNotionExternalFileUploadSource(ctx context.Context, rawURL string) 
 		return notionInvalid(errFileUploadInvalid, "external_url must be a public https URL.")
 	}
 	client := newNotionFileHTTPClient()
+	// Unlike a file an import has found, this one's host is whatever name the
+	// sender gave (given_addresses.go).
+	client.Transport = givenAddresses(client.Transport.(*http.Transport))
 	defer client.CloseIdleConnections()
 	response, err := client.Do(request)
 	if err != nil {

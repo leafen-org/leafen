@@ -3,6 +3,7 @@ package app
 import (
 	"archive/zip"
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -36,8 +37,10 @@ func workspaceExportDocumentMode(payload workspaceExportJobPayload) string {
 // writeWorkspaceExportDocuments writes a readable export: a ZIP of HTML or
 // Markdown pages with CSV databases and included files, or one printable
 // HTML document with images embedded.
-func writeWorkspaceExportDocuments(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload) error {
-	document, err := collectWorkspaceExportDocument(app, job, payload)
+func writeWorkspaceExportDocuments(
+	ctx context.Context, app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload,
+) error {
+	document, err := collectWorkspaceExportDocument(ctx, app, job, payload)
 	if err != nil {
 		return err
 	}
@@ -94,8 +97,10 @@ type workspaceExportDocumentWriter struct {
 	mode     string
 	archive  *zip.Writer
 	files    *workspaceExportFilePlacer
-	embedded int64
-	articles map[string]string
+	// embedded are the bytes of pictures in a printable export so far, and
+	// embeddedSmall those of them drawn small (embed).
+	embedded, embeddedSmall int64
+	articles                map[string]string
 	// anchors names, by line, the sub-pages hanging on it (noteAnchors).
 	anchors map[string][]string
 	// section is the export's top folder (workspaceExportSections.Root),
@@ -135,6 +140,9 @@ func (writer *workspaceExportDocumentWriter) decodePage(item workspaceExportInve
 
 func (writer *workspaceExportDocumentWriter) walkText(visit func(pageID string) error, only map[string]bool) error {
 	return walkWorkspaceExportChunks(writer.app, writer.job, func(chunk workspaceExportInventoryChunk) error {
+		if err := writer.document.drawn().wanted(); err != nil {
+			return err
+		}
 		for _, item := range chunk.Items {
 			pageID := mapString(item.Value, "pageId")
 			if item.Kind != workspaceExportItemYgo || only != nil && !only[pageID] {
@@ -199,6 +207,9 @@ func workspaceExportSortedPageIDs(document *workspaceExportDocument) []string {
 }
 
 func (writer *workspaceExportDocumentWriter) writeEntry(name, content string) error {
+	if err := writer.document.drawn().wanted(); err != nil {
+		return err
+	}
 	header := zipentry.File(name, zip.Deflate)
 	header.SetModTime(workspaceExportZipTime(writer.job))
 	entry, err := writer.archive.CreateHeader(header)
@@ -223,6 +234,9 @@ func (writer *workspaceExportDocumentWriter) writePages() error {
 		return err
 	}
 	if err := writer.writeLinkedViews(); err != nil {
+		return err
+	}
+	if err := writer.writeWidgets(); err != nil {
 		return err
 	}
 	for _, dataSourceID := range workspaceExportSortedKeys(document.DataSources) {
@@ -256,7 +270,7 @@ func (writer *workspaceExportDocumentWriter) writePages() error {
 			title := workspaceExportTitle(source.Title, document.untitled())
 			icon := renderer.sourceIcon(source)
 			body := renderer.databaseArticleOpen(source, icon) + renderer.headerHTML(source.Title, icon, document.sourceCover(source)) + "</header>" +
-				`<div class="page-body">` + renderer.databaseHTML(dataSourceID, "", document.viewTable(dataSourceID, document.sourceView(dataSourceID)), false) + "</div></article>"
+				`<div class="page-body">` + renderer.sourceHTML(dataSourceID) + "</div></article>"
 			if err := writer.writeHTML(path, title, icon, body); err != nil {
 				return err
 			}
@@ -310,7 +324,7 @@ func (writer *workspaceExportDocumentWriter) writePrint(output io.Writer) error 
 	err := writer.renderPages(func(page *workspaceExportDocPage) error {
 		writer.articles[page.ID] = writer.renderer("", "").pageArticleHTML(page)
 		writer.noteAnchors(page)
-		return nil
+		return document.drawn().err
 	})
 	if err != nil {
 		return err
@@ -340,8 +354,12 @@ func (writer *workspaceExportDocumentWriter) writePrint(output io.Writer) error 
 		}
 	}
 	visit := func(page *workspaceExportDocPage) {
-		sheet("page", page.ID, page.Title)
-		body.WriteString(writer.articles[page.ID])
+		// One the export only names has no sheet: with none of its words in the
+		// document, its title stood at the foot of a blank last sheet.
+		if article, written := writer.articles[page.ID]; written {
+			sheet("page", page.ID, page.Title)
+			body.WriteString(article)
+		}
 		printAll(writer.printItems(page.ID, document.bodyItems(page), document.Blocks[page.ID], page.Children))
 	}
 	printAll = func(items []workspaceExportPrintItem) {
@@ -376,10 +394,13 @@ func (writer *workspaceExportDocumentWriter) writePrint(output io.Writer) error 
 			renderer := writer.renderer("", "")
 			icon := renderer.sourceIcon(source)
 			body.WriteString(renderer.databaseArticleOpen(source, icon) + renderer.headerHTML(source.Title, icon, document.sourceCover(source)) +
-				"</header>" + renderer.databaseHTML(source.ID, "", document.viewTable(source.ID, document.sourceView(source.ID)), false) +
+				"</header>" + renderer.sourceHTML(source.ID) +
 				"</article>")
 			printSource(source.ID)
 		}
+	}
+	if err := document.drawn().wanted(); err != nil {
+		return err
 	}
 	head, tail := "", ""
 	if workspaceExportHasEquations(body.String()) {
@@ -401,11 +422,19 @@ func (writer *workspaceExportDocumentWriter) reserveEmbedded(bytes int64) bool {
 	return true
 }
 
-// embed turns an included image into a data URI for the printable export,
-// within the export's embedding budget; other files stay out.
-func (writer *workspaceExportDocumentWriter) embed(file workspaceExportFileSnapshot) string {
+// embed turns a picture into a data URI for the printable export, within the
+// export's embedding budget. Those drawn small may take their share of it, and
+// past that go without; a picture of a page that doesn't fit ends the export
+// (drawing.err): left out, it was missing from the paper with nothing said.
+func (writer *workspaceExportDocumentWriter) embed(file workspaceExportFileSnapshot, small bool) string {
 	if !strings.HasPrefix(file.ContentType, "image/") || file.ContentType == "image/svg+xml" ||
-		writer.embedded+file.Bytes > workspaceExportPrintEmbeddedBytes {
+		small && writer.embeddedSmall+file.Bytes > workspaceExportPrintSmallPictureBytes {
+		return ""
+	}
+	if writer.embedded+file.Bytes > workspaceExportPrintEmbeddedBytes {
+		if drawing := writer.document.drawn(); !small && drawing.err == nil {
+			drawing.err = newWorkspaceExportFailure(errorCodeWorkspaceExportPrintTooLarge)
+		}
 		return ""
 	}
 	data, err := writer.readFile(file)
@@ -413,6 +442,9 @@ func (writer *workspaceExportDocumentWriter) embed(file workspaceExportFileSnaps
 		return ""
 	}
 	writer.embedded += file.Bytes
+	if small {
+		writer.embeddedSmall += file.Bytes
+	}
 	return "data:" + file.ContentType + ";base64," + base64.StdEncoding.EncodeToString(data)
 }
 
@@ -451,6 +483,9 @@ func (writer *workspaceExportDocumentWriter) writeFiles() error {
 	for _, recordID := range writer.files.order {
 		if writer.files.drawn[recordID] == nil && !writer.document.Payload.Options.IncludeFiles {
 			continue
+		}
+		if err := writer.document.drawn().wanted(); err != nil {
+			return err
 		}
 		file := writer.document.Files[recordID]
 		entry, err := writer.archive.CreateHeader(workspaceExportZipHeader(writer.files.byRecord[recordID], workspaceExportZipTime(writer.job)))

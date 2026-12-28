@@ -291,7 +291,7 @@ func validateGraphMutationWithAllReferenceCachesMode(
 	if err := validateStructuralGraphPlaces(app, owner, pageID, projection, operations, storedBlocks); err != nil {
 		return counts, err
 	}
-	if err := validateNativeTableBlockOperations(app, owner, pageID, operations); err != nil {
+	if err := validateNativeTableBlockOperations(app, owner, pageID, operations, storedBlocks); err != nil {
 		return counts, err
 	}
 	if err := validateGraphBlockCycles(app, owner, pageID, structuralCycleOperations(operations)); err != nil {
@@ -381,7 +381,8 @@ func normalizeGraphBlock(block *graphBlock) error {
 			return graphRefused(errorCodeGraphInvalid, "Check the paragraph content.", "content isn't a JSON object")
 		}
 		if _, containsText := content["text"]; containsText {
-			return graphInputError(errorCodeGraphTextAuthorityConflict, "Paragraph text can only change through the live collaboration connection.")
+			return graphRefused(errorCodeGraphTextAuthorityConflict, "Paragraph text can only change through the live collaboration connection.",
+				"content holds \"text\", and a %s block has no words of its own", block.Type)
 		}
 		if block.Type == graphBlockTypeNumberedListItem {
 			if err := validateNumberedListContent(content); err != nil {

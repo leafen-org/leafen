@@ -105,6 +105,9 @@ func recordAuthAttemptInTransaction(app core.App, attempt authAuditAttempt) (str
 	if err != nil {
 		return "", err
 	}
+	if news := signInNewsOf(attempt); news != "" {
+		tellSignInNews(app, ownerID, news)
+	}
 	return reference, nil
 }
 

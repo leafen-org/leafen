@@ -55,8 +55,9 @@ func (p *pocketBaseYgoPersistence) changeDatabaseRowTrashMade(
 		ctx, principalID, preliminary.ContainerPageID,
 		graphMutationInput{MutationID: changeID},
 		contentGraphMutationHooks{
-			HistoryRows: []pageHistoryRowChange{{ID: rowID, Change: historyChange}},
-			ChangedRows: func() []string { return changedRows },
+			BesideHeldDatabase: true,
+			HistoryRows:        []pageHistoryRowChange{{ID: rowID, Change: historyChange}},
+			ChangedRows:        func() []string { return changedRows },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, err := authorizeDatabaseRowPageInTrash(txApp, principalID, rowID, permissionWorkspaceWrite)
 				if err != nil {

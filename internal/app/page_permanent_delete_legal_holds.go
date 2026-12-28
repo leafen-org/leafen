@@ -57,20 +57,11 @@ func pageTreeKeptByLegalHold(app core.App, workspaceID, pageID string) (legalHol
 	// every page on the server in ID order for the ORDER BY, for each walk —
 	// for each line of the 30 days' list, 2026-12-03).
 	if err := app.DB().NewQuery(`
-		WITH RECURSIVE [[tree]] ([[id]]) AS (
-			SELECT {:pageId}
-			UNION
-			SELECT [[child]].[[id]] FROM [[tree]]
-			CROSS JOIN {{leafen_pages}} AS [[child]] ON [[child]].[[parent_id]] = [[tree]].[[id]]
-				AND +[[child]].[[workspace]] = {:workspaceId}
-			UNION
-			SELECT [[row]].[[id]] FROM [[tree]]
-			CROSS JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] = [[tree]].[[id]]
-				AND +[[row]].[[workspace_id]] = {:workspaceId}
-		)
-		SELECT [[page]].[[id]] FROM [[tree]]
-		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]]
-		WHERE ` + legalHoldRetainsPageSQL("[[page]].[[id]]", "{:workspaceId}") + `
+		` + legalHoldPageTreeSQL("SELECT {:pageId}", "{:workspaceId}") + `
+		SELECT [[page]].[[id]] FROM [[held_tree]]
+		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[held_tree]].[[id]]
+		WHERE CASE WHEN [[page]].[[id]] = {:pageId} THEN ` + legalHoldRetainsPageSQL("{:pageId}", "{:workspaceId}") + `
+			ELSE ` + legalHoldRetainsPageItselfSQL("[[page]].[[id]]", "{:workspaceId}") + ` END
 		ORDER BY [[page]].[[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{"pageId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).Column(&held); err != nil {
 		return target, err

@@ -28,6 +28,7 @@ import { saveFileCopyToDrive } from "@/lib/driveCopy";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { useNoteUnderHead } from "./useNoteUnderHead";
 import { useHeadRoom } from "./useHeadRoom";
+import { useTypedToFrame } from "./useTypedToFrame";
 import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
 import { losesTab } from "../../../../shared-web/src/tabRest";
 
@@ -53,6 +54,8 @@ export type AppOpenedFile = {
 
 
 const OPEN_RENEW_MS = 15_000;
+// How long an editor's frame waits for the keys, to be the file's latest.
+const LATEST_WAIT_MS = 3_000;
 // The least of a name a narrow head shows, some five letters (.nameRead).
 const NAME_READ_PX = 72;
 
@@ -122,17 +125,22 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // A fresh frame on the latest file starts with nothing unsaved: the old
   // frame's changes went with it, and the new one only tells when it changes
   // (2026-11-07: after "최신본 열기" closing asked about changes long gone).
+  const restarts = useRef(0);
   const restart = () => {
+    restarts.current += 1;
     // The window holds the focus the old frame had until the new one shows (giveFrameFocus).
     if (document.activeElement instanceof HTMLIFrameElement && root.current?.contains(document.activeElement)) root.current.focus({ preventScroll: true });
     unsaved.current = false;
     setGeneration((count) => count + 1);
   };
+  // What is typed before a service's editor has its frame goes to it with the keys (giveFrameFocus).
+  const [touch] = useState(touchScreen);
+  const typed = useTypedToFrame(root, Boolean(app.service) && edits && !touch, t("appScreens:typedAhead.field"));
   const appFrame = () => root.current?.querySelector<HTMLIFrameElement>("iframe[data-app-place-frame]");
   // Changes not saved yet go only once the person says so. Kept, the app's frame has the focus again,
   // not the button that asked, and the app gives its editor the caret back, so the next key goes into
   // the document.
-  const mayClose = async () => !unsaved.current || await confirmAction({
+  const mayClose = async () => !unsaved.current && !typed.typing() || await confirmAction({
     message: t("appPlace.closeUnsaved"), detail: t("appPlace.closeUnsavedDetail"),
     confirmLabel: t("appPlace.closeWithoutSaving"), danger: true, opener: appFrame(),
   });
@@ -143,7 +151,7 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // closes once the person lets them go (lib/screenLeaveAsks.ts).
   const closing = useRef({ mayClose, onClose });
   closing.current = { mayClose, onClose };
-  useEffect(() => askBeforeScreenGoes({ holds: () => unsaved.current, ask: async () => {
+  useEffect(() => askBeforeScreenGoes({ holds: () => unsaved.current || typed.typing(), ask: async () => {
     const go = await closing.current.mayClose();
     if (go) closing.current.onClose();
     return go;
@@ -153,12 +161,12 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // Leaving the page asks too, while there are unsaved changes.
   useEffect(() => {
     const ask = (event: BeforeUnloadEvent) => {
-      if (!unsaved.current) return;
+      if (!unsaved.current && !typed.typing()) return;
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", ask);
-    const known = losesTab(() => unsaved.current);
+    const known = losesTab(() => unsaved.current || typed.typing());
     return () => {
       window.removeEventListener("beforeunload", ask);
       known();
@@ -185,6 +193,8 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
     unsaved.current = params.unsaved === true;
     return null;
   };
+  // The files a copy was asked for with and no answer came for, till a copy or a save is settled.
+  const copiesAsked = useRef<string[]>([]);
   const fileSave = useRef<AppFileSaveTarget | null>(null);
   fileSave.current = edits ? {
     workspaceId: shown.workspaceId, pageId: shown.pageId, blockId: shown.blockId, propertyId: shown.propertyId, name: shown.name, contentType: shown.contentType,
@@ -198,7 +208,9 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
     // When that name is taken on the page, the server numbers it: "{n}" is 2, 3…
     copyNameNumbered: copyNameOf(shown.name, (base) => t("appPlace.copyNameNumbered", { name: base, n: "{n}", copied: true })),
     choose: (found) => new Promise((settle) => setConflict({ found, settle })),
+    get copiesAsked() { return copiesAsked.current; },
     kept: (copy) => {
+      copiesAsked.current = [];
       version.current = copy.version;
       held.current = copy.fileId;
       setShown((before) => ({ ...before, blockId: copy.blockId, fileId: copy.fileId, name: copy.name, size: copy.size, version: copy.version }));
@@ -208,6 +220,7 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
     // gives it (2026-11-20: after a save the window's frame, opened again on the app installed
     // again, read the file as first opened). A save that went through ends the notice too.
     saved: (file) => {
+      copiesAsked.current = [];
       setShown((before) => ({ ...before, fileId: file.fileId, size: file.size, version: version.current }));
       setNotSaved(null);
       setAppGone(false);
@@ -215,6 +228,7 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
       announceAppFileSaved(shown.pageId);
     },
     reopen: (latest) => {
+      copiesAsked.current = [];
       version.current = latest.version;
       setShown((before) => ({ ...before, fileId: latest.fileId, name: latest.name, size: latest.size, version: latest.version }));
       restart();
@@ -228,8 +242,15 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // the first time, what the block holds now: the page can be behind the
   // server, and a file saved a moment ago opened as it was before.
   const checkedLatest = useRef(false);
+  // Known once it answered, or in a moment: a frame opened anew for a later version would take what was typed in it along.
+  const latestKnown = useRef<{ known: Promise<void>; now: () => void } | null>(null);
+  if (!latestKnown.current) {
+    let now = () => undefined as void;
+    latestKnown.current = { known: new Promise<void>((done) => { now = done; }), now };
+  }
   useEffect(() => {
     let live = true;
+    const late = window.setTimeout(() => latestKnown.current?.now(), LATEST_WAIT_MS);
     const path = `${appFilePlacePath(shown)}/file-open`;
     const say = () => request<{ others: { name: string }[]; current?: AppFileConflict }>(path, { method: "PUT" }, session)
       .then((answer) => {
@@ -243,12 +264,14 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
         }
         checkedLatest.current = true;
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => latestKnown.current?.now());
     void say();
     const timer = window.setInterval(() => void say(), OPEN_RENEW_MS);
     return () => {
       live = false;
       window.clearInterval(timer);
+      window.clearTimeout(late);
       void request(path, { method: "DELETE" }, session).catch(() => undefined);
     };
   }, [session, shown.pageId, shown.blockId, shown.propertyId, shown.propertyId ? shown.fileId : ""]);
@@ -280,7 +303,6 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // head and the app's own Save out of sight.
   // The screen keeps to what shows above the keyboard, the frame shortened to
   // it, as a phone's sheets do.
-  const [touch] = useState(touchScreen);
   useEffect(() => (touch ? followVisualViewport(backdrop.current) : undefined), [touch]);
   const { zIndex } = useOverlayLayer(!leaving, { kind: "dialog", ref: root, modalOwned: () => [root.current], restoreFocus: true,
     initialFocus: root, onEscape: () => (conflict ? settle("cancel") : void requestClose()) });
@@ -290,7 +312,12 @@ export function AppFileOpener({ session, app, opener, file, from, canEditNow = t
   // tells a frame of another process only as the first key comes: till then the
   // editor in it had its caret nowhere, and the first letter typed was lost
   // (builtin-apps/shared-ui/frame-keys.js).
-  const giveFrameFocus = (frame: HTMLIFrameElement) => {
+  // What was typed over the window till then goes first (useTypedToFrame.ts).
+  const giveFrameFocus = async (frame: HTMLIFrameElement) => {
+    const opened = restarts.current;
+    if (app.service) await latestKnown.current?.known;
+    if (!frame.isConnected || opened !== restarts.current) return;
+    await typed.give(frame);
     if (!edits || (document.activeElement !== root.current && document.activeElement !== document.body)) return;
     frame.focus({ preventScroll: true });
     frame.contentWindow?.postMessage({ leafenFrame: "focus" }, "*");

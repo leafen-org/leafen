@@ -3,9 +3,9 @@
 <!-- guide-sources:
 catalog-apps/webdav/worker-source/main.go
 catalog-apps/webdav/worker-source/tree.go
-catalog-apps/office-editor/leafen-app.json
-catalog-apps/office-editor/ui/keep-original.js
-builtin-apps/hwp-viewer/leafen-app.json
+leafen-office/office-editor/leafen-app.json
+leafen-office/office-editor/ui/keep-original.js
+leafen-office/hwp-viewer/leafen-app.json
 catalog-apps/retired.json
 internal/app/builtinapps/builtin.json
 internal/app/service_file_openers.go
@@ -54,6 +54,12 @@ The window's head goes back to the page by its name, at its start, or closes
 with ×, and beside it stands the file's name; **Download file** at its other
 end gives you the file as it was last saved. An editor has one **Save**, over
 its ribbon beside undo and redo.
+
+The file shows to read while its editor comes, and you can write at once: what
+you type goes in where you had pressed, as soon as the editor is there. Where
+that place can't be told, the line over the file says so, and it goes in where
+you press next. It isn't saved until you press **Save**, as anything you write
+there: closing the window asks first.
 
 The file's button, its window and the page's history of what was saved in it
 all call the editors by the office's name in your language (**Office** in

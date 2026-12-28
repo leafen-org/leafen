@@ -20,6 +20,56 @@ export function edgeScrollSpeed(fromEdge: number, height: number) {
   return height * (SLOWEST + SPEED * into ** CURVE);
 }
 
+export type ScrollAxis = "x" | "y";
+/** A box to scroll now along an axis, in px a second: down and right over 0, up and left under it. */
+export type Scrolling = { element: Element; axis: ScrollAxis; speed: number };
+
+/**
+ * The ways a box still scrolls along an axis, or null where it doesn't at
+ * all. Down and right scroll away from where it starts, except across a box
+ * read from the right, whose scrollLeft runs down from 0 at its right.
+ */
+export function scrollWays(element: Element, axis: ScrollAxis): { on: boolean; back: boolean } | null {
+  const [size, room, scrolled] = axis === "y" ? [element.clientHeight, element.scrollHeight, element.scrollTop]
+    : [element.clientWidth, element.scrollWidth, element.scrollLeft];
+  if (room <= size) return null;
+  const style = getComputedStyle(element), overflow = axis === "y" ? style.overflowY : style.overflowX;
+  if (!/(auto|scroll)/.test(overflow) && element !== document.scrollingElement) return null;
+  const far = Math.abs(scrolled) + size < room - 1, near = Math.abs(scrolled) >= 1;
+  return axis === "x" && style.direction === "rtl" ? { on: near, back: far } : { on: far, back: near };
+}
+
+/**
+ * Scrolls what `now` finds, a frame at a time and by whole px, for as long as
+ * it finds anything; `moved` hears each step with what it scrolled.
+ */
+export function scrollSteps(now: () => readonly Scrolling[], moved?: (found: readonly Scrolling[]) => void) {
+  let frame = 0, last = 0;
+  const carried = { x: 0, y: 0 };
+  const step = (time: number) => {
+    frame = 0;
+    const found = now();
+    if (!found.length) { last = 0; carried.x = carried.y = 0; return; }
+    const elapsed = last ? Math.min(LONGEST_FRAME, time - last) : 1000 / 60;
+    last = time;
+    for (const { element, axis, speed } of found) {
+      carried[axis] += speed * elapsed / 1000;
+      const whole = Math.trunc(carried[axis]);
+      if (!whole) continue;
+      carried[axis] -= whole;
+      if (axis === "y") element.scrollTop += whole; else element.scrollLeft += whole;
+    }
+    frame = window.requestAnimationFrame(step);
+    moved?.(found);
+  };
+  return {
+    follow() { if (!frame && now().length) frame = window.requestAnimationFrame(step); },
+    /** Whether a step is on its way, which tells where things stand then. */
+    scrolling: () => frame !== 0,
+    stop() { if (frame) window.cancelAnimationFrame(frame); frame = 0; last = 0; carried.x = carried.y = 0; },
+  };
+}
+
 /**
  * A drag held near a list's or a page's top or foot scrolls it: slowly where
  * the band starts, faster towards the edge (edgeScrollSpeed). The pointer
@@ -27,7 +77,10 @@ export function edgeScrollSpeed(fromEdge: number, height: number) {
  */
 export function edgeAutoScroll(element: HTMLElement) {
   let pointer: { x: number; y: number } | null = null;
-  let frame = 0, last = 0, carried = 0;
+  const steps = scrollSteps(() => {
+    const speed = speedNow();
+    return speed ? [{ element, axis: "y", speed }] : [];
+  });
   const speedNow = () => {
     if (!pointer) return 0;
     const box = element.getBoundingClientRect();
@@ -37,26 +90,11 @@ export function edgeAutoScroll(element: HTMLElement) {
     const up = edgeScrollSpeed(pointer.y - box.top, box.height);
     return up > 0 && element.scrollTop > 0 ? -up : 0;
   };
-  const step = (now: number) => {
-    frame = 0;
-    const speed = speedNow();
-    if (!speed) { last = 0; carried = 0; return; }
-    const elapsed = last ? Math.min(LONGEST_FRAME, now - last) : 1000 / 60;
-    last = now;
-    carried += speed * elapsed / 1000;
-    const whole = Math.trunc(carried);
-    if (whole) { element.scrollTop += whole; carried -= whole; }
-    frame = window.requestAnimationFrame(step);
-  };
   const follow = (input: { clientX: number; clientY: number }) => {
     pointer = { x: input.clientX, y: input.clientY };
-    if (!frame && speedNow()) frame = window.requestAnimationFrame(step);
+    steps.follow();
   };
-  const stop = () => {
-    pointer = null;
-    if (frame) window.cancelAnimationFrame(frame);
-    frame = 0; last = 0; carried = 0;
-  };
+  const stop = () => { pointer = null; steps.stop(); };
   const unmonitor = monitorForElements({
     onDragStart: ({ location }) => follow(location.current.input),
     onDrag: ({ location }) => follow(location.current.input),

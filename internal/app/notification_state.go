@@ -121,6 +121,7 @@ func updateNotificationState(
 	if err != nil {
 		return 0, err
 	}
+	noteDesktopNotices(app, actorID)
 	changed, err := result.RowsAffected()
 	return int(changed), err
 }

@@ -125,11 +125,13 @@ func (plan *interactiveAutomationPlan) addPage(
 		} else if !live {
 			continue
 		}
-		cell, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
+		cell, sets, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
 		if err != nil {
 			return automationFieldAt(err, fmt.Sprintf("properties[%d].value.", place))
 		}
-		row.Values[property.ID] = cell
+		if sets {
+			row.Values[property.ID] = cell
+		}
 	}
 	plan.Effects.Pages = append(plan.Effects.Pages, interactiveAutomationEffectPage{ID: id})
 	plan.noteAddedPage(action.ID, id)
@@ -153,7 +155,7 @@ func (plan *interactiveAutomationPlan) editPages(
 		return err
 	}
 	for _, rowID := range ids {
-		if err := plan.setChanges(rowID, databaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil {
+		if _, err := plan.setChanges(rowID, databaseID, action.Changes, properties, variables, triggerValues, executionTime); err != nil {
 			return err
 		}
 	}
@@ -172,10 +174,12 @@ func (plan *interactiveAutomationPlan) editThisPage(
 	if source.TriggerRowID == "" {
 		return errAutomationNoTriggerRow
 	}
-	return plan.setChanges(source.TriggerRowID, source.TriggerDatabaseID, action.Changes, properties, variables, triggerValues, executionTime)
+	_, err := plan.setChanges(source.TriggerRowID, source.TriggerDatabaseID, action.Changes, properties, variables, triggerValues, executionTime)
+	return err
 }
 
-// setChanges sets a step's changes on a row of a database, each a property of it.
+// setChanges sets a step's changes on a row of a database, each a property of
+// it, and says whether it set any.
 func (plan *interactiveAutomationPlan) setChanges(
 	rowID, databaseID string,
 	changes []interactiveAutomationPropertyChange,
@@ -183,25 +187,29 @@ func (plan *interactiveAutomationPlan) setChanges(
 	variables map[string]json.RawMessage,
 	triggerValues map[string]json.RawMessage,
 	executionTime time.Time,
-) error {
-	// A row whose every change names a deleted property is left unedited.
+) (set bool, err error) {
+	// A row whose every change names a deleted property, or no option its
+	// property has, is left unedited.
 	var row *plannedInteractiveAutomationRow
 	for place, change := range changes {
 		property, live, err := automationStepProperty(properties, change.PropertyID, databaseID)
 		if err != nil {
-			return automationFieldAt(err, fmt.Sprintf("changes[%d].", place))
+			return false, automationFieldAt(err, fmt.Sprintf("changes[%d].", place))
 		} else if !live {
 			continue
 		} else if row == nil {
 			row = plan.row(rowID, databaseID, "", false)
 		}
-		cell, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
+		cell, sets, err := plan.cellFor(property, change.Value, row, variables, triggerValues, executionTime)
 		if err != nil {
-			return automationFieldAt(err, fmt.Sprintf("changes[%d].value.", place))
+			return false, automationFieldAt(err, fmt.Sprintf("changes[%d].value.", place))
 		}
-		row.Values[property.ID] = cell
+		if sets {
+			row.Values[property.ID], set = cell, true
+		}
 	}
-	return nil
+	plan.unplanned(row)
+	return set, nil
 }
 
 // interactiveAutomationFormTarget: a view of the button's page, or a form of
@@ -286,6 +294,12 @@ func applyInteractiveAutomationPlanSaying(
 	if doc == nil {
 		// A run without a page's room (People's) writes no page of its own.
 		return false, graphChangedParts{}, errInteractiveAutomationUnavailable
+	}
+	// What it writes in its own databases' rows is what whoever it runs as may
+	// change there under the properties' access rules, as a button's run and a
+	// run's writes on another page are asked.
+	if err := refusePropertyAccessChanges(app, authorization.Workspace.PrincipalID, input.Operations); err != nil {
+		return false, graphChangedParts{}, err
 	}
 	settled, err := settleInteractiveAutomationRelations(app, authorization, input.Operations)
 	if err != nil {

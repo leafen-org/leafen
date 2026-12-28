@@ -89,37 +89,27 @@
   --card-bg: var(--c-card-bg-default);
   --card-hover: var(--c-card-hover-default);
 }
-.card[data-size="small"] .cardCover {
-  height: 74px;
-}
-.card[data-size="large"] .cardCover {
-  height: 132px;
-}
+/* A card's preview, a picture or the page's content alike: 100, 148 or 180
+   high by the card's size, its ground a faint veil over the card's own, which
+   a coloured column's colour shows through. */
 .cardCover {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 96px;
-  background: var(--c-bg-gray);
+  height: 148px;
+  background: var(--bg-block-empty);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
 }
+.card[data-size="small"] .cardCover {
+  height: 100px;
+}
+.card[data-size="large"] .cardCover {
+  height: 180px;
+}
 .cardCover[data-fit-image="true"] {
   background-size: contain;
-}
-/* "페이지 콘텐츠" is taller on a medium card (148px). */
-.cardCover[data-page-content-preview] {
-  height: 148px;
-}
-.card[data-size="small"] .cardCover[data-page-content-preview] {
-  height: 114px;
-}
-.card[data-size="large"] .cardCover[data-page-content-preview] {
-  height: 204px;
-}
-.cardCover[data-has-image="true"] {
-  box-shadow: inset 0 -1px 0 var(--border-default);
 }
 .cardIcon {
   font-size: 30px;

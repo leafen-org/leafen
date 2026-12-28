@@ -192,15 +192,17 @@ func answerDatabaseQueryEvaluated(
 		turn.Response = response
 		return turn, true, nil
 	}
-	end := min(total, start+input.Limit)
-	rows, sortKeys, err := loadDatabaseQueryPlacedRows(app, job, input, queryContext, plan, evaluation.ids[start:end])
-	if err != nil {
+	end := min(total, start+scope.mentions.pageRows(input))
+	rows, sortKeys := []databaseQueryRow{}, map[string]string{}
+	if scope.mentions.idsAtOnce > 0 {
+		rows = databaseQueryIDsAlone(evaluation.ids[start:end])
+	} else if rows, sortKeys, err = loadDatabaseQueryPlacedRows(app, job, input, queryContext, plan, evaluation.ids[start:end]); err != nil {
 		return databaseQueryTurn{}, false, err
 	}
 	// The page holds its rows up to its bytes, always with one.
 	held := 0
 	for index := range rows {
-		if index > 0 && held >= databaseQueryResultPageBytes {
+		if index > 0 && held >= databaseQueryResultPageBytes && scope.mentions.idsAtOnce == 0 {
 			rows, end = rows[:index], evaluation.at[rows[index].ID]
 			break
 		}

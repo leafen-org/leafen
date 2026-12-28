@@ -1,5 +1,5 @@
 // The files of an editors' package, which the server gives at an address
-// that names the package as it is (internal/drive/engine.go): its code, its
+// that names the package as it is (leafen-drive/drive/engine.go): its code, its
 // WebAssembly, its fonts. A browser keeps them for good, as it does an app's
 // build files, and can keep one cut short as it can one of those
 // (wholeFiles.ts) — the editor then never opened a file in that browser

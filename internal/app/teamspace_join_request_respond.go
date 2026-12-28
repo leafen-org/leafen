@@ -52,3 +52,21 @@ func respondTeamspaceJoinRequest(
 	}
 	return response, err
 }
+
+// settleMetJoinRequests ends the requests of people who got into the
+// teamspace some other way while they waited — added by hand, by its
+// invitation link, with an app's people or as it stopped being a default —
+// as approved by whoever brought them in. Left waiting, it stood in its
+// owners' list for someone already in, and kept that person from asking
+// again once they left.
+func settleMetJoinRequests(app core.App, teamspaceID, actorID string, now int64) error {
+	_, err := app.DB().NewQuery(`
+		UPDATE {{leafen_teamspace_join_requests}} SET [[status]]={:status},[[revision]]=[[revision]]+1,
+			[[decided_by]]={:actorId},[[decided_at]]={:now},[[updated_at]]={:now}
+		WHERE [[teamspace_id]]={:teamspaceId} AND [[status]]='pending'
+			AND EXISTS (SELECT 1 FROM {{leafen_teamspace_members}} [[member]]
+				WHERE [[member]].[[teamspace_id]]={:teamspaceId} AND [[member]].[[principal_type]]='user'
+					AND [[member]].[[principal_id]]={{leafen_teamspace_join_requests}}.[[user_id]] AND [[member]].[[deleted_at]]=0)
+	`).Bind(dbx.Params{"status": teamspaceRequestApproved, "actorId": actorID, "now": now, "teamspaceId": teamspaceID}).Execute()
+	return err
+}

@@ -17,6 +17,7 @@ import { TableStatusCheckbox } from "./TableStatusDisplay";
 import { PropertyTextCell } from "./PropertyTextCells";
 import { AppPropertyCell } from "@/components/apps/AppPropertyCell";
 import type { PropertyCellEnvironment, PropertyCellPresentation, TitleIconMode } from "./propertyCellTypes";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import styles from "./databaseSheet";
 import { valueAsRead } from "./valueAsRead";
@@ -79,15 +80,17 @@ function LeafenPropertyCell({
   const structureLocked = useDatabaseStructureLocked();
   const environment = { snapshot, operations, context };
   const setValue = (value: unknown) => operations.setValue(row.id, prop, value, context);
-  const setTextValue = (value: string, spans?: TextSpan[]) => operations.setTextValue(row.id, prop, value, context, spans);
+  const setTextValue = (value: string, spans?: TextSpan[], typedOn?: TitleValue) => operations.setTextValue(row.id, prop, value, context, spans, typedOn);
   const value = getValue(row, prop);
 
   switch (prop.type) {
     case "button":
       return <DatabaseButtonCell row={row} prop={prop} {...environment} />;
-    case "checkbox":
+    case "checkbox": {
+      // On a page's line its whole value is the box's to press, as every other value's is; a table's cell answers its own press.
+      const Pressed = presentation === "rowDetail" ? "label" : "span";
       return (
-        <span className={styles.cellCheck}>
+        <Pressed className={styles.cellCheck}>
           <input
             type="checkbox"
             aria-label={t("propertyCell:edit", { name: prop.name })}
@@ -98,8 +101,9 @@ function LeafenPropertyCell({
             // the arrow keys go on from it.
             onClick={(event) => event.currentTarget.closest<HTMLElement>("[data-table-cell]")?.focus({ preventScroll: true })}
           />
-        </span>
+        </Pressed>
       );
+    }
     case "number":
       return (
         <PropertyNumberCell
@@ -112,7 +116,7 @@ function LeafenPropertyCell({
     case "status":
       // Its pages may show it as a checkbox (rowPageStatusDisplay.ts), finished when ticked, as a table's column may.
       if (presentation === "rowDetail" && pageShowsStatusCheckbox(prop)) {
-        return <TableStatusCheckbox property={prop} value={value} readOnly={readOnly} label={t("propertyCell:edit", { name: prop.name })}
+        return <TableStatusCheckbox property={prop} value={value} readOnly={readOnly} wide label={t("propertyCell:edit", { name: prop.name })}
           onChange={(next) => void setValue(next)} />;
       }
       return <PropertySelectCell row={row} prop={prop} multi={false} {...environment} />;
@@ -161,7 +165,7 @@ function LeafenPropertyCell({
           prop={prop}
           value={value}
           autoFocus={autoFocus}
-          onInput={(next, spans) => void setTextValue(next, spans)}
+          onInput={(next, spans, typedOn) => void setTextValue(next, spans, typedOn)}
           presentation={presentation}
           titleIcon={titleIcon}
         />

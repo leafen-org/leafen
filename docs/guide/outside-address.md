@@ -3,9 +3,11 @@
 <!-- guide-sources:
 web/src/components/remoteAccess/RemoteAddressChoice.tsx
 web/src/components/remoteAccess/RemoteAddressOwnWay.tsx
+web/src/components/remoteAccess/AddressLiveNote.tsx
 web/src/components/admin/AdministratorTunnel.tsx
 web/src/locales/en/serverConsole.json
 internal/app/server_tunnel.go
+internal/app/server_address_live.go
 internal/app/server_tunnel_tailscale.go
 internal/app/server_tunnel_company.go
 internal/app/server_tunnel_cloudflared.go
@@ -169,6 +171,29 @@ Tailscale, your own Cloudflare tunnel, or an address opened on port 443.
 How to set up a proxy, port forwarding or a closed network is in
 [Self-hosting](../self-hosting.md#do-it-yourself).
 
+#### Let your proxy pass WebSockets
+
+Editing together, messages and calls use live connections (WebSockets), and
+many reverse proxies stop those until told to pass them on. Leafen works
+either way: where they are stopped, the same goes by ordinary requests, a
+little slower and with more work for the server, and nobody has to do
+anything. To make it as fast as it can be, turn WebSockets on in the proxy:
+
+| Proxy | Where |
+| --- | --- |
+| Nginx Proxy Manager | Hosts → Proxy Hosts → the address's row → ⋮ → Edit → Details: turn on “Websockets Support”, which is off on a new host, and save. |
+| Synology's (DSM 7) | Control Panel → Login Portal → Advanced → Reverse Proxy → the rule → Edit → Custom Header: open the menu of Create, choose WebSocket, and save. |
+| Nginx | Add the lines in [Self-hosting: Reverse proxy](../self-hosting.md#reverse-proxy). |
+| Caddy | Nothing to turn on. |
+
+The server looks at this by itself, and where they are stopped, **Access from
+outside** says so to administrators under the address: **Editing together and
+messages work at …**, with where to turn them on. The line goes by itself
+within a minute of turning them on. A proxy that stops the ordinary requests in
+their place too is said there as **The proxy in front of … blocks live
+connections**: then what others change doesn't show right away and text waits
+on the device it was typed on, until WebSockets are turned on.
+
 ### A temporary link
 
 **Try it for a while, no account** opens a Cloudflare quick tunnel in seconds,
@@ -246,7 +271,9 @@ an https address the person and the agent set up the server's own, with
 `automatic_certificate` for the certificate Leafen gets itself, or a
 certificate and key, when the server takes HTTPS itself; `own_domain` answers
 what is left for such an address — the DNS record and the router's port
-forward — with the values the server measured. The person logs in
+forward — with the values the server measured. `status` and `set_address`
+also say in `liveConnections` whether a proxy in front of the address stops
+WebSockets, and then where to turn them on. The person logs in
 to Tailscale and pays for anything themselves; the agent asks before each
 change to the network, security or money. When the server's address carries
 a port other than 443, `status` and `set_address` add that a Claude connector

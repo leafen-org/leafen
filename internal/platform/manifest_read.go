@@ -84,7 +84,11 @@ func decodeManifest(raw []byte, files map[string][]byte) (Manifest, error) {
 	if err := decoder.Decode(&manifest); err != nil {
 		return Manifest{}, fmt.Errorf("%s doesn't read: %v", ManifestName, err)
 	}
-	return manifest, manifest.check(files)
+	if err := manifest.check(files); err != nil {
+		return manifest, err
+	}
+	manifest.goesToLists()
+	return manifest, nil
 }
 
 // checkOptional holds what optional names to the rules: parts the manifest

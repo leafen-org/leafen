@@ -1,4 +1,6 @@
 import { importFileLine, missingFileReference, resolveArchivePath, type ImportAssetUploader, type ImportLeftOut, type ImportReference } from "./importReferences";
+import { docxLeftOuts } from "./importDocumentLeftOut";
+import type { ImportLeftOuts } from "./importLeftOut";
 import { listZipEntries, ZipReadError } from "./zipArchiveReader";
 import { escapeImportMarkdown } from "./importMarkdownText";
 import { blocksToMarkdown, wrapInline, type Block } from "./importMarkdownBlocks";
@@ -328,7 +330,7 @@ function parseXml(bytes: Uint8Array | undefined) {
  * Converts a Word .docx file; throws when it is not a Word document. Its
  * embedded pictures are uploaded through `uploadAsset` when one is given.
  */
-export async function docxToImportMarkdown(file: Blob, uploadAsset?: ImportAssetUploader, leftOut?: ImportLeftOut) {
+export async function docxToImportMarkdown(file: Blob, uploadAsset?: ImportAssetUploader, leftOut?: ImportLeftOut, left?: ImportLeftOuts) {
   let entries;
   try {
     entries = await listZipEntries(file);
@@ -384,11 +386,13 @@ export async function docxToImportMarkdown(file: Blob, uploadAsset?: ImportAsset
       }
     }
   }
+  const pictures = new Map<string, string>();
   const relationships = parseXml(await read("word/_rels/document.xml.rels"));
   for (const relationship of Array.from(relationships?.getElementsByTagName("*") ?? [])) {
     if (relationship.localName !== "Relationship") continue;
     const id = relationship.getAttribute("Id") ?? "";
     const target = relationship.getAttribute("Target") ?? "";
+    if (/\/image$/.test(relationship.getAttribute("Type") ?? "")) pictures.set(id, target);
     if (relationship.getAttribute("TargetMode") === "External") {
       context.links.set(id, target);
     } else if (uploadAsset && /\/image$/.test(relationship.getAttribute("Type") ?? "")) {
@@ -406,6 +410,7 @@ export async function docxToImportMarkdown(file: Blob, uploadAsset?: ImportAsset
       else context.imageWidths.set(id, await docxPictureWidth(picture!));
     }
   }
+  if (left) await docxLeftOuts(entries, body, pictures, context.images, left);
   const blocks: Block[] = [];
   docxBody(body, context, blocks);
   return blocksToMarkdown(blocks);

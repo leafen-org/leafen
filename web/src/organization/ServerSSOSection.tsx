@@ -10,6 +10,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { ServerSSOSectionProps } from "@/lib/organizationModule";
+import { ServerSSOCompanyGroups } from "./ServerSSOCompanyGroups";
 import { ServerSSOConnection } from "./ServerSSOConnection";
 import { ServerSSODomains } from "./ServerSSODomains";
 import { ServerSSONameDialog } from "./ServerSSODialogs";
@@ -21,11 +22,14 @@ import { EmailListRefused } from "./ssoEmailListRefusal";
  * server's, one for every app. Its SSO connections, each with its SAML
  * settings, SCIM directory, company groups, managed people and
  * administrators; the server's one list of verified domains, each signing
- * in through one connection; and what moving an organization's sign-in to
- * the server decided. The server's administrator keeps all of it, a
- * connection's administrators their connections.
+ * in through one connection; the server's own company groups, which need no
+ * connection; and what moving an organization's sign-in to the server
+ * decided. The server's administrator keeps all of it, a
+ * connection's administrators their connections. The parts a link opens the
+ * page at — from "신원" domains, saml and scim, from the drive's console
+ * groups — are named with data-settings-part (useSettingsPartReveal.ts).
  */
-export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerSSOSectionProps) {
+export function ServerSSOSection({ session, onOpenManagedPeople }: ServerSSOSectionProps) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const toast = useOptionalProductToast();
   const [snapshot, setSnapshot] = useState<SSOManagementSnapshot | null>(null);
@@ -57,14 +61,6 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
     });
     return () => controller.abort();
   }, [session, reads, t]);
-
-  // The part a link asked for (from "신원": domains, saml, scim) is brought into sight once read.
-  useEffect(() => {
-    if (!snapshot || !part) return;
-    const target = document.querySelector<HTMLElement>(part === "domains" ? "[data-server-sso-domains]"
-      : part === "scim" ? "[data-server-sso] [data-scim-section]" : "[data-server-sso] [data-connection-login]");
-    target?.scrollIntoView({ block: "start" });
-  }, [snapshot, part]);
 
   // Why it failed is said over the page, or by the open dialog that asked (say).
   const run = async (key: string, action: () => Promise<unknown>, say?: (failure: string) => void) => {
@@ -130,6 +126,7 @@ export function ServerSSOSection({ session, part, onOpenManagedPeople }: ServerS
           administrator={snapshot.administrator} busy={busy} run={run} reread={reread} onOpenManagedPeople={onOpenManagedPeople} />
       ))}
       <ServerSSODomains session={session} snapshot={snapshot} busy={busy} run={run} />
+      {snapshot.administrator ? <ServerSSOCompanyGroups session={session} /> : null}
       {adding ? (
         <ServerSSONameDialog title={t("serverSSO.addConnection")} initial="" busy={busy === "add"}
           onClose={() => setAdding(false)}

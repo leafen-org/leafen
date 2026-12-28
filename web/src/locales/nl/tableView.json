@@ -10,6 +10,7 @@
   "editProperty": "Eigenschap bewerken",
   "verified": "Geverifieerd",
   "verifiedUntil": "Tot {{date}}",
+  "verificationExpiredAgo": "Verlopen {{ago}}",
   "verifiedForTip": "Geverifieerd door <name>{{name}}</name> van {{start}} tot {{end}} ({{time}})",
   "verifiedOnTip": "Geverifieerd door <name>{{name}}</name> op {{date}}",
   "verificationFilterVerified": "Geverifieerd",

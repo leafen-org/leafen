@@ -333,6 +333,10 @@
       "lossCanvasWhy": "Mantidos como ficheiros",
       "lossExcalidraw": "Desenhos Excalidraw",
       "lossExcalidrawWhy": "Mantidos como ficheiros",
+      "lossCellFiles": "Imagens e ficheiros dentro de células de tabela",
+      "lossCellFilesWhy": "Colocados imediatamente depois da tabela",
+      "lossTitleFiles": "Imagens e ficheiros no título de um destaque",
+      "lossTitleFilesWhy": "Colocados no topo, dentro do destaque",
       "lossKept": "Ficheiros que o Leafen não guarda (SVG, HTML, ficheiros vazios)",
       "lossKeptWhy": "Ficam de fora"
     },
@@ -385,6 +389,7 @@
   },
   "hwp-viewer": {
     "loading": "A abrir o documento…",
+    "opening": "A abrir o editor… O que escrever entra assim que estiver aberto.",
     "failed": "Não foi possível abrir este documento.",
     "none": "Clique num ficheiro HWP ou HWPX numa página para o abrir aqui.",
     "page": "Página {{at}} de {{of}}",
@@ -396,6 +401,7 @@
     "notSavedNotice": "Não foi possível guardar o ficheiro. Tente novamente.",
     "printFailed": "Não foi possível imprimir. Tente novamente.",
     "downloadFailed": "Não foi possível transferir o ficheiro. Tente novamente.",
+    "linkNowhere": "Este link não vai para uma página web nem para um endereço de e-mail, por isso não pode ser aberto aqui.",
     "savedAsHwpx": "Este HWP não pôde ser reescrito na íntegra, por isso foi guardado como HWPX.",
     "noEditor": "Não foi possível iniciar o editor aqui, por isso o documento é apresentado apenas para leitura.",
     "touch": "Apresentado primeiro só para leitura num ecrã tátil.",
@@ -415,7 +421,11 @@
       "open": "Abrir",
       "unknown": "Ainda não é possível abrir aqui ficheiros Hangul protegidos desta forma. Remova a palavra-passe no Hancom Office, guarde o ficheiro e anexe-o novamente.",
       "distribution": "Este ficheiro .hwpx foi guardado para distribuição, por isso não pode ser aberto aqui. Transfira-o e abra-o no Hancom Office.",
-      "short": "Este ficheiro foi aberto para leitura: não é possível voltar a guardá-lo com a mesma palavra-passe, que tem menos de cinco caracteres."
+      "short": "Este ficheiro foi aberto para leitura: não é possível voltar a guardá-lo com a mesma palavra-passe, que tem menos de cinco caracteres.",
+      "leftOff": "O ficheiro será guardado sem a respetiva palavra-passe",
+      "leftOffWhat": "Este formato não pode ser bloqueado com uma palavra-passe, por isso qualquer pessoa que tenha o ficheiro guardado poderá abri-lo.",
+      "cancel": "Cancelar",
+      "download": "Transferir"
     }
   },
   "import-toolbox": {
@@ -430,7 +440,7 @@
       "item4": "Ferramentas Markdown — um cofre do Obsidian, ou exportações Markdown do Bear, Joplin, Craft, Roam e de outros"
     },
     "markdownPick": "Carregar uma exportação Markdown (.zip)",
-    "markdownLead": "Para um cofre do Obsidian, compacte a pasta do cofre num ficheiro ZIP e selecione-o. A partir de outras ferramentas, exporte as suas notas como Markdown (Bear: Exportar notas › Markdown ou TextBundle; Joplin: Exportar › MD; Craft: Exportar › Markdown; Roam: Exportar tudo › Markdown), compacte a pasta num ficheiro ZIP e selecione-o.",
+    "markdownLead": "Para um cofre do Obsidian, compacte a pasta do cofre num ficheiro ZIP e selecione-o. A partir de outras ferramentas, exporte as suas notas como Markdown (Bear: Exportar notas → Markdown ou TextBundle; Joplin: Exportar → MD; Craft: Exportar → Markdown; Roam: Exportar tudo → Markdown), compacte a pasta num ficheiro ZIP e selecione-o.",
     "markdownReading": "A ler as notas… {{done}} de {{total}}",
     "markdownAgain": "Esta exportação já foi movida para aqui antes: só entra o que mudou desde então.",
     "obsidianAgain": "Este cofre já foi movido para aqui antes: só entra o que mudou desde então.",
@@ -475,7 +485,7 @@
       "lossTagsWhy": "Mantidas como texto, não como seleção múltipla"
     },
     "siyuanPick": "Carregar cadernos SiYuan (.zip)",
-    "siyuanLead": "Comprima a pasta data do espaço de trabalho (SiYuan › Definições › Acerca mostra onde está) ou escolha, num caderno, Exportar › SiYuan .sy.zip. Cada caderno torna-se uma página com os seus documentos por baixo.",
+    "siyuanLead": "Comprima a pasta data do espaço de trabalho (SiYuan → Definições → Acerca mostra onde está) ou escolha, num caderno, Exportar → SiYuan .sy.zip. Cada caderno torna-se uma página com os seus documentos por baixo.",
     "siyuanReading": "A ler os documentos… {{done}} de {{total}}",
     "siyuanAgain": "Estes cadernos já foram movidos para aqui antes: só entra o que mudou desde então.",
     "noSiyuan": "Nenhum documento SiYuan (.sy) neste ZIP.",
@@ -491,7 +501,7 @@
     "evernoteChosen_one": "{{count}} ficheiro",
     "evernoteChosen_many": "{{count}} ficheiros",
     "evernoteChosen_other": "{{count}} ficheiros",
-    "evernoteLead": "No Evernote: no caderno, ⋯ › Exportar caderno… › ENEX. Selecione os ficheiros de vários cadernos ao mesmo tempo ou um ZIP com eles. Cada caderno torna-se uma base de dados.",
+    "evernoteLead": "No Evernote: no caderno, ⋯ → Exportar caderno… → ENEX. Selecione os ficheiros de vários cadernos ao mesmo tempo ou um ZIP com eles. Cada caderno torna-se uma base de dados.",
     "evernoteReading": "A ler as notas… {{done}}",
     "evernoteAgain": "Estes cadernos já foram movidos do Evernote para aqui antes: continuam essa migração.",
     "noEnex": "Não há ficheiros ENEX entre esses.",
@@ -518,7 +528,7 @@
     "loadingSpaces": "A ler os espaços do site…",
     "noSpaces": "Esta conta não consegue ler nenhum espaço do site.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Crie um token de API em id.atlassian.com › Segurança › Tokens de API — também serve um token com âmbitos que consiga ler o Confluence. As páginas, a respetiva árvore, os anexos e os comentários são importados.",
+    "apiLead": "Crie um token de API em id.atlassian.com → Segurança → Tokens de API — também serve um token com âmbitos que consiga ler o Confluence. As páginas, a respetiva árvore, os anexos e os comentários são importados.",
     "siteMissing": "Introduza primeiro o endereço do site.",
     "authFailed": "O Confluence não aceitou o e-mail e o token de API.",
     "siteFailed": "Não foi possível contactar esse site do Confluence.",
@@ -528,7 +538,7 @@
     "pick": "Carregar uma exportação do Confluence (.zip)",
     "choose": "Escolher ficheiro",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "No Confluence: Definições do espaço › Exportar espaço › HTML. As publicações do blogue e os comentários não fazem parte dessa exportação.",
+    "confluenceLead": "No Confluence: Definições do espaço → Exportar espaço → HTML. As publicações do blogue e os comentários não fazem parte dessa exportação.",
     "go": "Importar",
     "reading_one": "A ler a exportação… {{done}} de {{count}} página",
     "reading_many": "A ler a exportação… {{done}} de {{count}} páginas",
@@ -568,8 +578,12 @@
     "lossMissingFileWhy": "A exportação não os incluiu",
     "lossOutsideImage": "Imagens de outros sites",
     "lossOutsideImageWhy": "Mantidas como marcadores para o respetivo endereço",
-    "lossCellBlocks": "Imagens, listas e código dentro de células de tabelas",
-    "lossCellBlocksWhy": "As células mantêm apenas o texto",
+    "lossCellBlocks": "Listas, código e tabelas dentro de células de tabela",
+    "lossCellBlocksWhy": "Listas e código mantidos como texto da célula, tabelas colocadas logo depois",
+    "lossCellFiles": "Imagens e ficheiros dentro de células de tabela",
+    "lossCellFilesWhy": "Colocados imediatamente depois da tabela",
+    "lossTitleFiles": "Imagens e ficheiros no título de um destaque",
+    "lossTitleFilesWhy": "Colocados no topo, dentro do destaque",
     "lossOtherPage": "Links para páginas fora do espaço",
     "lossOtherPageWhy": "Mantidos como texto",
     "lossResolvedComments": "Comentários resolvidos",
@@ -668,7 +682,7 @@
   },
   "office-editor": {
     "loading": "A abrir o documento…",
-    "opening": "A abrir o editor… Até lá, apenas leitura.",
+    "opening": "A abrir o editor… O que escrever entra assim que estiver aberto.",
     "failed": "Não foi possível abrir este documento.",
     "none": "Clique num ficheiro docx, xlsx ou pptx numa página para o abrir aqui.",
     "reading": "Só de leitura",
@@ -687,6 +701,7 @@
     "downloadFailed": "Falha ao transferir",
     "undo": "Anular",
     "redo": "Refazer",
+    "font": "Tipo de letra",
     "openElsewhere": "Os outros ficheiros abrem-se a partir das respetivas páginas: esta janela edita o ficheiro que abriu aqui.",
     "pressWhere": "Não foi possível encontrar o local onde clicou. Clique onde quer escrever.",
     "newElsewhere": "Os novos documentos são criados na Biblioteca → Documentos do Leafen, com «Novo documento»: esta janela edita o ficheiro que abriu aqui.",
@@ -704,12 +719,62 @@
     "sealedWrong": "Essa palavra-passe não está correta. Tente novamente.",
     "sealedPassword": "Palavra-passe",
     "sealedOpen": "Abrir",
-    "sealedUnknown": "Ainda não é possível abrir aqui ficheiros protegidos desta forma. Remova a palavra-passe no Word, Excel ou PowerPoint, guarde o ficheiro e anexe-o novamente."
+    "sealedUnknown": "Ainda não é possível abrir aqui ficheiros protegidos desta forma. Remova a palavra-passe no Word, Excel ou PowerPoint, guarde o ficheiro e anexe-o novamente.",
+    "sealedLeftOff": "O ficheiro será guardado sem a respetiva palavra-passe",
+    "sealedLeftOffWhat": "Este formato não pode ser bloqueado com uma palavra-passe, por isso qualquer pessoa que tenha o ficheiro guardado poderá abri-lo.",
+    "sealedCancel": "Cancelar",
+    "sealedDownload": "Transferir",
+    "refuses": {
+      "other": "Isto não pode ser feito aqui.",
+      "protected": "Esta folha está protegida, por isso não pode ser alterada.",
+      "workbook": "As folhas deste ficheiro estão protegidas, pelo que não podem ser adicionadas, movidas nem ter o nome alterado.",
+      "array": "Não é possível alterar parte do resultado de uma fórmula de matriz. Selecione a matriz inteira para a alterar.",
+      "arrayInTable": "Uma tabela não pode conter uma fórmula de matriz que preenche várias células.",
+      "name": "Esse nome ou endereço de célula não é válido.",
+      "nameTaken": "Esse nome já está a ser utilizado. Introduza outro.",
+      "cutSize": "As células cortadas e o intervalo para onde está a colar têm tamanhos diferentes. Selecione uma única célula ou um intervalo do mesmo tamanho.",
+      "cutHidden": "Não é possível colar células cortadas em linhas ocultas por um filtro.",
+      "cutInside": "Não é possível inserir linhas ou colunas cortadas dentro delas próprias.",
+      "merged": "Isto só funciona quando todas as células unidas têm o mesmo tamanho.",
+      "pushedOff": "Isto iria empurrar células com conteúdo para fora da folha.",
+      "tableShift": "Isto iria deslocar células de uma tabela nesta folha.",
+      "several": "Isto não funciona com vários intervalos selecionados.",
+      "tooLarge": "O intervalo é demasiado grande para ser preenchido.",
+      "longFormula": "A fórmula é demasiado longa.",
+      "unchecked": "Aqui só se verifica a ortografia em inglês. O texto noutros idiomas não foi verificado."
+    },
+    "unlike": {
+      "gone": "Ao guardar, fica de fora o que este editor não suporta: {{things}}.",
+      "some": "Este ficheiro usa funcionalidades que este editor não suporta, por isso ao guardar pode deixar parte do conteúdo de fora.",
+      "kept": "Estas funcionalidades não funcionam neste editor, mas ficam no ficheiro: {{things}}.",
+      "things": {
+        "slicers": "segmentações de dados",
+        "timelines": "linhas cronológicas",
+        "model": "o modelo de dados e as ligações de dados",
+        "formatting": "alguma formatação condicional",
+        "pivots": "algumas tabelas dinâmicas (os valores mantêm-se)",
+        "macros": "macros",
+        "controls": "controlos de formulário e objetos incorporados",
+        "headerPictures": "imagens nos cabeçalhos e rodapés",
+        "links": "ligações para outros ficheiros",
+        "sheets": "algumas folhas",
+        "charts": "alguns gráficos",
+        "objects": "objetos como formas agrupadas e SmartArt",
+        "formulas": "algumas fórmulas (os valores mantêm-se)",
+        "values": "valores de célula que não foi possível ler",
+        "other": "outras funcionalidades"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Ative o Tailscale (endereço público gratuito) em Administração do servidor → Acesso do exterior: o Leafen recebe um endereço https e este endereço muda para esse.",
     "member": "Quando um administrador do servidor ativar Administração do servidor → Acesso do exterior, o Leafen passa a ter um endereço https e este endereço muda para esse. Peça-lhe que o faça.",
     "turnOn": "Ativar o acesso externo"
+  },
+  "typedAhead": {
+    "notYet": "A abrir o editor… Pode colar assim que estiver aberto.",
+    "where": "Não é claro onde “{{words}}” deve entrar. Carregue onde o quer e ele entra aí.",
+    "field": "O que será inserido quando o editor abrir"
   },
   "unopened": {
     "damaged": {
@@ -718,7 +783,8 @@
       "pptx": "O ficheiro está danificado ou não é uma apresentação do PowerPoint.",
       "hangul": "O ficheiro está danificado ou não é um documento Hangul."
     },
-    "next": "Transfira-o para o abrir com outra aplicação."
+    "next": "Transfira-o para o abrir com outra aplicação.",
+    "partly": "Parte do ficheiro está danificada, por isso é mostrado apenas para leitura. A parte danificada pode não aparecer."
   },
   "appFailure": {
     "codes": {

@@ -10,13 +10,13 @@ import { isolateBodyForModal, trapModalTab } from "./modalFocus";
 import { rehomeModalFocus } from "./modalFocusRehome";
 import { holdingTyping } from "./pageTitleFocus";
 import { escapeForPeekBeside } from "./peekBesideEscape";
-import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { holdsPlaced } from "./popoverLayer";
 import { handRingOn, holdUnderKind, type KindExceptions, type OverlayKind, type SearchKeys, takeHandedRing, withKind } from "./overlayKinds";
 import { layScreenLayerOnPhonePage } from "./phoneBarGround";
 import { sheetPhoneWindow } from "./phoneWindowSheet";
 import { phoneScreen, raisesKeyboard } from "./screenKind";
 import { focusLayerItself, nameByHeading, phoneFieldWaits, pressedUpdateClock } from "./overlayLayerFocus";
+import { holdPageUnderKeys } from "./pageScrollKeys";
 import { type PageShield, syncPageShield } from "./pageHoverShield";
 import { markOpenLayers } from "./pageFloats";
 import { usePreventPageScroll } from "./preventPageScroll";
@@ -25,6 +25,7 @@ import { focusLeftBySheet, shadePressLeavesPage, sheetPressLeavesPage } from "./
 import { keyboardPropsEvent, type LayerKey, tabKey } from "./layerKeyEvent";
 import { Backdrop, isBackdrop } from "./overlayBackdrop";
 import { fieldEscape, imeComposing } from "./fieldKeyBoundary";
+import { useOpenedFromHere } from "./openedFromHere";
 export { Backdrop, keyboardPropsEvent };
 
 const LAYER_BASE = 2000, LAYER_STEP = 10;
@@ -158,12 +159,6 @@ let droppedAt = 0, openings = 0; export const layersOpened = () => openings;
  *  own opener came from (a chosen item's, chosenItemFocus.ts). */
 export function focusOpener(control: HTMLElement | null | undefined, options?: FocusOptions) {
   if (control?.isConnected && !focusGoesToPage(control) && Date.now() - droppedAt > 1000) focusChosenItem(control, options);
-}
-/** focusOpener once the closing is painted, unless another layer opened meanwhile, which has the focus now (2026-11-25:
- *  a row's menu closed by Escape gave its title cell the focus after a right press at once had opened the next menu,
- *  and that menu's Escape went to the cell, the menu staying open), or the person moved it on since (focusMovedByPerson.ts). */
-export function focusOpenerAfterPaint(control: HTMLElement | null | undefined, options?: FocusOptions) {
-  const at = openings, asked = giveBackAsked(); window.requestAnimationFrame(() => { if (openings === at && !focusMovedSince(asked, control)) focusOpener(control, options); });
 }
 let listening = false;
 /** The floating layers on top (hover tips aside), as one: the page's backdrop goes under the lowest of them, below a
@@ -401,7 +396,8 @@ export type OverlayLayerOptions = KindExceptions & {
   canRestoreFocus?: () => boolean;
   /** Where focus enters as the layer opens: a field or button, or the
    * layer's first tabbable element — a modal layer's default; "opener"
-   * leaves it where it was. A layer already holding focus keeps it. */
+   * leaves it where it was (a modal's page then stays still under the keys:
+   * holdPageUnderKeys). A layer already holding focus keeps it. */
   initialFocus?: RefObject<HTMLElement | null> | "first" | "opener";
   /** On a touch screen a window's field waits for a tap (phoneFieldWaits,
    * below); this one is for typing and takes the focus as it opens, as a
@@ -424,6 +420,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
   onKeyDown: (event: LayerKey) => void;
 } {
   const options = withKind(given), [zIndex, setZIndex] = useState<number>(), [visible, setVisible] = useState(false);
+  useOpenedFromHere(open && !options.passive);
   const latest = useRef(options); latest.current = options;
   const current = useRef<Layer | null>(null);
   const pendingReturn = useRef<(() => void) | null>(null);
@@ -565,6 +562,8 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       drawn.focus({ preventScroll: true });
     }
     const release = modal && drawn ? keepModalFocus(layer, drawn) : undefined;
+    // A window that leaves the focus off itself keeps the page behind it still under the keys as well.
+    const still = modal && asked === "opener" ? holdPageUnderKeys() : undefined;
     held.current = null; dropped.current = false;
     if (!latest.current.passive) droppedAt = 0;
     const noteHeld = (event: FocusEvent) => {
@@ -605,7 +604,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       waitForControls?.();
-      release?.();
+      release?.(); still?.();
       unsheet?.(); unhold?.();
       document.removeEventListener("focusin", noteHeld, true);
       watchDrop.disconnect();

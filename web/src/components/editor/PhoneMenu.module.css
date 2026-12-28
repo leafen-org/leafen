@@ -76,26 +76,8 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-default) 11%, transparent); }
 .menu .check { width: 18px; height: 18px; color: var(--text-default); }
 /* The color the words or the block have is ringed 2px in that color's
-   strong border (the default text's in the text's own color). */
+   strong border (--chosen-ring, .colorSwatch's; the default text's in the text's own color). */
 .menu .swatch[data-chosen] { box-shadow: inset 0 0 0 2px var(--chosen-ring, var(--text-default)); }
-.menu .swatch:is([data-color="gray"], [data-color="gray_background"]) { --chosen-ring: #d4d3cf; }
-.menu .swatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #e0cdc0; }
-.menu .swatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #eaccb2; }
-.menu .swatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #e8d497; }
-.menu .swatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #bed9c9; }
-.menu .swatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #b6d4f3; }
-.menu .swatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #dbc8e8; }
-.menu .swatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #eac4d5; }
-.menu .swatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #f0c5be; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="gray"], [data-color="gray_background"], [data-color="default_background"]) { --chosen-ring: #5f5e59; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #6d5340; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #88522f; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #836426; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #37674c; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #355f8b; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #674d7b; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #7b4760; }
-:global([data-theme="dark"]) .menu .swatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #924943; }
 /* "블록 삽입"'s groups and rows by the same rule, its Markdown 12px faint 18
    from the row's end. */
 .menu[data-phone-insert] :global([data-phone-menu-list]) { padding: 0 0 24px; }

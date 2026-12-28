@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-custom-directories",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "records": ["CustomDirectoryChange"], "methods": ["customDirectories.list", "customDirectories.insert", "customDirectories.update", "customDirectories.delete"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "records": ["CustomDirectoryChange"], "methods": ["customDirectories.list", "customDirectories.insert", "customDirectories.update", "customDirectories.delete"] }
   ],
   "methods": [
     { "goName": "customDirectoriesList", "tsName": "list", "name": "customDirectories.list", "http": { "method": "GET", "path": "/drive/admin/leafen/v1/customDirectories" }, "answer": "CustomDirectoryList" },

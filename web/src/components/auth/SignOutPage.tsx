@@ -71,6 +71,6 @@ export function SignOutPage({ session, onSession, outbox }: {
   }, [outbox, service, session]);
   return <>
     <ProductLoadingScreen source="workspace" />
-    {pendingSignOut ? <SidebarPendingSignOut pending={pendingSignOut} account={accountNamed(session.user)} returnFocusRef={noOpener} /> : null}
+    {pendingSignOut ? <SidebarPendingSignOut besidePages pending={pendingSignOut} account={accountNamed(session.user)} returnFocusRef={noOpener} /> : null}
   </>;
 }

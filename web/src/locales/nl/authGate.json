@@ -22,7 +22,8 @@
     "wiki": "Een pagina die met deze uitnodigingslink voor gasten wordt gedeeld, wordt omgezet naar een wiki of weer naar een gewone pagina, dus je kunt er nu niet in. De link is niet gebruikt: open hem opnieuw zodra dat klaar is.",
     "other": "Op een pagina die met deze uitnodigingslink voor gasten wordt gedeeld, loopt nog een andere wijziging, dus je kunt er nu niet in. De link is niet gebruikt: open hem opnieuw zodra dat klaar is.",
     "movingBack": "Er zijn blokken verplaatst tussen een pagina die met deze uitnodigingslink voor gasten wordt gedeeld en een andere pagina, en het terugzetten daarvan zit vast. Je kunt er daarom nu niet in. De link is niet gebruikt. De server probeert het elke 5 minuten opnieuw, dus open de link later nog eens. Blijft het zo, laat het dan weten aan degene die hem heeft gestuurd.",
-    "workspaceMovingBack": "Een pagina die met deze uitnodigingslink voor gasten wordt gedeeld, zit vast bij het terugzetten uit een andere workspace, dus je kunt er nu niet in. De link is niet gebruikt. De server probeert het elke 5 minuten opnieuw, dus open de link later nog eens. Blijft het zo, laat het dan weten aan degene die hem heeft gestuurd."
+    "workspaceMovingBack": "Een pagina die met deze uitnodigingslink voor gasten wordt gedeeld, zit vast bij het terugzetten uit een andere workspace, dus je kunt er nu niet in. De link is niet gebruikt. De server probeert het elke 5 minuten opnieuw, dus open de link later nog eens. Blijft het zo, laat het dan weten aan degene die hem heeft gestuurd.",
+    "databaseMovingBack": "Een database die werd verplaatst tussen een pagina die deze gastenlink deelt en een andere pagina, zit vast bij het terugzetten. Daarom kun je nu niet binnenkomen. De link is niet verbruikt. De server probeert het elke 5 minuten opnieuw, dus open de link later nog eens. Blijft het zo, laat het dan weten aan degene die de link heeft gestuurd."
   },
   "nameInvitationUsed": "Deze uitnodiging is al gebruikt. Vraag degene die je heeft uitgenodigd om een nieuwe.",
   "nameInvitationWithdrawn": "Deze uitnodiging is ingetrokken. Vraag degene die je heeft uitgenodigd om een nieuwe.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Je bent uitgenodigd",
   "invitationLeadBy": "{{inviter}} heeft je gevraagd om lid te worden van {{place}}.",
   "invitationLeadPageBy": "{{inviter}} heeft je uitgenodigd voor de pagina {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} heeft {{place}} met je gedeeld in {{service}}.",
   "invitationLeadTo": "Een uitnodiging van {{place}}.",
   "invitationBody": "Kies een naam en je bent binnen.",
   "invitationBodyAsks": "Kies een naam en vraag daarna om lid te worden van deze workspace.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "De server heeft een openbaar adres, dus je telefoon kan hem ook openen.",
   "signedInLink": {
     "invitationTitle": "Deze uitnodiging maakt een nieuw account aan",
+    "invitationOverTitle": "Deze uitnodiging kan niet worden gebruikt",
     "guestLinkTitle": "Dit is een uitnodigingslink voor gasten",
     "guestLinkNotTaken": "{{account}} kon deze uitnodigingslink voor gasten niet aannemen. Open hem opnieuw en laat het degene die hem heeft gestuurd weten als het dan nog niet werkt.",
     "invitationBodyFor": "Het is de uitnodiging voor {{invited}} om een account aan te maken en lid te worden. Deze browser is ingelogd als {{account}}, dus de uitnodiging is hier niet gebruikt. Open hem op het apparaat van de uitgenodigde persoon, of in een andere browser of een privévenster.",

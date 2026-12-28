@@ -60,6 +60,8 @@ type Mail struct {
 	Note string
 	// Files go with the mail (mail_files.go).
 	Files []MailFile
+	// Event is one for the reader's calendar (mail_event.go); nil for none.
+	Event *MailEvent
 	// ButtonLink is a small grey link under the button: a notice's page's
 	// notification settings.
 	ButtonLink MailAction
@@ -106,7 +108,8 @@ const maxMailLine = 990
 
 // WriteMail is a mail's bytes: its headers, then the plain words and
 // the page in one multipart/alternative message, the page last as the one a
-// mail program prefers.
+// mail program prefers, but for an invitation, which one that keeps a calendar
+// shows with them.
 func WriteMail(from Sender, recipient string, message Mail) []byte {
 	marker := make([]byte, 12)
 	_, _ = rand.Read(marker)
@@ -127,7 +130,13 @@ func WriteMail(from Sender, recipient string, message Mail) []byte {
 	}
 	var out bytes.Buffer
 	out.WriteString(strings.Join(headers, "\r\n") + "\r\n")
-	files := openMailFiles(&out, message.Files)
+	calendar, withIt := (*MailFile)(nil), message.Files
+	if message.Event != nil {
+		if beside, file, err := message.Event.parts(from, recipient); err == nil {
+			calendar, withIt = beside, append(slices.Clone(withIt), file)
+		}
+	}
+	files := openMailFiles(&out, withIt)
 	out.WriteString(`Content-Type: multipart/alternative; boundary="` + boundary + `"` + "\r\n\r\n")
 	out.WriteString("--" + boundary + "\r\n")
 	if slices.ContainsFunc(strings.Split(plain, "\r\n"), func(line string) bool { return len(line) > maxMailLine }) {
@@ -142,6 +151,10 @@ func WriteMail(from Sender, recipient string, message Mail) []byte {
 	// header-like line can catch.
 	out.WriteString("Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
 	writeMailBase64(&out, []byte(mailPage(message)))
+	if calendar != nil {
+		out.WriteString("--" + boundary + "\r\nContent-Type: " + calendar.Type + "\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		writeMailBase64(&out, calendar.Data)
+	}
 	out.WriteString("--" + boundary + "--\r\n")
 	files()
 	return out.Bytes()

@@ -154,9 +154,9 @@ func TestFrameHeadersPassAProxy(t *testing.T) {
 		opened, frameHeaderLimit)
 }
 
-// framePlatformScreen installs an app on the app platform that reaches two
-// outside addresses directly, made and packed by the program's own app
-// commands, and answers the folder its screen's files are under.
+// framePlatformScreen installs an app on the app platform that has rooms and
+// reaches two outside addresses directly, made and packed by the program's own
+// app commands, and answers the folder its screen's files are under.
 func framePlatformScreen(t *testing.T, site *accessSite, admin accessPerson) string {
 	t.Helper()
 	folder := filepath.Join(t.TempDir(), "frame-screen")
@@ -185,6 +185,7 @@ func framePlatformScreen(t *testing.T, site *accessSite, admin accessPerson) str
 		map[string]any{"url": "https://tiles.example-maps.example/", "kinds": []string{"img", "connect"}},
 		map[string]any{"url": "https://*.cdn.example-fonts.example/", "kinds": []string{"font", "media"}},
 	}}
+	manifest["realtime"] = map[string]any{"maxParticipants": 8}
 	if raw, err = json.Marshal(manifest); err == nil {
 		err = os.WriteFile(manifestPath, raw, 0o644)
 	}

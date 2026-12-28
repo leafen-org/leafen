@@ -17,7 +17,7 @@ import { PAGE_FIND_SOURCE_ATTRIBUTE, pageFindSourceOf, pageFindSourcesIn } from 
 import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
 import styles from "./PageView.module.css";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { floatHost, usePageFloat } from "@/lib/pageFloats";
 import { afterNextPaint, inSlices } from "@/lib/afterPress";
 
@@ -284,7 +284,7 @@ export function PageFindBar({
 
   function onFindBarKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
     if (e.defaultPrevented) return;
-    if (e.key === "Escape") {
+    if (fieldEscape(e)) {
       e.preventDefault();
       onClose();
       return;

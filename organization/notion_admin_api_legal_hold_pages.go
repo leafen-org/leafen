@@ -196,17 +196,17 @@ func listNotionAdminLegalHoldPages(
 					UNION
 					SELECT [[held_page]].[[id]] FROM (` + notionAdminLegalHoldWholePagesSQL + `) AS [[held_page]]
 					UNION
-					SELECT [[native_page]].[[id]]
-					FROM [[authority]]
-					JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
-						ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
-						AND [[scope]].[[organization_id]] = {:organizationId}
-						AND [[scope]].[[kind]] = {:pageKind}
-					JOIN {{leafen_pages}} AS [[native_page]]
-						ON [[native_page]].[[id]] = [[scope]].[[target_id]]
-						AND [[native_page]].[[workspace]] = {:workspaceId}
-					WHERE [[authority]].[[notion_admin_version]] = 0
-						AND [[native_page]].[[id]] > {:afterPageId}
+					SELECT [[id]] FROM (` + leafen.LegalHoldPageTreeSQL(`SELECT [[native_page]].[[id]]
+						FROM [[authority]]
+						JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
+							ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
+							AND [[scope]].[[organization_id]] = {:organizationId}
+							AND [[scope]].[[kind]] = {:pageKind}
+						JOIN {{leafen_pages}} AS [[native_page]]
+							ON [[native_page]].[[id]] = [[scope]].[[target_id]]
+							AND [[native_page]].[[workspace]] = {:workspaceId}
+						WHERE [[authority]].[[notion_admin_version]] = 0`, "{:workspaceId}") + `
+						SELECT [[id]] FROM [[held_tree]] WHERE [[id]] > {:afterPageId} ORDER BY [[id]] LIMIT {:limit})
 				) AS [[candidate]]
 				ORDER BY [[candidate]].[[page_id]] LIMIT {:limit}
 			)

@@ -6,9 +6,10 @@
 // opened again, or the page shown again, is told so too, for what changed
 // while it wasn't open.
 import type { Change, ChangeList, StartPageToken } from "./changesWire.generated";
+import { DRIVE_FOLDER } from "./driveKinds";
 import { hearServer } from "./openOnServer";
 
-/** A change as the drive's contract has it (contracts/drive-changes-wire.json), with the fields read of it: its file's as asked. */
+/** A change as the drive's contract has it (leafen-drive/contracts/drive-changes-wire.json), with the fields read of it: its file's as asked. */
 export type DriveChange<F> = Pick<Change<F>, "changeType" | "fileId" | "driveId" | "removed" | "file">;
 /** A page of them. */
 type ChangePage<F> = Pick<ChangeList<F>, "nextPageToken" | "newStartPageToken"> & { changes: DriveChange<F>[] };
@@ -20,6 +21,14 @@ type ChangePage<F> = Pick<ChangeList<F>, "nextPageToken" | "newStartPageToken"> 
  * item may have gone with it, and is read again.
  */
 export const someLeft = <F>(changes: DriveChange<F>[]): boolean => changes.some((one) => one.removed);
+
+/**
+ * Whether a folder or a shared drive is among them: what the person may do with
+ * all that is in it goes by their role there, and the change of that role names
+ * it alone.
+ */
+export const someHolding = <F extends { mimeType?: string }>(changes: DriveChange<F>[]): boolean =>
+  changes.some((one) => one.changeType === "drive" || one.file?.mimeType === DRIVE_FOLDER);
 
 /** Asks the drive's API as the person, the app's own way: what it answered, or why not. */
 export type DriveGet = <T>(path: string) => Promise<T>;

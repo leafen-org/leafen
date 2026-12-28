@@ -225,12 +225,14 @@ func (reader *databasePropertyAccessReader) accessRole(pageID string) (pageAcces
 	if pageID == "" {
 		return pageAccessRoleNone, nil
 	}
-	authorization, err := authorizePageAccessRole(reader.app, reader.readerID, pageID, pageAccessRoleView)
+	// Held for a while — by a copy being made of it, or a way back — the page
+	// shows them what it does by their role apart from the hold: the copy's
+	// maker, someone with full access to it too, saw no closed value there.
+	authorization, err := pageAccessDespiteHold(authorizePageAccessRole(reader.app, reader.readerID, pageID, pageAccessRoleView))
 	if isPermissionDenied(err) {
 		return pageAccessRoleNone, nil
 	}
-	// Read under a held way back, what the property shows is as their role apart from it.
-	return authorization.apartFromHold().AccessRole, err
+	return authorization.AccessRole, err
 }
 
 // level is what the property shows the reader in the row (nil row: in the

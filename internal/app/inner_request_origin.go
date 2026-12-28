@@ -32,6 +32,7 @@ var innerRequestHome atomic.Value
 // the one it came in on, which an inner request arrives at.
 func withRequestOrigins(ctx context.Context, request *http.Request) context.Context {
 	ctx = context.WithValue(ctx, requestOriginContextKey{}, requestOrigin(request))
+	ctx = withInnerRequestFrom(ctx, requestCameFrom(request))
 	if arrival, err := requestArrivalOrigin(request); err == nil {
 		ctx = withInnerRequestArrival(ctx, arrival)
 	}
@@ -54,6 +55,35 @@ func innerRequestArrivalOf(ctx context.Context) string {
 	}
 	home, _ := innerRequestHome.Load().(string)
 	return home
+}
+
+type innerRequestFromKey struct{}
+
+// withInnerRequestFrom has the inner requests made with ctx come from address,
+// where the request they are made for came from: their own connection is the
+// server's.
+func withInnerRequestFrom(ctx context.Context, address string) context.Context {
+	if address == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, innerRequestFromKey{}, address)
+}
+
+// innerRequestFromOf is where the request that inner requests made with ctx
+// are for came from, "" for none.
+func innerRequestFromOf(ctx context.Context) string {
+	address, _ := ctx.Value(innerRequestFromKey{}).(string)
+	return address
+}
+
+// requestCameFrom is where the person or the program a request is for is: a
+// request's own address (requestClientAddress), or that of the request an
+// inner one was made for, "" where the server made it for none.
+func requestCameFrom(request *http.Request) string {
+	if isServerInnerRequest(request) {
+		return innerRequestFromOf(request.Context())
+	}
+	return requestClientAddress(request)
 }
 
 // arriveInnerRequest gives an inner request the host and scheme of origin.

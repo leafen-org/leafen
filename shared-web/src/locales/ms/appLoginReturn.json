@@ -1,0 +1,18 @@
+{
+  "title": "Sambung ke pelayan ini?",
+  "body": "Pelayan ini akan boleh menggunakan akaun yang baru anda log masuk.",
+  "help": "Sambung hanya jika anda memulakan log masuk ini pada pelayan itu, dalam aplikasi Leafen pada komputer ini. Jika tidak, pilih Batal. Leafen tidak akan bertanya tentang pelayan ini lagi pada komputer ini.",
+  "connect": "Sambungkan",
+  "cancel": "Batal",
+  "doneTitle": "Anda boleh kembali ke Leafen",
+  "doneBody": "{account} disambungkan ke {app}.",
+  "doneUnnamed": "Akaun anda disambungkan ke {app}.",
+  "doneServer": "Pelayan: {server}",
+  "heldTitle": "Kembali ke Leafen untuk memilih akaun",
+  "heldBody": "Anda log masuk sebagai {account}, tetapi {app} disambungkan ke akaun lain. Pilih dalam Leafen akaun mana yang digunakannya.",
+  "heldUnnamed": "Anda log masuk ke akaun yang berlainan daripada akaun yang disambungkan ke {app}. Pilih dalam Leafen akaun mana yang digunakannya.",
+  "failedTitle": "Tidak disambungkan",
+  "failedBody": "Kembali ke Leafen untuk mengetahui sebabnya.",
+  "canceledTitle": "Dibatalkan",
+  "canceledBody": "Tiada sambungan baharu dibuat. Anda boleh menutup halaman ini."
+}

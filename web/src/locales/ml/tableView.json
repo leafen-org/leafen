@@ -10,6 +10,7 @@
   "editProperty": "പ്രോപ്പർട്ടി എഡിറ്റ് ചെയ്യുക",
   "verified": "സ്ഥിരീകരിച്ചു",
   "verifiedUntil": "{{date}} വരെ",
+  "verificationExpiredAgo": "{{ago}} കാലഹരണപ്പെട്ടു",
   "verifiedForTip": "<name>{{name}}</name> സ്ഥിരീകരിച്ചു; സാധുത {{start}} മുതൽ {{end}} ({{time}}) വരെ",
   "verifiedOnTip": "{{date}}-ന് <name>{{name}}</name> സ്ഥിരീകരിച്ചു",
   "verificationFilterVerified": "സ്ഥിരീകരിച്ചത്",

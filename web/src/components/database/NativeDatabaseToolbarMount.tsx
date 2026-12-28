@@ -86,6 +86,7 @@ export function NativeDatabaseToolbarMount({
   automation,
   boardAdapter,
   configurationReady,
+  trashed,
   dataSources,
   filterGraph,
   pageId,
@@ -111,7 +112,7 @@ export function NativeDatabaseToolbarMount({
   blockId,
   onCopyViewLink,
   onTurnIntoDashboard,
-  onLeaveDashboard,
+  layoutKept,
   formBarSlotRef,
   viewControlsSlotRef,
 }: {
@@ -128,6 +129,8 @@ export function NativeDatabaseToolbarMount({
   pageId: string;
   properties: readonly GraphProperty[];
   readOnly: boolean;
+  /** The database is in the trash, where it stands or deleted from its page. */
+  trashed: boolean;
   rows: readonly GraphRow[];
   search: string;
   session: Session | null;
@@ -157,8 +160,8 @@ export function NativeDatabaseToolbarMount({
   onCopyViewLink?(viewId: string): void;
   /** Turns a view into a dashboard, the view as it was its first widget. */
   onTurnIntoDashboard?(view: GraphView): Promise<boolean>;
-  /** Turns a dashboard into another layout, its widgets gone. */
-  onLeaveDashboard?(dashboard: GraphView, next: GraphView): Promise<boolean>;
+  /** The view is a dashboard holding widgets, which keeps its layout. */
+  layoutKept?: boolean;
   /** Takes the place in a form view's row where its builder puts "미리보기" and "양식 공유". */
   formBarSlotRef?(element: HTMLElement | null): void;
   viewControlsSlotRef?(element: HTMLElement | null): void;
@@ -178,8 +181,7 @@ export function NativeDatabaseToolbarMount({
   const dataSourcesSurface = useContext(DatabaseDataSourcesContext);
   const sprints = useDatabaseSprintSurface({
     session, pageId, dataSourceId: source.id, properties,
-    // A reader has no toolbar configuration to tell, and a linked view's tab still names its sprint.
-    taskDatabase: configuration?.taskFeatures?.tasks?.enabled === true || (readOnly === true && Boolean(contextPageId) && contextPageId !== pageId),
+    taskDatabase: configuration?.taskFeatures?.tasks?.enabled === true,
     onChanged: () => void dataSourcesSurface?.reread(),
   });
   const searchRelationDatabases = useMemo(
@@ -200,7 +202,7 @@ export function NativeDatabaseToolbarMount({
   );
   useEffect(() => () => service?.dispose(), [service]);
   const { unanswered, away } = useToolbarSettingsRead({
-    service, pageId, dataSourceId: source.id, readOnly, configurationReady, properties, onError,
+    service, pageId, dataSourceId: source.id, readOnly, trashed, configurationReady, properties, onError,
     features: configuration?.taskFeatures, onReset: () => { setConfiguration(null); setTemplateChanges([]); },
   });
   // The templates New offers are read ahead, and again as the tab comes
@@ -280,10 +282,10 @@ export function NativeDatabaseToolbarMount({
   const shownRows = useRef(rows);
   shownRows.current = rows;
 
-  // The dashboard turns change each render; the operations keep only whether there are any.
-  const dashboardTurns = useRef({ into: onTurnIntoDashboard, leave: onLeaveDashboard });
-  dashboardTurns.current = { into: onTurnIntoDashboard, leave: onLeaveDashboard };
-  const turnsIntoDashboard = Boolean(onTurnIntoDashboard), leavesDashboard = Boolean(onLeaveDashboard);
+  // The turn into a dashboard changes each render; the operations keep only whether there is one.
+  const dashboardTurn = useRef(onTurnIntoDashboard);
+  dashboardTurn.current = onTurnIntoDashboard;
+  const turnsIntoDashboard = Boolean(onTurnIntoDashboard);
   const operations = useMemo<DatabaseToolbarOperations>(() => {
     const isCurrent = (context: DatabaseToolbarOperationContext) => {
       const current = currentSnapshot.current;
@@ -362,14 +364,7 @@ export function NativeDatabaseToolbarMount({
         async turnIntoDashboard(view: GraphView) {
           const config = { ...view.config };
           delete config.search;
-          await dashboardTurns.current.into?.({ ...view, config });
-        },
-      } : {}),
-      ...(leavesDashboard ? {
-        async leaveDashboard(dashboard: GraphView, next: GraphView) {
-          const config = { ...next.config };
-          delete config.search;
-          await dashboardTurns.current.leave?.(dashboard, { ...next, config });
+          await dashboardTurn.current?.({ ...view, config });
         },
       } : {}),
       async commitProperties(next, context, shownIn) {
@@ -450,8 +445,8 @@ export function NativeDatabaseToolbarMount({
           await given?.shown;
           onRowCreatedRef.current?.(row.id, row, !templateRowTakesTitleFocus());
           if (session && given) {
-            fillRowFromTemplate(session, row, template.id, (filled) => tableAdapter.publishCreatedRow(filled, () => true),
-              (rowId) => shownRows.current.find(({ id }) => id === rowId), (error) => onErrorRef.current(error), given);
+            fillRowFromTemplate(session, row, template.id, (rowId, fill) => tableAdapter.fillCreatedRow(rowId, fill),
+              (error) => onErrorRef.current(error), given);
           }
           return row;
         }
@@ -467,8 +462,8 @@ export function NativeDatabaseToolbarMount({
           if (isCurrent(context)) onRowCreatedRef.current?.(made.id, made);
         };
         const row = await makeRowFrom(start, async () => await tableAdapter?.createRow(source, null, null, graphCurrent(context), filterSeeds(),
-          first?.id, undefined, false, true, open) ?? null, (filled) => void tableAdapter?.publishCreatedRow(filled, () => true),
-          (rowId) => shownRows.current.find(({ id }) => id === rowId), (error) => onErrorRef.current(error));
+          first?.id, undefined, false, true, open) ?? null, (rowId, fill) => tableAdapter?.fillCreatedRow(rowId, fill),
+          (error) => onErrorRef.current(error));
         if (row && !opened) open(row);
         return row;
       },
@@ -528,10 +523,10 @@ export function NativeDatabaseToolbarMount({
         if (isCurrent(context)) onErrorRef.current(error);
       },
     };
-  }, [boardAdapter, configuration, contextPageId, leavesDashboard, pageId, properties, rows, service, session?.user.id, source, tableAdapter, timelineAdapter, turnsIntoDashboard, unanswered]);
+  }, [boardAdapter, configuration, contextPageId, pageId, properties, rows, service, session?.user.id, source, tableAdapter, timelineAdapter, turnsIntoDashboard, unanswered]);
 
   return <ToolbarMountContexts sprints={sprints ? { ...sprints, activeViewId: activeView.id } : sprints} cells={propertyCellEnvironment}>
-    <DatabaseToolbar widget={widget} automation={automation} dataSources={dataSources}
+    <DatabaseToolbar widget={widget} layoutKept={layoutKept} automation={automation} dataSources={dataSources}
       operations={operations} search={search} snapshot={snapshot}
       onCreateProperty={onCreateProperty} onSearchChange={onSearchChange} onOwnQueryChange={onOwnQueryChange}
       onResetOwnQuery={onResetOwnQuery} ownQuery={ownQuery}

@@ -1,8 +1,11 @@
 package app
 
 import (
+	"database/sql"
+	"errors"
 	"slices"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -14,7 +17,8 @@ import (
 // worked out from the server's rows as the exporter reads them, by the
 // context and the related rows their queries read (loadDatabaseQueryContext),
 // so the file says what their screen does: the third database's values, and
-// none through one they can't open.
+// none through one they can't open. A database page exported on its own is one
+// row of a database the export holds nothing else of, and is worked out so too.
 
 // workspaceExportRowsAsRead is how many rows are worked out together, over
 // one read of their related rows, where those are no more than a query holds
@@ -60,13 +64,20 @@ func (document *workspaceExportDocument) queryProperties(dataSourceID string) []
 // exporter's queries do; false where the server no longer gives the database
 // to them, whose values the rows the export holds then give.
 func (document *workspaceExportDocument) computeAsRead(dataSourceID string, computed []storedDatabaseQueryProperty) bool {
-	source, names := document.DataSources[dataSourceID], document.names
-	if source == nil || names == nil || names.failed != nil {
+	names := document.names
+	if names == nil || names.failed != nil {
+		return false
+	}
+	pageID, err := document.sourcePageID(names.app, dataSourceID)
+	if err != nil {
+		names.failed = err
+	}
+	if pageID == "" {
 		return false
 	}
 	job := storedDatabaseQueryJob{
 		PrincipalID: document.Principal, WorkspaceID: document.WorkspaceID, ContentOwnerID: document.Payload.AuthorityOwnerID,
-		PageID: source.PageID, DataSourceID: dataSourceID, mentions: screenQueryMentions,
+		PageID: pageID, DataSourceID: dataSourceID, mentions: screenQueryMentions,
 	}
 	context, err := loadDatabaseQueryContext(names.app, job)
 	if err != nil && err.Error() == errorCodeDatabaseQueryNotFound {
@@ -85,6 +96,22 @@ func (document *workspaceExportDocument) computeAsRead(dataSourceID string, comp
 		names.failed = err
 	}
 	return true
+}
+
+// sourcePageID is the page a data source of the exported rows is on: as the
+// export holds the data source, or, for one it holds a single page of alone,
+// as the server does; "" for one gone since.
+func (document *workspaceExportDocument) sourcePageID(app core.App, dataSourceID string) (string, error) {
+	if source := document.DataSources[dataSourceID]; source != nil {
+		return source.PageID, nil
+	}
+	pageID := ""
+	err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id} AND [[owner]] = {:owner}`).
+		Bind(dbx.Params{"id": dataSourceID, "owner": document.Payload.AuthorityOwnerID}).Row(&pageID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return pageID, err
 }
 
 func (document *workspaceExportDocument) computeRowsAsRead(

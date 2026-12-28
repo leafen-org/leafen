@@ -12,6 +12,7 @@ import {
 import { durableJobUnreachable } from "@/lib/durableJobPolling";
 import { downloadWorkspaceExportToBrowser } from "@/lib/workspaceExportDownload";
 import { workspaceExportService } from "@/lib/workspaceExportService";
+import { workspaceTransferEnded } from "@/lib/workspaceTransferPolling";
 import { useReadGeneration } from "@/lib/useReadGeneration";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
@@ -200,8 +201,8 @@ export function WorkspaceExportDialog({
       if (pollRead.isCurrent() && sameWorkspaceExportRead(activeJob, completed)) setJob(completed);
     }).catch((cause) => {
       // Cancelling ends the wait, also after the cancel has answered; that is
-      // not a failure to report.
-      if (pollRead.isCurrent() && cancelledJob.current !== activeJob.id) setError(workspaceExportFailureMessage(cause, "poll"));
+      // not a failure to report. One that failed is told by its card.
+      if (pollRead.isCurrent() && cancelledJob.current !== activeJob.id && !workspaceTransferEnded(cause)) setError(workspaceExportFailureMessage(cause, "poll"));
     });
   }, [beginPollRead, job, session, t, workspaceId]);
 

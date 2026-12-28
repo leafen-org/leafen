@@ -100,6 +100,8 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 	turn, err := advanceDatabaseQueryTurnTransaction(app, auth.Workspace.PrincipalID, pageID, canonical, cursor, hash)
 	if err != nil {
 		switch err.Error() {
+		case errorCodeDatabaseQueryPropertyHidden:
+			return nil, false, errAutomationValueClosed
 		case errorCodeDatabaseQueryCursorInvalid:
 			return nil, false, refusedUnlessStorage(automationRunRefused("the pages its step reads changed while the run went on in turns; run it again"), err)
 		case errorCodeDatabaseQueryInvalid:
@@ -145,6 +147,9 @@ func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, s
 	more := false
 	actions := []interactiveAutomationAction{}
 	if begin < len(document.Actions) && interactiveAutomationUsesFilter(document.Actions[begin]) {
+		if err := refuseUnattendedClosedFilter(app, auth, source, document.Actions[begin]); err != nil {
+			return interactiveAutomationPlan{}, nil, automationActionAt(err, begin)
+		}
 		selected, pending, err := prepareInteractiveAutomationFilterTurn(app, auth, document.Actions[begin], &progress, reference)
 		if err != nil {
 			return interactiveAutomationPlan{}, nil, automationActionAt(err, begin)

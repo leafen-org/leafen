@@ -76,6 +76,51 @@ func databasePageFavoritesWhere(app core.App, principalID, where string, params 
 	return favorites, nil
 }
 
+// bootstrapDatabasePageDatabaseFavorites are the person's favorites among the
+// databases in the bodies of such pages, a row's or a template's, which no
+// batch's pages hold either, those taken out with them as
+// bootstrapDatabaseFavorites lists them: of the changed ids alone, or of every
+// one with ids nil. Listed on the batch's pages alone, a database in a row's
+// page made a favorite left the sidebar at the next read of the list, and its
+// star, off again, answered a press with an error, its revision unknown.
+func bootstrapDatabasePageDatabaseFavorites(app core.App, principalID string, ids []string) ([]databaseFavoriteProjection, error) {
+	params, within := dbx.Params{"principalId": principalID}, "1"
+	if ids != nil {
+		if len(ids) == 0 {
+			return nil, nil
+		}
+		encoded, err := json.Marshal(ids)
+		if err != nil {
+			return nil, err
+		}
+		params["ids"], within = string(encoded), `[[page]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))`
+	}
+	holders := []string{}
+	if err := app.DB().NewQuery(`
+		SELECT DISTINCT [[page]].[[id]] FROM {{leafen_database_favorites}} [[favorite_state]]
+		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[favorite_state]].[[page_id]]
+		WHERE [[favorite_state]].[[principal_id]] = {:principalId} AND [[page]].[[in_trash]] = FALSE
+			AND [[page]].[[data_source_id]] != '' AND NOT ` + bootstrapSidebarKindSQL("[[page]]") + ` AND (` + within + `)
+	`).Bind(params).Column(&holders); err != nil {
+		return nil, err
+	}
+	if len(holders) == 0 {
+		return nil, nil
+	}
+	app = withAccessMemo(app)
+	read := make(map[string]bool, len(holders))
+	for _, holder := range holders {
+		reads, err := databasePageFavoriteReads(app, principalID, holder)
+		if err != nil {
+			return nil, err
+		}
+		if reads {
+			read[holder] = true
+		}
+	}
+	return bootstrapDatabaseFavorites(app, principalID, read)
+}
+
 // databasePageFavoriteReads is whether the person still reads a favorite
 // database page: People's own by People's rule (a restricted member reads
 // none of it), a row or template by its database's.

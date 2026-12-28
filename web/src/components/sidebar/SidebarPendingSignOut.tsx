@@ -20,10 +20,13 @@ import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 export function SidebarPendingSignOut({
   pending,
   account,
+  besidePages = false,
   returnFocusRef,
 }: {
   pending: PendingSignOutPrompt;
   account: string;
+  /** Asked for an app beside the pages, whose menu names the account's settings otherwise (SignOutPage.tsx). */
+  besidePages?: boolean;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation(["sidebar", "common"]);
@@ -35,7 +38,9 @@ export function SidebarPendingSignOut({
   // (offline), said as a condition, not as a fact. The way in it names is
   // the window it is read in: this browser, or Leafen's own app (thisWindowWords.ts).
   const wayBack = pending.wayBack;
-  const wayBackBody = wayBack === "none" ? t(thisWindowKey("sidebar:logOutNoEmailBody", "sidebar:logOutNoEmailBodyApp"))
+  const wayBackBody = wayBack === "none" ? t(besidePages
+    ? thisWindowKey("sidebar:logOutNoEmailBodyService", "sidebar:logOutNoEmailBodyServiceApp")
+    : thisWindowKey("sidebar:logOutNoEmailBody", "sidebar:logOutNoEmailBodyApp"))
     : wayBack === "unread" ? t(thisWindowKey("sidebar:logOutWayBackUnreadBody", "sidebar:logOutWayBackUnreadBodyApp")) : "";
   const dialog = (
     <ConfirmCard above danger={!nothingWaiting}

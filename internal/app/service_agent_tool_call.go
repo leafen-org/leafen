@@ -159,7 +159,7 @@ func serviceAgentToolRoute(service Service, path string) bool {
 	if strings.Contains("/"+path+"/", "/../") || strings.Contains("/"+path+"/", "/./") {
 		return false
 	}
-	for _, mounted := range services {
+	for _, mounted := range servicesOn() {
 		if mounted.Name == service.Name && strings.HasPrefix(path, mounted.Prefix) {
 			return true
 		}

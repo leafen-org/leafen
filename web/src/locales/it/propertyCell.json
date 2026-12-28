@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Aggiungi un file o un'immagine",
   "buttonExecutionFailed": "Impossibile eseguire l'azione del pulsante",
+  "buttonExecutionPropertyClosed": "Questo pulsante usa una proprietà che non puoi né vedere né modificare, quindi non è stato eseguito. Chiedi a una persona con accesso completo al database di darti accesso alla proprietà.",
   "buttonExecutionRefused": "Questa proprietà Pulsante contiene un'azione che non può essere eseguita. Controllala in Modifica proprietà.",
   "buttonExecutionTargetMissing": "Un database o una pagina a cui punta l'azione di questa proprietà Pulsante non è più disponibile. Selezionalo di nuovo in Modifica proprietà.",
   "calendarWeekdays": {

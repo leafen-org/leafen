@@ -132,8 +132,12 @@ const notionCommentOpenSQL = `NOT EXISTS (
 func listNotionCommentRowsAfter(
 	app core.App, target notionCommentTarget, afterCreated, afterID string, including bool, limit int,
 ) ([]storedComment, error) {
+	closedThreads, err := closedCommentThreads(app, target.Identity.PrincipalID, target.nativeTarget())
+	if err != nil {
+		return nil, err
+	}
 	rows := []storedComment{}
-	err := app.DB().NewQuery(`
+	err = app.DB().NewQuery(`
 		SELECT [[id]],[[workspace_id]],[[page_id]],[[target_kind]],[[target_id]],
 			[[block_id]],[[parent_id]],[[author_id]],
 			[[body_json]],[[notion_discussion_id]],[[resolved]],[[revision]],
@@ -141,6 +145,7 @@ func listNotionCommentRowsAfter(
 		FROM {{leafen_comments}} INDEXED BY [[idx_leafen_comments_target_order]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[target_kind]]={:targetKind}
 			AND [[target_id]]={:targetId} AND [[block_id]]={:blockId}
+			AND ` + commentThreadShownSQL + `
 			AND ({:afterCreated}='' OR [[created_at]]>{:afterCreated}
 				OR ([[created_at]]={:afterCreated} AND [[id]]` + notionCursorComparison(including) + `{:afterId}))
 			AND ` + notionCommentListedSQL(target.BlockID == "") + `
@@ -168,7 +173,7 @@ func listNotionCommentRowsAfter(
 		"workspaceId": target.Identity.WorkspaceID, "targetKind": target.TargetKind,
 		"targetId": target.PageID,
 		"blockId":  target.BlockID, "afterCreated": afterCreated, "afterId": afterID,
-		"limit": limit,
+		"limit": limit, "closedThreads": closedThreads,
 	}).All(&rows)
 	return rows, err
 }

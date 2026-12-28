@@ -11,6 +11,15 @@ export function isDashboardWidget(view: GraphView) {
   return typeof view.config.dashboardViewId === "string" && view.config.dashboardViewId !== "";
 }
 
+/**
+ * Whether a view is a dashboard holding widgets, those its rows leave out
+ * too: it takes no other layout, as they would go with it (the server
+ * refuses one, database_dashboard_layout_kept.go).
+ */
+export function dashboardKeepsLayout(view: GraphView, views: readonly GraphView[]) {
+  return view.type === "dashboard" && views.some((widget) => widget.config.dashboardViewId === view.id);
+}
+
 export const DASHBOARD_WIDGETS_PER_ROW = 4;
 export const DASHBOARD_WIDGETS = 12;
 /** A row's height: 320 by default, 240–2140 dragged. */
@@ -51,11 +60,12 @@ export function dashboardWidgetCount(layout: DashboardLayout) {
   return layout.reduce((count, row) => count + row.widgets.length, 0);
 }
 
+/** The settings a dashboard's layout is kept in, which no other layout has. */
+export const DASHBOARD_LAYOUT_KEYS = ["dashboardRows", "dashboardRowHeights", "dashboardWidgetWidths"] as const;
+
 export function withDashboardLayout(dashboard: GraphView, layout: DashboardLayout): GraphView {
   const config = { ...dashboard.config };
-  delete config.dashboardRows;
-  delete config.dashboardRowHeights;
-  delete config.dashboardWidgetWidths;
+  for (const key of DASHBOARD_LAYOUT_KEYS) delete config[key];
   if (layout.length) {
     config.dashboardRows = layout.map((row) => row.widgets.map(({ id }) => id));
     if (layout.some((row) => row.height !== 0)) config.dashboardRowHeights = layout.map((row) => row.height);

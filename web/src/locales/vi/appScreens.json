@@ -313,6 +313,10 @@
       "lossCanvasWhy": "Giữ dưới dạng tệp",
       "lossExcalidraw": "Bản vẽ Excalidraw",
       "lossExcalidrawWhy": "Giữ dưới dạng tệp",
+      "lossCellFiles": "Hình ảnh và tệp trong ô bảng",
+      "lossCellFilesWhy": "Đặt ngay sau bảng",
+      "lossTitleFiles": "Hình ảnh và tệp trong tiêu đề khung chú thích",
+      "lossTitleFilesWhy": "Đặt ở đầu bên trong khung chú thích",
       "lossKept": "Tệp Leafen không giữ (SVG, HTML, tệp trống)",
       "lossKeptWhy": "Không chuyển"
     },
@@ -361,6 +365,7 @@
   },
   "hwp-viewer": {
     "loading": "Đang mở tài liệu…",
+    "opening": "Đang mở trình chỉnh sửa… Những gì bạn nhập sẽ được đưa vào khi trình chỉnh sửa mở xong.",
     "failed": "Không thể mở tài liệu này.",
     "none": "Nhấn vào tệp HWP hoặc HWPX trên một trang để mở tệp tại đây.",
     "page": "Trang {{at}}/{{of}}",
@@ -372,6 +377,7 @@
     "notSavedNotice": "Không thể lưu tệp. Hãy thử lại.",
     "printFailed": "Không thể in. Hãy thử lại.",
     "downloadFailed": "Không thể tải tệp xuống. Hãy thử lại.",
+    "linkNowhere": "Liên kết này không dẫn đến trang web hoặc địa chỉ email, nên không thể mở tại đây.",
     "savedAsHwpx": "Không thể ghi lại toàn bộ tệp HWP này, nên tệp đã được lưu dưới dạng HWPX.",
     "noEditor": "Không thể khởi động trình chỉnh sửa tại đây, nên tài liệu được hiển thị để đọc.",
     "touch": "Trên màn hình cảm ứng, tệp được hiển thị ở chế độ chỉ đọc trước.",
@@ -391,7 +397,11 @@
       "open": "Mở",
       "unknown": "Chưa thể mở tại đây các tệp Hangul được bảo vệ theo cách này. Hãy gỡ mật khẩu trong Hancom Office, lưu tệp rồi đính kèm lại.",
       "distribution": "Tệp .hwpx này được lưu để phân phối nên không thể mở ở đây. Hãy tải xuống và mở bằng Hancom Office.",
-      "short": "Tệp này được mở để đọc: không thể lưu lại với mật khẩu của tệp vì mật khẩu đó ngắn hơn năm ký tự."
+      "short": "Tệp này được mở để đọc: không thể lưu lại với mật khẩu của tệp vì mật khẩu đó ngắn hơn năm ký tự.",
+      "leftOff": "Tệp sẽ được lưu mà không có mật khẩu",
+      "leftOffWhat": "Định dạng này không thể khóa bằng mật khẩu, nên bất kỳ ai có tệp đã lưu đều mở được tệp đó.",
+      "cancel": "Hủy",
+      "download": "Tải xuống"
     }
   },
   "import-toolbox": {
@@ -406,7 +416,7 @@
       "item4": "Công cụ Markdown — kho lưu trữ Obsidian, hoặc bản xuất Markdown của Bear, Joplin, Craft, Roam và các công cụ khác"
     },
     "markdownPick": "Tải lên bản xuất Markdown (.zip)",
-    "markdownLead": "Đối với kho lưu trữ Obsidian, hãy nén thư mục kho lưu trữ thành tệp ZIP rồi chọn tệp đó. Với các công cụ khác, hãy xuất ghi chú của bạn dưới dạng Markdown (Bear: Xuất ghi chú › Markdown hoặc TextBundle; Joplin: Xuất › MD; Craft: Xuất › Markdown; Roam: Xuất tất cả › Markdown), nén thư mục lại rồi chọn tệp đó.",
+    "markdownLead": "Đối với kho lưu trữ Obsidian, hãy nén thư mục kho lưu trữ thành tệp ZIP rồi chọn tệp đó. Với các công cụ khác, hãy xuất ghi chú của bạn dưới dạng Markdown (Bear: Xuất ghi chú → Markdown hoặc TextBundle; Joplin: Xuất → MD; Craft: Xuất → Markdown; Roam: Xuất tất cả → Markdown), nén thư mục lại rồi chọn tệp đó.",
     "markdownReading": "Đang đọc ghi chú… {{done}}/{{total}}",
     "markdownAgain": "Bản xuất này đã được chuyển đến đây trước đó: chỉ những gì thay đổi kể từ đó mới được nhập.",
     "obsidianAgain": "Kho lưu trữ này đã được chuyển đến đây trước đó: chỉ những gì thay đổi kể từ đó mới được đưa vào.",
@@ -449,7 +459,7 @@
       "lossTagsWhy": "Giữ dưới dạng văn bản, không phải thuộc tính Nhiều lựa chọn"
     },
     "siyuanPick": "Tải lên sổ tay SiYuan (.zip)",
-    "siyuanLead": "Nén thư mục data của không gian làm việc (SiYuan › Cài đặt › Giới thiệu cho biết vị trí của thư mục này), hoặc chọn Xuất › SiYuan .sy.zip trong một sổ tay. Mỗi sổ tay trở thành một trang, các tài liệu của nó nằm bên dưới.",
+    "siyuanLead": "Nén thư mục data của không gian làm việc (SiYuan → Cài đặt → Giới thiệu cho biết vị trí của thư mục này), hoặc chọn Xuất → SiYuan .sy.zip trong một sổ tay. Mỗi sổ tay trở thành một trang, các tài liệu của nó nằm bên dưới.",
     "siyuanReading": "Đang đọc tài liệu… {{done}}/{{total}}",
     "siyuanAgain": "Bạn đã chuyển các sổ tay này đến đây trước đó: chỉ những thay đổi kể từ lần đó mới được nhập vào.",
     "noSiyuan": "Không có tài liệu SiYuan (.sy) nào trong tệp ZIP này.",
@@ -461,7 +471,7 @@
     "journals": "Nhật ký",
     "evernotePick": "Tải lên tệp xuất Evernote (.enex)",
     "evernoteChosen_other": "{{count}} tệp",
-    "evernoteLead": "Trong Evernote: ⋯ của sổ tay › Xuất sổ tay… › ENEX. Chọn tệp của nhiều sổ tay cùng lúc hoặc một tệp ZIP gồm các sổ đó. Mỗi sổ tay sẽ trở thành một cơ sở dữ liệu.",
+    "evernoteLead": "Trong Evernote: ⋯ của sổ tay → Xuất sổ tay… → ENEX. Chọn tệp của nhiều sổ tay cùng lúc hoặc một tệp ZIP gồm các sổ đó. Mỗi sổ tay sẽ trở thành một cơ sở dữ liệu.",
     "evernoteReading": "Đang đọc ghi chú… {{done}}",
     "evernoteAgain": "Trước đây đã chuyển từ Evernote đến đây: các sổ tay này sẽ tiếp tục lần chuyển đó.",
     "noEnex": "Không có tệp ENEX nào trong số đó.",
@@ -488,7 +498,7 @@
     "loadingSpaces": "Đang đọc các không gian của trang web…",
     "noSpaces": "Tài khoản này không thể đọc bất kỳ không gian nào trên trang web.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Tạo token API tại id.atlassian.com › Bảo mật › Token API — token có phạm vi đọc được Confluence cũng dùng được. Trang, cây trang, tệp đính kèm và bình luận sẽ được chuyển sang.",
+    "apiLead": "Tạo token API tại id.atlassian.com → Bảo mật → Token API — token có phạm vi đọc được Confluence cũng dùng được. Trang, cây trang, tệp đính kèm và bình luận sẽ được chuyển sang.",
     "siteMissing": "Hãy nhập địa chỉ của trang web trước.",
     "authFailed": "Confluence không chấp nhận email và token API.",
     "siteFailed": "Không thể truy cập trang web Confluence đó.",
@@ -496,7 +506,7 @@
     "pick": "Tải lên tệp xuất Confluence (.zip)",
     "choose": "Chọn tệp",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Trong Confluence: Cài đặt không gian › Xuất không gian › HTML. Bài viết blog và bình luận không có trong bản xuất đó.",
+    "confluenceLead": "Trong Confluence: Cài đặt không gian → Xuất không gian → HTML. Bài viết blog và bình luận không có trong bản xuất đó.",
     "go": "Nhập",
     "reading_other": "Đang đọc bản xuất… {{done}}/{{count}} trang",
     "handing": "Đang chuyển cho Leafen…",
@@ -526,8 +536,12 @@
     "lossMissingFileWhy": "Bản xuất không bao gồm chúng",
     "lossOutsideImage": "Hình ảnh từ các trang web khác",
     "lossOutsideImageWhy": "Giữ dưới dạng dấu trang đến địa chỉ của chúng",
-    "lossCellBlocks": "Hình ảnh, danh sách và mã bên trong ô của bảng",
-    "lossCellBlocksWhy": "Ô chỉ giữ lại văn bản",
+    "lossCellBlocks": "Danh sách, mã và bảng trong ô bảng",
+    "lossCellBlocksWhy": "Danh sách và mã giữ làm văn bản của ô, bảng đặt ngay sau",
+    "lossCellFiles": "Hình ảnh và tệp trong ô bảng",
+    "lossCellFilesWhy": "Đặt ngay sau bảng",
+    "lossTitleFiles": "Hình ảnh và tệp trong tiêu đề khung chú thích",
+    "lossTitleFilesWhy": "Đặt ở đầu bên trong khung chú thích",
     "lossOtherPage": "Liên kết đến các trang bên ngoài không gian",
     "lossOtherPageWhy": "Giữ dưới dạng văn bản",
     "lossResolvedComments": "Bình luận đã giải quyết",
@@ -620,7 +634,7 @@
   },
   "office-editor": {
     "loading": "Đang mở tài liệu…",
-    "opening": "Đang mở trình chỉnh sửa… Trong lúc đó chỉ có thể đọc.",
+    "opening": "Đang mở trình chỉnh sửa… Những gì bạn nhập sẽ được đưa vào khi trình chỉnh sửa mở xong.",
     "failed": "Không thể mở tài liệu này.",
     "none": "Nhấn vào tệp docx, xlsx hoặc pptx trên một trang để mở tại đây.",
     "reading": "Chỉ đọc",
@@ -639,6 +653,7 @@
     "downloadFailed": "Không thể tải xuống",
     "undo": "Hoàn tác",
     "redo": "Làm lại",
+    "font": "Phông chữ",
     "openElsewhere": "Các tệp khác được mở từ trang của chúng: cửa sổ này chỉnh sửa tệp bạn đã mở tại đây.",
     "pressWhere": "Không tìm thấy vị trí bạn đã nhấn. Hãy nhấn vào nơi bạn muốn viết.",
     "newElsewhere": "Tài liệu mới được tạo trong Thư viện → Tài liệu của Leafen, bằng “Tài liệu mới”: cửa sổ này chỉ chỉnh sửa tệp bạn mở ở đây.",
@@ -656,12 +671,62 @@
     "sealedWrong": "Mật khẩu không đúng. Hãy thử lại.",
     "sealedPassword": "Mật khẩu",
     "sealedOpen": "Mở",
-    "sealedUnknown": "Chưa thể mở tại đây các tệp được bảo vệ theo cách này. Hãy gỡ mật khẩu trong Word, Excel hoặc PowerPoint, lưu tệp rồi đính kèm lại."
+    "sealedUnknown": "Chưa thể mở tại đây các tệp được bảo vệ theo cách này. Hãy gỡ mật khẩu trong Word, Excel hoặc PowerPoint, lưu tệp rồi đính kèm lại.",
+    "sealedLeftOff": "Tệp sẽ được lưu mà không có mật khẩu",
+    "sealedLeftOffWhat": "Định dạng này không thể khóa bằng mật khẩu, nên bất kỳ ai có tệp đã lưu đều mở được tệp đó.",
+    "sealedCancel": "Hủy",
+    "sealedDownload": "Tải xuống",
+    "refuses": {
+      "other": "Không thể làm việc này ở đây.",
+      "protected": "Trang tính này được bảo vệ nên không thể thay đổi.",
+      "workbook": "Các trang tính trong tệp này đã được bảo vệ nên không thể thêm, di chuyển hoặc đổi tên.",
+      "array": "Không thể thay đổi một phần kết quả của công thức mảng. Hãy chọn toàn bộ mảng để thay đổi.",
+      "arrayInTable": "Bảng không thể chứa công thức mảng trải ra nhiều ô.",
+      "name": "Đó không phải là tên hoặc địa chỉ ô hợp lệ.",
+      "nameTaken": "Tên đó đã được dùng. Nhập tên khác.",
+      "cutSize": "Các ô đã cắt và vùng bạn đang dán vào có kích thước khác nhau. Chọn một ô hoặc vùng có cùng kích thước.",
+      "cutHidden": "Không thể dán các ô đã cắt vào hàng bị ẩn bởi bộ lọc.",
+      "cutInside": "Không thể chèn hàng hoặc cột đã cắt vào bên trong chính chúng.",
+      "merged": "Thao tác này chỉ thực hiện được khi mọi ô hợp nhất có cùng kích thước.",
+      "pushedOff": "Thao tác này sẽ đẩy các ô có nội dung ra khỏi trang tính.",
+      "tableShift": "Thao tác này sẽ dịch chuyển các ô của một bảng trên trang tính này.",
+      "several": "Không thể thực hiện thao tác này khi có nhiều vùng được chọn.",
+      "tooLarge": "Vùng quá lớn để điền.",
+      "longFormula": "Công thức quá dài.",
+      "unchecked": "Ở đây chỉ kiểm tra chính tả tiếng Anh. Văn bản bằng ngôn ngữ khác chưa được kiểm tra."
+    },
+    "unlike": {
+      "gone": "Khi lưu sẽ bỏ qua những gì trình soạn thảo này không hỗ trợ: {{things}}.",
+      "some": "Tệp này dùng những tính năng trình soạn thảo này không hỗ trợ, nên khi lưu có thể sẽ bỏ sót một phần nội dung.",
+      "kept": "Những thứ này không hoạt động trong trình soạn thảo này nhưng vẫn được giữ trong tệp: {{things}}.",
+      "things": {
+        "slicers": "slicer",
+        "timelines": "timeline",
+        "model": "mô hình dữ liệu và kết nối dữ liệu",
+        "formatting": "một số định dạng có điều kiện",
+        "pivots": "một số PivotTable (giá trị vẫn còn)",
+        "macros": "macro",
+        "controls": "điều khiển biểu mẫu và đối tượng nhúng",
+        "headerPictures": "hình ảnh trong đầu trang và chân trang",
+        "links": "liên kết tới tệp khác",
+        "sheets": "một số trang tính",
+        "charts": "một số biểu đồ",
+        "objects": "đối tượng như hình nhóm và SmartArt",
+        "formulas": "một số công thức (giá trị vẫn còn)",
+        "values": "giá trị ô không đọc được",
+        "other": "tính năng khác"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Bật Tailscale (địa chỉ công khai miễn phí) trong Quản trị máy chủ → Truy cập từ bên ngoài: Leafen sẽ có một địa chỉ https, và địa chỉ này sẽ đổi thành địa chỉ đó.",
     "member": "Khi quản trị viên máy chủ bật Quản trị máy chủ → Truy cập từ bên ngoài, Leafen sẽ có một địa chỉ https và địa chỉ này sẽ đổi thành địa chỉ đó. Hãy nhờ họ bật.",
     "turnOn": "Bật truy cập từ bên ngoài"
+  },
+  "typedAhead": {
+    "notYet": "Đang mở trình chỉnh sửa… Bạn có thể dán khi trình chỉnh sửa mở xong.",
+    "where": "Không rõ “{{words}}” sẽ đi vào đâu. Nhấn vào vị trí bạn muốn, nó sẽ được đưa vào đó.",
+    "field": "Nội dung sẽ được nhập khi trình chỉnh sửa mở ra"
   },
   "unopened": {
     "damaged": {
@@ -670,7 +735,8 @@
       "pptx": "Tệp bị hỏng hoặc không phải là bản trình bày PowerPoint.",
       "hangul": "Tệp bị hỏng hoặc không phải là tài liệu Hangul."
     },
-    "next": "Tải xuống để mở bằng ứng dụng khác."
+    "next": "Tải xuống để mở bằng ứng dụng khác.",
+    "partly": "Một phần tệp bị hỏng nên tệp chỉ được hiển thị để đọc. Phần bị hỏng có thể không hiện ra."
   },
   "appFailure": {
     "codes": {

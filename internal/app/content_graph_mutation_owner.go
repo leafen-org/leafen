@@ -67,6 +67,9 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 	err := p.mutateRoomDocumentContext(ctx, pageID, func(_ context.Context, txApp core.App, doc *crdt.Doc) (bool, error) {
 		beginLeafenOwnChange(txApp, hooks)
 		rememberWriteLookups(txApp)
+		if hooks.BesideHeldDatabase {
+			openBesideHeldDatabase(txApp)
+		}
 		authorization := pageAuthorization{}
 		var err error
 		if hooks.Authorize != nil {
@@ -100,10 +103,17 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 				return false, err
 			}
 		}
+		if err := refuseHeldDatabaseChange(txApp, pageID, input.Operations); err != nil {
+			return false, err
+		}
 		// View updates merge with the stored view; the request is known by
 		// what was sent, and a conflict — a row in the trash by now too — is
 		// reported only when it is not a replay of a change already made.
 		requestedOperations := input.Operations
+		// The settings closed to who writes stay as they are (settings_as_written.go).
+		if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations); err != nil {
+			return false, err
+		}
 		resolvedOperations, conflict := resolveGraphViewUpdates(txApp, pageID, input.Operations)
 		if conflict != nil && !isGraphViewConflict(conflict) {
 			return false, conflict
@@ -203,6 +213,11 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 				return false, nil
 			}
 			input.Operations = prepared.Operations
+			if !hooks.bringsBackStored() {
+				if input.Operations, err = keepClosedSettings(txApp, principalID, pageID, input.Operations); err != nil {
+					return false, err
+				}
+			}
 			runtimeWritablePropertyIDs = prepared.RuntimeWritablePropertyIDs
 		}
 		input.Operations, restoringDates, err = restoreDatabaseDateCommand(
@@ -215,12 +230,10 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			return false, graphRefused(errorCodeGraphInvalid, "Check the content change details.",
 				"a restoreDateCommand goes without pageTitle, pageKind or textUpdates")
 		}
-		beforeContentMerge := input.Operations
-		input.Operations, err = resolveGraphWriterBases(txApp, doc, contentOwnerID, input.Operations)
+		input.Operations, mergedBlockContent, err = resolveGraphWriterBases(txApp, doc, contentOwnerID, principalID, pageID, input.Operations, &hooks)
 		if err != nil {
 			return false, err
 		}
-		mergedBlockContent = graphBlockContentWasMerged(beforeContentMerge, input.Operations)
 		// A database's links follow its sources, and it takes only those it may (database_source_membership.go).
 		if input.Operations, err = settleDatabaseSourceMembership(txApp, doc, contentOwnerID, authorization.Workspace.WorkspaceID, pageID, input.Operations, hooks.bringsBackStored()); err != nil {
 			return false, err
@@ -322,14 +335,14 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			if input.Operations, err = normalizeDatabaseSubitemParents(txApp, contentOwnerID, input.Operations); err != nil {
 				return false, err
 			}
-			var oneWay int
-			if input.Operations, oneWay, err = mirrorDatabaseRelationPairs(txApp, contentOwnerID, input.Operations); err != nil {
+			var settled int
+			if input.Operations, settled, err = mirrorDatabaseRelationPairs(txApp, contentOwnerID, input.Operations, hooks.keepsValuesAsStored()); err != nil {
 				return false, err
 			}
-			// The other side of a relation pair or dependency changed with
-			// it and a relation made one-way, which the writer's screen reads
-			// again.
-			relatedChanges = max(0, len(input.Operations)-asked) + oneWay
+			// The other side of a relation pair or dependency changed with it, a
+			// relation made one-way and a value cut to its column's limit, which
+			// the writer's screen reads again.
+			relatedChanges = max(0, len(input.Operations)-asked) + settled
 		}
 		relationRows, droppedTargets, err := authorizeRelationTargetReferences(
 			txApp, principalID, authorization, pageID, input.Operations, linkedSources,
@@ -369,6 +382,13 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 				return false, err
 			}
 		}
+		// Ahead of the views' own checks: a turn merged with the widget someone else added meanwhile is also a
+		// layout with a dashboard's rows, which says nothing to who chose it (database_dashboard_layout_kept.go).
+		if hooks.PersonChange && !hooks.WorkspaceImportReplaceRollback && hooks.WorkspaceImportReplaceJobID == "" && !hooks.RemoveWiki {
+			if err := keepDashboardWidgets(txApp, pageID, input.Operations); err != nil {
+				return false, err
+			}
+		}
 		counts, err := validateGraphMutationWithAllReferenceCachesMode(
 			txApp, contentOwnerID, page.GetString("workspace"), pageID, input.Operations,
 			runtimeWritablePropertyIDs, linkedSources, nil, linkedProperties, nil, relationRows,
@@ -379,7 +399,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 		}
 		input.Operations = goneLinks.restore(input.Operations)
 		if !hooks.WorkspaceImportReplaceRollback {
-			if input.Operations, err = distinguishDatabasePropertyNames(ctx, txApp, pageID, input.Operations); err != nil {
+			if input.Operations, err = distinguishDatabasePropertyNames(ctx, txApp, principalID, pageID, input.Operations); err != nil {
 				return false, err
 			}
 			rewritten := 0
@@ -439,6 +459,9 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			if err != nil {
 				return false, err
 			}
+		}
+		if err := refuseWholePageBesideHeldDatabase(txApp, pageID, input, childPages); err != nil {
+			return false, err
 		}
 		if !hooks.SkipRelationPairSync && !hooks.WorkspaceImportReplaceRollback && !hooks.RelationPairsAsWritten {
 			relationPairWork, err = planDatabaseRelationPairWork(txApp, contentOwnerID, input.Operations)
@@ -509,7 +532,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			return false, err
 		}
 		textUpdate, err = applyContentGraphTextUpdates(
-			txApp, pageID, principalID, input.TextUpdates, hooks.LiftedTextBlockIDs,
+			txApp, pageID, principalID, input.TextUpdates, hooks.LiftedTexts,
 			deletedTextBlockIDs, hooks.TextPieces, hooks.textReplacing(), hooks.TextSourceCopies,
 		)
 		if err != nil {

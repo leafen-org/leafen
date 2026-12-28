@@ -99,5 +99,10 @@ export function settled(xml, way) {
   return out;
 }
 
+const CHANGE = /<\w+:(?:ins|del|moveFrom|moveTo)\b[^>]*[^/]>/u;
+const PLACED = /<\w+:tab\s*\/>|<\w+:br\b[^>]*:type="page"/u;
+/** Whether a paragraph with words put in or taken out has a tab, as wide as they leave it, or ends a page. */
+const placedByWords = (xml) => PLACED.test(xml) && xml.split(/<\/\w+:p>/u).some((paragraph) => PLACED.test(paragraph) && CHANGE.test(paragraph));
+
 /** Whether a part's changes are more than words put in and taken out, which a page shows or hides as they are drawn. */
-export const moreThanWords = (xml) => /<\w+:(?:trPr|rPr)\b[^>]*>(?:(?!<\/\w+:(?:trPr|rPr)>)[^])*?<\w+:(?:ins|del|moveFrom|moveTo)\b/u.test(xml) || /<\w+:(?:cellIns|cellDel|\w+Change)\b/u.test(xml);
+export const moreThanWords = (xml) => placedByWords(xml) || /<\w+:(?:trPr|rPr)\b[^>]*>(?:(?!<\/\w+:(?:trPr|rPr)>)[^])*?<\w+:(?:ins|del|moveFrom|moveTo)\b/u.test(xml) || /<\w+:(?:cellIns|cellDel|\w+Change)\b/u.test(xml);

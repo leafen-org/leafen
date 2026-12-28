@@ -1,10 +1,10 @@
-import type { AppCatalogEntry, AppCatalogNewer } from "@/appPlatformWire.generated";
+import type { AppCatalogNewer } from "@/appPlatformWire.generated";
 import { fetchFromPlatform, platformAnswers } from "@/lib/appPlatform";
 import { keepAppsList, keptAppsList } from "@/lib/appsChangedEvents";
 import type { Session } from "@/types";
 import type { AppChange } from "./appInstallWords";
 import type { AskedLine } from "../../../../shared-web/src/askedWords";
-import type { PlatformAskedBox, PlatformAskedLine, PlatformDoor, PlatformPerson, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
+import type { PlatformAskedBox, PlatformAskedLine, PlatformDoor, PlatformDriveFor, PlatformPerson, PlatformToGive, PlatformUnready, PlatformWho } from "./platformAskedApi";
 import type { PlatformLeftManaged, PlatformManagers } from "./platformManagersApi";
 import type { PlatformRemoved, PlatformTaken, PlatformUntaken } from "./platformExportApi";
 import { platformAnswered as answered } from "./platformAnswered";
@@ -58,6 +58,8 @@ export type PlatformApp = {
   slug: string;
   name: string;
   version: string;
+  /** The languages it speaks, by its screen's words and its name; none for one that says none of itself. */
+  languages?: string[];
   /** Its icon's address, from its package (a server path). */
   icon?: string;
   developer?: string;
@@ -89,19 +91,22 @@ export type PlatformApp = {
   sockets?: PlatformReach[];
   settings?: PlatformSetting[];
   credentials?: PlatformCredentials;
-  /** It reads any public address; where its screen opens new tabs, "*" for anywhere. */
+  /** It reads any public address, and those of http too; where its screen opens new tabs, "*" for anywhere. */
   web?: boolean;
+  webHttp?: boolean;
   outsidePages?: string[];
+  /** The webhooks of other services its people gave it to send to, where it asks for any. */
+  hookAddresses?: PlatformHookAddresses;
   /** Its own accounts at a mail server, which the administrator gives. */
   accounts?: PlatformAccount[];
   /** Its outside logins: the address providers send people back to, and each login's state. */
-  logins?: { callback: string; logins: { key: string; forApp?: boolean; connected?: boolean; people?: number }[] };
+  logins?: PlatformLogins;
   /** The webhooks it takes: where outside services call it, whether a secret is made, what waits. */
   hooks?: PlatformHook[];
   /** The changes in its own places in the pages that run it. */
   events?: PlatformEvent[];
   /** Where programs outside Leafen reach it, with an app password made for App endpoints. */
-  endpoints?: { key: string; name: string; address: string; public?: boolean; open?: boolean }[];
+  endpoints?: PlatformEndpoint[];
   /** It declares guests, and the administrator lets it take them: its own setting (guestsBlocked beside the apps blocks every app's). */
   takesGuests?: boolean;
   guestsOn?: boolean;
@@ -135,7 +140,12 @@ export type PlatformStorage = { dataBytes: number; filesKept?: boolean; filesByt
 /** Whether an app reaches outside, so its row, its menu and its window say where. */
 export const reaches = (app: PlatformApp) => Boolean(
   app.network?.length || app.sockets?.length || app.settings?.length || app.credentials || app.accounts?.length || app.logins
-  || app.hooks?.length || app.endpoints?.length || app.web || app.outsidePages?.length);
+  || app.hooks?.length || app.endpoints?.length || app.web || app.outsidePages?.length || app.hookAddresses);
+/** The webhooks an app sends to, in the lists it asks for; administrators says they alone add any. */
+export type PlatformHookAddresses = { administrators: boolean; lists: string[]; addresses: PlatformHookAddress[] };
+/** One of them: who gave it, its host and never its address, when something was last taken there, and why nothing is sent there now. */
+export type PlatformHookAddress = { id: string; list?: string; name: string; host: string; by?: string; added: string; used?: string;
+  stopped?: "refused" | "left" | "unread" | "resting"; until?: string };
 export type PlatformHook = { key: string; name?: string; verify: string; address: string; made: boolean; waiting?: number;
   /** The calls of the last week its action failed for good, and why the last one did (appRunWords). */
   failed?: number; lastError?: string; last?: string };
@@ -144,11 +154,45 @@ export type PlatformEvent = { key: string; types: string[]; table?: string; fail
 /** An action an app runs later: how many wait, are on hold or weren't run after a restore, and those of the last week that failed for good, with why the last did. */
 export type PlatformLater = { action: string; name: string; waiting?: number; held?: number; missed?: number; failed?: number; lastError?: string };
 /** An address the administrator sets for an app, "" while it isn't: a site's (type "url"), or a host and a port for a socket. */
-export type PlatformSetting = { key: string; type?: string; name: string; help?: string; value: string; defaultPort: number };
+export type PlatformSetting = {
+  key: string; type?: string; name: string; help?: string; value: string; defaultPort: number;
+  /** Only parts of the app that are off go there: nothing waits for it now. */
+  idle?: boolean;
+  /** A certificate may be given for it, being reached by TLS, and the one given; why says it holds no more: "expired", "early", "names". */
+  certified?: boolean; certificate?: PlatformCertificate;
+  /** Of a list of addresses (type "addresses"): what may be let at each, those in it, and how many it holds. */
+  allow?: PlatformAddressMay[]; lines?: PlatformAddress[]; most?: number;
+};
+export type PlatformCertificate = { certificates: { name: string; by?: string; until: string; fingerprint: string }[]; why?: string };
+/** What an administrator lets an app do at an address of a list. */
+export type PlatformAddressMay = "read" | "send" | "port";
+/** An address in a list the administrator keeps for an app; inside says it is on the private network, here on the server's own machine. */
+export type PlatformAddress = {
+  number: number; name: string; address: string; allow: PlatformAddressMay[]; inside?: boolean; here?: boolean;
+  certified?: boolean; certificate?: PlatformCertificate;
+};
 /** An account of an app's own, by its fields, and whether it is given; unread is one another server encrypted. */
-export type PlatformAccount = { key: string; name: string; help?: string; fields: { key: string; name: string; secret?: boolean }[]; given: boolean; unread?: boolean };
+export type PlatformAccount = { key: string; name: string; help?: string; fields: { key: string; name: string; secret?: boolean }[]; given: boolean; unread?: boolean;
+  /** Only parts of the app that are off use it: nothing waits for it now. */
+  idle?: boolean };
 /** What an administrator set for an app, as it stands after a change; dropped says another address let go of what was given for the one before. */
-export type PlatformConnections = { settings: PlatformSetting[]; credentials?: PlatformCredentials; accounts?: PlatformAccount[]; network?: PlatformRelay[]; dropped?: boolean };
+export type PlatformConnections = {
+  settings: PlatformSetting[]; credentials?: PlatformCredentials; accounts?: PlatformAccount[]; network?: PlatformRelay[]; logins?: PlatformLogins;
+  hookAddresses?: PlatformHookAddresses; dropped?: boolean;
+  /** The certificate given for the address before went with it. */
+  certificateDropped?: boolean;
+};
+/** An app's outside logins: where providers send people back to, and each login's state. */
+export type PlatformLogins = { callback: string; logins: PlatformLogin[] };
+export type PlatformLogin = {
+  key: string; forApp?: boolean; connected?: boolean; people?: number;
+  /** The ID of the registration the app carries; own says the administrator gave one, which it goes by instead. */
+  carried?: string; own?: boolean;
+  /** How many are still connected by another registration than the one it goes by now. */
+  before?: number;
+  /** The return address its service has from before the server's address changed; added says the administrator added the new one there. */
+  earlier?: string; added?: boolean;
+};
 /** What an app asks each person for, whether the administrator lets them give it, and how many have. */
 export type PlatformCredentials = { names: string[]; enabled: boolean; given: number };
 /** An outside address an app reaches through Leafen, and its secrets: set or not, their last four characters. */
@@ -157,7 +201,8 @@ export type PlatformRelay = {
   privateNetwork?: boolean;
   /** The name of the address the administrator sets, for one reached there: url is it once set. */
   setting?: string;
-  secrets?: { name: string; set: boolean; last4?: string; unread?: boolean }[];
+  /** spare is one the app goes without: a client for a login that carries one. */
+  secrets?: { name: string; set: boolean; last4?: string; unread?: boolean; spare?: boolean }[];
 };
 /** A TCP or TLS address an app opens; one at a setting names it. */
 export type PlatformReach = { url: string; privateNetwork?: boolean; setting?: string };
@@ -182,7 +227,12 @@ export type PlatformOverview = {
 };
 
 /** How many mails the apps send in a day, how many went in the last 24 hours, whom the server says to ask, and whether it has mail settings. */
-export type PlatformMail = { perDay: number; most: number; sent: number; contactName: string; contact: string; set: boolean };
+export type PlatformMail = { perDay: number; most: number; sent: number;
+  /** Mails there was no room for in the last day, that haven't gone since; a server from before it was counted has none of these. */
+  left?: number;
+  /** Apps whose own day is near its end: what one sent of what it may, and how many people with no account may set going where they had. */
+  near?: { name: string; sent?: number; most?: number; guests?: number }[];
+  contactName: string; contact: string; set: boolean };
 
 /** A window of an app's calls, the latest first: where the next goes on from, none once the first one kept is read, and how many the platform keeps of an app. */
 export type PlatformCalls = { calls: PlatformCall[]; next?: number; keeps: number };
@@ -207,12 +257,15 @@ export type PlatformPackageAbout = {
   unready?: PlatformUnready[];
   /** What the administrator is to give it once it is installed, by name: addresses, accounts and secrets. */
   toGive?: PlatformToGive[];
+  drive?: PlatformDriveFor;
   /** What its maker says it is for, and that this version changed. */
   description?: string; changes?: string;
   /** Who may use it unless its review says otherwise, for an app that isn't installed: those who could before it was removed. None from an older server. */
   who?: PlatformWho;
   /** What its review asks of its guests; none where it asks nothing, as an update that stays as it is set. */
   guestLinks?: PlatformGuestsLine;
+  /** Whether people may give it the accounts of theirs it asks for, the box as it opens (internal/platform/people_give.go); none where it asks nothing anew, and from an older server. */
+  peopleGive?: { ticked: boolean };
   /** From a catalog: its newest version, where this server is too old for that one and is offered this. */
   newer?: AppCatalogNewer;
 };
@@ -232,22 +285,6 @@ export type PlatformGuestAct = { name: string; address?: boolean };
 
 /** How an app takes guests: none, by its people's invite links, or by its own address too. */
 export type PlatformGuestsSaid = "off" | "on" | "address";
-
-/**
- * What an install says of the app beside its package: an unsigned one's maker
- * trusted, its guest links as the review's line was left (none where it had
- * none), what can't be undone in another app that was ticked, the boxes that
- * start empty that were ticked (let), the parts left closed by theirs
- * (close), and who may use one installed for the first time (none to leave it
- * as the review said).
- */
-export type PlatformInstallAnswers = { trust: boolean; guests?: PlatformGuestsSaid; open?: string[]; let?: string[]; close?: string[]; who?: "everyone" | "me" };
-
-function installQuery({ trust, guests, open = [], let: ticked = [], close = [], who }: PlatformInstallAnswers): string {
-  const query = new URLSearchParams([...(trust ? [["trust", "unsigned"]] : []), ...(guests === undefined ? [] : [["guests", guests]]),
-    ...open.map((each) => ["open", each]), ...ticked.map((each) => ["let", each]), ...close.map((each) => ["close", each]), ...(who ? [["who", who]] : [])]).toString();
-  return query && `?${query}`;
-}
 
 /** The platform's installed apps, those removed whose data it keeps and the company groups. */
 export async function readPlatformApps(session: Session): Promise<PlatformOverview> {
@@ -301,7 +338,7 @@ export async function readPlatformAsked(session: Session, appId: string, signal?
 
 /** Sets one of an app's secrets, or clears it with "": the app's addresses as they stand after it. */
 export async function setPlatformSecret(session: Session, appId: string, name: string, value: string) {
-  return answered<{ network?: PlatformRelay[] }>(await fetchSignedIn("/a/_platform/api/admin/secret", {
+  return answered<{ network?: PlatformRelay[]; logins?: PlatformLogins }>(await fetchSignedIn("/a/_platform/api/admin/secret", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, name, value }),
   }, session));
 }
@@ -371,10 +408,18 @@ export async function answerPlatformGuestAsk(session: Session, id: string, allow
   }, session));
 }
 
-/** Opens one of an app's public endpoints to anyone, or shuts it again. */
-export async function setPlatformEndpointOpen(session: Session, appId: string, endpoint: string, open: boolean) {
-  return answered<{ open: boolean }>(await fetchSignedIn("/a/_platform/api/admin/endpoints", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, endpoint, open }),
+/**
+ * One of an app's endpoints. A public one an administrator opened answers
+ * anyone, and may have a short address, /tv: short is the one it has —
+ * shortHeld once Leafen itself has something there, where it leads nowhere —,
+ * and wish the one the app asks for, "" where another has it.
+ */
+export type PlatformEndpoint = { key: string; name: string; address: string; public?: boolean; open?: boolean; short?: string; shortHeld?: boolean; wish?: string };
+
+/** Opens one of an app's public endpoints to anyone, with the short address given or none, or shuts it again. */
+export async function setPlatformEndpointOpen(session: Session, appId: string, endpoint: string, open: boolean, short?: string) {
+  return answered<{ open: boolean; short?: string }>(await fetchSignedIn("/a/_platform/api/admin/endpoints", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, endpoint, open, short }),
   }, session));
 }
 
@@ -388,6 +433,20 @@ export async function makePlatformHookSecret(session: Session, appId: string, ke
 /** Starts connecting an app's own outside login: the provider's page to go to. */
 export async function startPlatformLogin(session: Session, slug: string, key: string) {
   return answered<{ authorizeUrl: string }>(await fetchSignedIn(`/a/${slug}/_/oauth/${encodeURIComponent(key)}`, { method: "POST" }, session));
+}
+
+/** Has those connected to one of an app's outside logins by the registration from before connect again. */
+export async function endPlatformLogins(session: Session, appId: string, key: string) {
+  return answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/logins/again", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, key }),
+  }, session));
+}
+
+/** Says a login's service has the server's return address now, or takes it back. */
+export async function setPlatformLoginReturn(session: Session, appId: string, key: string, added: boolean) {
+  return answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/logins/return", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, key, added }),
+  }, session));
 }
 
 /** Gives an app an account of its own, or takes it back with no values. */
@@ -404,6 +463,34 @@ export async function setPlatformSetting(session: Session, appId: string, key: s
   }, session));
 }
 
+/** Writes an address into a list the administrator keeps for an app: anew with no number, or in place of the one that has it. */
+export async function keepPlatformAddress(session: Session, appId: string, setting: string, line: Pick<PlatformAddress, "name" | "address" | "allow"> & { number?: number }) {
+  return addressAsked(session, { app: appId, setting, ...line });
+}
+
+/** Takes an address out of such a list. */
+export async function removePlatformAddress(session: Session, appId: string, setting: string, number: number) {
+  return addressAsked(session, { app: appId, setting, number, remove: true });
+}
+
+/** Takes one of the webhooks people gave an app, or all of them, or keeps adding any to the server's administrators. */
+export async function changePlatformHookAddresses(session: Session, appId: string, change: { remove: string } | { removeAll: true } | { administrators: boolean }) {
+  return answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/hook-addresses", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, ...change }),
+  }, session));
+}
+
+const addressAsked = async (session: Session, asked: object) => answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/address", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(asked),
+}, session));
+
+/** Gives an address the administrator set the certificate to trust there, or takes it back with "". */
+export async function setPlatformCertificate(session: Session, appId: string, key: string, certificate: string) {
+  return answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/certificate", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: appId, key, certificate }),
+  }, session));
+}
+
 /** Lets people give an app their credentials or not, or takes back every one they gave. */
 export async function setPlatformCredentials(session: Session, appId: string, change: { enabled: boolean } | { takeBack: true }) {
   return answered<PlatformConnections>(await fetchSignedIn("/a/_platform/api/admin/credentials", {
@@ -411,10 +498,10 @@ export async function setPlatformCredentials(session: Session, appId: string, ch
   }, session));
 }
 
-/** One of an app's calls outside through Leafen, as the platform keeps it 30 days. */
+/** A line of an app's calls outside through Leafen, as the platform keeps it 30 days: one call, or the same read `times` times from `at` to `lastAt`. */
 export type PlatformRelayCall = {
-  id: number; at: string; userName?: string; method: string; host: string; path: string; status?: number;
-  /** "ok", "denied", "failed", "limited". */
+  id: number; at: string; lastAt?: string; times?: number; userName?: string; method: string; host: string; path: string; status?: number;
+  /** "ok", "denied", "failed", "limited", "certificate" and others (relayOutcome). */
   outcome: string; sent: number; received: number; tookMs: number;
 };
 export type PlatformRelayCalls = { calls: PlatformRelayCall[]; next?: number; keepsDays: number };
@@ -443,60 +530,4 @@ export function platformAppsChanged(list: PlatformOverview, change: Parameters<t
 export function keepPlatformChange(session: Session, change: Parameters<typeof changePlatformApp>[1], id: string, body: Record<string, unknown> = {}) {
   const list = keptAppsList<PlatformOverview | null>(session, SERVER_PLATFORM_APPS);
   if (list) keepAppsList(session, SERVER_PLATFORM_APPS, platformAppsChanged(list, change, id, body));
-}
-
-/** A release on GitHub read for its review: what its package is, the file it is, and its checksum the install names. */
-export type PlatformGitHubAbout = PlatformPackageAbout & { sha256: string; file?: string };
-
-/**
- * A GitHub release to read: one named by its address — "owner/name", or the
- * address of its repository, a release or its package — or the newest
- * release of the repository an installed app came from, by its slug.
- */
-export type PlatformGitHubRelease = { address: string } | { app: string };
-
-/** An app on the app platform in a GitHub release, read without installing it. */
-export async function readPlatformGitHub(session: Session, release: PlatformGitHubRelease, signal?: AbortSignal) {
-  return answered<PlatformGitHubAbout>(await fetchSignedIn("/a/_platform/api/apps/from-github", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(release), signal,
-  }, session));
-}
-
-/** Installs the release read, if its package is still the one whose checksum the review read; an unsigned one only with its maker trusted. */
-export async function installPlatformGitHub(session: Session, release: PlatformGitHubRelease, sha256: string, answers: PlatformInstallAnswers) {
-  return answered<PlatformInstalled>(await fetchSignedIn(`/a/_platform/api/apps/from-github${installQuery(answers)}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...release, sha256 }),
-  }, session));
-}
-
-/** What a package's file is, read without installing it. */
-export async function checkPlatformPackage(session: Session, file: Blob, signal?: AbortSignal) {
-  return answered<PlatformPackageAbout>(await fetchSignedIn("/a/_platform/api/apps/check", {
-    method: "POST", headers: { "Content-Type": "application/zip" }, body: file, signal,
-  }, session));
-}
-
-/** What an install answers: the app's address and the version installed. */
-export type PlatformInstalled = { slug?: string; version?: string };
-
-/** Installs a package's file; an unsigned one only with its maker trusted. */
-export async function installPlatformPackage(session: Session, file: Blob, answers: PlatformInstallAnswers) {
-  return answered<PlatformInstalled>(await fetchSignedIn(`/a/_platform/api/apps${installQuery(answers)}`, {
-    method: "POST", headers: { "Content-Type": "application/zip" }, body: file,
-  }, session));
-}
-
-/** Installs, or updates, an app a trusted catalog lists: the server holds the package it downloads to the entry. */
-export async function installPlatformFromCatalog(session: Session, app: Pick<AppCatalogEntry, "catalogId" | "id">, digest: string,
-  answers: PlatformInstallAnswers) {
-  return answered<PlatformInstalled>(await fetchSignedIn(`/a/_platform/api/apps/from-catalog${installQuery(answers)}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catalog: app.catalogId, app: app.id, digest }),
-  }, session));
-}
-
-/** What a catalog's package for an app is, read from the package itself, with its digest for the install. */
-export async function checkPlatformFromCatalog(session: Session, app: Pick<AppCatalogEntry, "catalogId" | "id">, signal?: AbortSignal) {
-  return answered<PlatformPackageAbout & { digest: string }>(await fetchSignedIn("/a/_platform/api/apps/from-catalog/check", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catalog: app.catalogId, app: app.id }), signal,
-  }, session));
 }

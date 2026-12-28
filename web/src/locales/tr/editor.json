@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Veritabanı oluşturulamadı",
   "pasteRefused": "Bu pano içeriği çok büyük, çok derin iç içe yerleştirilmiş veya desteklenmiyor. Hiçbir şey yapıştırılmadı. Daha küçük bir bölüm kopyalayıp tekrar deneyin.",
+  "pasteOnDatabasePage": "Buraya yalnızca bu veritabanından kopyalanan öğeler yapıştırılabilir. Başka bir şey yapıştırmak için bir sayfa açıp içine yapıştırın.",
   "pasteTooLarge": "Hiçbir şey yapıştırılmadı: tek seferde en fazla {{lines}} satır yapıştırılabilir. Parçalar halinde yapıştırın veya dosya olarak içe aktarın.",
   "pasteLimits": "Sınırları gör",
   "starter": {

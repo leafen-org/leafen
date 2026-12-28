@@ -53,7 +53,15 @@ type mcpDataSourceUpdateIdentity struct {
 	PropertyIDs []string
 	// Renamed takes the name each renamed property was last asked for, when
 	// the call's answer says the names it didn't give (mcpAskedRenamesIn).
-	Renamed map[string]string
+	Renamed map[string]mcpAskedName
+}
+
+// renamed keeps the name asked for a property, closed when one closed to the
+// agent has it.
+func (identity mcpDataSourceUpdateIdentity) renamed(propertyID, asked string, closed bool) {
+	if identity.Renamed != nil {
+		identity.Renamed[propertyID] = mcpAskedName{Name: asked, Closed: closed}
+	}
 }
 
 func registerMCPDataSourceUpdateTool(server *mcp.Server, app core.App) {
@@ -217,7 +225,7 @@ func applyMCPDataSourceStatements(
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
 				operations, drops, err := mcpDataSourceUpdateOperations(
-					txApp, authority.PrincipalID, location, identity, title, statements,
+					txApp, authority, location, identity, title, statements,
 				)
 				changed = mcpPropertyUpsertCount(operations)
 				// Its title renames the source alone (full_page_database_own_name.go).

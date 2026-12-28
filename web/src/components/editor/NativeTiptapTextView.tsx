@@ -1,13 +1,14 @@
 import { useContext, useId, useSyncExternalStore } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import type { GraphBlock } from "@/contentGraph";
-import { bulletGlyph, quoteSize } from "@/lib/blockMarkerFormats";
+import { bulletGlyph, markAttributes, quoteSize } from "@/lib/blockMarkerFormats";
 import { ToggleCaretIcon } from "@/icons/leafen";
 import { blockTextDirection, TEXT_DIRECTION_BLOCK_TYPES, wordsDirection, wordsNameDirection } from "@/lib/textDirection";
 import { numberedListMarkerColumn, type NumberedListMarker } from "@/lib/numberedList";
+import { heldByPageLock } from "./heldControlPress";
 import { CodeBlock } from "./CodeBlock";
 import { CalloutIcon } from "./CalloutIcon";
-import { blockItemText, blockTypePlaceholder } from "./blockItemLabels";
+import { blockItemText, blockTypePlaceholder, blockTypeReadPlaceholder } from "./blockItemLabels";
 import { useCaretInsideNode } from "./nativeTiptapCaretInside";
 import { useTellLineWay, useWordlessLineDirection } from "./nativeTiptapLineWay";
 import { NativeTiptapReactContext, useNativeTiptapNode } from "./nativeTiptapReactContext";
@@ -57,12 +58,13 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // reader goes from one to the next, here and on a published page alike.
   const level = block ? /^(?:toggle_)?heading_([1-4])$/u.exec(block.type)?.[1] : undefined;
   const tag = code ? "code" : level ? `h${Number(level) + 1}` as "h2" | "h3" | "h4" | "h5" : "div";
+  const namesItself = PLACEHOLDER_ALWAYS.has(block.type);
   const editable = <NodeViewContent<"code" | "div" | "h2" | "h3" | "h4" | "h5"> as={tag} className={styles.editable}
     id={block.type === "to_do" ? textId : undefined}
     style={code ? { whiteSpace: "inherit" } : undefined}
     data-native-code={code ? "true" : undefined} data-native-text={code ? undefined : "true"}
     data-rt-editable="true" data-page-placeholder={block.id === adapter.pagePlaceholderBlockId ? "true" : undefined}
-    data-placeholder-always={PLACEHOLDER_ALWAYS.has(block.type) ? "true" : undefined}
+    data-placeholder-always={namesItself ? "true" : undefined}
     // A text line's hint asks for "/", which a phone's line doesn't open (EditorText.module.css).
     data-slash-hint={block.type === "paragraph" ? "true" : undefined}
     data-empty={props.node.content.size === 0 ? "true" : "false"}
@@ -80,7 +82,9 @@ export function NativeTiptapTextView(props: NodeViewProps) {
     // text blocks it suggests (a page and a database page alike).
     // An empty to-do says what its "@" does, in English on a Korean screen
     // too, where a mention can be made.
-    data-placeholder={adapter.readOnly && !suggesting ? undefined : block.id === adapter.pagePlaceholderBlockId && !suggesting
+    // A page only read, or locked, has no caret and asks for nothing: only
+    // the blocks that name themselves do there.
+    data-placeholder={adapter.readOnly && !suggesting ? namesItself ? blockTypeReadPlaceholder(block.type) : undefined : block.id === adapter.pagePlaceholderBlockId && !suggesting
       ? blockItemText("block.pagePlaceholder")
       : block.type === "paragraph" && (suggesting || block.parentId && graphIndex.byId.get(block.parentId)?.type === "template")
         ? blockItemText("block.insertPlaceholder")
@@ -89,6 +93,7 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // A toggle with nothing in it, open or closed, draws its caret half clear
   // (EditorText .toggleCaret[data-empty]).
   const emptyToggle = toggle && !graphIndex.children.get(block.id)?.length;
+  const bullet = block.type === "bulleted_list_item" ? bulletGlyph(block, adapter.graph.blocks) : "";
   // A callout's icon stands at the frame's start and only its text finds its
   // direction (an English callout's icon on the right in a Hebrew frame);
   // one set to a direction turns over whole.
@@ -101,12 +106,13 @@ export function NativeTiptapTextView(props: NodeViewProps) {
       {/* Named by its own line's words (aria-labelledby its text, no label or
           tooltip of its own; an empty to-do's box has an empty name). */}
       <input type="checkbox" contentEditable={false} checked={block.content.checked === true} disabled={adapter.readOnly}
+        data-held-by-lock={heldByPageLock(adapter) ? "" : undefined}
         aria-labelledby={textId}
         onChange={event => adapter.updateBlock(block, { checked: event.currentTarget.checked })} />
       <TodoTaskLine adapter={adapter} block={block} run={controller.run}>{editable}</TodoTaskLine></div>
     : block.type === "numbered_list_item" ? <div className={styles.bullet}><NumberedMarker block={block} />{editable}</div>
     : block.type === "bulleted_list_item" ? <div className={styles.bullet}>
-      <span className={styles.bulletDot} aria-hidden="true" contentEditable={false} data-list-marker="">{bulletGlyph(block, adapter.graph.blocks)}</span>{editable}</div>
+      <span className={styles.bulletDot} aria-hidden="true" contentEditable={false} data-list-marker="" {...markAttributes(bullet)}>{bullet}</span>{editable}</div>
     : toggle ? <div className={block.type === "toggle" ? styles.toggle : styles.toggleHeading}
       data-level={block.type.startsWith("toggle_heading_") ? Number(block.type.at(-1)) : undefined}>
       <button type="button" contentEditable={false} className={`${styles.toggleCaret} ${block.content.collapsed === true ? "" : styles.toggleOpen}`}
@@ -115,7 +121,7 @@ export function NativeTiptapTextView(props: NodeViewProps) {
         data-leaves-handles=""
         aria-label={blockItemText(block.content.collapsed === true ? "toggle.open" : "toggle.close")}
         aria-expanded={block.content.collapsed !== true}
-        onClick={() => adapter.setToggleCollapsed(block, block.content.collapsed !== true)}>
+        onClick={() => adapter.setToggleCollapsed([block], block.content.collapsed !== true)}>
         <ToggleCaretIcon className={styles.toggleCaretIcon} size="tiny" aria-hidden="true" /></button>{editable}</div>
     : editable;
   return <NodeViewWrapper className={styles.textDirection} data-native-text-view

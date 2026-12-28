@@ -54,6 +54,15 @@ func (left *replicaFilesLeft) add(path string, bytes int64) {
 	left.Bytes += bytes
 }
 
+// less is it without a file that was counted.
+func (left replicaFilesLeft) less(file replicaLeftFile) replicaFilesLeft {
+	if !strings.HasSuffix(file.Path, storedFileAttributesSuffix) {
+		left.Files--
+	}
+	left.Bytes -= file.Bytes
+	return left
+}
+
 // and is both together, the one after the other.
 func (left replicaFilesLeft) and(more replicaFilesLeft) replicaFilesLeft {
 	return replicaFilesLeft{Files: left.Files + more.Files, Bytes: left.Bytes + more.Bytes, Seconds: left.Seconds + more.Seconds}

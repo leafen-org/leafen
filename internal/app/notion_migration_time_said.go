@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"time"
 
@@ -116,73 +115,83 @@ func notionMigrationLeftReason(estimate notionMigrationEstimate, now time.Time) 
 func notionMigrationLeftSay(language string, estimate notionMigrationEstimate, now time.Time) string {
 	switch {
 	case notionMigrationFaster(estimate, now):
-		return notionMigrationFasterSay(language, estimate, false)
+		return notionMigrationFasterSaid(estimate, false).in(language)
 	case estimate.ChangedAt > 0:
 		return estimate.Say
 	}
 	return ""
 }
 
-// notionMigrationFasterSay is the line for a run whose pace ends it well
+// notionMigrationFasterSaid is the line for a run whose pace ends it well
 // before the end said: which stage went faster; done, for one that ended so.
-func notionMigrationFasterSay(language string, estimate notionMigrationEstimate, done bool) string {
-	stage, ended := notionMigrationFasterStage(estimate)
-	if language == accountLanguageKo {
-		why := map[string][2]string{
-			notionMigrationStageReading:  {"Notion을 예상보다 빨리 읽고 있습니다", "Notion을 예상보다 빨리 읽었습니다"},
-			notionMigrationStageCreating: {"리펜에 예상보다 빨리 만들고 있습니다", "리펜에 예상보다 빨리 만들었습니다"},
-			notionMigrationStageComments: {"댓글을 예상보다 빨리 묻고 있습니다", "댓글을 예상보다 빨리 물었습니다"},
-		}
-		said := "지금까지 예상보다 빨리 진행됐습니다"
-		if words, ok := why[stage]; ok {
-			said = words[notionMigrationEndedIndex(ended)]
-		}
-		if done {
-			return fmt.Sprintf("말씀드린 것보다 일찍 끝났습니다 — %s.", said)
-		}
-		return fmt.Sprintf("말씀드린 것보다 일찍 끝날 것 같습니다 — %s. 남은 시간은 지금 속도대로 셉니다.", said)
-	}
-	why := map[string][2]string{
-		notionMigrationStageReading:  {"Notion is read faster than reckoned", "Notion was read faster than reckoned"},
-		notionMigrationStageCreating: {"making it in Leafen goes faster than reckoned", "making it in Leafen went faster than reckoned"},
-		notionMigrationStageComments: {"asking for the comments goes faster than reckoned", "asking for the comments went faster than reckoned"},
-	}
-	said := "it has gone faster than reckoned so far"
-	if words, ok := why[stage]; ok {
-		said = words[notionMigrationEndedIndex(ended)]
+func notionMigrationFasterSaid(estimate notionMigrationEstimate, done bool) saidWords {
+	why := saysPaceFastSoFar
+	switch stage, ended := notionMigrationFasterStage(estimate); {
+	case stage == notionMigrationStageReading && ended:
+		why = saysPaceWasFastReading
+	case stage == notionMigrationStageReading:
+		why = saysPaceFastReading
+	case stage == notionMigrationStageCreating && ended:
+		why = saysPaceWasFastMaking
+	case stage == notionMigrationStageCreating:
+		why = saysPaceFastMaking
+	case stage == notionMigrationStageComments && ended:
+		why = saysPaceWasFastComments
+	case stage == notionMigrationStageComments:
+		why = saysPaceFastComments
 	}
 	if done {
-		return fmt.Sprintf("It ended sooner than said — %s.", said)
+		return saysMigrationWasFasterLine(why)
 	}
-	return fmt.Sprintf("It looks to end sooner than said — %s. The time left goes by this pace.", said)
+	return saysMigrationFasterLine(why)
 }
 
-func notionMigrationEndedIndex(ended bool) int {
-	if ended {
-		return 1
+// notionMigrationSlowerSaid is the line for a later end: that it takes
+// longer and why, with no time of its own. How long it still takes is the
+// time left beside it — the run's one reckoning, which the window, the card,
+// the Completed row, the notice's head and the agent's next all say
+// (notionMigrationMinutesLeft); a count of its own here, taken at the change
+// and generous, stood next to it as a second time — "about 35 minutes more,
+// about 45 in all" over "about 22 minutes left" — and grew stale as the run
+// went on (2026-11-20). It says nothing where its counts weren't kept, as a
+// run's begun before they were.
+func notionMigrationSlowerSaid(estimate notionMigrationEstimate) saidWords {
+	why := saysPaceSlowMaking
+	switch estimate.Reason {
+	case "more_found":
+		if estimate.ReasonFound == 0 {
+			return saidWords{}
+		}
+		why = saysPaceMoreFound(saidCount(estimate.ReasonFound), saidCount(estimate.ReasonCounted))
+	case "slower_reading":
+		why = saysPaceSlowReading
+	case "slower_comments":
+		if estimate.ReasonCounted == 0 {
+			return saidWords{}
+		}
+		why = saysPaceSlowComments(estimate.ReasonCounted)
 	}
-	return 0
+	return saysMigrationSlowerLine(why)
 }
 
 // notionMigrationTimeNoticeTitle is the head of a run's one notice of its
 // time: later, or sooner, than said; done, as it ended.
-func notionMigrationTimeNoticeTitle(language string, faster, done bool) string {
-	words := [4]string{"The Notion move takes longer than said", "The Notion move looks to end sooner than said",
-		"The Notion move took longer than said", "The Notion move ended sooner than said"}
-	if language == accountLanguageKo {
-		words = [4]string{"Notion 옮기기가 말씀드린 것보다 오래 걸립니다", "Notion 옮기기가 말씀드린 것보다 일찍 끝날 것 같습니다",
-			"Notion 옮기기가 말씀드린 것보다 오래 걸렸습니다", "Notion 옮기기가 말씀드린 것보다 일찍 끝났습니다"}
+func notionMigrationTimeNoticeTitle(faster, done bool) saidWords {
+	switch {
+	case faster && done:
+		return saysMigrationWasFaster
+	case faster:
+		return saysMigrationFaster
+	case done:
+		return saysMigrationWasSlower
 	}
-	return words[notionMigrationEndedIndex(faster)+2*notionMigrationEndedIndex(done)]
+	return saysMigrationSlower
 }
 
 // notionMigrationNoticeHead is a notice's head with a run's time left (left
 // minutes, of a run share thousandths gone), or without one (left 0).
-func notionMigrationNoticeHead(language, title string, left, share int) string {
-	if words := notionMigrationLeftWords(language, left, share); words != "" {
-		return title + " · " + words
-	}
-	return title
+func notionMigrationNoticeHead(title saidWords, left, share int) saidWords {
+	return saidBeside(title, notionMigrationLeft(left, share))
 }
 
 // notionMigrationStageNoticeKinds are the stages whose ended notices carry
@@ -204,15 +213,21 @@ func keepNotionMigrationNoticeHeads(
 	changed, share := int64(0), notionMigrationTimeShare(estimate, now)
 	// A bundle's move says its tool where Notion's says Notion (bundle_source_words.go).
 	tool := moveSourceTool(app, migrationID)
-	set := func(kind, title, preview string) error {
-		title, preview = moveSourceSentence(title, tool), moveSourceSentence(preview, tool)
-		query := `UPDATE {{leafen_notifications}} SET [[title]]={:title}, [[updated_at]]={:now}
+	// A notice from before it kept what it says (noticeSaid) has its words alone.
+	set := func(kind string, title, line saidWords) error {
+		said := noticeSaying(title, line, tool)
+		words, err := json.Marshal(title)
+		if err != nil {
+			return err
+		}
+		query := `UPDATE {{leafen_notifications}} SET [[title]]={:title}, [[updated_at]]={:now},
+				[[preview_spans]]=CASE WHEN [[preview_spans]] LIKE '{"said":%' THEN json_set([[preview_spans]], '$.said.title', json({:words})) ELSE [[preview_spans]] END
 			WHERE [[id]]={:id} AND [[title]]<>{:title}`
-		params := dbx.Params{"id": appNoticeID("notion-migration-"+kind, migrationID, job.ID), "title": title, "now": now.UnixMilli()}
-		if preview != "" {
-			query = `UPDATE {{leafen_notifications}} SET [[title]]={:title}, [[preview]]={:preview}, [[updated_at]]={:now}
+		params := dbx.Params{"id": appNoticeID("notion-migration-"+kind, migrationID, job.ID), "title": said.titleIn(language, ""), "words": string(words), "now": now.UnixMilli()}
+		if !line.nothing() {
+			query = `UPDATE {{leafen_notifications}} SET [[title]]={:title}, [[preview]]={:preview}, [[preview_spans]]={:kept}, [[updated_at]]={:now}
 				WHERE [[id]]={:id} AND ([[title]]<>{:title} OR [[preview]]<>{:preview})`
-			params["preview"] = preview
+			params["preview"], params["kept"] = said.lineIn(language, ""), keptNoticeSaid(said)
 		}
 		result, err := app.DB().NewQuery(query).Bind(params).Execute()
 		if err != nil {
@@ -224,25 +239,25 @@ func keepNotionMigrationNoticeHeads(
 		return nil
 	}
 	for _, ended := range notionMigrationStageNoticeKinds {
-		title, _ := notionMigrationStageNoticeWords(language, ended, "")
-		if err := set("stage-"+ended, notionMigrationNoticeHead(language, title, left, share), ""); err != nil {
+		title, _ := notionMigrationStageNotice(ended, "")
+		if err := set("stage-"+ended, notionMigrationNoticeHead(title, left, share), saidWords{}); err != nil {
 			return err
 		}
 	}
 	if estimate.ChangedAt > 0 {
-		preview := ""
+		line := saidWords{}
 		switch {
 		case (left > 0 || done) && faster:
-			preview = notionMigrationFasterSay(language, estimate, done)
+			line = notionMigrationFasterSaid(estimate, done)
 		case left > 0:
-			preview = estimate.Say
+			line = notionMigrationSlowerSaid(estimate)
 		}
-		if err := set("later", notionMigrationNoticeHead(language, notionMigrationTimeNoticeTitle(language, faster, done), left, share), preview); err != nil {
+		if err := set("later", notionMigrationNoticeHead(notionMigrationTimeNoticeTitle(faster, done), left, share), line); err != nil {
 			return err
 		}
 	}
 	if changed > 0 {
-		noteWorkspaceNotices(map[[2]string]struct{}{{job.WorkspaceID, job.Owner}: {}})
+		noteWorkspaceNotices(app, map[[2]string]struct{}{{job.WorkspaceID, job.Owner}: {}})
 	}
 	return nil
 }
@@ -302,7 +317,7 @@ func retargetNotionMigrationNotices(app core.App, job storedJob, migrationID, pa
 		return err
 	}
 	if rows, err := result.RowsAffected(); err == nil && rows > 0 {
-		noteWorkspaceNotices(map[[2]string]struct{}{{job.WorkspaceID, job.Owner}: {}})
+		noteWorkspaceNotices(app, map[[2]string]struct{}{{job.WorkspaceID, job.Owner}: {}})
 	}
 	return nil
 }

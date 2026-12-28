@@ -25,6 +25,7 @@
     "pickDate": "تاریخ منتخب کریں",
     "untilAction": "اس تاریخ تک تصدیق کریں",
     "verified": "تصدیق شدہ",
+    "expired": "تصدیق ختم ہو گئی",
     "someone": "کسی",
     "verifiedUntil": "{{date}} تک",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> کی جانب سے بغیر اختتامی تاریخ کے تصدیق شدہ",

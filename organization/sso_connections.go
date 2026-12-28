@@ -119,7 +119,7 @@ func loadSSOManagementSnapshot(app core.App, authority leafen.SSOAuthority) (lea
 		}{}
 		if err := txApp.DB().NewQuery(`SELECT [[connection]].[[id]], [[connection]].[[name]], [[connection]].[[revision]]
 			FROM {{leafen_sso_connections}} [[connection]]
-			WHERE ` + leafen.SSOScopeSQL("[[connection]].[[id]]") + `
+			WHERE ` + leafen.SSOConnectionRowSQL("[[connection]].[[id]]") + ` AND ` + leafen.SSOScopeSQL("[[connection]].[[id]]") + `
 			ORDER BY lower([[connection]].[[name]]), [[connection]].[[id]]`).Bind(scope).All(&connections); err != nil {
 			return err
 		}
@@ -245,7 +245,7 @@ func renameSSOConnectionRoute(event *core.RequestEvent) error {
 	}
 	result, err := event.App.DB().NewQuery(`UPDATE {{leafen_sso_connections}}
 		SET [[name]] = {:name}, [[revision]] = [[revision]] + 1, [[updated_at]] = {:now}
-		WHERE [[id]] = {:id} AND [[name]] != {:name}`).Bind(dbx.Params{
+		WHERE [[id]] = {:id} AND [[name]] != {:name} AND ` + leafen.SSOConnectionRowSQL("[[id]]")).Bind(dbx.Params{
 		"name": name, "now": time.Now().UTC().UnixMilli(), "id": connectionID,
 	}).Execute()
 	if err != nil {
@@ -272,7 +272,10 @@ func renameSSOConnectionRoute(event *core.RequestEvent) error {
 func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 	user, _ := leafen.AuthenticatedUser(event)
 	connectionID := strings.TrimSpace(event.Request.PathValue("connectionId"))
-	err := event.App.RunInTransaction(func(txApp core.App) error {
+	remove := func(txApp core.App) error {
+		if err := requireSSOConnection(txApp, connectionID); err != nil {
+			return err
+		}
 		people, err := companyGroupsPeople(txApp, "[[group]].[[connection_id]]", connectionID)
 		if err != nil {
 			return err
@@ -306,8 +309,16 @@ func deleteSSOConnectionRoute(event *core.RequestEvent) error {
 		}
 		// Its groups went with it.
 		return leafen.CompanyPeopleChanged(txApp, people, groups, time.Now().UTC().UnixMilli())
-	})
-	if err != nil {
+	}
+	// A company's people log in by it: a key's call asks its person
+	// (internal/app/user_key_acting_ask.go).
+	if err := leafen.RehearseBeforeAsking(event, remove); err != nil {
+		return ssoAPIError(event, err, "delete-write")
+	}
+	if asked, err := leafen.AskBeforeActing(event); asked {
+		return err
+	}
+	if err := event.App.RunInTransaction(remove); err != nil {
 		return ssoAPIError(event, err, "delete-write")
 	}
 	return event.NoContent(http.StatusNoContent)
@@ -352,7 +363,8 @@ func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 	if edit.whole != nil {
 		goes = `[[user_id]] NOT IN (SELECT [[value]] FROM json_each({:joining}))`
 	}
-	err = event.App.RunInTransaction(func(txApp core.App) error {
+	change := func(txApp core.App) error {
+		administrators = []leafen.SSOConnectionAdministratorResponse{}
 		if err := requireSSOConnection(txApp, connectionID); err != nil {
 			return err
 		}
@@ -374,8 +386,16 @@ func setSSOConnectionAdministratorsRoute(event *core.RequestEvent) error {
 			FROM {{leafen_sso_connection_administrators}} [[admin]] JOIN {{users}} [[user]] ON [[user]].[[id]] = [[admin]].[[user_id]]
 			WHERE [[admin]].[[connection_id]] = {:id} ORDER BY lower([[user]].[[name]]), [[user]].[[id]]`).
 			Bind(dbx.Params{"id": connectionID}).All(&administrators)
-	})
-	if err != nil {
+	}
+	// Whom a connection's logins and people are in the hands of: a key's call
+	// asks its person every time (internal/app/user_key_acting_ask.go).
+	if err := leafen.RehearseBeforeAsking(event, change); err != nil {
+		return ssoAPIError(event, err, "administrators-write")
+	}
+	if asked, err := leafen.AskBeforeActing(event); asked {
+		return err
+	}
+	if err := event.App.RunInTransaction(change); err != nil {
 		return ssoAPIError(event, err, "administrators-write")
 	}
 	return event.JSON(http.StatusOK, map[string]any{"administrators": administrators})
@@ -432,7 +452,7 @@ func ssoAPIError(event *core.RequestEvent, err error, stage string) error {
 	case errors.Is(err, errCompanyGroupNameInvalid):
 		status, code, message = http.StatusBadRequest, leafen.ErrorCodeCompanyGroupNameInvalid, "Give the group a name of 1 to 100 characters."
 	case errors.Is(err, errCompanyGroupNameTaken):
-		status, code, message = http.StatusConflict, leafen.ErrorCodeCompanyGroupNameTaken, "Another group of this connection has this name."
+		status, code, message = http.StatusConflict, leafen.ErrorCodeCompanyGroupNameTaken, "Another group beside it has this name: the groups of one connection, or the server's own, each have their own."
 	case errors.Is(err, errCompanyGroupDirectoryOwned):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeCompanyGroupDirectoryOwned,
 			"The identity provider keeps this group and its people; change them there."

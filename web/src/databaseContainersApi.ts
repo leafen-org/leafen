@@ -18,6 +18,10 @@ import type { Session } from "./types";
  * and a view's "데이터베이스" ask so; a waiting view's "새
  * 데이터베이스" and a new database's starter windows don't. Here those visits are the
  * reader's on any device, as every visit-led list's are.
+ *
+ * `byName`: only those whose own name holds every word searched, none by some
+ * of its words nor by the place it sits in, where what is typed names a new
+ * database.
  */
 export function createDatabaseContainersApi() {
   return {
@@ -27,12 +31,13 @@ export function createDatabaseContainersApi() {
       queryValue: string,
       // `first`: sources to list before the rest, as a block's own under "추천"; `addsRows`: only those rows may be added to (no People), as a new database's starter asks;
       // `leadsHeld`: unsearched, those held in the pages the reader visited lead (above).
-      options: { cursor?: string; limit?: number; signal?: AbortSignal; first?: readonly string[]; addsRows?: boolean; leadsHeld?: boolean } = {},
+      options: { cursor?: string; limit?: number; signal?: AbortSignal; first?: readonly string[]; addsRows?: boolean; leadsHeld?: boolean; byName?: boolean } = {},
     ): Promise<DatabaseContainerPickerResponse> => {
       if (guestWorkspace(workspaceId)) return Promise.resolve({ items: [] });
       const query = new URLSearchParams({
         q: queryValue,
         limit: String(options.limit ?? 25), ...(options.addsRows ? { adds: "rows" } : {}), ...(options.leadsHeld ? { lead: "held" } : {}),
+        ...(options.byName ? { match: "name" } : {}),
       });
       if (options.cursor) query.set("cursor", options.cursor);
       if (options.first?.length) query.set("first", options.first.join(","));

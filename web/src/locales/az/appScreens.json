@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Fayl kimi saxlanılır",
       "lossExcalidraw": "Excalidraw rəsmləri",
       "lossExcalidrawWhy": "Fayl kimi saxlanılır",
+      "lossCellFiles": "Cədvəl xanalarındakı şəkillər və fayllar",
+      "lossCellFilesWhy": "Cədvəldən dərhal sonra yerləşdirilir",
+      "lossTitleFiles": "Vurğunun başlığındakı şəkillər və fayllar",
+      "lossTitleFilesWhy": "Vurğunun içində yuxarıya yerləşdirilir",
       "lossKept": "Leafen-in saxlamadığı fayllar (SVG, HTML, boş fayllar)",
       "lossKeptWhy": "Köçürülmür"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Sənəd açılır…",
+    "opening": "Redaktor açılır… Açıldıqdan sonra yazdıqlarınız yerinə yazılır.",
     "failed": "Bu sənəd açıla bilmədi.",
     "none": "Burada açmaq üçün səhifədəki HWP və ya HWPX faylına toxunun.",
     "page": "Səhifə {{at}} / {{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Fayl saxlanıla bilmədi. Yenidən cəhd edin.",
     "printFailed": "Çap edilə bilmədi. Yenidən cəhd edin.",
     "downloadFailed": "Fayl endirilə bilmədi. Yenidən cəhd edin.",
+    "linkNowhere": "Bu link nə veb səhifəyə, nə də e-poçt ünvanına aparır, ona görə burada açıla bilməz.",
     "savedAsHwpx": "Bu HWP tam şəkildə geri yazıla bilmədi, ona görə HWPX formatında saxlandı.",
     "noEditor": "Redaktor burada işə salına bilmədi, ona görə sənəd yalnız oxumaq üçün göstərilir.",
     "touch": "Toxunma ekranında əvvəlcə oxumaq üçün göstərilir.",
@@ -403,7 +409,11 @@
       "open": "Aç",
       "unknown": "Bu üsulla qorunan Hangul faylları burada hələ açılmır. Hancom Office-də parolu götürün, faylı yadda saxlayın və yenidən əlavə edin.",
       "distribution": "Bu .hwpx faylı paylanma üçün saxlanılıb, ona görə burada açıla bilməz. Onu endirin və Hancom Office-də açın.",
-      "short": "Bu fayl oxumaq üçün açıldı: parolu beş simvoldan qısa olduğu üçün onu həmin parolla yenidən yadda saxlamaq olmur."
+      "short": "Bu fayl oxumaq üçün açıldı: parolu beş simvoldan qısa olduğu üçün onu həmin parolla yenidən yadda saxlamaq olmur.",
+      "leftOff": "Fayl parolsuz yadda saxlanılacaq",
+      "leftOffWhat": "Bu format parolla kilidlənə bilmir, ona görə də yadda saxlanılmış fayl kimdədirsə, onu aça bilər.",
+      "cancel": "Ləğv et",
+      "download": "Endir"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown alətləri — Obsidian anbarı və ya Bear, Joplin, Craft, Roam və digərlərinin Markdown ixracı"
     },
     "markdownPick": "Markdown ixracını (.zip) yüklə",
-    "markdownLead": "Obsidian anbarı üçün anbar qovluğunu ZIP faylına yığın və onu seçin. Digər alətlərdə qeydlərinizi Markdown formatında ixrac edin (Bear: Export Notes › Markdown və ya TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), qovluğu ZIP faylına yığın və onu seçin.",
+    "markdownLead": "Obsidian anbarı üçün anbar qovluğunu ZIP faylına yığın və onu seçin. Digər alətlərdə qeydlərinizi Markdown formatında ixrac edin (Bear: Export Notes → Markdown və ya TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), qovluğu ZIP faylına yığın və onu seçin.",
     "markdownReading": "Qeydlər oxunur… {{done}} / {{total}}",
     "markdownAgain": "Bu ixrac əvvəllər buraya köçürülüb: yalnız o vaxtdan bəri dəyişənlər daxil edilir.",
     "obsidianAgain": "Bu anbar əvvəllər buraya köçürülüb: yalnız o vaxtdan dəyişənlər gəlir.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Çoxseçim kimi deyil, mətn kimi saxlanılır"
     },
     "siyuanPick": "SiYuan dəftərlərini yüklə (.zip)",
-    "siyuanLead": "İş sahəsinin data qovluğunu ZIP faylına yığın (harada olduğu SiYuan › Settings › About bölməsində göstərilir) və ya dəftərin Export › SiYuan .sy.zip ilə alınan faylını seçin. Hər dəftər bir səhifəyə çevrilir, sənədləri isə onun altında yerləşir.",
+    "siyuanLead": "İş sahəsinin data qovluğunu ZIP faylına yığın (harada olduğu SiYuan → Settings → About bölməsində göstərilir) və ya dəftərin Export → SiYuan .sy.zip ilə alınan faylını seçin. Hər dəftər bir səhifəyə çevrilir, sənədləri isə onun altında yerləşir.",
     "siyuanReading": "Sənədlər oxunur… {{total}} sənəddən {{done}}",
     "siyuanAgain": "Bu dəftərlər əvvəllər buraya köçürülüb: yalnız sonradan dəyişənlər daxil edilir.",
     "noSiyuan": "Bu ZIP-də SiYuan sənədi (.sy) yoxdur.",
@@ -476,7 +486,7 @@
     "evernotePick": "Evernote ixrac fayllarını (.enex) yüklə",
     "evernoteChosen_one": "{{count}} fayl",
     "evernoteChosen_other": "{{count}} fayl",
-    "evernoteLead": "Evernote-da: dəftərin ⋯ menyusu › Export notebook… › ENEX. Bir neçə dəftərin faylını birdən və ya onların ZIP faylını seçin. Hər dəftər bir verilənlər bazasına çevrilir.",
+    "evernoteLead": "Evernote-da: dəftərin ⋯ menyusu → Export notebook… → ENEX. Bir neçə dəftərin faylını birdən və ya onların ZIP faylını seçin. Hər dəftər bir verilənlər bazasına çevrilir.",
     "evernoteReading": "Qeydlər oxunur… {{done}}",
     "evernoteAgain": "Əvvəllər Evernote-dan buraya köçürülüb: bu dəftərlər həmin köçürməni davam etdirir.",
     "noEnex": "Onların arasında ENEX faylı yoxdur.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Saytın məkanları oxunur…",
     "noSpaces": "Bu hesab saytdakı heç bir məkanı oxuya bilmir.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "id.atlassian.com › Security › API tokens bölməsində API token yaradın — Confluence-i oxuya bilən məhdud icazəli token də uyğundur. Səhifələr, onların iyerarxiyası, qoşmalar və şərhlər köçürülür.",
+    "apiLead": "id.atlassian.com → Security → API tokens bölməsində API token yaradın — Confluence-i oxuya bilən məhdud icazəli token də uyğundur. Səhifələr, onların iyerarxiyası, qoşmalar və şərhlər köçürülür.",
     "siteMissing": "Əvvəlcə saytın ünvanını yazın.",
     "authFailed": "Confluence e-poçtu və API tokeni qəbul etmədi.",
     "siteFailed": "Həmin Confluence saytına çatmaq mümkün olmadı.",
@@ -512,7 +522,7 @@
     "pick": "Confluence ixracını (.zip) yüklə",
     "choose": "Fayl seç",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Confluence-də: Space settings › Export space › HTML. Bloq yazıları və şərhlər bu ixraca daxil deyil.",
+    "confluenceLead": "Confluence-də: Space settings → Export space → HTML. Bloq yazıları və şərhlər bu ixraca daxil deyil.",
     "go": "İdxal et",
     "reading_one": "İxrac oxunur… {{done}} / {{count}} səhifə",
     "reading_other": "İxrac oxunur… {{done}} / {{count}} səhifə",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "İxraca daxil edilməyib",
     "lossOutsideImage": "Digər saytlardan olan şəkillər",
     "lossOutsideImageWhy": "Ünvanlarına əlfəcin kimi saxlanılır",
-    "lossCellBlocks": "Cədvəl xanalarındakı şəkillər, siyahılar və kod",
-    "lossCellBlocksWhy": "Xanalarda yalnız mətn saxlanılır",
+    "lossCellBlocks": "Cədvəl xanalarındakı siyahılar, kod və cədvəllər",
+    "lossCellBlocksWhy": "Siyahılar və kod xananın mətni kimi saxlanılır, cədvəllər dərhal sonra yerləşdirilir",
+    "lossCellFiles": "Cədvəl xanalarındakı şəkillər və fayllar",
+    "lossCellFilesWhy": "Cədvəldən dərhal sonra yerləşdirilir",
+    "lossTitleFiles": "Vurğunun başlığındakı şəkillər və fayllar",
+    "lossTitleFilesWhy": "Vurğunun içində yuxarıya yerləşdirilir",
     "lossOtherPage": "Məkandan kənar səhifələrə linklər",
     "lossOtherPageWhy": "Mətn kimi saxlanılır",
     "lossResolvedComments": "Həll edilmiş şərhlər",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Sənəd açılır…",
-    "opening": "Redaktor açılır… O vaxta qədər yalnız oxumaq mümkündür.",
+    "opening": "Redaktor açılır… Açıldıqdan sonra yazdıqlarınız yerinə yazılır.",
     "failed": "Bu sənəd açıla bilmədi.",
     "none": "Burada açmaq üçün səhifədəki docx, xlsx və ya pptx faylına klikləyin.",
     "reading": "Yalnız oxumaq üçün",
@@ -663,6 +677,7 @@
     "downloadFailed": "Endirilə bilmədi",
     "undo": "Geri al",
     "redo": "Təkrar et",
+    "font": "Şrift",
     "openElsewhere": "Digər fayllar öz səhifələrindən açılır: bu pəncərə burada açdığınız faylı redaktə edir.",
     "pressWhere": "Basdığınız yer tapılmadı. Yazmaq istədiyiniz yerə basın.",
     "newElsewhere": "Yeni sənədlər Leafen-in Kitabxana → Sənədlər bölməsində “Yeni sənəd” ilə yaradılır: bu pəncərə yalnız burada açdığınız faylı redaktə edir.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Parol yanlışdır. Yenidən cəhd edin.",
     "sealedPassword": "Parol",
     "sealedOpen": "Aç",
-    "sealedUnknown": "Bu üsulla qorunan fayllar burada hələ açılmır. Word, Excel və ya PowerPoint-də parolu götürün, faylı yadda saxlayın və yenidən əlavə edin."
+    "sealedUnknown": "Bu üsulla qorunan fayllar burada hələ açılmır. Word, Excel və ya PowerPoint-də parolu götürün, faylı yadda saxlayın və yenidən əlavə edin.",
+    "sealedLeftOff": "Fayl parolsuz yadda saxlanılacaq",
+    "sealedLeftOffWhat": "Bu format parolla kilidlənə bilmir, ona görə də yadda saxlanılmış fayl kimdədirsə, onu aça bilər.",
+    "sealedCancel": "Ləğv et",
+    "sealedDownload": "Endir",
+    "refuses": {
+      "other": "Bunu burada etmək mümkün deyil.",
+      "protected": "Bu vərəq qorunur, buna görə dəyişdirilə bilməz.",
+      "workbook": "Bu faylın vərəqləri qorunub, ona görə onları əlavə etmək, köçürmək və ya adını dəyişmək mümkün deyil.",
+      "array": "Massiv düsturunun nəticəsinin bir hissəsini dəyişmək mümkün deyil. Dəyişmək üçün bütün massivi seçin.",
+      "arrayInTable": "Cədvəl bir neçə xananı dolduran massiv düsturunu saxlaya bilməz.",
+      "name": "Bu, düzgün ad və ya xana ünvanı deyil.",
+      "nameTaken": "Bu ad artıq istifadə olunur. Başqa ad daxil edin.",
+      "cutSize": "Kəsilmiş xanalar və yapışdırdığınız aralıq fərqli ölçüdədir. Bir xana və ya eyni ölçüdə aralıq seçin.",
+      "cutHidden": "Kəsilmiş xanaları filtrin gizlətdiyi sətirlərə yapışdırmaq mümkün deyil.",
+      "cutInside": "Kəsilmiş sətir və ya sütunları öz daxilinə daxil etmək mümkün deyil.",
+      "merged": "Bu, yalnız birləşdirilmiş bütün xanalar eyni ölçüdə olduqda işləyir.",
+      "pushedOff": "Bu, məzmunu olan xanaları vərəqdən kənara çıxarar.",
+      "tableShift": "Bu, bu vərəqdəki cədvəlin xanalarını sürüşdürər.",
+      "several": "Bu, bir neçə aralıq seçildikdə işləmir.",
+      "tooLarge": "Aralıq doldurmaq üçün çox böyükdür.",
+      "longFormula": "Düstur çox uzundur.",
+      "unchecked": "Burada yalnız ingilis dilinin yazılışı yoxlanılır. Digər dillərdəki mətn yoxlanılmadı."
+    },
+    "unlike": {
+      "gone": "Yadda saxlama bu redaktorun dəstəkləmədiklərini buraxır: {{things}}.",
+      "some": "Bu fayl bu redaktorun dəstəkləmədiyi funksiyalardan istifadə edir, ona görə yadda saxlama onun bir hissəsini buraxa bilər.",
+      "kept": "Bunlar bu redaktorda işləmir, amma faylda qalır: {{things}}.",
+      "things": {
+        "slicers": "dilimləyicilər",
+        "timelines": "zaman xətləri",
+        "model": "məlumat modeli və məlumat bağlantıları",
+        "formatting": "bəzi şərti formatlaşdırma",
+        "pivots": "bəzi svod cədvəlləri (dəyərləri qalır)",
+        "macros": "makroslar",
+        "controls": "forma elementləri və yerləşdirilmiş obyektlər",
+        "headerPictures": "başlıq və altlıqlardakı şəkillər",
+        "links": "digər fayllara linklər",
+        "sheets": "bəzi vərəqlər",
+        "charts": "bəzi diaqramlar",
+        "objects": "qruplaşdırılmış formalar və SmartArt kimi obyektlər",
+        "formulas": "bəzi düsturlar (dəyərləri qalır)",
+        "values": "oxuna bilməyən xana dəyərləri",
+        "other": "digər funksiyalar"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Server idarəetməsi → Kənardan giriş bölməsində Tailscale-i (pulsuz ictimai ünvan) aktivləşdirin: Leafen https ünvanı alır və bu ünvan da ona dəyişir.",
     "member": "Server administratoru Server idarəetməsi → Kənardan giriş bölməsini aktivləşdirəndə Leafen https ünvanı alır və bu ünvan da ona dəyişir. Ondan bunu etməsini xahiş edin.",
     "turnOn": "Kənardan girişi aktivləşdir"
+  },
+  "typedAhead": {
+    "notYet": "Redaktor açılır… Açıldıqdan sonra yapışdıra bilərsiniz.",
+    "where": "“{{words}}” sözünün hara gedəcəyi aydın deyil. İstədiyiniz yerə basın, oraya yazılacaq.",
+    "field": "Redaktor açıldıqdan sonra daxil ediləcək məzmun"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Fayl zədələnib və ya PowerPoint təqdimatı deyil.",
       "hangul": "Fayl zədələnib və ya Hangul sənədi deyil."
     },
-    "next": "Onu başqa bir tətbiqlə açmaq üçün endirin."
+    "next": "Onu başqa bir tətbiqlə açmaq üçün endirin.",
+    "partly": "Faylın bir hissəsi zədələnib, ona görə yalnız oxumaq üçün göstərilir. Zədələnmiş hissə görünməyə bilər."
   },
   "appFailure": {
     "codes": {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Window } from "@wailsio/runtime";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import type { WindowTabs } from "@/lib/windowTabs/tabs";
 import type { WindowSide } from "@/lib/windowTabs/windowSide";
 import { AllTabsList } from "./AllTabsList";
@@ -29,7 +30,7 @@ export function AllTabsWindow({ side }: { side: WindowSide }) {
   const close = useCallback(() => void side.all({ open: false, end: 0, foot: 0, tabs: "" }), [side]);
   if (!opened) return null;
   return (
-    <div onKeyDown={(event) => event.key === "Escape" && close()}>
+    <div onKeyDown={(event) => fieldEscape(event) && close()}>
       <AllTabsList key={opened.count} whole list={list} input={input} tabs={opened.tabs} onShow={(id) => void side.picked(id)} onClose={close} />
     </div>
   );

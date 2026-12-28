@@ -1,6 +1,8 @@
-import { compareGraphOrder, withDataSourceChange, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
+import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
 import { editorDescendantIds, removeEditorBlocks } from "@/components/editor/editorGraphModel";
 import { rowAsShown } from "@/lib/rowPlaceKept";
+import { withSourceWrite } from "@/lib/sourceWordsOver";
+import { valuesAsShown } from "@/lib/valueSteps";
 import { noteRowDrawnHere, noteRowGoneHere } from "@/lib/rowsGoneHere";
 import { propertyAsShown } from "@/lib/propertyBase";
 import { withDeletedDatabaseSourcesMarked } from "@/lib/deletedDatabaseSources";
@@ -21,7 +23,7 @@ function upsert<Item extends { id: string }>(items: readonly Item[], item: Item)
 // the row with those alone, and the row showed without its other values
 // while the change waited.
 function upsertRow(rows: ContentGraph["rows"], written: ContentGraph["rows"][number]): ContentGraph["rows"] {
-  const row = rowAsShown(written);
+  const row = rowAsShown({ ...written, values: valuesAsShown(written.values) });
   if (rows.some(({ id }) => id === row.id)) {
     return rows.map((held) => held.id === row.id ? { ...held, ...row, values: { ...held.values, ...row.values } } : held);
   }
@@ -194,11 +196,11 @@ function overlayOne(graph: ContentGraph, operation: GraphOperation, placing: Pla
     case "deleteBlock":
       return removeEditorBlocks(graph, [operation.deletion.blockId]).graph;
     case "upsertDataSource": {
-      // A write names only the fields it changes (withDataSourceChange); a
-      // new database written without a name has none.
+      // A write names only the fields it changes, its words over those read
+      // (sourceWordsOver.ts); a new database written without a name has none.
       const stored = graph.dataSources.find((source) => source.id === operation.dataSource.id)
         ?? { id: operation.dataSource.id, title: "" };
-      return { ...graph, dataSources: upsert(graph.dataSources, withDataSourceChange(stored, operation.dataSource)) };
+      return { ...graph, dataSources: upsert(graph.dataSources, withSourceWrite(stored, operation.dataSource)) };
     }
     case "deleteDataSource": {
       const { id } = operation.dataSourceDeletion;

@@ -10,6 +10,7 @@
   "editProperty": "Edit property",
   "verified": "Verified",
   "verifiedUntil": "Until {{date}}",
+  "verificationExpiredAgo": "Expired {{ago}}",
   "verifiedForTip": "Verified from {{start}} to {{end}} ({{time}}) by <name>{{name}}</name>",
   "verifiedOnTip": "Verified on {{date}} by <name>{{name}}</name>",
   "verificationFilterVerified": "Verified",

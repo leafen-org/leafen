@@ -51,12 +51,12 @@ func notionMigrationStageLinesLanguage(language string) string {
 
 // notionMigrationStageLineLeft is a running stage's line with its time left
 // (minutes; 0 for none), said by the share of its time gone (thousandths) as
-// the import window and the notices say it (notionMigrationLeftWords): a
+// the import window and the notices say it (notionMigrationLeft): a
 // running move is said as where it is and how long it still takes, so the
 // address goes in that line (2026-11-23: agents sent the time left at each
 // look, without the address).
 func notionMigrationStageLineLeft(language, stage string, minutes, share int) string {
-	return notionMigrationStageLineWith(language, stage, notionMigrationLeftWords(notionMigrationStageLinesLanguage(language), minutes, share))
+	return notionMigrationStageLineWith(language, stage, notionMigrationLeft(minutes, share).in(notionMigrationStageLinesLanguage(language)))
 }
 
 // notionMigrationStageLineWith is a stage's line with its time left said

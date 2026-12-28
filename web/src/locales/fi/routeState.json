@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Tätä työtilaa hallinnoi sovellus. Tämän sivun näkevät ne, jotka voivat käyttää sovellusta, ja heidät valitsee organisaation omistaja tai IT-ylläpitäjä.",
   "noAccessOpenApp": "Avaa lisäosa",
   "noAccessOpenPlatform": "Avaa sovellus",
+  "noAccessUnproven": "Osoitetta <name>{{account}}</name> ei ole vielä vahvistettu sinun osoitteeksesi, joten siihen lähetetty kutsu ei avaa sivuja sinulle. Tule sisään saamallasi kutsulinkillä tai pyydä sivun jakanutta henkilöä jakamaan se sinulle nimelläsi.",
   "noAccessAccount": "Kirjautunut sisään käyttäjänä <name>{{account}}</name>",
   "noAccessAddAccount": "Lisää toinen käyttäjätili",
   "requestAccess": "Pyydä käyttöoikeutta",

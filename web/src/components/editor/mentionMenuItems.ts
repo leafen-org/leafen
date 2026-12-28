@@ -129,11 +129,19 @@ export type MentionMenuQuery = {
   visited?: readonly MentionVisit[];
   /** The page the menu is on, which an empty menu's visits leave out (mentionLead.ts). */
   pageId?: string;
+  /** Whether its dates may remind: a comment's and an automation's have no reminder rows, so their dates say the day themselves. */
+  reminders?: boolean;
   /** The date the typed text names (`mentionTypedDate`), after "remind " for a reminder, once read. */
   typedDate?: { date: string; withTime: boolean; named: boolean; relative?: boolean; reminder: boolean } | null;
 };
 
 const DISTANCE_UNITS = [["Minutes", 1], ["Hours", 60], ["Days", 1440], ["Weeks", 7 * 1440], ["Months", 30 * 1440], ["Years", 365 * 1440]] as const;
+
+/** How many days after today a date's day is, fewer than none for one gone. */
+function daysAhead(date: string, now: Date) {
+  const [year, month, day] = date.slice(0, 10).split("-").map(Number);
+  return Math.round((new Date(year, month - 1, day).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+}
 
 /**
  * How far a date that counts from now is off, as its rows say it: "지금부터
@@ -145,8 +153,7 @@ const DISTANCE_UNITS = [["Minutes", 1], ["Hours", 60], ["Days", 1440], ["Weeks",
  * minute has begun).
  */
 function mentionDateDistance(typed: { date: string; withTime: boolean }, now: Date) {
-  const [year, month, day] = typed.date.slice(0, 10).split("-").map(Number);
-  const days = Math.round((new Date(year, month - 1, day).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+  const days = daysAhead(typed.date, now);
   const labels = blockItemLabels();
   if (!typed.withTime && Math.abs(days) <= 1) return days === 0 ? labels.mentionToday : days > 0 ? labels.mentionTomorrow : labels.mentionYesterday;
   const minutes = typed.withTime ? (new Date(typed.date).getTime() - now.getTime()) / 60_000 : days * 1440;
@@ -159,6 +166,9 @@ function mentionDateDistance(typed: { date: string; withTime: boolean }, now: Da
 // me — December 16, 2026", "2026年12月16日"); the others name it as the date
 // row does ("다음주 수요일", "El próximo miércoles", "Nächsten Mittwoch").
 const NEXT_WEEK_REMINDER_DATED = new Set(["en", "ja", "zh-Hans"]);
+
+/** From this many days on, a day's reminder says how far off it is rather than which day. */
+const FAR_REMINDER_DAYS = 7;
 
 function reminderDatesNextWeek() {
   return NEXT_WEEK_REMINDER_DATED.has(i18next.resolvedLanguage ?? i18next.language);
@@ -182,9 +192,13 @@ function reminderDatesNextWeek() {
  * counts from now or a part of a day says how far off it is on its reminder,
  * and on its date row once gone ("next week" → "다음주 금요일", its reminder
  * "지금부터 1주 후"; "last week" "지난주 금요일 — 1주 전"; "evening" "오늘 —
- * 오늘").
+ * 오늘"), and so does the reminder of a day a week off or more, however
+ * typed (on December 28 "2027-01-07" "지금부터 1주 후", "2027-01-10" "지금부터
+ * 2주 후"). Where no reminder is
+ * offered to say which day it is (`reminders`), a day ahead is named in full
+ * on its own row ("내일 — 2026년 12월 27일" in a comment).
  */
-function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, now = new Date()): (MentionItem & { kind: "date" })[] {
+function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, reminders: boolean, now = new Date()): (MentionItem & { kind: "date" })[] {
   const label = dateMentionLabel(typed.date, now, "relative");
   const ahead = typed.withTime ? new Date(typed.date).getTime() > now.getTime() : typed.date > civilDate(now).toString();
   const zone = typed.withTime ? { dateTimeZone: localTimeZone() } : {};
@@ -193,19 +207,21 @@ function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, now =
   // Tomorrow is "내일", not a day of next week, even on a Sunday: its
   // reminder names it in full (on a Sunday "@내일" and "@nov 16" are
   // "2026년 11월 16일", "@nov 17" "다음주 화요일").
-  const tomorrow = new Date(year, month - 1, day).getTime() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const away = daysAhead(typed.date, now), tomorrow = away === 1;
   const nextWeek = !tomorrow && Math.round((monday(new Date(year, month - 1, day)) - monday(now)) / 86_400_000) === 7;
   // A date that counts from now says how far off it is instead (mentionDateDistance).
   const distance = typed.relative ? mentionDateDistance(typed, now) : "";
+  const far = !typed.withTime && away >= FAR_REMINDER_DAYS ? mentionDateDistance(typed, now) : "";
   const reminder = { kind: "date" as const, id: "typed-reminder", label: blockItemText("mention.getReminder"),
-    description: distance || (typed.withTime || nextWeek && !reminderDatesNextWeek() ? label : dateMentionLabel(typed.date, undefined, "full")),
+    description: distance || far || (typed.withTime || nextWeek && !reminderDatesNextWeek() ? label : dateMentionLabel(typed.date, undefined, "full")),
     icon: "@", date: typed.date, ...zone, dateReminder: "0" };
   if (typed.reminder) return [reminder];
   const thisWeek = monday(new Date(year, month - 1, day)) === monday(now);
-  const description = ahead ? "" : distance || (!typed.withTime && (typed.named || thisWeek) ? dateMentionLabel(typed.date, now, "full") : "");
+  const whole = typed.withTime ? "" : dateMentionLabel(typed.date, now, "full");
+  const description = !ahead ? distance || (typed.named || thisWeek ? whole : "") : reminders || whole === label ? "" : whole;
   const date = { kind: "date" as const, id: "typed-date", label, description, ...(description ? { dashed: true } : {}),
     icon: "@", date: typed.date, ...zone };
-  return ahead ? [date, reminder] : [date];
+  return ahead && reminders ? [date, reminder] : [date];
 }
 
 /**
@@ -235,7 +251,7 @@ export function mentionGhostRest(query: string, item: MentionItem | MorePagesRow
 }
 
 export function mentionMenuItems({
-  mode, only, newPages, invite, guest, query, snapshot, searchedPeople, answeredPeople, searchedRows, visited = [], pageId, typedDate,
+  mode, only, newPages, invite, guest, query, snapshot, searchedPeople, answeredPeople, searchedRows, visited = [], pageId, reminders = true, typedDate,
 }: MentionMenuQuery): MentionItem[] {
   const q = query.trim().toLowerCase();
   // "@지금" is today at this minute in the person's time zone ("오늘 오전
@@ -279,12 +295,12 @@ export function mentionMenuItems({
   const dates: (MentionItem & { kind: "date" })[] = mode === "page_link" ? [] : !q
     ? [{ kind: "date", id: "today", label: blockItemLabels().mentionToday, description: mentionDateDescription(0), icon: "@", date: localIsoDate(0) }]
     : [
-        ...(day ? typedDateItems({ date: localIsoDate(day.offset), withTime: false, named: true, reminder: false }) : []),
+        ...(day ? typedDateItems({ date: localIsoDate(day.offset), withTime: false, named: true, reminder: false }, reminders) : []),
         ...(startsWord(["now", "지금", ...own.now]) ? [thisMinute] : []),
       ];
   // A date its parser reads takes the place of the words' rows, a date in
   // any format.
-  if (mode !== "page_link" && typedDate && !remindWord) dates.splice(0, dates.length, ...typedDateItems(typedDate));
+  if (mode !== "page_link" && typedDate && !remindWord) dates.splice(0, dates.length, ...typedDateItems(typedDate, reminders));
   else if (mode !== "page_link" && remindWord) {
     dates.push({ kind: "date", id: "remind-word", label: blockItemText("mention.getReminder"),
       description: mentionDateDescription(1), icon: "@", date: localIsoDate(1), dateReminder: "0" });

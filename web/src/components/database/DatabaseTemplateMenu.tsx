@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type {
   DatabaseToolbarTemplateMetadataWire,
@@ -98,7 +98,7 @@ export function DatabaseTemplateMenu({ open, onToggle, onClose, phone = false, .
   ) : null;
   return (
     <div className={`${styles.toolbarPopoverWrap} ${styles.newTemplateSplit}`} data-database-new-row>
-      <button type="button" className={styles.newTemplateButton} disabled={!writable}
+      <button type="button" className={styles.newTemplateButton} data-types-next="" disabled={!writable}
         onClick={() => onCreateRow(defaultTemplate?.id)}>
         <Plus size="small" /> {labels.toolbarNew}
       </button>
@@ -203,7 +203,10 @@ function TemplateMenuContent({ databaseTitle, templates, templatesRead, writable
     }
   }, { live: true });
   return <>
-    <div ref={headRef} className={styles.templateMenuHead}><span>{t("templateMenu.title")}</span><span {...ownWords()}>{databaseTitle}</span><GuideHelpButton place="templates" words="help" mark="regular" /></div>
+    <div ref={headRef} className={styles.templateMenuHead}>
+      <Trans t={t} i18nKey="templateMenu.titleFor" values={{ name: databaseTitle }} components={{ b: <span {...ownWords()} /> }} />
+      <GuideHelpButton place="templates" words="help" mark="regular" />
+    </div>
     {available.length >= TEMPLATE_FILTER_FROM ? <PageActionSearch className={styles.templateMenuFilter} label={t("templateMenu.filter")}
       value={query} inputRef={filterRef} marker="template-menu-filter" onChange={setQuery} /> : null}
     {shown.map((template, index) => (

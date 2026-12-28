@@ -455,6 +455,12 @@
   outline: none;
 }
 
+/* A row for who may only read the settings, dimmed as the view settings' are; one waiting on a change isn't. */
+.readOnlyRow {
+  cursor: default;
+  opacity: 0.4;
+}
+
 /* A view's sub-item options: 24 in from the panel and 21 under its head, each
    12px/500 name 16 over its picture (the display's 1 lower and 2 further in),
    a picture 11 over its choice or 9 over the line saying what it shows, that

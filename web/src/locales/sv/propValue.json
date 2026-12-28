@@ -8,6 +8,7 @@
   },
   "openRelation": "Öppna {{title}}",
   "openOrDownloadFile": "Öppna eller ladda ner {{name}}",
+  "computing": "Beräknar",
   "noAccess": "Ingen åtkomst",
   "formulaError": "Fel"
 }

@@ -107,8 +107,9 @@
     "workspaceMoved": "O espaço de trabalho desta página foi movido para outro servidor, então ela não pode ser editada aqui.",
     "workspaceSending": "O espaço de trabalho desta página está sendo movido para outro servidor, então ela não pode ser editada aqui.",
     "workspaceMoving": "Esta página está sendo movida para outro espaço de trabalho e não pode ser aberta por enquanto. Ela abre novamente assim que estiver lá.",
-    "movingBack": "Por enquanto, esta página só pode ser lida, pois blocos movidos entre ela e outra página estão presos no retorno. Nada foi perdido. Você poderá editar novamente quando eles voltarem; se continuarem presos por cerca de um dia, um administrador do servidor pode liberar a página em Administração do servidor → Backups.",
-    "workspaceMovingBack": "Por enquanto, esta página só pode ser lida, pois está presa no retorno de outro espaço de trabalho. Nada foi perdido. Você poderá editar novamente quando ela voltar; se continuar presa por cerca de um dia, um administrador do servidor pode liberá-la em Administração do servidor → Backups."
+    "movingBack": "Por enquanto, isto só pode ser lido, pois blocos ou uma base de dados movidos para outra página estão presos no retorno. Nada foi perdido. Você poderá editar novamente quando eles voltarem; se continuarem presos por cerca de um dia, um administrador do servidor pode liberá-los em Administração do servidor → Backups.",
+    "workspaceMovingBack": "Por enquanto, esta página só pode ser lida, pois está presa no retorno de outro espaço de trabalho. Nada foi perdido. Você poderá editar novamente quando ela voltar; se continuar presa por cerca de um dia, um administrador do servidor pode liberá-la em Administração do servidor → Backups.",
+    "databaseMovingBack": "Uma base de dados que estava sendo movida está presa no retorno, então ela não pode ser alterada por enquanto, e esta página não pode ser movida, duplicada, compartilhada nem excluída por inteiro. Nada foi perdido, e você ainda pode editar o texto e as outras bases de dados. Se ela continuar presa por cerca de um dia, um administrador do servidor pode liberá-la em Administração do servidor → Backups."
   },
   "offlinePill": {
     "label": "Offline",
@@ -120,6 +121,13 @@
     "retryHint": "Pressione para tentar conectar agora",
     "heldLabel": "Não salvo",
     "heldHint": "Clique para ver o aviso novamente"
+  },
+  "liveLost": {
+    "label": "Sem conexão em tempo real",
+    "tip": "Você está conectado ao servidor, mas as conexões em tempo real não abrem. O que você digita nesta página fica neste dispositivo e é enviado assim que uma abrir. Sua rede, ou um proxy à frente do servidor, pode estar bloqueando-as.",
+    "tipReadOnly": "Você está conectado ao servidor, mas as conexões em tempo real não abrem, então o que outras pessoas mudam não aparece na hora. Sua rede, ou um proxy à frente do servidor, pode estar bloqueando-as.",
+    "notice": "Sem conexão em tempo real · O que você digita nesta página fica neste dispositivo e é enviado quando houver uma",
+    "noticeReadOnly": "Sem conexão em tempo real · O que outras pessoas mudam não aparece na hora"
   },
   "unsavedMark": {
     "saving": "Salvando…",

@@ -373,12 +373,16 @@ func hostsWithin(call Call, up func()) map[string]HostFunc {
 	hosts := make(map[string]HostFunc, len(call.Hosts))
 	for name, host := range call.Hosts {
 		hosts[name] = func(ctx context.Context, payload []byte) ([]byte, error) {
+			under := ctx
+			of, is := ctx.Value(longerKey{}).(*longer)
 			if began.IsZero() {
 				up()
-				began = time.Now()
+				if began = time.Now(); is {
+					// As the module itself counts: from its start, not from this.
+					began = of.until(0).Add(-timeout)
+				}
 			}
-			under := ctx
-			if of, is := ctx.Value(longerKey{}).(*longer); is && !call.Long {
+			if is && !call.Long {
 				under = of.under
 				ctx = withLonger(ctx, under, func(lasts time.Duration) time.Time {
 					if !call.Until.IsZero() {

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
@@ -46,6 +47,9 @@ type databasePropertyTrashTarget struct {
 	WorkspaceID  string `db:"workspace_id"`
 	DeletedAt    int64  `db:"deleted_at"`
 	Deleting     int    `db:"deleting"`
+	// Undone says its making is undone: no one deletes it
+	// (database_property_undone.go).
+	Undone bool `db:"-"`
 }
 
 func loadDatabasePropertyTrashTarget(app core.App, pageID, propertyID string) (databasePropertyTrashTarget, error) {
@@ -76,6 +80,10 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 	if target.Type == graphValueTypeTitle {
 		return errDatabasePropertyInUse
 	}
+	// A restricted property goes only for whoever may edit it, however it is asked.
+	if err := refuseRestrictedPropertyEdit(app, actorID, target.ID); err != nil {
+		return err
+	}
 	if role, err := databaseTaskRoleProperty(app, target.DataSourceID, target.ID); err != nil {
 		return err
 	} else if role {
@@ -96,49 +104,63 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 		}
 		return err
 	}
-	// A property of the dependency pair takes the other with it and turns
-	// dependencies off (database_property_trash_pairs.go); a Verification
-	// takes its Owner, and an Owner its Verification
-	// (database_verification_pair.go).
-	partner, err := databaseDependencyPartnerOn(app, target.DataSourceID, target.ID)
+	along, err := loadDatabasePropertyAlong(app, target, actorID)
 	if err != nil {
 		return err
 	}
-	verificationPartner, err := verificationPartnerTaken(app, target, actorID)
-	if err != nil {
-		return err
+	deletedBy := actorID
+	if target.Undone {
+		deletedBy = databasePropertyDeletedByNoOne
 	}
-	// The other side of a two-way relation to its own database goes too
-	// (database_property_trash_self_pairs.go).
-	selfPartner, err := databaseSelfRelationPartnerOf(app, target)
-	if err != nil {
-		return err
-	}
-	for _, propertyID := range []string{target.ID, partner, verificationPartner, selfPartner} {
-		if propertyID == "" {
-			continue
-		}
+	for _, propertyID := range append([]string{target.ID}, along.ids()...) {
 		if _, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_database_property_trash}}
 				([[property_id]], [[owner]], [[workspace_id]], [[deleted_by]], [[deleted_at]], [[deleting]])
-			VALUES ({:propertyId}, {:owner}, {:workspaceId}, {:actorId}, {:now}, 0)
+			VALUES ({:propertyId}, {:owner}, {:workspaceId}, {:deletedBy}, {:now}, 0)
 			ON CONFLICT ([[property_id]]) DO NOTHING
 		`).Bind(dbx.Params{
 			"propertyId": propertyID, "owner": target.Owner, "workspaceId": target.WorkspaceID,
-			"actorId": actorID, "now": now.UnixMilli(),
+			"deletedBy": deletedBy, "now": now.UnixMilli(),
 		}).Execute(); err != nil {
 			return err
 		}
 	}
-	if selfPartner != "" {
+	if along.selfRelation != "" {
 		if err := turnDatabaseSubitemsOffForPair(app, target); err != nil {
 			return err
 		}
 	}
-	if partner != "" {
+	if along.dependency != "" {
 		return turnDatabaseDependenciesOffKeepingPair(app, target, now)
 	}
 	return nil
+}
+
+// databasePropertyAlong are the properties of its own database that go to
+// Deleted properties with one, "" where there is none.
+type databasePropertyAlong struct{ dependency, verification, selfRelation string }
+
+func (along databasePropertyAlong) ids() []string {
+	return slices.DeleteFunc([]string{along.dependency, along.verification, along.selfRelation}, func(id string) bool { return id == "" })
+}
+
+func loadDatabasePropertyAlong(app core.App, target databasePropertyTrashTarget, actorID string) (databasePropertyAlong, error) {
+	along := databasePropertyAlong{}
+	var err error
+	// A property of the dependency pair takes the other with it and turns
+	// dependencies off (database_property_trash_pairs.go); a Verification
+	// takes its Owner, and an Owner its Verification
+	// (database_verification_pair.go).
+	if along.dependency, err = databaseDependencyPartnerOn(app, target.DataSourceID, target.ID); err != nil {
+		return along, err
+	}
+	if along.verification, err = verificationPartnerTaken(app, target, actorID); err != nil {
+		return along, err
+	}
+	// The other side of a two-way relation to its own database goes too
+	// (database_property_trash_self_pairs.go).
+	along.selfRelation, err = databaseSelfRelationPartnerOf(app, target)
+	return along, err
 }
 
 // restoreDatabaseProperty brings a deleted property back, with the other of
@@ -161,7 +183,7 @@ func restoreDatabasePropertyWith(app core.App, target databasePropertyTrashTarge
 	}
 	restored := []databaseRelationPartner{{ID: target.ID, DataSourceID: target.DataSourceID, PageID: target.PageID}}
 	if paired {
-		if err := refuseUnderHold(app, partner.PageID); err != nil {
+		if err := refuseUnderHoldOf(app, partner.PageID, partner.DataSourceID); err != nil {
 			return err
 		}
 		restored = append(restored, partner)
@@ -221,7 +243,7 @@ func databasePropertyDeletionRequestID(propertyID string) string {
 // listDatabaseDeletedProperties lists a window of a source's deleted
 // properties in the order they were deleted (라, 가, 나, 다 deleted are
 // listed so, the other side taken along after the one deleted), from the
-// cursor on;
+// cursor on, without those whose making was undone (database_property_undone.go);
 // next goes on from there, "" once all are listed.
 func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor string) ([]databaseDeletedProperty, string, error) {
 	after, err := decodeTimeIDCursor(cursor)
@@ -243,14 +265,14 @@ func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor st
 		FROM {{leafen_database_property_trash}} AS [[trash]]
 		JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[id]] = [[trash]].[[property_id]]
 		WHERE [[property]].[[page_id]] = {:pageId} AND [[property]].[[data_source_id]] = {:sourceId}
-			AND [[trash]].[[deleting]] = 0
+			AND [[trash]].[[deleting]] = 0 AND [[trash]].[[deleted_by]] != {:noOne}
 			AND ({:afterId} = '' OR [[trash]].[[deleted_at]] > {:afterAt}
 				OR ([[trash]].[[deleted_at]] = {:afterAt} AND [[trash]].rowid > CAST({:afterId} AS INTEGER)))
 		ORDER BY [[trash]].[[deleted_at]], [[trash]].rowid
 		LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"pageId": pageID, "sourceId": dataSourceID, "afterAt": after.At, "afterId": after.ID,
-		"limit": databaseDeletedPropertiesWindow + 1,
+		"limit": databaseDeletedPropertiesWindow + 1, "noOne": databasePropertyDeletedByNoOne,
 	}).All(&stored); err != nil {
 		return nil, "", err
 	}
@@ -302,11 +324,15 @@ func enforceDatabasePropertyTrashBoundary(app core.App, operations []graphOperat
 }
 
 // importDatabasePropertyTrashState keeps an imported property in Deleted
-// properties as the archive had it; the importer becomes who deleted it.
-func importDatabasePropertyTrashState(app core.App, propertyID, actorID, deletedAt string) error {
+// properties as the archive had it; the importer becomes who deleted it, or
+// no one where its making was undone.
+func importDatabasePropertyTrashState(app core.App, propertyID, actorID, deletedAt string, undone bool) error {
 	deleted, err := time.Parse(time.RFC3339Nano, deletedAt)
 	if err != nil {
 		return workspaceImportInputError()
+	}
+	if undone {
+		actorID = databasePropertyDeletedByNoOne
 	}
 	_, err = app.DB().NewQuery(`
 		INSERT INTO {{leafen_database_property_trash}}

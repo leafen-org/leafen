@@ -91,7 +91,7 @@ func mcpLocatedViewFetchConfig(app core.App, authority mcpAuthority, location mc
 	if opens, err := mcpSourceOpens(app, authority, source.PageID, source.ID); err != nil || !opens {
 		return nil, false, err
 	}
-	properties, _, err := loadMCPDataSourceSchema(app, source, authority.PrincipalID)
+	properties, _, err := loadMCPDataSourceSchema(app, source, authority)
 	if err != nil {
 		return nil, false, err
 	}

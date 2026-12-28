@@ -12,7 +12,7 @@ import (
 // A date cell a CSV import or merge reads keeps its value: an import never
 // drops what the person brought. Besides the forms Notion's import infers a
 // date from (workspaceImportCSVDateTime) and the days a column chosen as a
-// date takes (parseWorkspaceImportCSVDate), it reads a date as Leafen's and
+// date takes (workspaceImportCSVISODay, parseWorkspaceImportCSVDate), it reads a date as Leafen's and
 // Notion's Markdown & CSV exports write one (workspace_export_document_dates.go),
 // so an exported table edited and merged back keeps its dates: a day in
 // words or numbers — "December 31, 2026", "Dec 31, 2026", "2026년 12월 31일",
@@ -105,8 +105,8 @@ func workspaceImportCSVOffsetText(offset int) string {
 // keeps that fixed clock and no zone, and so does one with no named zone to
 // keep (the server's clock, personLocation); with no clock a time is kept as
 // written.
-func workspaceImportCSVDate(value string, clock *time.Location, dayFirst bool) (string, string, string, bool) {
-	start, end, ok := workspaceImportCSVDateEnds(value, dayFirst)
+func workspaceImportCSVDate(value string, clock *time.Location, order workspaceImportCSVDayOrder) (string, string, string, bool) {
+	start, end, ok := workspaceImportCSVDateEnds(value, order)
 	if !ok || clock == nil {
 		return start, end, "", ok
 	}
@@ -137,15 +137,13 @@ func workspaceImportCSVOnClock(text string, clock *time.Location) string {
 	return wall.Format(time.RFC3339)
 }
 
-func workspaceImportCSVDateEnds(value string, dayFirst bool) (string, string, bool) {
+func workspaceImportCSVDateEnds(value string, order workspaceImportCSVDayOrder) (string, string, bool) {
 	parts := strings.Split(strings.TrimSpace(value), "→")
 	if len(parts) > 2 {
 		return "", "", false
 	}
-	if dayFirst {
-		for index := range parts {
-			parts[index] = workspaceImportCSVDayFirst(parts[index])
-		}
+	for index := range parts {
+		parts[index] = workspaceImportCSVInOrder(parts[index], order)
 	}
 	start, ok := workspaceImportCSVDateEnd(parts[0])
 	if !ok {
@@ -188,22 +186,18 @@ func workspaceImportCSVEndTime(value, start string) (string, bool) {
 	return end + start[clock:], true
 }
 
-// workspaceImportCSVDayFirst writes a day of two numbers day first
-// ("05/03/2026" is 5 March, "05.03.26" too) year first, so the readers below
-// — which take a day of two numbers month first, as Notion's import does —
-// keep the day a column read day first holds (workspace_import_csv_day_order.go:
-// a column whose cells settle it, a property shown "일/월/년", a screen that
-// writes days so). One that can't be day first is left.
-func workspaceImportCSVDayFirst(text string) string {
-	day, month, year, ok := workspaceImportCSVTwoNumberDay(text)
-	if !ok {
+// workspaceImportCSVInOrder writes a day of two numbers and a year
+// ("05/03/2026", "05.03.26") as the day its column's order reads
+// (workspace_import_csv_day_order.go: the one its cells settle, a property
+// shown "일/월/년", a screen that writes days so), so the readers below keep
+// it: "2026-03-05" in a column read day first. One no order makes a day of is
+// left.
+func workspaceImportCSVInOrder(text string, order workspaceImportCSVDayOrder) string {
+	day, ok := workspaceImportCSVNumbersOfDay(text)
+	if !ok || day.in(order) == "" {
 		return text
 	}
-	if _, ok := workspaceImportCSVDateFromParts(year, month, day); !ok {
-		return text
-	}
-	rest := workspaceImportCSVDayMonthPattern.FindStringSubmatch(strings.TrimSpace(text))[6]
-	return fmt.Sprintf("%04d/%02d/%02d%s", year, month, day, rest)
+	return day.in(order) + day.rest
 }
 
 // workspaceImportCSVDateEnd reads one end of a date: its day, or its day and
@@ -214,6 +208,9 @@ func workspaceImportCSVDateEnd(value string) (string, bool) {
 		return "", false
 	}
 	if read, ok := workspaceImportCSVDateTime(raw); ok {
+		return read, true
+	}
+	if read, ok := workspaceImportCSVISODay(raw); ok {
 		return read, true
 	}
 	words, offset, named := raw, 0, false

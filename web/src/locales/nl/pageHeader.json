@@ -25,6 +25,7 @@
     "pickDate": "Datum kiezen",
     "untilAction": "Verifiëren tot deze dag",
     "verified": "Geverifieerd",
+    "expired": "Geverifieerd verlopen",
     "someone": "iemand",
     "verifiedUntil": "Tot {{date}}",
     "verifiedIndefinitelyTip": "Geverifieerd door <name>{{name}}</name> zonder einddatum",

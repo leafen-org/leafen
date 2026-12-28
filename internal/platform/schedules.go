@@ -82,6 +82,10 @@ func (manifest Manifest) checkSchedules() error {
 // goes by the checks of the server that is on, never by one's that stopped.
 func (service *Service) startSchedules() {
 	ctx := service.openings.Now()
+	if ctx.Err() != nil {
+		// platform.db isn't open: under maintenance, the apps have nothing to settle or run.
+		return
+	}
 	ctx.Once(func() {
 		// What came back from a backup is settled before anything of the apps
 		// runs, or a request is answered (restored_marks.go).
@@ -122,6 +126,8 @@ func (service *Service) startSchedules() {
 								service.clearHooks(ctx)
 								service.clearLostEvents(ctx)
 								service.doFilesLeft(ctx)
+								// Who asked for a part hears of what the server has for it since, however it came (explain.go).
+								service.ServerSet(ctx, "")
 								service.endNobody(ctx)
 								// The actions apps keep running, and their stores' keys that ran out (live.go).
 								service.keepLongRuns(ctx)
@@ -175,14 +181,24 @@ func (service *Service) startSchedules() {
 	})
 }
 
-// queueDue queues what came due since the last time it looked.
+// queueDue queues what came due since the last time it looked. The minute is
+// written down while an app that runs has a schedule, for a server that was off
+// to find what came due meanwhile. With no schedule there is nothing to find:
+// written all the same, it was the one thing a server nobody used wrote, twice a
+// minute with what the write of it takes, and each was sent to its replica.
 func (service *Service) queueDue(ctx context.Context, now time.Time) {
 	db, minute := service.records(), now.Truncate(time.Minute)
-	last, looked := "", minute.Add(-time.Minute)
+	service.looked.mu.Lock()
+	defer service.looked.mu.Unlock()
+	last, looked, written := "", service.looked.at, false
 	if err := db.QueryRowContext(ctx, `SELECT at FROM schedule_clock WHERE id = 1`).Scan(&last); err == nil {
-		if at, err := time.Parse(time.RFC3339, last); err == nil {
+		if at, err := time.Parse(time.RFC3339, last); err == nil && looked.IsZero() {
 			looked = at
 		}
+		written = true
+	}
+	if looked.IsZero() {
+		looked = minute.Add(-time.Minute)
 	}
 	// What came due while nothing looked — the server, or its platform, was
 	// off: it is looked at each minute it runs, a batch of runs under way or
@@ -193,17 +209,32 @@ func (service *Service) queueDue(ctx context.Context, now time.Time) {
 	if !looked.Before(minute) {
 		return
 	}
+	scheduled := false
 	for _, app := range service.installedApps() {
 		if !app.runs() {
 			continue
 		}
 		for _, each := range app.manifest.Schedules {
+			scheduled = true
 			service.queueSchedule(ctx, app, each, looked, minute)
 		}
 	}
-	_, _ = db.ExecContext(ctx, `INSERT INTO schedule_clock (id, at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at`, stamp(minute))
+	service.looked.at = minute
+	if scheduled {
+		_, _ = db.ExecContext(ctx, `INSERT INTO schedule_clock (id, at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at`, stamp(minute))
+	} else if written {
+		// Left behind, it would have the first schedule an app brings look back past the app.
+		_, _ = db.ExecContext(ctx, `DELETE FROM schedule_clock`)
+	}
 	// A piece a minute of those past their days (pieces.go).
 	_ = deleteOnePiece(ctx, db, "schedule_runs", `due_at < ?`, stamp(now.Add(-runsKept)))
+}
+
+// scheduleLook is the minute the schedules were last looked at, had by who looks:
+// their loop, or a try that goes on in time (try_time.go).
+type scheduleLook struct {
+	mu sync.Mutex
+	at time.Time
 }
 
 // dueIn is the latest minute after looked, up to minute, a schedule comes due at on a clock.

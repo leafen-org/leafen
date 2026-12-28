@@ -1,4 +1,5 @@
 import { useMemo, type Ref } from "react";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import type { TextSpan } from "@/lib/types";
 import { RichTextCellEditor, type RichTextCellHandle } from "@/components/database/RichTextCellEditor";
 import { commentBoxSends, useDisplayPreferences } from "@/lib/displayPreferences";
@@ -102,7 +103,7 @@ export function CommentRichField({
           onSubmit();
           return true;
         }
-        if (event.key === "Escape") {
+        if (fieldEscape(event)) {
           if (onEscape?.()) {
             event.stopPropagation();
             return true;

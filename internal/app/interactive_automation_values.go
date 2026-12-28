@@ -30,11 +30,7 @@ func evaluateInteractiveAutomationValue(
 		}
 		return append(json.RawMessage(nil), value...), nil
 	case "trigger_property":
-		value, ok := triggerValues[expression.PropertyID]
-		if !ok {
-			return nil, automationNotFound("propertyId names a property the page that set off the run has no value of")
-		}
-		return append(json.RawMessage(nil), value...), nil
+		return formulas.triggerPropertyValue(expression.PropertyID, triggerValues)
 	case "execution_time":
 		value, _ := json.Marshal(executionTime.Format(time.RFC3339Nano))
 		return value, nil

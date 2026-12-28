@@ -11,7 +11,9 @@ import {
   type PdfValue,
 } from "./pdfDocument";
 import { ImportOutputBudget } from "./importOutputBudget";
+import type { PdfLetterReader } from "./pdfCompositeCodes";
 import { loadPdfFont, type PdfFont } from "./pdfFonts";
+import { pdfLetters } from "./pdfLetters";
 
 /**
  * Turns a PDF's text into the block Markdown the workspace importer reads,
@@ -27,6 +29,8 @@ type Run = { text: string; x: number; y: number; endX: number; size: number; spa
 type Line = { text: string; y: number; size: number; endX: number };
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+/** A font the file names and doesn't have, or has broken. */
+const UNREAD_FONT: PdfFont = { decode: () => [], unread: true };
 // A page is read up to this many drawing operations, and forms inside forms
 // this deep: what lies past them — a page denser than any document's, forms
 // nested past reason — is left out and counted, never silently.
@@ -55,8 +59,10 @@ class PageReader {
   private operations = 0;
   runs: Run[] = [];
   omitted = 0;
+  /** Words stand on the page whose letters nothing in the file says. */
+  unread = false;
 
-  constructor(private readonly document: PdfDocument) {}
+  constructor(private readonly document: PdfDocument, private readonly letters: PdfLetterReader) {}
 
   private font(resources: PdfDict | undefined, name: string) {
     if (!resources) return Promise.resolve(null);
@@ -65,7 +71,7 @@ class PageReader {
     let font = cache.get(name);
     if (!font) {
       const dict = this.document.dict(this.document.dict(resources.get("Font"))?.get(name));
-      font = dict ? loadPdfFont(this.document, dict).catch(() => null) : Promise.resolve(null);
+      font = dict ? loadPdfFont(this.document, dict, this.letters).catch(() => UNREAD_FONT) : Promise.resolve(UNREAD_FONT);
       cache.set(name, font);
     }
     return font;
@@ -91,11 +97,13 @@ class PageReader {
     };
     const show = (bytes: Uint8Array) => {
       if (!font || size === 0) return;
+      if (font.unread && bytes.length) this.unread = true;
       const start = multiply(tm, ctm);
       const scale = Math.hypot(start[2], start[3]) * size;
       let text = "";
       for (const glyph of font.decode(bytes)) {
         text += glyph.text;
+        if (glyph.lost) this.unread = true;
         const advance = (glyph.width / 1000 * size + tc + (glyph.space ? tw : 0)) * tz;
         tm = multiply([1, 0, 0, 1, advance, 0], tm);
       }
@@ -299,9 +307,10 @@ function paragraphsToMarkdown(pages: Line[][]) {
  * Reads a PDF's text as block Markdown — every page, or
  * FileImportTooLargeError once its text is larger than Leafen imports — and
  * how many parts were left out (a page past its operations, a form nested
- * too deep or drawing itself).
+ * too deep or drawing itself), and the pages, by number, with words in a font
+ * whose letters nothing says: those words are left out, never guessed.
  */
-export async function pdfToImportMarkdown(blob: Blob): Promise<{ markdown: string; omitted: number }> {
+export async function pdfToImportMarkdown(blob: Blob, letters: PdfLetterReader = pdfLetters): Promise<{ markdown: string; omitted: number; unreadPages: number[] }> {
   const document = await PdfDocument.open(new Uint8Array(await blob.arrayBuffer()));
   const list = pageList(document);
   // A file with no page in it is broken, not a scan: a scanned document has
@@ -310,16 +319,25 @@ export async function pdfToImportMarkdown(blob: Blob): Promise<{ markdown: strin
   const pages: Line[][] = [];
   const budget = new ImportOutputBudget();
   let omitted = 0;
+  const unreadPages: number[] = [];
+  // A collection's letters that don't come stop the reading: its words are no unread ones.
+  const kept: { failure?: unknown } = {};
+  const asked: PdfLetterReader = (collection) => letters(collection).catch((failure: unknown) => {
+    kept.failure = failure;
+    throw failure;
+  });
   for (const [index, page] of list.entries()) {
-    const reader = new PageReader(document);
+    const reader = new PageReader(document, asked);
     await reader.read(await pageContent(document, page.dict), page.resources, IDENTITY, 0);
+    if ("failure" in kept) throw kept.failure;
     const lines = pageLines(reader.runs);
     budget.add(lines.reduce((sum, line) => sum + line.text.length + 2, 0));
     pages.push(lines);
     omitted += reader.omitted;
+    if (reader.unread) unreadPages.push(index + 1);
     if (index % 10 === 9) await new Promise((resolve) => setTimeout(resolve, 0));
   }
   const markdown = paragraphsToMarkdown(pages);
-  if (!markdown.trim()) throw new PdfReadError("no_text");
-  return { markdown, omitted };
+  if (!markdown.trim()) throw new PdfReadError(unreadPages.length ? "unread" : "no_text");
+  return { markdown, omitted, unreadPages };
 }

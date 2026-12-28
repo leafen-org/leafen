@@ -1,3 +1,4 @@
+import { namedSending } from "../../../shared-web/src/signedInRequests";
 import { loadSession } from "./authSessionStore";
 import { profileAt, reachedAt } from "./profileRegistry";
 import { checkServerKey } from "./serverKeyPin";
@@ -57,9 +58,9 @@ async function codeFrom({ profile, address }: KnownServer): Promise<string> {
     if (!session?.token) return "";
     // The sign-in is shown to the server it is for alone.
     await checkServerKey(address);
-    const answer = await fetch(new URL("/api/leafen/v1/account/device-codes", address), {
+    const answer = await fetch(new URL("/api/leafen/v1/account/device-codes", address), namedSending({
       method: "POST", headers: { authorization: `Bearer ${session.token}` }, cache: "no-store",
-    });
+    }));
     const made = answer.ok ? await answer.json() as { code?: unknown } : null;
     return typeof made?.code === "string" ? made.code : "";
   } catch {

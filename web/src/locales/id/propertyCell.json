@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Tambahkan file atau gambar",
   "buttonExecutionFailed": "Tidak dapat menjalankan tombol",
+  "buttonExecutionPropertyClosed": "Tombol ini menggunakan properti yang tidak dapat Anda lihat atau ubah, jadi tombol tidak berjalan. Minta seseorang yang memiliki akses penuh ke database untuk membuka properti itu bagi Anda.",
   "buttonExecutionRefused": "Properti tombol ini memiliki tindakan yang tidak dapat dijalankan. Periksa di Edit properti.",
   "buttonExecutionTargetMissing": "Database atau halaman yang dituju tindakan properti tombol ini tidak ada di sini. Pilih lagi di Edit properti.",
   "calendarWeekdays": {

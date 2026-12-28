@@ -1,4 +1,5 @@
 import { i18next } from "@/i18n";
+import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { interactiveAutomationErrorCodes, type InteractiveAutomationExecuteResponse, type InteractiveAutomationOutcome } from "@/interactiveAutomationWire.generated";
 import type {
   ButtonClientOutcome,
@@ -182,6 +183,12 @@ export function buttonActionsRefused(error: unknown): boolean {
  * (2026-11-13: it said only that the button didn't run). Fixed in its settings. */
 export function buttonTargetMissing(error: unknown): boolean {
   return error instanceof LeafenApiError && error.code === interactiveAutomationErrorCodes.notFound;
+}
+
+/** Whether a button's step uses a property closed to who pressed it: theirs to ask for, not the button's to fix. */
+export function buttonPropertyClosed(error: unknown): boolean {
+  return error instanceof LeafenApiError && (error.code === interactiveAutomationErrorCodes.propertyHidden
+    || error.code === graphWireErrorCodes.propertyAccessDenied);
 }
 
 export function buttonExecutionCanRestart(error: unknown): boolean {

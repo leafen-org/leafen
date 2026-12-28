@@ -102,6 +102,8 @@
       "hint": "Alle i arbeidsområdet kan bruke emojien du legger til",
       "upload": "Last opp bilde",
       "name": "Emojinavn",
+      "nameForm": "Store bokstaver og symboler kan ikke brukes, unntatt - og _.",
+      "nameTaken": "En annen emoji bruker allerede dette navnet.",
       "namePlaceholder": "glad-lite-blad",
       "cancel": "Avbryt",
       "save": "Lagre",

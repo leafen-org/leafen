@@ -19,6 +19,8 @@ type databaseQueryPlan struct {
 	FloatingClock *time.Location
 	// WeekStart is the day "this week" starts on (database_query_week_start.go).
 	WeekStart time.Weekday
+	// Restricted are the properties it compares that have an access rule (rowAsCompared).
+	Restricted []string
 }
 
 func canonicalDatabaseQueryRequest(
@@ -121,6 +123,12 @@ func compileDatabaseQueryPlan(
 			plan.Search = strings.TrimSpace(*search)
 		}
 	}
+	// A view's own filters and sorts by a property closed to the person close
+	// the view to them, whatever they ask for in their place.
+	viewSorts, viewFilters := withoutDeletedDatabaseQueryProperties(plan.Sorts, plan.FilterGroup, context.DeletedPropertyIDs)
+	if err := context.refuseHiddenQueryProperties(viewSorts, viewFilters); err != nil {
+		return plan, err
+	}
 	if input.Search != nil {
 		plan.Search = strings.TrimSpace(*input.Search)
 	}
@@ -153,9 +161,10 @@ func compileDatabaseQueryPlan(
 	if err := validateDatabaseQueryFilterGroup(plan.FilterGroup, context.PropertiesByID); err != nil {
 		return plan, err
 	}
-	if err := context.refuseHiddenQueryProperties(plan); err != nil {
+	if err := context.refuseHiddenQueryProperties(plan.Sorts, plan.FilterGroup); err != nil {
 		return plan, err
 	}
+	plan.Restricted = context.restrictedQueryProperties(plan.Sorts, plan.FilterGroup)
 	location, err := time.LoadLocation(input.TimeZone)
 	if err != nil {
 		return plan, databaseQueryTimeZoneRefused(input.TimeZone)

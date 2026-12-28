@@ -1,0 +1,18 @@
+{
+  "title": "Conectezi la acest server?",
+  "body": "Acest server va putea folosi contul la care tocmai te-ai conectat.",
+  "help": "Conectează doar dacă ai început această conectare pe acel server, în aplicația Leafen de pe acest computer. Dacă nu, selectează Anulează. După aceea, Leafen nu va mai întreba despre acest server pe acest computer.",
+  "connect": "Conectează",
+  "cancel": "Anulează",
+  "doneTitle": "Te poți întoarce în Leafen",
+  "doneBody": "Contul {account} a fost conectat la {app}.",
+  "doneUnnamed": "Contul tău a fost conectat la {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Întoarce-te în Leafen ca să alegi un cont",
+  "heldBody": "Te-ai conectat ca {account}, dar aplicația {app} este conectată la alt cont. Alege în Leafen pe care îl folosește.",
+  "heldUnnamed": "Te-ai conectat la alt cont decât cel la care este conectată aplicația {app}. Alege în Leafen pe care îl folosește.",
+  "failedTitle": "Neconectat",
+  "failedBody": "Întoarce-te în Leafen ca să vezi motivul.",
+  "canceledTitle": "Anulat",
+  "canceledBody": "Nu s-a conectat nimic nou. Poți închide această pagină."
+}

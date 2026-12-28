@@ -70,7 +70,7 @@ func addressReachesThisServer(app core.App, origin string, wait bool) (reaches b
 			// The start settings' address reaching nothing: the administrators are told, once for it.
 			if answer.known && !answer.reaches && origin == strings.TrimRight(standingStartAddress(), "/") {
 				runGuarded(app, "address reach notice", func() {
-					notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/server/tunnel")
+					notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/server/tunnel", false)
 				})
 			}
 		}()
@@ -98,11 +98,15 @@ func askAddressHealth(app core.App, origin string) addressReachAnswer {
 // addressAnswersAs asks origin's health: whether the server answering there
 // is the one whose data's epoch is epoch, and whether anything answered.
 func addressAnswersAs(ctx context.Context, origin, epoch string) (reaches bool, known bool) {
+	return addressAnswersBy(ctx, addressReachClient(), origin, epoch)
+}
+
+func addressAnswersBy(ctx context.Context, client *http.Client, origin, epoch string) (reaches bool, known bool) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(origin, "/")+"/api/leafen/v1/health", nil)
 	if err != nil {
 		return false, true
 	}
-	response, err := addressReachClient().Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		// No answer at all: the name is gone, or this server can't reach
 		// out to its own address from inside — not known either way.

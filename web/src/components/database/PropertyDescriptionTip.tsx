@@ -31,7 +31,7 @@ export function usePropertyDescriptionTip(
   const timer = useRef(0), control = useRef<HTMLElement | null>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const show = (event: MouseEvent<HTMLElement>) => {
-    if (!mouseBringsTips()) return;
+    if (!mouseBringsTips(event)) return;
     const target = event.currentTarget;
     window.clearTimeout(timer.current);
     control.current = target;

@@ -60,7 +60,9 @@ func planDatabaseQueryPrefilter(
 	}
 	for _, filter := range group.Filters {
 		property, ok := context.PropertiesByID[filter.PropertyID]
-		if !ok || (filter.Operator != "equals" && filter.Operator != "contains") {
+		// One whose values are closed to the person is read as none by the evaluator (rowAsCompared).
+		if !ok || (filter.Operator != "equals" && filter.Operator != "contains") ||
+			context.Access.restricted(context.DataSourceID, filter.PropertyID) {
 			prefilter.exact = false
 			continue
 		}

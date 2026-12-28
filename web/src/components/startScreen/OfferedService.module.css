@@ -1,0 +1,5 @@
+/* A service never on here (OfferedService.tsx): its own icon, pale. */
+.pale {
+  opacity: 0.42;
+  filter: saturate(0.6);
+}

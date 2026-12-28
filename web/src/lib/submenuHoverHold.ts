@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObjec
 import { setInteractionModality } from "react-aria";
 import { isMenuMoveKey } from "./menuKeyboard";
 import { keysLeadNow } from "./menuInputLead";
-import { pointerStill } from "./pointerHover";
+import { pointerStill, wheeledOnto } from "./pointerHover";
+import { headsFor } from "../../../shared-web/src/pointerAim";
 
 /**
  * Whether a submenu's row is held from opening it by hover: one that closed
@@ -73,7 +74,9 @@ export function useSubmenuOtherRowTakes(open: boolean, { parentMenuRef, submenuR
     const came = (event: PointerEvent) => {
       const [to, from] = event.type === "pointerout" ? [event.relatedTarget, event.target] : [event.target, event.relatedTarget];
       const menu = parentMenuRef.current, row = to instanceof Element ? to.closest<HTMLElement>("[data-key]") : null;
-      if (held || !menu || !row || row === triggerRef.current || !inMenu(row) || event.pointerType === "touch" || pointerStill(event)) return;
+      // The wheel brings a row under the pointer as a move does (wheeledOnto).
+      if (!wheeledOnto(event) && (held || pointerStill(event))) return;
+      if (!menu || !row || row === triggerRef.current || !inMenu(row) || event.pointerType === "touch") return;
       if (row.getAttribute("aria-disabled") === "true" || from instanceof Node && row.contains(from)) return;
       const active = document.activeElement;
       if (active && active !== document.body && !menu.contains(active)) {
@@ -241,13 +244,7 @@ export function pointerHeadsFor(list: Element, x: number, y: number) {
   if (!from || from.x === x && from.y === y) return false;
   // From rest in one jump it heads nowhere (the list closes at once).
   if ((to?.at ?? performance.now()) - from.at > STILL_MS) return false;
-  const box = list.getBoundingClientRect();
-  const right = box.left >= from.x;
-  const across = right ? box.left - from.x : from.x - box.right;
-  if (across <= 0 || (right ? x - from.x : from.x - x) <= 0) return false;
-  const top = Math.atan2(from.y - box.top, across), bottom = Math.atan2(from.y - box.bottom, across);
-  const heading = Math.atan2(from.y - y, right ? x - from.x : from.x - x);
-  return heading < top && heading > bottom;
+  return headsFor(list, from, { x, y });
 }
 
 /**
@@ -304,4 +301,27 @@ export function useSubmenuHeadedFor(open: boolean, { parentMenuRef, triggerRef, 
       window.removeEventListener("pointerout", passing, true);
     };
   }, [open, parentMenuRef, triggerRef]);
+}
+
+/** Whether the pointer is on another row of `row`'s menu and that row lit: it took the menu's light, as a row the
+ * pointer only passes on its way to the list beside `row` doesn't. */
+export function pointedAwayFrom(row: HTMLElement | null | undefined) {
+  const pointed = row?.closest("[data-native-menu]")?.querySelector('[data-key][data-focused="true"]:hover');
+  return Boolean(pointed && pointed !== row);
+}
+
+/**
+ * A list beside its row (`rowOf`), closed by the pointer coming onto another
+ * row of its menu, leaves the focus it held to that menu's own owner, its
+ * search or itself, and the row the pointer is on stays the menu's one lit
+ * row: given back to its row, the menu lit that row again beside the
+ * pointer's. A list whose menu holds the keys itself says so to its layer
+ * too (`shouldRestoreFocus`, pointedAwayFrom).
+ */
+export function useFocusLeftToPointedMenu(listRef: RefObject<HTMLElement | null>, rowOf: () => HTMLElement | null | undefined) {
+  useLayoutEffect(() => () => {
+    const row = rowOf(), menu = row?.closest<HTMLElement>("[data-native-menu]");
+    if (!listRef.current?.contains(document.activeElement) || !menu?.isConnected || !pointedAwayFrom(row)) return;
+    (menu.querySelector<HTMLElement>("[data-native-menu-search]") ?? menu).focus({ preventScroll: true });
+  }, [listRef, rowOf]);
 }

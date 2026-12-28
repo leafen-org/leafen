@@ -29,11 +29,11 @@ import {
   type DatabaseRowMoveTarget,
   type DatabaseRowNotifications,
 } from "./DatabaseRowMenu";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { inlineStartX } from "@/lib/readingDirection";
 import { useSuggestingMode } from "../editor/suggestingMode";
 import { chosenRowsWith } from "./chosenRowsMenu";
-import { longPressKeptForWords, rowMenuOpenedByKey } from "./rowMenuByKey";
+import { longPressKeptForWords, rowMenuLineAsked, rowMenuOpenedByKey, type RowMenuLine } from "./rowMenuByKey";
 import { createRowMenuStore, RowContextMenuSurface, rowElementOf, rowPageReadOf, underItem } from "./RowContextMenuSurface";
 import { focusedOpener } from "@/lib/lastPress";
 import { pressedPoint } from "@/lib/pressedPoint";
@@ -81,7 +81,7 @@ export type RowContextMenuOptions = {
   /** Each row's page as last read, the menu's own row's (useRowPageReads); `snapshot` the open row's. */
   snapshotOf?: (rowId: string) => DatabaseRowPageSnapshot | null;
   onArchive?: (rowId: string, archived: boolean) => Promise<void>;
-  onCopyLink: (rowId: string) => Promise<void>;
+  onCopyLink?: (rowId: string) => Promise<void>;
   /** Copies several rows' links at once, a line each. */
   onCopyLinks?: (rowIds: readonly string[]) => Promise<void>;
   /** What acts on a row's page: none where rows are no pages (databasePagelessRows.ts). `opens`: asked by its open page's
@@ -191,8 +191,21 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     return true;
   }, [openRowsContextMenuAt, options]);
 
+  // One line of the row's menu, or for "옮기기" of the menu of the rows chosen with it, asked for by its key with the
+  // menu shut (rowMenuLineAsked): what it opens stands under the row or card, as ⌘/'s menu does.
+  const doLine = useCallback((line: RowMenuLine, rowId: string, target: HTMLElement | null) => {
+    if (line === "new_tab") { options.onOpenMode(rowId, "new_tab"); return; }
+    const element = rowElementOf(target);
+    if (!target || !element || options.readOnly || (line === "comment" && !options.comments)) return;
+    const chosen = line === "move" ? chosenRowsWith(target, rowId) : null;
+    options.onWarm?.(rowId);
+    store.set({ menu: null, byRow: { kind: line, rowId, element, anchor: line === "comment" ? popoverRectOf(element) ?? underItem(target) : underItem(target),
+      rows: chosen ? { ...chosen, titles: chosen.titles ?? [] } : undefined } });
+  }, [options, store]);
+
   const openRowContextMenuFromElement = useCallback((rowId: string, returnTo?: HTMLElement | null, duplicate?: () => void) => {
-    const target = returnTo ?? focusedOpener();
+    const target = returnTo ?? focusedOpener(), line = rowMenuLineAsked();
+    if (line) { doLine(line, rowId, target); return; }
     if (options.readOnly && !readerMenuFrom(target, "button")) return;
     const rect = target?.getBoundingClientRect();
     const under = rowMenuOpenedByKey() && target ? underItem(target) : null;
@@ -205,7 +218,7 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
       target,
       duplicate,
     );
-  }, [openChosenRowsMenu, openRowContextMenuAt, options.readOnly]);
+  }, [doLine, openChosenRowsMenu, openRowContextMenuAt, options.readOnly]);
 
   const openRowPageActions = useCallback((
     rowId: string, trigger: HTMLElement, extras: RowPageMenuExtras, lock?: DatabaseRowPageLockControl,
@@ -293,10 +306,10 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
 
 /**
  * Where one who only reads a view's rows opens a row's menu, the lines they
- * may use (RowContextMenuSurface): a card's "⋯" (`button`), on any of its
- * rows; a right press (`right`) on a table's row, only one shared with them to
- * edit on its own. No other press or key opens one for them.
+ * may use (RowContextMenuSurface): a card's or a feed post's "⋯" (`button`),
+ * on any of its rows; a right press (`right`) on a table's row, only one
+ * shared with them to edit on its own. No other press or key opens one for them.
  */
 function readerMenuFrom(element: HTMLElement | null | undefined, press: "button" | "right") {
-  return Boolean(element?.closest(press === "button" ? "[data-row-card-tools]" : "[data-table-row-id]"));
+  return Boolean(element?.closest(press === "button" ? "[data-row-card-tools], [data-feed-post-actions]" : "[data-table-row-id]"));
 }

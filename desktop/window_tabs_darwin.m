@@ -16,7 +16,7 @@
 // of there for an element's full screen and leaves keeping it to its owner
 // (new_window_darwin.m).
 
-extern bool leafenTabGoes(char *tab, char *address, bool link, bool newTab, bool redirected);
+extern bool leafenTabGoes(char *tab, char *address, bool link, bool newTab, bool redirected, bool script);
 extern bool leafenTabAsksWindow(char *tab, char *address, bool pressed);
 extern void leafenTabHeard(char *tab, char *text);
 extern void leafenTabWent(char *tab, char *address);
@@ -77,7 +77,8 @@ void leafenSayPlaces(NSWindow *window);
 	BOOL newTab = (action.modifierFlags & NSEventModifierFlagCommand) != 0 || action.buttonNumber == 4;
 	BOOL redirected = NO;
 	if ([action respondsToSelector:NSSelectorFromString(@"_isRedirect")]) redirected = [[action valueForKey:@"_isRedirect"] boolValue];
-	bool goes = leafenTabGoes(leafenTabText(self.name), leafenTabText(action.request.URL.absoluteString), link, newTab, redirected);
+	bool script = action.navigationType == WKNavigationTypeOther;
+	bool goes = leafenTabGoes(leafenTabText(self.name), leafenTabText(action.request.URL.absoluteString), link, newTab, redirected, script);
 	decisionHandler(goes ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
 }
 

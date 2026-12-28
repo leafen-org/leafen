@@ -23,7 +23,7 @@ import (
 // methods of its own, a browser's preflight — an OPTIONS naming the method it
 // asks for, Access-Control-Request-Method — is still answered so, and any
 // other OPTIONS goes on to the service, past the same checks as its other
-// requests.
+// requests; while the service is off every one is answered so, as anywhere.
 //
 // A request to a service reads by a method HTTP and WebDAV hold safe — GET,
 // HEAD and OPTIONS; WebDAV's PROPFIND, which reads a folder's listing or a
@@ -48,7 +48,7 @@ var serviceReadMethods = []string{http.MethodGet, http.MethodHead, http.MethodOp
 
 // serviceOfRoute is the mounted service a path is under.
 func serviceOfRoute(path string) (Service, bool) {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if strings.HasPrefix(path, service.Prefix) {
 			return service, true
 		}
@@ -104,8 +104,8 @@ func serviceOptionsCORS(routes *router.Router[*core.RequestEvent], service Servi
 	return &hook.Handler[*core.RequestEvent]{
 		Id: "leafenServiceOptions", Priority: apis.DefaultCorsMiddlewarePriority,
 		Func: func(event *core.RequestEvent) error {
-			if cors == nil || event.Request.Header.Get("Access-Control-Request-Method") == "" ||
-				service.OpenToAnyone != nil && service.OpenToAnyone(event.Request) {
+			if cors == nil || ServiceOn(service.Name) && (event.Request.Header.Get("Access-Control-Request-Method") == "" ||
+				service.OpenToAnyone != nil && service.OpenToAnyone(event.Request)) {
 				return event.Next()
 			}
 			return cors.Func(event)

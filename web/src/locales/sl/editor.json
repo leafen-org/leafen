@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "Zbirke podatkov ni bilo mogoče ustvariti",
   "pasteRefused": "Vsebina odložišča je prevelika, preveč gnezdena ali ni podprta. Nič ni bilo prilepljeno. Kopirajte manjši del in poskusite znova.",
+  "pasteOnDatabasePage": "Sem lahko prilepite le elemente, kopirane iz te zbirke podatkov. Če želite prilepiti kaj drugega, odprite stran in to prilepite vanjo.",
   "pasteTooLarge": "Nič ni bilo prilepljeno: naenkrat lahko prilepite največ {{lines}} vrstic. Prilepite v delih ali uvozite kot datoteko.",
   "pasteLimits": "Omejitve",
   "starter": {

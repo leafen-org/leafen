@@ -1,12 +1,13 @@
 // A Word, Excel, PowerPoint or Hangul file drawn to read — not to edit — on
 // any service's screens, with the office's one reading module: what the
 // office's own screens and the drive's preview draw with (/office/read.js,
-// office-web/src/read.ts), so what a file someone else sent may draw on a
+// leafen-office/office-web/src/read.ts), so what a file someone else sent may draw on a
 // page of the server's own origin is judged in one place. Where its packages
 // are for the person the server says (/office/engine/info); a page asks once,
 // and again where one no longer answers, as after an update. The drive's
 // preview reads the same module by its own way (drive-web files/editors.ts).
 import type { EngineInfo } from "./engineWire.generated";
+import { HANGUL_TYPES } from "./hangulTypes";
 import { serviceAnswers } from "./serverServices";
 import { fetchSignedIn } from "./signedInRequests";
 
@@ -22,11 +23,7 @@ const byType: Record<string, OfficeReading> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": word,
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": sheet,
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": deck,
-  "application/x-hwp": hangul,
-  "application/hwp+zip": hangul,
-  "application/haansofthwp": hangul,
-  "application/vnd.hancom.hwp": hangul,
-  "application/vnd.hancom.hwpx": hangul,
+  ...Object.fromEntries(HANGUL_TYPES.map((type) => [type, hangul])),
 };
 /** The types of the files the office reads. */
 export const OFFICE_READ_TYPES = Object.keys(byType);

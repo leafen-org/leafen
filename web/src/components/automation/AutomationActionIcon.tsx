@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArchiveIcon, Bell, Copy, DeveloperIcon, EnvelopeIcon, GridIcon, LinkIcon, OpenInNew, Plus, SlidersIcon, SmileIcon } from "@/icons/leafen";
+import { ArchiveIcon, Bell, Copy, DeveloperIcon, EnvelopeIcon, GridIcon, OpenInNew, Plus, SlidersIcon, SmileIcon } from "@/icons/leafen";
 import { PagesEditIcon, QuestionCircleIcon, VariablesIcon } from "@/icons/leafen/automationIcons";
 import { ServiceIcon } from "@/icons/leafen/serviceIcons";
 import type { TFunction } from "i18next";
@@ -23,9 +23,9 @@ const ICONS: Record<AutomationActionType, (size: IconSize) => ReactNode> = {
   insert_blocks: (size) => <Copy size={size} />,
   show_confirmation: (size) => <QuestionCircleIcon size={size} />,
   open_page: (size) => <OpenInNew size={size} />,
-  // A form opens as a page does, ↗.
+  // A form and a link open as a page does, ↗.
   open_form: (size) => <OpenInNew size={size} />,
-  open_url: (size) => <LinkIcon size={size} />,
+  open_url: (size) => <OpenInNew size={size} />,
   run_app_action: (size) => <GridIcon size={size} />,
   edit_property: (size) => <SlidersIcon size={size} />,
   add_page: (size) => <Plus size={size} />,

@@ -78,6 +78,11 @@ type openTab struct {
 	// signInsBack counts the server's sign-in screens its page was sent back
 	// from for a fresh code (window_tab_goes.go).
 	signInsBack int
+	// whose is what its page said last of whose it is, one of the app's own (ownPageShows).
+	whose string
+	// unread is how much its page said last is unread there (unreadSaid), and language its account's as it read it (spoke).
+	unread   int
+	language string
 	// made closes once its web view is there, or couldn't be made.
 	made chan struct{}
 	// failed: its server didn't answer, and a page of the app's own says so in its place (tabFailed).
@@ -85,6 +90,8 @@ type openTab struct {
 	// pressedAt is when the person last pressed in its page itself, not in a frame of it (tabHeard); zero once a late
 	// opening took it.
 	pressedAt time.Time
+	// wroteAt is when they last wrote in a field of its page (tabHeard).
+	wroteAt time.Time
 	// through: its page is one it only passes through, a device code's or a sign-in's, whose name isn't the tab's.
 	through bool
 	// away: a sign-in of its server's took its page to another site.
@@ -109,6 +116,8 @@ type windowTabs struct {
 	mu    sync.Mutex
 	open  map[string]*openTab
 	shown string
+	// turns are the row's last asks, by what each is of (inTurn).
+	turns map[string]int
 	// started says the row asked for its start; what was asked to open before waits for it.
 	started bool
 	waiting []TabOpen
@@ -116,9 +125,11 @@ type windowTabs struct {
 	signIns string
 	// written is the script that takes an account's writing from one address of a server's to another, a function too.
 	written string
+	// home is the profile of the server the window's own page is on, as it said last (HomeOn).
+	home string
 }
 
-var tabs = &windowTabs{open: map[string]*openTab{}}
+var tabs = &windowTabs{open: map[string]*openTab{}, turns: map[string]int{}}
 
 var errNoTabs = errors.New("only the app's window's own page has tabs")
 
@@ -154,6 +165,8 @@ func (*Tabs) Start(ctx context.Context, signIns, written string) (TabsStart, err
 	}
 	waiting := tabs.waiting
 	tabs.started, tabs.waiting, tabs.signIns, tabs.written = true, nil, signIns, written
+	// A page of the row's made anew counts its asks anew (window_tabs_show.go).
+	tabs.turns = map[string]int{}
 	tabs.mu.Unlock()
 	followTabMemory(window)
 	go func() {
@@ -161,114 +174,6 @@ func (*Tabs) Start(ctx context.Context, signIns, written string) (TabsStart, err
 		startTabsServers(waiting)
 	}()
 	return start, nil
-}
-
-// TabShown says how a tab came to be shown: InBrowser, its place opened in
-// this computer's browser instead, which keeps one account of a server in the
-// window (window_tab_stores.go).
-type TabShown struct {
-	InBrowser bool `json:"inBrowser"`
-}
-
-// Show shows a tab, its web view made where there is none; "" for its id
-// shows none, the window's own page seen: the start screen.
-func (*Tabs) Show(ctx context.Context, place TabPlace) (TabShown, error) {
-	window, err := tabsWindow(ctx)
-	if err != nil {
-		return TabShown{}, err
-	}
-	err = tabs.showPlace(ctx, window, place)
-	if errors.Is(err, errOpensInBrowser) {
-		go openVisitPlaceOnWeb(place.Profile, place.User, place.Address)
-		tellPages(tabInBrowserEvent, place.Address)
-		return TabShown{InBrowser: true}, nil
-	}
-	return TabShown{}, err
-}
-
-// tabInBrowserEvent tells the app's own pages that a place opened in the
-// browser instead of a tab, for the start screen to say why.
-const tabInBrowserEvent = "leafen:tab-in-browser"
-
-// showPlace does so.
-func (t *windowTabs) showPlace(ctx context.Context, window *application.WebviewWindow, place TabPlace) error {
-	if place.ID == "" {
-		tabs.show(window, "")
-		return nil
-	}
-	tabs.mu.Lock()
-	tab, there := tabs.open[place.ID]
-	failed := there && tab.failed
-	var leaving chan struct{}
-	if there {
-		leaving = tab.leaving
-	}
-	tabs.shown = place.ID
-	tabs.mu.Unlock()
-	if there && !failed && leaving == nil {
-		// Asked for twice at once, it is made the once.
-		<-tab.made
-		if tabs.isShown(place.ID) {
-			tabs.show(window, place.ID)
-		}
-		return nil
-	}
-	// Till it has a page, the window's ground is seen in its place, not the tab before it.
-	ground := time.AfterFunc(tabGroundAfter, func() {
-		onMain(func() {
-			if tabs.isShown(place.ID) {
-				showTabView(window, place.ID)
-			}
-		})
-	})
-	defer ground.Stop()
-	if leaving != nil {
-		// Pressed as it went to rest, it opens anew once that page has written down what it holds.
-		<-leaving
-	} else if failed {
-		tabs.forget(place.ID)
-		application.InvokeSync(func() { removeTabView(window, place.ID) })
-	}
-	if err := tabs.make(ctx, window, place); err != nil {
-		return err
-	}
-	if tabs.isShown(place.ID) {
-		tabs.show(window, place.ID)
-	}
-	return nil
-}
-
-// tabGroundAfter is how long a tab being opened leaves what was shown before it in sight.
-const tabGroundAfter = 150 * time.Millisecond
-
-// Go takes a tab to another address of its server's: another view of its
-// place, or the line a link goes to.
-func (*Tabs) Go(ctx context.Context, place TabPlace) error {
-	window, err := tabsWindow(ctx)
-	if err != nil {
-		return err
-	}
-	place.Address = addressNow(place.Profile, place.Address)
-	address, origin, err := tabAddress(place)
-	if err != nil {
-		return err
-	}
-	tabs.mu.Lock()
-	tab := tabs.open[place.ID]
-	// A page at an address its server left goes only once it holds nothing (window_tab_follows.go).
-	behind := tab != nil && !place.Own && tab.origin != origin && isEarlier(place.Profile, tab.origin)
-	if tab != nil && !behind {
-		tab.place, tab.origin = place, origin
-	}
-	tabs.mu.Unlock()
-	if tab == nil {
-		return errNoTabs
-	}
-	if behind {
-		return nil
-	}
-	onMain(func() { tabViewGo(window, place.ID, address) })
-	return nil
 }
 
 // make makes a tab's web view, hidden, on its place.
@@ -319,19 +224,6 @@ func (t *windowTabs) make(ctx context.Context, window *application.WebviewWindow
 	return application.InvokeSyncWithResult(func() error { return makeTabView(window, opening) })
 }
 
-// show shows a tab's web view, the one before it hidden: text being composed
-// there is its page's before it goes out of sight.
-func (t *windowTabs) show(window *application.WebviewWindow, id string) {
-	t.mu.Lock()
-	t.shown = id
-	t.mu.Unlock()
-	application.InvokeSync(func() {
-		endTabComposing(window, "")
-		showTabView(window, id)
-		desktopBackground.serviceShown(id != "")
-	})
-}
-
 // tabAddress is the address a tab's web view loads for its place, and the
 // server the place is on.
 func tabAddress(place TabPlace) (address, origin string, err error) {
@@ -353,15 +245,23 @@ func tabAddress(place TabPlace) (address, origin string, err error) {
 }
 
 // Keep keeps the row's tabs for the app's next start, as the row wrote them.
-func (*Tabs) Keep(ctx context.Context, kept string) error {
+func (*Tabs) Keep(ctx context.Context, kept string, turn int) error {
 	if _, err := tabsWindow(ctx); err != nil {
 		return err
 	}
 	if len(kept) > maxKeptTabs || !json.Valid([]byte(kept)) {
 		return errors.New("the tabs kept can't be read")
 	}
+	keepingTabs.Lock()
+	defer keepingTabs.Unlock()
+	if !tabs.inTurn("keep", turn) {
+		return nil
+	}
 	return writeKeptTabs(kept)
 }
+
+// keepingTabs has them written one at a time.
+var keepingTabs sync.Mutex
 
 // OpenInBrowser opens an address outside the window in this computer's browser.
 func (*Tabs) OpenInBrowser(ctx context.Context, address string) error {
@@ -423,12 +323,16 @@ func (*Tabs) AskClose(ctx context.Context, ask TabAsk) (bool, error) {
 
 // Grip is where the row's tabs are now, which the row says as they move or
 // size: a press there in a window behind others goes to the tab at once.
-func (*Tabs) Grip(ctx context.Context, grip TabGrip) error {
+func (*Tabs) Grip(ctx context.Context, grip TabGrip, turn int) error {
 	window, err := tabsWindow(ctx)
 	if err != nil {
 		return err
 	}
-	onMain(func() { setTabGrip(window, grip) })
+	onMain(func() {
+		if tabs.inTurn("grip", turn) {
+			setTabGrip(window, grip)
+		}
+	})
 	return nil
 }
 

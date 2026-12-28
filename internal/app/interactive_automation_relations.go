@@ -180,7 +180,7 @@ func settleInteractiveAutomationRelations(
 	if settled.operations, err = normalizeDatabaseSubitemParents(app, owner, settled.operations); err != nil {
 		return settled, err
 	}
-	if settled.operations, _, err = mirrorDatabaseRelationPairs(app, owner, settled.operations); err != nil {
+	if settled.operations, _, err = mirrorDatabaseRelationPairs(app, owner, settled.operations, false); err != nil {
 		return settled, err
 	}
 	if settled.rows, _, err = authorizeRelationTargetReferences(

@@ -141,7 +141,7 @@ func appDataPageExists(app core.App, id string) (bool, error) {
 // appDataProperties lists a database's columns in order, as its page reads
 // them, when the call could read that page itself: in one of its key's
 // workspaces and allowed to the person or account calling. A person's screen
-// learns nothing of data kept from them.
+// learns nothing of data kept from them, a column closed to them among it.
 func appDataProperties(app core.App, authority userKeyAuthority, principal, pageID, sourceID string) ([]appDataPropertyWire, error) {
 	var workspaceID string
 	err := app.DB().NewQuery(`SELECT [[workspace]] FROM {{leafen_pages}} WHERE [[id]] = {:id}`).
@@ -170,6 +170,7 @@ func appDataProperties(app core.App, authority userKeyAuthority, principal, page
 		Bind(dbx.Params{"source": sourceID, "page": pageID}).All(&rows); err != nil {
 		return nil, err
 	}
+	sight := newSettingsSight(app, principal)
 	properties := make([]appDataPropertyWire, 0, len(rows))
 	for _, row := range rows {
 		config := map[string]any{}
@@ -177,6 +178,14 @@ func appDataProperties(app core.App, authority userKeyAuthority, principal, page
 			if err := json.Unmarshal([]byte(row.Config), &config); err != nil {
 				return nil, err
 			}
+		}
+		if closed, err := sight.propertyClosed(row.ID, unnamed); err != nil {
+			return nil, err
+		} else if closed {
+			continue
+		}
+		if _, err := sight.propertyConfig(sourceID, row.Type, config); err != nil {
+			return nil, err
 		}
 		properties = append(properties, appDataPropertyWire{ID: row.ID, Name: row.Name, Type: row.Type, Position: row.Position, Config: config})
 	}

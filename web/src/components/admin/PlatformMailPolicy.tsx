@@ -14,7 +14,8 @@ type Field = "perDay" | "contactName" | "contact";
  * The mail apps on the app platform send, among the server's rules for apps:
  * how many go in a day for all of them, and whom the server says to ask — at
  * the end of an app's mail, where answers to it go, and to someone with no
- * account. A field saves as it is left, or with Enter; a refusal is said under
+ * account. Under the day's number stands what runs low, to raise it by: a
+ * notice of it opens here. A field saves as it is left, or with Enter; a refusal is said under
  * it, with what was written still there. A server without the platform, or
  * from before its apps sent mail, has none of these.
  */
@@ -66,9 +67,19 @@ export function PlatformMailPolicy({ session, disabled }: { session: Session; di
         if (fieldEnter(event)) void save(field, mail);
       }} />
   );
+  // What runs low, a line each: an app's half, what strangers set going of it, and what was left behind.
+  const low = [
+    ...(mail.near ?? []).flatMap((app) => [
+      ...(app.most ? [t("apps.platform.mail.near", { app: app.name, sent: app.sent, most: app.most })] : []),
+      ...(app.guests ? [t("apps.platform.mail.guestsFull", { app: app.name, count: app.guests })] : []),
+    ]),
+    ...(mail.left ? [t("apps.platform.mail.left", { count: mail.left })] : []),
+  ];
   return (
-    <SettingRowGroup title={t("apps.platform.mail.title")} description={mail.set ? undefined : t("apps.platform.mail.off")} data-app-mail-policy="">
-      <SettingField title={t("apps.platform.mail.perDay")} description={t("apps.platform.mail.perDayHelp", { sent: mail.sent })} error={errors.perDay}>
+    <SettingRowGroup title={t("apps.platform.mail.title")} description={mail.set ? undefined : t("apps.platform.mail.off")} data-app-mail-policy="" data-settings-part="app-mails">
+      <SettingField title={t("apps.platform.mail.perDay")} error={errors.perDay} description={(
+        <>{t("apps.platform.mail.perDayHelp", { sent: mail.sent })}{low.map((line) => <span key={line} className={own.low} data-app-mail-low="">{line}</span>)}</>
+      )}>
         {input("perDay", { className: own.short, type: "number", min: 0, max: mail.most })}
       </SettingField>
       <SettingField title={t("apps.platform.mail.contactName")} description={t("apps.platform.mail.contactNameHelp")} error={errors.contactName}>

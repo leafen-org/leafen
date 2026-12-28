@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}} ค่า",
   "usageMentions_other": "{{count}} การกล่าวถึง",
-  "usageRecords": "บนหน้า ความคิดเห็น หรือรีแอ็กชันของบุคคลนี้",
+  "usageRecords": "สร้างหน้า แสดงความคิดเห็น หรือรีแอ็กชัน",
   "place": "ใน “{{title}}”",
   "apply": "ใช้การจับคู่",
   "applying": "กำลังใช้…",

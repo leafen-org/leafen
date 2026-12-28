@@ -80,14 +80,22 @@ func readDatabaseStarterSourceViews(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the database views.", err)
 	}
+	sight, err := settingsSightFor(event.App, user.Id)
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the database views.", err)
+	}
 	response := databaseStarterSourceViewsResponse{Views: []graphDatabaseView{}}
 	for index, view := range stored {
 		if index == databaseStarterSourceViewLimit {
 			break
 		}
+		config, uses, err := sight.rawViewConfig(sourceID, json.RawMessage(view.Config))
+		if err != nil {
+			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't read the database views.", err)
+		}
 		response.Views = append(response.Views,
 			graphDatabaseView{ID: view.ID, ContainerID: containerID, DataSourceID: sourceID, Position: view.Position,
-				Type: view.Type, Name: view.Name, Config: json.RawMessage(view.Config)})
+				Type: view.Type, Name: view.Name, Config: config, UsesClosedProperty: uses})
 	}
 	if len(stored) > databaseStarterSourceViewLimit {
 		last := stored[databaseStarterSourceViewLimit-1]

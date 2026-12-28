@@ -23,7 +23,7 @@ type notionViewPlacementRequest struct {
 
 func loadNotionViewLocationByID(app core.App, workspaceID, viewID string) (notionViewLocation, error) {
 	location := notionViewLocation{}
-	err := app.DB().NewQuery(notionViewLocationSelect + ` AND [[view]].[[id]] = {:id}`).
+	err := app.DB().NewQuery(notionViewTabSelect + ` AND [[view]].[[id]] = {:id}`).
 		Bind(dbx.Params{"workspaceId": workspaceID, "id": viewID}).One(&location)
 	if errors.Is(err, sql.ErrNoRows) {
 		return notionViewLocation{}, errDatabaseRowPageNotFound

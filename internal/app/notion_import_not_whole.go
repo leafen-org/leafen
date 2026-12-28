@@ -10,8 +10,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// What an import didn't bring whole is one tally: by kind — blocks, database
-// properties, database views — and under each kind by why, how many. The
+// What an import didn't bring whole is one tally: by kind — what Notion
+// didn't give the connection (notion_import_not_given_words.go), blocks,
+// database properties, database views — and under each kind by why, how many. The
 // import's report counts are its sums; Leafen's finish screen and its
 // 완료됨 row (NotionImportBlockIssues.tsx), the agent's
 // leafen_notion_migration_status (not_whole) and the migration's report page
@@ -97,7 +98,7 @@ func notionImportNotWholeOf(app core.App, jobID, migrationID string) ([]notionIm
 		Count  int    `db:"issue_count"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT CASE [[issue_kind]] WHEN {:propertyParent} THEN 'property' WHEN {:viewParent} THEN 'view' ELSE 'block' END AS [[kind]],
+		SELECT ` + notionImportNotWholeKindSQL(app, migrationID) + ` AS [[kind]],
 			[[reason]], CASE [[reason]] WHEN {:outside} THEN [[subject]] ELSE '' END AS [[source]], COUNT(*) AS [[issue_count]]
 		FROM (` + issues + `) GROUP BY 1, 2, 3
 	`).Bind(params).All(&rows); err != nil {
@@ -111,8 +112,11 @@ func notionImportNotWholeOf(app core.App, jobID, migrationID string) ([]notionIm
 		}
 		tally = append(tally, notionImportNotWhole{Kind: row.Kind, Reason: row.Reason, Count: row.Count, Source: row.Source})
 	}
-	// Blocks, properties, views; under each the most first.
-	order := map[string]int{notionImportNotWholeBlock: 0, notionImportNotWholeProperty: 1, notionImportNotWholeView: 2}
+	// What Notion didn't give, then blocks, properties, views; under each the
+	// most first.
+	order := map[string]int{
+		notionImportNotWholeNotGiven: 0, notionImportNotWholeBlock: 1, notionImportNotWholeProperty: 2, notionImportNotWholeView: 3,
+	}
 	sort.SliceStable(tally, func(a, b int) bool {
 		if order[tally[a].Kind] != order[tally[b].Kind] {
 			return order[tally[a].Kind] < order[tally[b].Kind]
@@ -128,10 +132,12 @@ func notionImportNotWholeOf(app core.App, jobID, migrationID string) ([]notionIm
 	return tally, nil
 }
 
-// notionImportNotWholeCounts are a tally's sums, the report's three counts.
-func notionImportNotWholeCounts(tally []notionImportNotWhole) (blocks, properties, views int) {
+// notionImportNotWholeCounts are a tally's sums, the report's counts.
+func notionImportNotWholeCounts(tally []notionImportNotWhole) (notGiven, blocks, properties, views int) {
 	for _, item := range tally {
 		switch item.Kind {
+		case notionImportNotWholeNotGiven:
+			notGiven += item.Count
 		case notionImportNotWholeProperty:
 			properties += item.Count
 		case notionImportNotWholeView:
@@ -140,7 +146,7 @@ func notionImportNotWholeCounts(tally []notionImportNotWhole) (blocks, propertie
 			blocks += item.Count
 		}
 	}
-	return blocks, properties, views
+	return notGiven, blocks, properties, views
 }
 
 // settleNotionMigrationPlanAnswers names, among a migration's standing
@@ -231,6 +237,9 @@ var notionImportNotWholeUnits = map[string]map[string][2]string{
 // notionImportNotWholeUnitOf is what an item of a reason counts, as the
 // app's finish screen says it too (blockIssues.notWhole).
 func notionImportNotWholeUnitOf(item notionImportNotWhole) string {
+	if unit := notionImportNotGivenUnitOf(item); unit != "" {
+		return unit
+	}
 	switch item.Reason {
 	case notionImportIssueViewsUnavailable, notionImportIssueViewRowOrderUnavailable, notionImportIssueDatabaseUnavailable:
 		return "database"
@@ -286,7 +295,10 @@ func renderNotionImportNotWhole(
 	line func(string, ...any), language string, text map[string]string, report notionImportReport,
 	issues []storedNotionImportBlockIssue,
 ) {
-	groups := notionImportNotWholeGroups(language, text, report.NotWhole, issues)
+	// What Notion didn't give came first (renderNotionImportNotGiven).
+	_, tally, _ := splitNotionImportNotGiven(report.NotWhole)
+	_, issues = splitNotionImportNotGivenPlaces(issues)
+	groups := notionImportNotWholeGroups(language, text, tally, issues)
 	if report.BlockIssues == 0 && report.PropertyIssues == 0 && report.ViewIssues == 0 && len(groups) == 0 {
 		return
 	}
@@ -355,6 +367,10 @@ func notionImportNotWholeGroups(
 			where := notionMigrationReportPlace(place.PageID, notionMigrationReportWords(place.PageTitle), text["untitledPage"])
 			if place.InTemplate && place.PageID == "" {
 				where = notionImportIssuePlaceTitle(text, notionMigrationReportWords(place.PageTitle), true)
+			}
+			if item.Kind == notionImportNotWholeNotGiven {
+				group.Items = append(group.Items, notionImportNotGivenPlaceSaid(language, text, item, where, place))
+				continue
 			}
 			if place.OnItself {
 				group.Items = append(group.Items, fmt.Sprintf("%s (%d)", where, place.Count))

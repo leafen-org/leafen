@@ -92,8 +92,12 @@ func registerAccount(event *core.RequestEvent) error {
 	release := lockPageGuestLinkPages(event.App, input.Invitation)
 	defer release()
 	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
-	asked := askServiceInvitations(event.Request.Context(), event.App, input.Invitation, input.Email)
+	asked := askNewcomerInvitations(event.Request.Context(), event.App, input.Invitation, input.Email)
+	vouched, vouchedErr := invitationVouches(event.Request.Context(), event.App, input.Invitation)
 	err := event.App.RunInTransaction(func(txApp core.App) error {
+		if vouchedErr != nil {
+			return vouchedErr
+		}
 		existing, err := findAccountByEmail(txApp, input.Email)
 		taken := err == nil
 		if !taken && !errors.Is(err, sql.ErrNoRows) {
@@ -155,8 +159,18 @@ func registerAccount(event *core.RequestEvent) error {
 		if err := txApp.Save(record); err != nil {
 			return err
 		}
-		if err := recordAccountJoin(txApp, record.Id, admission.Join, time.Now()); err != nil {
+		join, err := asked.lettingIn(txApp, admission.Join)
+		if err != nil {
 			return err
+		}
+		if err := recordAccountJoin(txApp, record.Id, join, time.Now()); err != nil {
+			return err
+		}
+		if !admission.Invited {
+			// Anyone may sign up here: who does is one of the company's (ofCompany).
+			if err := keepAccountBelonging(txApp, record.Id, accountOfCompany, accountBelongsBySignUp, ""); err != nil {
+				return err
+			}
 		}
 		joined = admission.Join
 		// Without confirmation nobody proved the address: it signs in, but
@@ -174,7 +188,7 @@ func registerAccount(event *core.RequestEvent) error {
 				return err
 			}
 		} else if admission.ProvesEmail {
-			if err := keepInvitedAddress(txApp, record.Id, record.Email(), admission.Join.WorkspaceID, mailed, false, time.Now()); err != nil {
+			if err := keepInvitedAddress(txApp, record.Id, record.Email(), admission.Join.WorkspaceID, mailed, false, vouched, time.Now()); err != nil {
 				return err
 			}
 		}

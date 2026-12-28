@@ -132,8 +132,8 @@ func publishWorkspaceArchiveWikis(txApp core.App, jobID string, authorization wo
 
 // publishWorkspaceArchiveWikiVerification gives each page of an imported
 // wiki the verification its value holds, as a new value would, with its
-// reminder due when it runs out; one that ran out before is not verified and
-// is not announced.
+// reminder due when it runs out; one that ran out before says so on its page
+// and is not announced.
 func publishWorkspaceArchiveWikiVerification(
 	txApp core.App, ownerID, pageID, propertyID string, now time.Time,
 ) error {
@@ -141,7 +141,7 @@ func publishWorkspaceArchiveWikiVerification(
 			COALESCE(json_extract([[value]], '$.date.start'), '') AS [[start]],
 			COALESCE(json_extract([[value]], '$.verified_by'), '') AS [[verified_by]],
 			COALESCE(json_extract([[value]], '$.date.end'), '') AS [[end]],
-			COALESCE(json_extract([[value]], '$.state') = 'verified' AND COALESCE([[due]] > {:now}, TRUE), FALSE) AS [[live]]
+			COALESCE(json_extract([[value]], '$.state') = 'verified', FALSE) AS [[verified]]
 		FROM (SELECT [[row_id]], [[value]],
 				CAST(unixepoch(json_extract([[value]], '$.date.end'), 'subsec') * 1000 AS INTEGER) AS [[due]]
 			FROM {{leafen_database_row_values}}
@@ -150,9 +150,9 @@ func publishWorkspaceArchiveWikiVerification(
 	if _, err := txApp.DB().NewQuery(`
 		UPDATE {{leafen_pages}} AS [[page]]
 		SET [[wiki_verification_generation]] = [[page]].[[wiki_verification_generation]] + 1,
-			[[verified_at]] = CASE WHEN [[verification]].[[live]] THEN [[verification]].[[start]] ELSE '' END,
-			[[verified_by]] = CASE WHEN [[verification]].[[live]] THEN [[verification]].[[verified_by]] ELSE '' END,
-			[[verification_expires_at]] = CASE WHEN [[verification]].[[live]] THEN [[verification]].[[end]] ELSE '' END
+			[[verified_at]] = CASE WHEN [[verification]].[[verified]] THEN [[verification]].[[start]] ELSE '' END,
+			[[verified_by]] = CASE WHEN [[verification]].[[verified]] THEN [[verification]].[[verified_by]] ELSE '' END,
+			[[verification_expires_at]] = CASE WHEN [[verification]].[[verified]] THEN [[verification]].[[end]] ELSE '' END
 		FROM (` + values + `) AS [[verification]]
 		WHERE [[page]].[[id]] = [[verification]].[[row_id]]
 	`).Bind(params).Execute(); err != nil {
@@ -175,7 +175,7 @@ func publishWorkspaceArchiveWikiVerification(
 			[[verification]].[[due]], 'ready', 0, [[verification]].[[due]], '', 0, '', 0, 0, {:now}, {:now}
 		FROM (` + values + `) AS [[verification]]
 		JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[verification]].[[row_id]]
-		WHERE [[verification]].[[live]] AND [[verification]].[[due]] IS NOT NULL
+		WHERE [[verification]].[[verified]] AND [[verification]].[[due]] > {:now}
 	`).Bind(params).Execute()
 	return err
 }

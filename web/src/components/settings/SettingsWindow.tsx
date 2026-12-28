@@ -1,5 +1,6 @@
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SearchClearButton } from "@/components/PageActionSearch";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { InSettingsContext } from "./settingsSurface";
 import { Fragment, useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -408,7 +409,7 @@ function SettingsLayout({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               // Escape clears a search before it closes the window.
-              if (event.key !== "Escape" || !query) return;
+              if (!fieldEscape(event) || !query) return;
               event.preventDefault();
               setQuery("");
             }}

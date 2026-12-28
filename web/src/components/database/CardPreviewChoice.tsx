@@ -12,7 +12,7 @@ import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { propertyTypeLabel } from "./propertyTypes";
 import layoutStyles from "./databaseSheet";
 import styles from "./MenuSelect.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 
 type Content = typeof CARD_PREVIEW_PAGE_CONTENT | typeof CARD_PREVIEW_PAGE_CONTENT_IMAGE;
 type Item = typeof CARD_PREVIEW_NONE | typeof CARD_PREVIEW_PAGE | "properties" | Content;
@@ -129,7 +129,7 @@ function PropertiesMenu({ menuRef, menuOptions, focusOnOpen, style, value, liste
   // A name typed and Enter make the property, which the cards preview from then on.
   async function make(event: KeyboardEvent<HTMLInputElement>) {
     event.stopPropagation();
-    if (event.key === "Escape") { event.preventDefault(); setNaming(false); setName(""); return; }
+    if (fieldEscape(event)) { event.preventDefault(); setNaming(false); setName(""); return; }
     if (!fieldEnter(event) || making || !onCreate) return;
     event.preventDefault();
     setMaking(true);

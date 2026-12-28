@@ -431,12 +431,19 @@ function storeActiveProfileId(id: string, store: ProfileStorage | null): void {
   }
 }
 
+let heldProfile: string | null = null;
+
+/** Has this page stay on a profile, whichever is opened last: the command search's window, which goes where the person is (quickSearchPlace.ts). */
+export function holdActiveProfile(id: string): void {
+  heldProfile = id;
+}
+
 /**
  * A packaged client's active profile: the one opened last — its own server
  * unless another was chosen.
  */
 export function activeProfileId(store = pageStorage()): string {
-  return lastActiveProfileId(store);
+  return heldProfile ?? lastActiveProfileId(store);
 }
 
 /** Opens a profile from now on: the one opened last. */

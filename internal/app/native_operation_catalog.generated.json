@@ -1123,6 +1123,10 @@
    "contract": "comment",
    "name": "createComment"
   },
+  "POST /pages/{pageId}/copied-steps": {
+   "contract": "block-move",
+   "name": "nameCopiedSteps"
+  },
   "POST /pages/{pageId}/data-sources/{dataSourceId}/move": {
    "contract": "database-data-source",
    "name": "move"
@@ -1973,6 +1977,10 @@
       "type": "PageGuestLinkPage[]"
      },
      {
+      "name": "closedPages",
+      "type": "number"
+     },
+     {
       "name": "expiresAt",
       "type": "number"
      },
@@ -1999,6 +2007,10 @@
      {
       "name": "revocable",
       "type": "boolean"
+     },
+     {
+      "name": "stopped",
+      "type": "\"guestsOff\" | \"makerCannotInvite\" | \"noPages\""
      }
     ],
     "PageGuestLinkCreated": [
@@ -2355,6 +2367,10 @@
      {
       "name": "name",
       "type": "Record<string, string>"
+     },
+     {
+      "name": "languages",
+      "type": "string[]"
      },
      {
       "name": "description",
@@ -3727,6 +3743,10 @@
      {
       "name": "bodyBase64",
       "type": "boolean"
+     },
+     {
+      "name": "url",
+      "type": "string"
      }
     ],
     "AppOAuthStart": [
@@ -5461,6 +5481,10 @@
       "type": "string[]"
      },
      {
+      "name": "carriedBlockIds",
+      "type": "string[]"
+     },
+     {
       "name": "dataSourceId",
       "type": "string"
      },
@@ -5485,6 +5509,40 @@
      {
       "name": "text",
       "type": "string"
+     }
+    ],
+    "CopiedStepsInput": [
+     {
+      "name": "jobIds",
+      "type": "string[]"
+     },
+     {
+      "name": "contents",
+      "type": "Record<string, unknown>[]"
+     },
+     {
+      "name": "bodies",
+      "type": "CopiedStepsBody[]"
+     }
+    ],
+    "CopiedStepsBody": [
+     {
+      "name": "content",
+      "type": "Record<string, unknown>"
+     },
+     {
+      "name": "spans",
+      "type": "Record<string, unknown>[]"
+     }
+    ],
+    "CopiedStepsResponse": [
+     {
+      "name": "contents",
+      "type": "Record<string, unknown>[]"
+     },
+     {
+      "name": "bodies",
+      "type": "CopiedStepsBody[]"
      }
     ],
     "BlockMoveProgress": [
@@ -5917,7 +5975,11 @@
      },
      {
       "name": "decision",
-      "type": "\"accept\" | \"reject\""
+      "type": "\"accept\" | \"reject\" | \"undo\""
+     },
+     {
+      "name": "undoes",
+      "type": "string"
      },
      {
       "name": "expectedRevision",
@@ -6098,6 +6160,10 @@
       "type": "unknown"
      },
      {
+      "name": "said",
+      "type": "NoticeSaid"
+     },
+     {
       "name": "target",
       "type": "string"
      },
@@ -6168,6 +6234,50 @@
      {
       "name": "workspaceId",
       "type": "string"
+     }
+    ],
+    "NoticeSaid": [
+     {
+      "name": "title",
+      "type": "SaidWords"
+     },
+     {
+      "name": "line",
+      "type": "SaidWords"
+     },
+     {
+      "name": "source",
+      "type": "string"
+     }
+    ],
+    "SaidWords": [
+     {
+      "name": "key",
+      "type": "string"
+     },
+     {
+      "name": "of",
+      "type": "Record<string, SaidWords>"
+     },
+     {
+      "name": "text",
+      "type": "string"
+     },
+     {
+      "name": "count",
+      "type": "number"
+     },
+     {
+      "name": "day",
+      "type": "number"
+     },
+     {
+      "name": "zone",
+      "type": "string"
+     },
+     {
+      "name": "timed",
+      "type": "boolean"
      }
     ],
     "NotificationPropertyChange": [
@@ -6696,6 +6806,10 @@
       "type": "boolean"
      },
      {
+      "name": "withinOwnSize",
+      "type": "boolean"
+     },
+     {
       "name": "sizeHidden",
       "type": "boolean"
      },
@@ -7140,6 +7254,24 @@
       "type": "boolean"
      }
     ],
+    "GraphDataSourceBase": [
+     {
+      "name": "title",
+      "type": "string"
+     },
+     {
+      "name": "titleSpans",
+      "type": "GraphTextSpan[]"
+     },
+     {
+      "name": "description",
+      "type": "string"
+     },
+     {
+      "name": "descriptionSpans",
+      "type": "GraphTextSpan[]"
+     }
+    ],
     "GraphDataSource": [
      {
       "name": "id",
@@ -7244,6 +7376,10 @@
      {
       "name": "fixedPropertyIds",
       "type": "string[]"
+     },
+     {
+      "name": "base",
+      "type": "GraphDataSourceBase"
      }
     ],
     "GraphDatabaseDelete": [
@@ -7254,6 +7390,10 @@
      {
       "name": "relatedProperty",
       "type": "\"delete\" | \"keep\""
+     },
+     {
+      "name": "undone",
+      "type": "boolean"
      }
     ],
     "GraphView": [
@@ -7288,6 +7428,10 @@
      {
       "name": "timelineDependency",
       "type": "GraphTimelineDependency"
+     },
+     {
+      "name": "usesClosedProperty",
+      "type": "boolean"
      }
     ],
     "GraphTimelineDependency": [
@@ -7390,6 +7534,10 @@
      {
       "name": "spans",
       "type": "GraphTextSpan[]"
+     },
+     {
+      "name": "restored",
+      "type": "boolean"
      }
     ],
     "GraphRow": [
@@ -7435,6 +7583,10 @@
      },
      {
       "name": "createdAt",
+      "type": "string"
+     },
+     {
+      "name": "madeAt",
       "type": "string"
      },
      {
@@ -7771,6 +7923,10 @@
      {
       "name": "splits",
       "type": "UndoSplitNote[]"
+     },
+     {
+      "name": "heldDatabases",
+      "type": "string[]"
      }
     ],
     "GraphOperation": [
@@ -8089,6 +8245,10 @@
      {
       "name": "together",
       "type": "boolean"
+     },
+     {
+      "name": "undone",
+      "type": "boolean"
      }
     ],
     "DatabasePropertyTrashResponse": [
@@ -8241,6 +8401,10 @@
      {
       "name": "linkedTabsLeftOut",
       "type": "number"
+     },
+     {
+      "name": "alreadyBack",
+      "type": "boolean"
      }
     ]
    }
@@ -9075,6 +9239,14 @@
      {
       "name": "access",
       "type": "{ restricted: boolean; level: string; editsProperty: boolean; variesByPerson?: boolean }"
+     },
+     {
+      "name": "sprintManaged",
+      "type": "\"taskSprint\" | \"sprintTasks\" | \"sprintStatus\""
+     },
+     {
+      "name": "verificationPair",
+      "type": "string"
      }
     ],
     "DatabaseRowPageValuesInput": [
@@ -10087,6 +10259,10 @@
      {
       "name": "snapshotIdentity",
       "type": "string"
+     },
+     {
+      "name": "pageEditedAt",
+      "type": "string"
      }
     ],
     "DatabaseToolbarTemplateRowCreateInput": [
@@ -10347,6 +10523,10 @@
       "type": "string"
      },
      {
+      "name": "statusHidden",
+      "type": "boolean"
+     },
+     {
       "name": "done",
       "type": "boolean"
      },
@@ -10389,6 +10569,10 @@
      {
       "name": "lastEditedBy",
       "type": "string"
+     },
+     {
+      "name": "hasContent",
+      "type": "boolean"
      },
      {
       "name": "subitemParentId",
@@ -11270,7 +11454,7 @@
      },
      {
       "name": "members",
-      "type": "SSOConnectionAdministrator[]"
+      "type": "CompanyGroupMember[]"
      },
      {
       "name": "hasMore",
@@ -11279,6 +11463,60 @@
      {
       "name": "nextCursor",
       "type": "string"
+     },
+     {
+      "name": "addedGuests",
+      "type": "CompanyGroupMember[]"
+     }
+    ],
+    "CompanyGroupMember": [
+     {
+      "name": "userId",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "email",
+      "type": "string"
+     },
+     {
+      "name": "guest",
+      "type": "boolean"
+     }
+    ],
+    "CompanyGroupCandidate": [
+     {
+      "name": "userId",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "email",
+      "type": "string"
+     },
+     {
+      "name": "guest",
+      "type": "boolean"
+     },
+     {
+      "name": "listed",
+      "type": "boolean"
+     }
+    ],
+    "CompanyGroupCandidates": [
+     {
+      "name": "people",
+      "type": "CompanyGroupCandidate[]"
+     },
+     {
+      "name": "hasMore",
+      "type": "boolean"
      }
     ],
     "CompanyGroupList": [
@@ -12148,6 +12386,12 @@
      {
       "name": "expiresAt",
       "type": "number"
+     }
+    ],
+    "FileDriveCopyInput": [
+     {
+      "name": "requestId",
+      "type": "string"
      }
     ],
     "FileDriveCopy": [
@@ -14135,6 +14379,10 @@
      {
       "name": "restrictedPrivatePages",
       "type": "boolean"
+     },
+     {
+      "name": "publicContentKept",
+      "type": "number"
      }
     ],
     "OrganizationSharingSecurityPolicyUpdateInput": [
@@ -14245,6 +14493,10 @@
      {
       "name": "receipt",
       "type": "OrganizationSharingSecurityPolicyReceipt"
+     },
+     {
+      "name": "publicContentOpened",
+      "type": "number"
      }
     ],
     "OrganizationList": [
@@ -15533,6 +15785,14 @@
      {
       "name": "toPrivatePages",
       "type": "boolean"
+     },
+     {
+      "name": "carried",
+      "type": "boolean"
+     },
+     {
+      "name": "besideCopyJobIds",
+      "type": "string[]"
      },
      {
       "name": "expectedAuthorityRevision",
@@ -16934,6 +17194,10 @@
      },
      {
       "name": "ruleCreator",
+      "type": "boolean"
+     },
+     {
+      "name": "ruleClosed",
       "type": "boolean"
      },
      {
@@ -18547,6 +18811,10 @@
      {
       "name": "principalOptionsHaveMore",
       "type": "boolean"
+     },
+     {
+      "name": "publicContentKept",
+      "type": "number"
      }
     ],
     "TeamspaceMutationInput": [
@@ -18707,6 +18975,10 @@
      {
       "name": "joinRequest",
       "type": "TeamspaceJoinRequest"
+     },
+     {
+      "name": "publicContentOpened",
+      "type": "number"
      }
     ]
    },
@@ -19890,6 +20162,10 @@
       "type": "WorkspaceImportLeftOutSaid"
      },
      {
+      "name": "ended",
+      "type": "SaidWords"
+     },
+     {
       "name": "missingFiles",
       "type": "number"
      },
@@ -19926,8 +20202,22 @@
       "type": "number"
      },
      {
+      "name": "kinds",
+      "type": "WorkspaceImportLeftOutKind[]"
+     },
+     {
       "name": "places",
       "type": "WorkspaceImportLeftOutPlace[]"
+     }
+    ],
+    "WorkspaceImportLeftOutKind": [
+     {
+      "name": "what",
+      "type": "string"
+     },
+     {
+      "name": "count",
+      "type": "number"
      }
     ],
     "WorkspaceImportLeftOutPlace": [
@@ -19941,6 +20231,10 @@
      },
      {
       "name": "what",
+      "type": "string"
+     },
+     {
+      "name": "name",
       "type": "string"
      },
      {
@@ -20106,6 +20400,24 @@
      {
       "name": "details",
       "type": "string"
+     },
+     {
+      "name": "leftOut",
+      "type": "WorkspaceImportBatchLeftOut[]"
+     }
+    ],
+    "WorkspaceImportBatchLeftOut": [
+     {
+      "name": "what",
+      "type": "WorkspaceImportLeftOutWhat"
+     },
+     {
+      "name": "count",
+      "type": "number"
+     },
+     {
+      "name": "names",
+      "type": "string[]"
      }
     ],
     "WorkspaceImportBatchDocumentsInput": [
@@ -20122,6 +20434,21 @@
     ]
    },
    "enums": {
+    "WorkspaceImportLeftOutWhat": [
+     "refusedFiles",
+     "absentFiles",
+     "brokenLinks",
+     "footnotes",
+     "footnoteMarks",
+     "comments",
+     "headers",
+     "textBoxes",
+     "charts",
+     "media",
+     "drawings",
+     "formValues",
+     "pdfParts"
+    ],
     "WorkspaceArchiveInputFormat": [
      "native_archive_v2"
     ],
@@ -20337,6 +20664,10 @@
      {
       "name": "restoreClosed",
       "type": "boolean"
+     },
+     {
+      "name": "deleteClosed",
+      "type": "\"access\" | \"place\""
      },
      {
       "name": "holdsNothing",
@@ -21475,6 +21806,10 @@
       "type": "string"
      },
      {
+      "name": "email",
+      "type": "string"
+     },
+     {
       "name": "avatar",
       "type": "string | null"
      },
@@ -21921,6 +22256,10 @@
       "type": "string"
      },
      {
+      "name": "hasContent",
+      "type": "boolean"
+     },
+     {
       "name": "untitledName",
       "type": "string"
      },
@@ -22146,7 +22485,7 @@
      },
      {
       "name": "partial",
-      "type": "\"length\" | \"size\" | \"unread\""
+      "type": "\"length\" | \"size\" | \"letters\" | \"unread\""
      }
     ],
     "WorkspaceDocumentActor": [

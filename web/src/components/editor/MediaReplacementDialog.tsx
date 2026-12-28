@@ -18,24 +18,28 @@ import { typedFileName } from "./fileLinkWindow";
 import { blockItemText } from "./blockItemLabels";
 import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { readBookmarkMetadata, UNREAD_BOOKMARK } from "./bookmarkMetadata";
-import { EMBED_DEFAULT_HEIGHT, ownBlockService, serviceWindowText } from "./embedServices";
+import { EMBED_DEFAULT_HEIGHT, embedServiceTaking, ownBlockService, serviceWindowText } from "./embedServices";
 import styles from "./BlockEmptyPopover.module.css";
 import { focusOpenedField } from "./openedFieldCaret";
 import { fieldFocusOnOpen, phoneScreen } from "@/lib/screenKind";
+import { replacedPictureSize } from "./frameKeptWidth";
 import { BlockEmptyPhoneSheet } from "./BlockEmptyPhoneSheet";
 
 const PRESENTATION = ["caption", "captionVisible", "width", "sizedWidth", "fullWidth", "align", "altText", "imageLink", "color"] as const;
 function externalReplacementContent(block: GraphBlock, url: string) {
   const content: Record<string, unknown> = Object.fromEntries(PRESENTATION.filter(key => block.content[key] !== undefined)
     .map(key => [key, block.content[key]]));
+  Object.assign(content, replacedPictureSize(block, false));
   // A crop belongs to its original image; the replacement starts uncut.
   content.url = url;
   // An embed keeps the box the block API made it with (a link's and a picture file's each given another link in
   // the editor); an upload takes the editor's own size.
   if (block.type === "embed" && block.content.blockWidth !== undefined) content.blockWidth = block.content.blockWidth;
-  // A service with a block of its own stays that service's (EmbedService.ownBlock), its
-  // height with it; any other embed's new link frames at a plain embed's height (embedDefaultHeight).
-  if (block.type === "embed" && ownBlockService(block) && block.content.service) content.service = block.content.service;
+  // A service with a block of its own stays that service's (EmbedService.ownBlock), its height with it, but for
+  // a link its window makes a plain embed (embedServiceTaking); any other embed's new link frames at a plain
+  // embed's height (embedDefaultHeight).
+  const service = block.type === "embed" && block.content.service ? ownBlockService(block) : undefined;
+  if (service && embedServiceTaking(service, url) === service) content.service = block.content.service;
   else if (block.type === "embed") content.height = EMBED_DEFAULT_HEIGHT;
   if (block.type === "file") { content.source = "external"; content.name = Array.from(typedFileName(url)).slice(0, 255).join(""); }
   return content;

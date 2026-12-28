@@ -10,6 +10,7 @@
   "editProperty": "កែសម្រួលលក្ខណសម្បត្តិ",
   "verified": "បានផ្ទៀងផ្ទាត់",
   "verifiedUntil": "រហូតដល់ {{date}}",
+  "verificationExpiredAgo": "ផុតកំណត់ {{ago}}",
   "verifiedForTip": "បានផ្ទៀងផ្ទាត់ដោយ <name>{{name}}</name> · មានសុពលភាពពី {{start}} ដល់ {{end}} ({{time}})",
   "verifiedOnTip": "បានផ្ទៀងផ្ទាត់នៅ {{date}} ដោយ <name>{{name}}</name>",
   "verificationFilterVerified": "បានផ្ទៀងផ្ទាត់",

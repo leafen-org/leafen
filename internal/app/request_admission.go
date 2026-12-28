@@ -10,6 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
+
+	"leafen.org/leafen/internal/liveline"
 )
 
 // When more requests come than the server can work on at once, they wait
@@ -168,6 +170,11 @@ var requestAdmissionPassThrough = []string{"/collaboration/", "/rooms/", "/files
 func requestAdmitted(request *http.Request) bool {
 	path := request.URL.Path
 	if !strings.HasPrefix(path, apiRoot+"/") || strings.EqualFold(request.Header.Get("Upgrade"), "websocket") {
+		return false
+	}
+	// What a screen's live connections say and hear, held while nothing comes:
+	// each takes its turns as it opens, like any WebSocket (live_line.go).
+	if path == liveline.Path {
 		return false
 	}
 	// A read batch does none of the work: each read it names takes its own

@@ -22,7 +22,8 @@
     "wiki": "Bu konuk davet bağlantısının paylaştığı bir sayfa wiki'ye dönüştürülüyor veya wiki'den çıkarılıyor, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı: işlem bittiğinde bağlantıyı yeniden açın.",
     "other": "Bu konuk davet bağlantısının paylaştığı bir sayfada başka bir değişiklik sürüyor, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı: işlem bittiğinde bağlantıyı yeniden açın.",
     "movingBack": "Bu konuk davet bağlantısının paylaştığı bir sayfa ile başka bir sayfa arasında taşınan bloklar geri alınırken takıldı, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı. Sunucu 5 dakikada bir yeniden deniyor; bağlantıyı daha sonra yeniden açın. Durum değişmezse bağlantıyı gönderen kişiye haber verin.",
-    "workspaceMovingBack": "Bu konuk davet bağlantısının paylaştığı bir sayfa, başka bir çalışma alanından geri alınırken takıldı, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı. Sunucu 5 dakikada bir yeniden deniyor; bağlantıyı daha sonra yeniden açın. Durum değişmezse bağlantıyı gönderen kişiye haber verin."
+    "workspaceMovingBack": "Bu konuk davet bağlantısının paylaştığı bir sayfa, başka bir çalışma alanından geri alınırken takıldı, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı. Sunucu 5 dakikada bir yeniden deniyor; bağlantıyı daha sonra yeniden açın. Durum değişmezse bağlantıyı gönderen kişiye haber verin.",
+    "databaseMovingBack": "Bu konuk davet bağlantısının paylaştığı sayfa ile başka bir sayfa arasında taşınan bir veritabanı geri alınırken takıldı, bu yüzden şu anda giremezsiniz. Bağlantı kullanılmadı. Sunucu 5 dakikada bir yeniden deniyor, bu yüzden bağlantıyı daha sonra tekrar açın; durum değişmezse bağlantıyı gönderen kişiye haber verin."
   },
   "nameInvitationUsed": "Bu davet zaten kullanıldı. Sizi davet eden kişiden yeni bir davet isteyin.",
   "nameInvitationWithdrawn": "Bu davet geri çekildi. Sizi davet eden kişiden yeni bir davet isteyin.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Davet edildiniz",
   "invitationLeadBy": "{{inviter}} sizi {{place}} çalışma alanına katılmaya davet etti.",
   "invitationLeadPageBy": "{{inviter}} sizi {{place}} sayfasına davet etti.",
+  "invitationLeadSharedBy": "{{inviter}}, {{service}} içinde {{place}} öğesini sizinle paylaştı.",
   "invitationLeadTo": "{{place}} tarafından gönderilen bir davet.",
   "invitationBody": "Bir ad seçin, hemen içeri girersiniz.",
   "invitationBodyAsks": "Bir ad seçin, ardından bu çalışma alanına katılma isteği gönderin.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Sunucunun herkese açık bir adresi var; telefonunuzdan da açabilirsiniz.",
   "signedInLink": {
     "invitationTitle": "Bu davet yeni bir hesap oluşturur",
+    "invitationOverTitle": "Bu davet kullanılamaz",
     "guestLinkTitle": "Bu bir konuk davet bağlantısı",
     "guestLinkNotTaken": "{{account}} bu konuk davet bağlantısını kullanamadı. Bağlantıyı yeniden açın; hâlâ çalışmıyorsa gönderen kişiye haber verin.",
     "invitationBodyFor": "Bu, {{invited}} kişisinin hesap oluşturup katılma daveti. Bu tarayıcı {{account}} olarak oturum açmış durumda, bu yüzden davet burada kullanılmadı. Daveti, davet edilen kişinin cihazında veya başka bir tarayıcıda ya da gizli pencerede açın.",

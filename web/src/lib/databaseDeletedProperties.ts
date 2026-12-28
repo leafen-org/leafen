@@ -40,6 +40,17 @@ export function verificationPartner<T extends Paired>(properties: readonly T[], 
   return other ? properties.find((property) => property.id === other && property.verificationPair === id) : undefined;
 }
 
+/**
+ * Whether a property is the Owner its database's Verification names, among those shown: it leaves with that
+ * Verification and not by itself, "속성 삭제" faded in every menu of it. The Verification itself deleted, it can go; a wiki's
+ * own two name each other alone, and either is deleted with the other.
+ */
+export function deletedWithVerification(id: string, properties: readonly Paired[]): boolean {
+  const other = properties.find((property) => property.id === id)?.verificationPair;
+  const verification = other ? properties.find((property) => property.id === other) : undefined;
+  return verification?.type === "verification" && (verification.config as { ownerPropertyId?: unknown } | undefined)?.ownerPropertyId === id;
+}
+
 // A two-way relation to its own database and its other side go together,
 // unasked, as the server takes both.
 function selfRelationPartner<T extends Paired>(properties: readonly T[], id: string): T | undefined {

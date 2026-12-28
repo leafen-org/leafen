@@ -48,7 +48,7 @@ func (watch *noticeWatch) asks(ctx context.Context, method, path, token string, 
 		if body != nil {
 			request.Header.Set("Content-Type", "application/json")
 		}
-		return askServer(watch.origin(), watch.Identity, request)
+		return askServerWithin(watch.origin(), watch.Identity, request, serverAnswersWithin+watch.Wait)
 	}
 	response, err := ask()
 	if err != nil {

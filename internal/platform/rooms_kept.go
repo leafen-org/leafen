@@ -335,7 +335,8 @@ func (kept *keptRooms) settle(appID string) {
 // keptAnew closes an app's rooms as a version is installed that keeps them
 // where the one before didn't, or no longer does, or otherwise: a room opened
 // as the one is opened anew as the other. A loop goes on as the version it began
-// as, which it doesn't where the next one is told other than it was (renewLoops).
+// as, so that no game in play is cut, which it doesn't where the next one is told
+// other than it was (renewLoops), nor where the data took steps (version_runs.go).
 func (service *Service) keptAnew(before, now *installed) {
 	if before != nil && before.whole.TakesStrangers() != now.whole.TakesStrangers() {
 		service.renewLoops(now.manifest.ID)

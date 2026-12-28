@@ -8,7 +8,7 @@
   "taskSources": "Izvori zadataka",
   "newPersonalTaskDatabase": "Nova privatna baza zadataka",
   "missingTasks": "Ne vidite svoje zadatke?",
-  "missingTasksHelp": "Samo baze zadataka mogu biti izvori. U postavkama prikaza baze odaberite Struktura i izvor › Pretvori u › „Pretvori u bazu zadataka” i postavite sebe kao izvršitelja zadatka.",
+  "missingTasksHelp": "Samo baze zadataka mogu biti izvori. U postavkama prikaza baze odaberite Struktura i izvor → Pretvori u → „Pretvori u bazu zadataka” i postavite sebe kao izvršitelja zadatka.",
   "dueDate": "Rok",
   "status": "Status",
   "group": {

@@ -184,7 +184,8 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
       const words = named || href;
       return { spans: replaceCellRange(spans, start, end, [{ text: words, link: href }]), start: start + words.length, end: start + words.length };
     })} />
-    : opened ? <InlineEquationEditor anchor={opened.anchor} initial={opened.words} onPreview={() => {}} onCancel={() => close()}
+    : opened ? <InlineEquationEditor anchor={opened.anchor} initial={opened.words} onPreview={() => {}}
+      onCancel={() => close((spans, _start, end) => ({ spans, start: end, end }))}
       onDone={tex => close((spans, start, end) => ({ spans: equationCellRange(spans, start, end, tex), start: start + tex.length, end: start + tex.length }))} />
     : null;
   if (!phone || top === null || opened || editor.isDestroyed) return sheet;

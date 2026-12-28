@@ -11,15 +11,16 @@ import { organizationModule } from "@/lib/organizationModule";
 import { propertyAccessRestrictable, requestPropertyAccessDialog } from "@/lib/propertyAccess";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
 import { ConvertIcon } from "../icons";
-import { usePropertyTypeChangeConfirm } from "./PropertyTypeChangeConfirm";
 import { propertyTypeHasConfig } from "./PropertyTypeConfig";
 import { PropertyAppEditorChoice } from "./PropertyAppEditorChoice";
 import { PropertyTypeMenu } from "./PropertyTypeChoices";
-import { configWithDescription, propertyDescription } from "./propertyDescription";
-import { duplicatedProperty, propertyAfterTypeChange } from "./propertyEditModel";
+import { usePropertyTypeChoice } from "./usePropertyTypeChoice";
+import type { TableRelationCreation } from "./TablePropertyMenu";
+import { duplicatedProperty } from "./propertyEditModel";
 import { localizedPropertyTypeLabel, propertyTypeLabel } from "./propertyTypes";
 import { canDuplicateProperty } from "./rowPropertiesModel";
-import { TablePropertyMenuHead, type TablePropertyHeadChange } from "./TablePropertyMenuHead";
+import { TablePropertyMenuHead } from "./TablePropertyMenuHead";
+import { usePropertyHeadChange } from "./propertyHeadChange";
 import { MenuSelect } from "./MenuSelect";
 import { StatusShowAsIcon } from "./TableStatusDisplay";
 import { pageShowsStatusCheckbox, propertyAfterPageStatusDisplay } from "./rowPageStatusDisplay";
@@ -29,6 +30,7 @@ import {
 import styles from "./databaseSheet";
 import { MenuGuideRow } from "@/components/GuideHelp";
 import { propertyGuidePlace } from "@/lib/guideSections";
+import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
 
 /**
  * One property's settings in the view settings
@@ -41,7 +43,7 @@ import { propertyGuidePlace } from "@/lib/guideSections";
  * line, with the guide's row on their type ("관계형 사용법").
  */
 export function DatabasePropertyEditScreen({
-  property, properties, view, dataSourceId, writable: writableHere, manageAccess = false, typeSettings, focusName = false, popover = false, onUpdate, onUpdateView, onDuplicate,
+  property, properties, view, dataSourceId, writable: writableHere, manageAccess = false, typeSettings, focusName = false, popover = false, relationCreation, onUpdate, onUpdateView, onDuplicate,
   onDelete,
 }: {
   property: GraphProperty;
@@ -58,6 +60,8 @@ export function DatabasePropertyEditScreen({
   focusName?: boolean | "select";
   /** Shown as a row page property's popover (its menu's "속성 편집"). */
   popover?: boolean;
+  /** Asks the database of a property turned into a relation, which it is made with. */
+  relationCreation?: TableRelationCreation;
   onUpdate(property: GraphProperty): void;
   onUpdateView?(view: GraphView): void;
   onDuplicate?(property: GraphProperty): void;
@@ -81,7 +85,8 @@ export function DatabasePropertyEditScreen({
     if (focusName === "select") input.select();
     else input.setSelectionRange(input.value.length, input.value.length);
   }, [focusName, property.id]);
-  const { confirmPropertyTypeChange, typeChangeConfirmDialog } = usePropertyTypeChangeConfirm();
+  const screenRef = useRef<HTMLDivElement>(null);
+  const { chooseType, windows: typeWindows } = usePropertyTypeChoice({ property, dataSourceId, relationCreation, onUpdate });
   const presentation = { ...property, databaseId: property.dataSourceId, position: 0, config: property.config as PropertyConfig } as DbProperty;
   // A source's own property (People's) is kept as it is: its settings only show it.
   const fixed = useContext(DatabaseFixedPropertiesContext).has(property.id);
@@ -92,24 +97,9 @@ export function DatabasePropertyEditScreen({
   // A property its sprints manage keeps its type too; their relations may go. So does either of a
   // Verification pair, with no word on why (propertyTypeKept).
   const roleLocked = taskRole || sprintManagedProperty(property), typeLocked = roleLocked || propertyTypeKept(property);
-  // The name and description go in one change, so neither undoes the other.
-  const sent = useRef({ name: property.name, description: propertyDescription(property) });
-  function changeHead(change: TablePropertyHeadChange) {
-    let next = property;
-    const name = change.name?.trim();
-    if (name && name !== property.name && name !== sent.current.name) {
-      sent.current.name = name;
-      next = { ...next, name };
-    }
-    const description = change.description?.trim();
-    if (description !== undefined && description !== propertyDescription(property) && description !== sent.current.description) {
-      sent.current.description = description;
-      next = { ...next, config: configWithDescription(next.config, description) };
-    }
-    if (next !== property) onUpdate(next);
-  }
-  const action = (marker: string, icon: ReactNode, label: string, onClick: () => void) => (
-    <button type="button" className={styles.layoutAction} data-property-edit-action={marker} disabled={!writable} onClick={onClick}>
+  const changeHead = usePropertyHeadChange(property, onUpdate);
+  const action = (marker: string, icon: ReactNode, label: string, onClick: () => void, kept = false) => (
+    <button type="button" className={styles.layoutAction} data-property-edit-action={marker} disabled={!writable || kept} onClick={onClick}>
       <span className={styles.layoutActionIcon} aria-hidden="true">{icon}</span>
       <span>{label}</span>
     </button>
@@ -132,7 +122,7 @@ export function DatabasePropertyEditScreen({
   const guide = propertyGuidePlace(property.type);
   const lastGroup = Boolean(wrap || statusDisplay || pageStatusDisplay || duplicate || (onDelete && (taskRole || !fixedType)));
   return (
-    <div className={styles.sourcePropertiesMenu} data-property-edit={property.id}>
+    <div ref={screenRef} className={styles.sourcePropertiesMenu} data-property-edit={property.id}>
       {choosingType && typeHead ? null : (
         <TablePropertyMenuHead property={property} properties={properties} readOnly={!writable} nameRef={nameRef} descriptionRef={descriptionRef}
           onChange={changeHead} onUpdate={onUpdate} />
@@ -142,10 +132,7 @@ export function DatabasePropertyEditScreen({
           attributes={{ "data-property-type-choices": "", ...(popover ? { "data-ringless": "true" } : {}) }} heading={typeHead ? t("type") : undefined}
           back={typeHead ? undefined : { label: t("changeType"), icon: <ArrowLeft size="regular" />, className: styles.layoutAction,
             iconClassName: styles.layoutActionIcon, run: () => setChoosingType(false) }}
-          onChoose={(type) => confirmPropertyTypeChange(presentation, type, () => {
-            onUpdate(propertyAfterTypeChange(property, type, dataSourceId));
-            setChoosingType(false);
-          })} />
+          onChoose={(type) => chooseType(type, screenRef.current, () => setChoosingType(false))} />
       ) : (
         // The type, its access and the type's own settings, then over a line the table's
         // wrap and status display, duplicate and delete, every row 28px a pixel apart.
@@ -197,7 +184,7 @@ export function DatabasePropertyEditScreen({
                 : onUpdate(propertyAfterPageStatusDisplay(property, value === "checkbox", properties))} />
           ) : null}
           {duplicate && onDuplicate ? action("duplicate", <Copy size="regular" />, t("duplicateProperty"), () => onDuplicate(duplicatedProperty(property, properties, t))) : null}
-          {onDelete && !fixedType && !taskRole && action("delete", <Trash size="regular" />, t("deleteProperty"), () => onDelete(property.id))}
+          {onDelete && !fixedType && !taskRole && action("delete", <Trash size="regular" />, t("deleteProperty"), () => onDelete(property.id), deletedWithVerification(property.id, properties))}
           {onDelete && taskRole ? (
             <button type="button" className={styles.layoutAction} data-property-edit-action="delete" disabled title={t("databaseView:taskPropertyRequired")}>
               <span className={styles.layoutActionIcon} aria-hidden="true"><LockIcon size="regular" /></span>
@@ -207,7 +194,7 @@ export function DatabasePropertyEditScreen({
           {guide ? <MenuGuideRow place={guide} tone="panel" /> : null}
         </div>
       )}
-      {typeChangeConfirmDialog}
+      {typeWindows}
     </div>
   );
 }

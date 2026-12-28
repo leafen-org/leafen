@@ -77,7 +77,9 @@ func retiredProductDataRefusal(dataDir string) error {
 // isRetiredProductDataFolder reads the folder's database without writing
 // anything, not even the index SQLite keeps beside a write-ahead log: the
 // database file is read as unchanging, and a table Hanji made that is still
-// only in the log is found by its CREATE statement in the log's pages.
+// only in the log is found by its CREATE statement in the log's pages. A file
+// with Leafen's own ledger in it is Leafen's, whatever its log holds: after a
+// large change that is gigabytes, which a start read through each time.
 func isRetiredProductDataFolder(dataDir string) (bool, error) {
 	path := filepath.Join(dataDir, "data.db")
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
@@ -90,9 +92,11 @@ func isRetiredProductDataFolder(dataDir string) (bool, error) {
 		return false, err
 	}
 	defer database.Close()
-	var count int
-	err = database.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name LIKE ? ESCAPE '\'`,
-		strings.ReplaceAll(retiredProductTablePrefix, "_", `\_`)+"%").Scan(&count)
+	var count, own int
+	err = database.QueryRow(`SELECT
+		(SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name LIKE ? ESCAPE '\'),
+		(SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?)`,
+		strings.ReplaceAll(retiredProductTablePrefix, "_", `\_`)+"%", productMigrationsTable).Scan(&count, &own)
 	// A database file read without its log can be torn: a server stopped
 	// while copying the log into it leaves pages only the log makes whole,
 	// which SQLite mends when it opens the folder. Such a file says nothing
@@ -102,7 +106,7 @@ func isRetiredProductDataFolder(dataDir string) (bool, error) {
 	if isSQLiteBaseCode(err, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB) {
 		return logHoldsPattern(path+"-wal", retiredProductTableCreation)
 	}
-	if err != nil || count > 0 {
+	if err != nil || count > 0 || own > 0 {
 		return count > 0, err
 	}
 	return logHoldsPattern(path+"-wal", retiredProductTableCreation)

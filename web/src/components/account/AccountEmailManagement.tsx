@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { EnvelopeIcon, InfoIcon, ShieldCheckIcon } from "@/icons/leafen";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
-import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
+import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
 import { useAccountEmails } from "./useAccountEmails";
@@ -29,13 +29,8 @@ export function AccountEmailManagement({ session, onSession }: {
   const addRef = useRef<HTMLButtonElement>(null);
   const addRefusedId = useId();
   const returnFocus = useRef<HTMLButtonElement | null>(null);
-  // Only a server that sends mail can send the code that proves one.
-  const [mail, setMail] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void fetchRuntimeConfig().then(({ config }) => { if (live) setMail(config.emailRecoveryAvailable); });
-    return () => { live = false; };
-  }, []);
+  // Only a server that sends mail can send the code that proves one, or the account's notices.
+  const mail = useRuntimeConfig()?.emailRecoveryAvailable === true;
   // Opened from Settings › 계정's row, which it replaces, it takes no focus:
   // the row's button goes with it (data-focus-leaves), nothing is ringed, a
   // letter typed goes nowhere and Tab starts at the window's first field
@@ -55,8 +50,9 @@ export function AccountEmailManagement({ session, onSession }: {
       <h2 className={styles.heading}>{t("emailManagementTitle")}</h2>
       <p className={styles.lead}>{t("emailManagementDescription")}</p>
       {/* An account with no address yet has no primary one to send to (an
-          email-less account, 2026-11-06); it shows once one is added. */}
-      {emails.state?.emails.length === 0 ? null
+          email-less account, 2026-11-06); it shows once one is added. A
+          server that sends no mail sends no notices to one either. */}
+      {!mail || emails.state?.emails.length === 0 ? null
         : <p className={`${styles.callout} ${styles.primaryNotice}`}><InfoIcon size="small" aria-hidden="true" />{t("emailPrimaryDescription")}</p>}
       <div className={styles.tableHeader}>
         <button ref={addRef} className={styles.add} type="button" disabled={emails.busy || !emails.state?.canAdd}
@@ -119,13 +115,7 @@ function EmailActionDialog({ action, emails, onClose, onGone }: {
   // The account's own address took a code too.
   const currentEmail = verifying ? emails.pending?.currentEmail ?? "" : "";
   // A server that sends no mail adds the address at once, unconfirmed.
-  const [noMail, setNoMail] = useState(false);
-  useEffect(() => {
-    if (action.kind !== "add") return;
-    let live = true;
-    void fetchRuntimeConfig().then(({ config }) => { if (live) setNoMail(!config.emailRecoveryAvailable); });
-    return () => { live = false; };
-  }, [action.kind]);
+  const noMail = useRuntimeConfig()?.emailRecoveryAvailable === false;
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => { if (!emails.busy) onClose(); } });
   // Its field takes the keys as the window opens on a pointer's screen — on a touch screen it waits for a tap,
   // the keyboard down (fieldFocusOnOpen) — and as the code's step follows the address a press sent.

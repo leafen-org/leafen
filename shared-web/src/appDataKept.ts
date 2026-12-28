@@ -22,6 +22,7 @@
 // In IndexedDB, which a server at a plain http address has too, where the
 // browser's caches are not; and in a database of its own, so that what an app
 // writes keeps no one's typing or sign-in waiting (writtenHere.ts).
+import { freesStores } from "./storesFreed";
 
 /** Whose, which app's and which workspace's. */
 export type AppPlace = { user: string; slug: string; workspace: string };
@@ -68,7 +69,7 @@ const asked = (make: boolean) => new Promise<IDBDatabase | null>((opened) => {
     request.result.createObjectStore(APP_DATA.values);
   };
   request.onsuccess = () => {
-    const made = request.result;
+    const made = freesStores(request.result);
     // Another tab's newer version, or the browser closing it: opened again when next needed.
     const closed = () => {
       database = null;

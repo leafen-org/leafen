@@ -10,6 +10,7 @@
   "editProperty": "Редагувати властивість",
   "verified": "Підтверджено",
   "verifiedUntil": "До {{date}}",
+  "verificationExpiredAgo": "Термін минув {{ago}}",
   "verifiedForTip": "Підтверджено: <name>{{name}}</name>, діє з {{start}} до {{end}} ({{time}})",
   "verifiedOnTip": "Підтверджено: <name>{{name}}</name>, {{date}}",
   "verificationFilterVerified": "Підтверджено",

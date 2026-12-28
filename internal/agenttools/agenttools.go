@@ -142,6 +142,11 @@ type Opening struct {
 // when an agent opens it.
 const GroupMost = 40
 
+// NameMost is how many characters a tool's name has at most, Leafen's own and
+// a service's alike: what the longest leaves of an agent's 64 names Leafen's
+// entry in its settings. The server doesn't start with a longer one.
+const NameMost = 34
+
 // Group is a group of a service's tools on the server's map of what it does
 // (leafen_operations), which an agent reads to choose from: a service gives
 // as many as its tools need, each holding GroupMost at most.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -36,7 +37,7 @@ func refuseOrganizationMemberOwningAlone(app core.App, authorization organizatio
 
 func mutateOrganizationMember(
 	app core.App, authorization organizationAuthorization,
-	input organizationSettingsMutationInput,
+	input organizationSettingsMutationInput, byCompany bool,
 ) ([]organizationSettingsMember, string, []string, error) {
 	target, err := app.FindRecordById(organizationMembershipsCollection, strings.TrimSpace(input.TargetID))
 	if err != nil || target.GetString("organization") != authorization.OrganizationID {
@@ -86,6 +87,13 @@ func mutateOrganizationMember(
 			if role == organizationRoleGuest {
 				if revocations, err = takeOrganizationMemberOutOfWorkspaces(app, authorization, target.GetString("user"), workspaceLeftDemoted); err != nil {
 					return nil, "", nil, err
+				}
+				// Made a guest by an administrator's word, not by a page shared with them (account_belongings.go):
+				// someone from outside, whose organization it may be, says it of no one.
+				if byCompany {
+					if err := forgetAccountOfCompany(app, target.GetString("user")); err != nil {
+						return nil, "", nil, err
+					}
 				}
 			}
 			target.Set("role", role)
@@ -138,6 +146,9 @@ func mutateOrganizationMember(
 		}
 		organization.Set("owner", target.GetString("user"))
 		if err := app.Save(organization); err != nil {
+			return nil, "", nil, err
+		}
+		if err := keepOrganizationPassedOn(context.Background(), app, authorization.OrganizationID); err != nil {
 			return nil, "", nil, err
 		}
 	case organizationSettingsActionAdminRoleAdd, organizationSettingsActionAdminRoleRemove:

@@ -21,3 +21,20 @@ export function displayDateTime(value: Date | string | number, locale = activeDa
   const date = dateOf(value);
   return date ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(date) : "";
 }
+
+/** From one moment to another, to the minute, what both share said once; the one moment where they are in the same minute. */
+export function displayDateTimeRange(from: Date | string | number, to: Date | string | number, locale = activeDateLocale()): string {
+  const [first, last] = [dateOf(from), dateOf(to)];
+  if (!first || !last || last < first) return displayDateTime(from, locale);
+  return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).formatRange(first, last);
+}
+
+/**
+ * How far a replica goes, a matter of seconds: today's moment to the second, an
+ * earlier day's as any moment. A value that isn't one is shown as it is.
+ */
+export function displayReplicaMoment(value: string, locale = activeDateLocale()): string {
+  const date = dateOf(value);
+  if (!date) return value;
+  return date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString(locale) : displayDateTime(date, locale);
+}

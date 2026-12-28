@@ -100,6 +100,28 @@ func FirstHeader(request *http.Request, names ...string) string {
 // goes to the app's worker, which answers the status, headers and body.
 // Nothing it answers can act as a page of Leafen's.
 
+// InnerHeaders begins the name of a header the server writes in a request for
+// itself once it is in, as who it settled the request comes from (internal/app
+// client_address.go): it goes to no app.
+const InnerHeaders = "Leafen-Inner-"
+
+// EndpointHeaders are a request's headers as the app's worker is told them:
+// what the program sent, without a cookie, nor its login where that is the
+// server's to read, and nothing the server wrote for itself. loginToo is a
+// public endpoint's, whose callers sign in to the app.
+func EndpointHeaders(header http.Header, loginToo bool) map[string]string {
+	told := map[string]string{}
+	for name, values := range header {
+		switch lower := strings.ToLower(name); {
+		case lower == "cookie" || lower == "proxy-authorization" || strings.HasPrefix(lower, strings.ToLower(InnerHeaders)):
+		case lower == "authorization" && !loginToo:
+		default:
+			told[lower] = strings.Join(values, ", ")
+		}
+	}
+	return told
+}
+
 // EndpointAnswerHeaders are the headers a worker's answer may carry; Leafen sets its own others.
 var EndpointAnswerHeaders = []string{"Accept-Ranges", "Allow", "Cache-Control", "Content-Disposition", "Content-Language",
 	"Content-Range", "Content-Type", "DAV", "ETag", "Expires", "Last-Modified", "Location", "Lock-Token", "MS-Author-Via",

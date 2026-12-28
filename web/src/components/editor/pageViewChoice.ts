@@ -1,6 +1,6 @@
 import { useEffect, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { ContentGraph } from "@/contentGraph";
-import { chooseAllKey, chooseInView, VIEW_TAB_CHOOSE, VIEW_TAB_PRESSED, type ViewChoiceOut, type ViewTabChoose, type ViewTabPressed } from "../database/viewChoiceSteps";
+import { chooseAllKey, chooseInView, PRESSED_LINK, VIEW_TAB_CHOOSE, VIEW_TAB_PRESSED, type ViewChoiceOut, type ViewTabChoose, type ViewTabPressed } from "../database/viewChoiceSteps";
 import { allBlockSelection, arrowBlockSelection, edgeBlockSelection, lastTopLevelBlock, selectedRootsInOrder, type BlockSelectionWalk } from "./blockSelectionKeyboard";
 import { chosenPlace, occurrenceBlockId, placeChoice } from "./blockOccurrences";
 import { showChosen } from "./chosenBlockShown";
@@ -33,6 +33,8 @@ function only(graph: ContentGraph, selection: ReadonlySet<string>) {
   return editorBlockById(graph, id!);
 }
 
+const PRESSED_CONTROL = `${PRESSED_LINK}, button, [role="button"]`;
+
 /**
  * What ↑ or ↓ chooses with nothing chosen, from the page itself, and ⌘↑ or
  * ⌘↓ (Ctrl off a Mac): the page's first or last block, as from chosen
@@ -44,7 +46,8 @@ function only(graph: ContentGraph, selection: ReadonlySet<string>) {
  * the title, beside an inline database, left of it or in the room under it:
  * every block washed, a second ⌘A the same, a letter after it written
  * nowhere). A press beside a line puts the caret in it, where ⌘A takes the
- * line's words first.
+ * line's words first. So does a link or a button of one of its blocks that
+ * kept the focus of its press, a bookmark opened elsewhere among them.
  * With the focus nowhere once a row page's value box closed by Escape, its
  * side peek or full page holding the keys, ↓ chooses the first block of its
  * text and brings it into sight, 66 above the foot, while ↑ chooses the last
@@ -56,9 +59,10 @@ function only(graph: ContentGraph, selection: ReadonlySet<string>) {
  * Null when the key is not theirs; `edge` says which end a ⌘ key went to,
  * `shown` the block brought into sight.
  */
-export function startPageChoice(event: KeyboardEvent, graph: ContentGraph, rootId: string | null, escaped: string | null) {
-  const active = document.activeElement;
-  if ((active && active !== document.body && active !== document.documentElement) || imeComposing(event)) return null;
+export function startPageChoice(event: KeyboardEvent, graph: ContentGraph, rootId: string | null, escaped: string | null, root: Element | null) {
+  const active = document.activeElement, onPage = !active || active === document.body || active === document.documentElement;
+  if (imeComposing(event) || !onPage && !(chooseAllKey(event) && root?.contains(active) && active.matches(PRESSED_CONTROL)
+    && active.closest("[data-block-id]") && !(active as HTMLElement).isContentEditable)) return null;
   if (chooseAllKey(event)) return { blocks: allBlockSelection(graph, rootId), edge: null, shown: undefined };
   const down = event.key === "ArrowDown";
   const command = primaryModifier(event);

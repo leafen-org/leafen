@@ -6,13 +6,17 @@
 #import <objc/message.h>
 
 // WebKit's and AppKit's private calls the app uses here (WKWebViewPrivate,
-// WKUIDelegatePrivate, NSTextInputContext): they have no public ones.
+// WKUIDelegatePrivate, WKPreferencesPrivate, NSTextInputContext): they have no
+// public ones.
 @interface WKWebView (LeafenWebKit)
 - (NSPrintOperation *)_printOperationWithPrintInfo:(NSPrintInfo *)printInfo forFrame:(id)frame;
 - (void)_evaluateJavaScript:(NSString *)javaScriptString asAsyncFunction:(BOOL)asAsyncFunction
 	withSourceURL:(NSURL *)sourceURL withArguments:(NSDictionary *)arguments forceUserGesture:(BOOL)forceUserGesture
 	inFrame:(WKFrameInfo *)frame inWorld:(WKContentWorld *)world completionHandler:(void (^)(id, NSError *))completionHandler;
 - (BOOL)hasMarkedText;
+@end
+@interface WKPreferences (LeafenWebKit)
+- (void)_setBackspaceKeyNavigationEnabled:(BOOL)enabled;
 @end
 @interface NSTextInputContext (LeafenWebKit)
 - (void)handleEvent:(NSEvent *)event completionHandler:(void (^)(BOOL handled))completionHandler;
@@ -318,6 +322,30 @@ static void leafenDrawFramesAsTheyLoad(void) {
 	if (set) leafenSetSuppressesRendering = (void (*)(id, SEL, BOOL))method_setImplementation(set, (IMP)leafenDrawAsLoaded);
 }
 
+// ---- ⌫ with nothing to take away ----
+//
+// WebKit goes back a page at a ⌫ the page leaves alone, and forward at a ⇧⌫,
+// as no browser does any more: pressed with no field, block or row holding
+// the keys — a picture just seen full screen and closed, a press on a
+// document's bar — it left the page being read for the one before it, nothing
+// said, and what was typed next went there; a document left while it was
+// being saved kept its last words on this computer until it was opened again.
+// ⌘[ and ⌘] and their buttons go back and forward; ⌫ takes away what is
+// chosen or written, in every web view the app makes, or does nothing.
+
+static id (*leafenMakeWebViewAsGiven)(id, SEL, NSRect, WKWebViewConfiguration *);
+
+static id leafenMakeWebViewKeepingItsPage(id view, SEL command, NSRect frame, WKWebViewConfiguration *configuration) {
+	WKPreferences *preferences = configuration.preferences;
+	if ([preferences respondsToSelector:@selector(_setBackspaceKeyNavigationEnabled:)]) [preferences _setBackspaceKeyNavigationEnabled:NO];
+	return leafenMakeWebViewAsGiven(view, command, frame, configuration);
+}
+
+static void leafenKeepPagesAtBackspace(void) {
+	Method make = class_getInstanceMethod([WKWebView class], @selector(initWithFrame:configuration:));
+	if (make) leafenMakeWebViewAsGiven = (id (*)(id, SEL, NSRect, WKWebViewConfiguration *))method_setImplementation(make, (IMP)leafenMakeWebViewKeepingItsPage);
+}
+
 void leafenAnswerContextMenus(Class delegate);
 void leafenAnswerOpenPanels(Class delegate);
 void leafenAnswerLocation(Class delegate);
@@ -332,7 +360,8 @@ void leafenAnswerNewWindows(Class delegate);
 // asking to stay (leave_ask_darwin.m), Wails' window delegate alone a page's ask for the
 // device's location (geolocation_darwin.m), every web view's mouse events keep their order, the
 // app's scripts leave the person's presses alone, spelling is checked as
-// above, and frames draw as they load.
+// above, frames draw as they load, and a ⌫ with nothing to take away leaves the
+// page where it is.
 void leafenPrepareWebViews(void) {
 	leafenAnswerPrinting(objc_getClass("WebviewWindowDelegate"));
 	leafenAnswerPrinting(objc_getClass("LeafenPopup"));
@@ -350,4 +379,5 @@ void leafenPrepareWebViews(void) {
 	leafenRunScriptsWithoutPress();
 	leafenCheckSpelling();
 	leafenDrawFramesAsTheyLoad();
+	leafenKeepPagesAtBackspace();
 }

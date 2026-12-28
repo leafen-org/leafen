@@ -37,6 +37,7 @@
     "ownAway": "Den här datorns server svarar inte",
     "server": "Ansluten till {{server}}",
     "serverAway": "{{server}} svarar inte. När den gör det kan du öppna den.",
+    "serverAwayFiles": "{{server}} svarar inte. I Drive och Office går filerna på den här enheten fortfarande att öppna.",
     "thisComputer": "Den här datorn",
     "addServer": "Lägg till en annan server",
     "openOwnSpace": "Öppna mitt eget utrymme på den här datorn",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} uppdateringar",
     "more": "Mer",
     "addApp": "Lägg till app",
-    "featuredInstall": "Installera",
-    "featuredAbout": "När den är installerad finns den på startskärmen hos alla på den här servern. Endast administratörer ser det här.",
-    "setAside": "Stäng",
+    "offeredAbout": "Fortfarande avstängt. Endast administratörer ser det.",
     "praise": {
       "title": "Skriv ett vänligt ord",
       "about": "Det betyder mycket för oss",
@@ -88,6 +87,7 @@
     "about": "Appdetaljer och behörigheter",
     "update": "Uppdatera",
     "hide": "Dölj från min skärm",
+    "turnOn": "Slå på…",
     "show": "Visa igen",
     "turnOff": "Inaktivera på den här servern …",
     "removeApp": "Ta bort från den här servern …",
@@ -109,6 +109,29 @@
       "apps": "De här apparna kan inte använda sina filer förrän Drive är på igen: {{names}}",
       "restarts": "Servern startar om en kort stund.",
       "manual": "Det börjar gälla när servern startar om."
+    },
+    "on": {
+      "title": {
+        "messenger": "Slå på Messenger?",
+        "drive": "Slå på Drive?",
+        "office": "Slå på Office?"
+      },
+      "messenger": "Prata i kanaler och direktmeddelanden och dela filer.",
+      "drive": "Håll filer och mappar på ett ställe och dela dem.",
+      "office": "Skapa och redigera dokument, kalkylark och presentationer i webbläsaren.",
+      "withDrive": "Drive är också påslaget.",
+      "turning": "Slår på …",
+      "slow": "Dess data uppdateras till den här versionen, vilket tar en stund. Det fortsätter om du stänger det här fönstret.",
+      "failed": {
+        "staysOff": "Det gick inte att slå på den. Den är avstängd, som tidigare.",
+        "noRoom": "Serverns disk har inte plats för den.",
+        "noWrite": "Servern kan inte skriva till sin datamapp.",
+        "noCopy": "Servern kunde inte behålla en kopia av sina data från före uppdateringen.",
+        "newer": "En nyare version av Leafen har uppdaterat dess data. Uppdatera den här servern först.",
+        "step": "Det gick inte att uppdatera dess data till den här versionen.",
+        "accounts": "Det gick inte att ta in kontona som ändrades medan den var avstängd.",
+        "stopping": "Servern håller på att stängas av eller startas om. Slå på den igen om en stund."
+      }
     },
     "remove": {
       "title": "Ta bort {{name}}?",
@@ -137,6 +160,7 @@
     "installedApp": "Installerad app",
     "on": "På",
     "off": "Av",
+    "neverOn": "Aldrig påslagen",
     "alwaysOn": "Alltid på",
     "everyone": "Alla",
     "everyoneAndGuests": "Alla, även gäster",
@@ -147,7 +171,7 @@
     "remove": "Ta bort",
     "update": "Uppdatera",
     "bySettings": "Inaktiverad av serverns inställningar",
-    "needsDrive": "Tillgänglig när Drive är på",
+    "withDrive": "Drive är också påslaget",
     "keptMessenger": "dess konversationer sparas",
     "keptDrive": "dess filer sparas",
     "keptOffice": "dess dokument sparas i Drive",

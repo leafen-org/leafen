@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Bu ish maydoni ilova tomonidan boshqariladi. Bu sahifani ilovadan foydalana oladigan odamlar ko‘radi, ularni tashkilot egasi yoki IT administratori tanlaydi.",
   "noAccessOpenApp": "Plaginni ochish",
   "noAccessOpenPlatform": "Ilovani ochish",
+  "noAccessUnproven": "<name>{{account}}</name> manzili sizniki ekani hali tasdiqlanmagan, shuning uchun o‘sha manzilga yuborilgan taklif sizga sahifa ochmaydi. Sizga berilgan taklif havolasi orqali kiring yoki sahifani ulashgan odamdan uni siz bilan ismingiz bo‘yicha ulashishni so‘rang.",
   "noAccessAccount": "Tizimga kirgan: <name>{{account}}</name>",
   "noAccessAddAccount": "Boshqa hisob qo‘shish",
   "requestAccess": "Ruxsat so‘rash",

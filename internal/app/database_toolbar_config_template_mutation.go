@@ -121,8 +121,10 @@ func createDatabaseToolbarTemplate(
 	if err != nil {
 		return err
 	}
-	if err := checkTemplateValueFileGives(app, databaseTemplateFileGiver(authority, state), properties); err != nil {
-		return err
+	if !state.CopiesTemplate {
+		if err := checkTemplateValueFileGives(app, databaseTemplateFileGiver(authority, state), properties); err != nil {
+			return err
+		}
 	}
 	textProperties, err := databaseTemplateTextProperties(app, authority)
 	if err != nil {
@@ -214,6 +216,10 @@ func updateDatabaseToolbarTemplate(
 	if operation, err = databaseTemplateWriteAsStored(app, state.ActorID, template, operation); err != nil {
 		return err
 	}
+	operation, closed, err := keepClosedTemplatePresets(app, state.ActorID, authority.DataSourceID, template, operation)
+	if err != nil {
+		return err
+	}
 	if len(operation.Properties) > 0 {
 		properties = string(operation.Properties)
 	}
@@ -228,7 +234,11 @@ func updateDatabaseToolbarTemplate(
 		return err
 	}
 	if len(operation.Properties) > 0 {
-		if err := checkTemplateValueFileGives(app, databaseTemplateFileGiver(authority, state), properties); err != nil {
+		given, err := withoutTemplatePresets(properties, closed)
+		if err != nil {
+			return err
+		}
+		if err := checkTemplateValueFileGives(app, databaseTemplateFileGiver(authority, state), given); err != nil {
 			return err
 		}
 		// Those it no longer presets can be given back for a while.
@@ -317,9 +327,12 @@ func duplicateDatabaseToolbarTemplate(
 		Name: &name, Icon: &source.Icon, Title: &title, Position: &position,
 		Properties: json.RawMessage(source.Properties), PropertySpans: json.RawMessage(source.PropertySpans),
 	}
-	if err := createDatabaseToolbarTemplate(app, authority, copyOperation, state); err != nil {
+	copying := *state
+	copying.CopiesTemplate = true
+	if err := createDatabaseToolbarTemplate(app, authority, copyOperation, &copying); err != nil {
 		return err
 	}
+	state.TemplateAuthorityRevision = copying.TemplateAuthorityRevision
 	if err := copyDatabaseToolbarTemplateRepeat(app, authority, source.ID, *operation.TargetTemplateID, state.ActorID); err != nil {
 		return err
 	}

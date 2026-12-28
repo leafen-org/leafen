@@ -75,7 +75,7 @@ export function EnterpriseScimProvisioning({ busy, canManageSecurity, runAction,
 
   const { check } = scim;
   return (
-    <section className={styles.section} role="region" aria-label={t("enterpriseScimTitle")} data-scim-section>
+    <section className={styles.section} role="region" aria-label={t("enterpriseScimTitle")} data-scim-section data-settings-part="scim">
       <div className={styles.sectionTitle}>{t("enterpriseScimTitle")}</div>
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>

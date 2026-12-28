@@ -1,5 +1,6 @@
 import type { GraphReadItem } from "@/contentGraphWire.generated";
 import type {
+  PublicContentChange,
   PublicContentPageSummary,
   PublicContentSnapshotRequest,
   PublicContentSnapshotResult,
@@ -21,6 +22,8 @@ export type PublicContentPageDocument = {
   graphHasMore: boolean;
   /** A database page's layout, read with its first window. */
   pageLayout?: DatabasePageLayout;
+  /** The marks of what it holds: of the windows read, or of all of it as the server last told it (publicContentFollow.ts). */
+  marks?: readonly string[];
 };
 
 export type PublicContentDocument = {
@@ -145,7 +148,13 @@ export function appendPublicContentPageWindow(
     graphNextCursor: next.graphNextCursor,
     graphHasMore: next.graphHasMore,
     ...(current.pageLayout ? { pageLayout: current.pageLayout } : {}),
+    ...marksRead(current, next.marks),
   };
+}
+
+/** The marks of a page's windows with those of the next one; none of a page read where a window came without. */
+function marksRead(current: PublicContentPageDocument, next: readonly string[] | undefined) {
+  return current.marks && next ? { marks: [...current.marks, ...next] } : {};
 }
 
 function pageDocument(snapshot: PublicContentSnapshotResult): PublicContentPageDocument {
@@ -155,6 +164,7 @@ function pageDocument(snapshot: PublicContentSnapshotResult): PublicContentPageD
     graphNextCursor: snapshot.graphNextCursor,
     graphHasMore: snapshot.graphHasMore,
     ...(snapshot.pageLayout ? { pageLayout: snapshot.pageLayout } : {}),
+    ...(snapshot.mark ? { marks: [snapshot.mark] } : {}),
   };
 }
 
@@ -219,6 +229,7 @@ export function mergePublicContentDocument(
         graphNextCursor: snapshot.graphNextCursor,
         graphHasMore: snapshot.graphHasMore,
         ...(existing.pageLayout ? { pageLayout: existing.pageLayout } : {}),
+        ...marksRead(existing, snapshot.mark ? [snapshot.mark] : undefined),
       }
     : pagesOnly
       ? { ...existing, page: snapshot.page }
@@ -242,6 +253,58 @@ export function mergePublicContentDocument(
     view: snapshot.view ?? current.view,
     linkRole: snapshot.linkRole,
     documents: { ...current.documents, [snapshot.page.id]: nextPage },
+  };
+}
+
+/** What changed of a page, as the server told it or a read of all of it again found, with that read's marks. */
+export type PublicContentPageChange = PublicContentChange & { marks?: readonly string[] };
+
+/**
+ * A page document with what changed since it was read: its own name and look,
+ * and of its graph the items that changed and those gone, every other item
+ * the one it was — so only what changed is drawn anew, the reader's place
+ * and what they have selected staying.
+ */
+export function changedPublicContentPage(current: PublicContentPageDocument, change: PublicContentPageChange): PublicContentPageDocument {
+  if (!change.read) return current;
+  const next = pageDocument(snapshotWithEmoji(change.read));
+  const gone = new Set(change.gone);
+  return {
+    ...next,
+    graph: change.whole ? sameGraphItems(current.graph, next.graph)
+      : mergeGraphItems(gone.size ? current.graph.filter((item) => !gone.has(graphItemKey(item))) : current.graph, next.graph),
+    marks: change.marks ?? (change.mark ? [change.mark] : []),
+  };
+}
+
+/** The items read, each the one had before where it says the same. */
+function sameGraphItems(current: readonly GraphReadItem[], read: readonly GraphReadItem[]) {
+  const had = new Map(current.map((item) => [graphItemKey(item), item]));
+  return read.map((item) => {
+    const before = had.get(graphItemKey(item));
+    return before && JSON.stringify(before) === JSON.stringify(item) ? before : item;
+  });
+}
+
+/** The document with what changed of one of its pages since it was read, and of what is shown around it. */
+export function changedPublicContentDocument(current: PublicContentDocument, change: PublicContentPageChange): PublicContentDocument {
+  const existing = current.documents[change.pageId];
+  if (!change.read || !existing) return current;
+  const read = snapshotWithEmoji(change.read);
+  const documents = { ...current.documents, [change.pageId]: changedPublicContentPage(existing, change) };
+  const opened = Object.values(documents).map(({ page }) => pageSummary(page));
+  return {
+    ...current,
+    sourceRevision: read.sourceRevision,
+    // The pages listed come where one changed; all of them, those not listed are out of the source.
+    pages: !read.pages.length ? mergeById(current.pages, [pageSummary(read.page)])
+      : mergeById(read.pagesHasMore ? current.pages : [], read.pages, opened.filter(({ id }) => (
+        !read.pages.some((listed) => listed.id === id) && (id === change.pageId || !current.pages.some((listed) => listed.id === id))
+      ))),
+    site: read.site ?? current.site,
+    view: read.view ?? current.view,
+    linkRole: read.linkRole,
+    documents,
   };
 }
 

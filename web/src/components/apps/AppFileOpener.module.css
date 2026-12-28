@@ -80,6 +80,9 @@
 .conflict { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--modal-shade); }
 /* The window holds the focus as it opens (AppFileOpener.tsx, DocumentPreview.tsx); a window is no control to outline. */
 .dialog:focus { outline: none; }
+/* What is typed before the editor's frame has the keys is written in this, unseen (useTypedToFrame.ts). */
+.dialog > :global(.typed-ahead) { position: absolute; inset-block-start: 40%; inset-inline-start: 40%; z-index: -1; width: 1px; height: 1px; padding: 0;
+  border: 0; outline: 0; resize: none; opacity: 0; pointer-events: none; }
 /* It holds the focus while it asks (AppFileOpener.tsx); the question is no control to outline. */
 .conflict:focus { outline: none; }
 .conflictBox { width: min(100%, 400px); display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: var(--modal-radius);

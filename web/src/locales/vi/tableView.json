@@ -10,6 +10,7 @@
   "editProperty": "Chỉnh sửa thuộc tính",
   "verified": "Đã xác minh",
   "verifiedUntil": "Đến {{date}}",
+  "verificationExpiredAgo": "Hết hạn {{ago}}",
   "verifiedForTip": "Được <name>{{name}}</name> xác minh, có hiệu lực từ {{start}} đến {{end}} ({{time}})",
   "verifiedOnTip": "Được <name>{{name}}</name> xác minh vào {{date}}",
   "verificationFilterVerified": "Đã xác minh",

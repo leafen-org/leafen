@@ -81,11 +81,13 @@
 }
 /* A row's icon before its title; an emoji a record icon's share of a 20px box in the 22px place, its em square centred,
    the place 7.5px + 11 down the row (typography.css; 14 and 18). */
+.titleCellIcon { composes: row from "./pageMark.module.css"; }
+.titleValueIcon { composes: row from "./pageMark.module.css"; }
 .titleCellIcon,
 .titleValueIcon {
   display: inline-flex; align-items: center; justify-content: center;
   flex: 0 0 22px; width: 22px;
-  color: var(--text-secondary); font-size: calc(20px * var(--emoji-share)); line-height: 1;
+  font-size: calc(20px * var(--emoji-share)); line-height: 1;
 }
 :is(.titleCellIcon, .titleValueIcon) > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 .titleCellIcon { margin-block-start: 1px; }
@@ -221,6 +223,10 @@ span.uniqueIdValue.uniqueIdValue {
   color: var(--accent-blue);
   vertical-align: -3px;
 }
+/* Its dashed seal once it ran out. */
+.verifiedBadge.verificationExpired {
+  color: var(--text-tertiary);
+}
 /* "페이지 인증" over the choices, grey and small; each length with the day it ends under it. */
 .verificationHead {
   padding: 6px 8px 4px;
@@ -303,6 +309,17 @@ span.uniqueIdValue.uniqueIdValue {
   width: 100%;
   height: 24px;
 }
+/* A formula's or rollup's value still being worked out (ComputedWaitMark). */
+.computedWaitMark {
+  display: inline-block;
+  width: 110px;
+  max-width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--c-bg-gray);
+  vertical-align: middle;
+}
+.computedWaitMark[data-short] { width: 32px; }
 
 .cellCheck > input,
 .listCompletion > input,
@@ -415,6 +432,13 @@ span.cardCheckbox[data-checked="true"],
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* People and pages worked out stand as a person's and a relation's own
+   values do, whose boxes they bring: this one adds none of its own. */
+.computedPeopleOrPages {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
 .rollupValue[data-rollup-broken],
 .rollupValue[data-rollup-no-access] {
   color: var(--text-secondary);
@@ -478,6 +502,9 @@ span.cardCheckbox[data-checked="true"],
    lines (check-css-pseudo-invalidation.mjs), as the line breaks below. */
 .richCellInput[data-table-title-input]:not(:focus) { --title-cut-end: ellipsis; --title-cut: hidden; }
 .richCellInput[data-table-title-input] > * { text-overflow: var(--title-cut-end, clip); overflow: var(--title-cut, visible); }
+/* Under a screen read from the right its line stands in the field itself (styles.css, data-own-words="cell"), which
+   then cuts it, at the frame's end. */
+.richCellInput[data-table-title-input] { text-overflow: var(--title-cut-end, clip); }
 /* A table's value reads on one line, a space for its line breaks, and its row
    stays one line high; editing it or wrapping its column shows the lines. */
 .richCellInput [data-cell-line-space] {
@@ -501,21 +528,14 @@ span.cardCheckbox[data-checked="true"],
 :is(.richCellInput[data-rich-cell-editor], .richCellText) :is(a[data-mention="page"], span[data-mention="page"][href], [data-mention="database"]):not([data-mention-unavailable]) {
   white-space: inherit;
 }
-/* Wrapped in a table, a value's lines are 21px apart from 8px down, 6px
-   left under the last. */
-:global([data-table-cell][data-wrap="true"]) .richCellInput,
-:global([data-table-cell][data-wrap="true"]) .numberDisplay,
-:global([data-table-cell][data-wrap="true"]) .rollupValue {
+/* Wrapped in a table, a value's lines are 21px apart from 7.5px down, 7.5px
+   left under the last, whatever its kind: a title's, a text's, a number's, a
+   link's, a formula's or a rollup's, or one the page works out. The first
+   lines of a row's values so stand level. */
+:global([data-table-cell][data-wrap="true"]) :is(.richCellInput, .numberDisplay, .rollupValue, .cellReadonly) {
   align-items: flex-start;
-  padding-top: 8px;
-  padding-bottom: 6px;
+  padding-block: 7.5px;
   line-height: 21px;
-}
-/* A title's, a text's or an e-mail's own lines sit 7.5px down with 7.5px under
-   the last, its row's line under that. */
-:global([data-table-cell][data-wrap="true"]) .richCellInput {
-  padding-top: 7.5px;
-  padding-bottom: 7.5px;
 }
 /* Over the page's own editor rule (".tiptap" in its surface wraps), a cell
    keeps its text on one line unless its column wraps. */
@@ -558,7 +578,7 @@ span.cardCheckbox[data-checked="true"],
   margin-top: 4px;
   padding: 6px 8px 4px;
   border-top: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 .verificationPick {

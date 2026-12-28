@@ -1,6 +1,6 @@
 import { i18next } from "@/i18n";
 import { copyText } from "./copyText";
-import { keptChangeWords } from "./keptChangeWords";
+import { keptChangeWords, keptRowsWords } from "./keptChangeWords";
 import { appToastStack } from "./productToast";
 
 /** Copies words a person wrote that couldn't be saved, and says whether it could. */
@@ -19,13 +19,14 @@ export function copyWrittenWordsAction(onClick: () => void) {
  * What a person typed in a change kept on this device, by what it is: a
  * title, a row's words, a page's text, a form's. The lines it made are in the
  * page's copy here, and a property's or a view's name is no text of theirs to
- * give back.
+ * give back. Several rows' are a table's, a row a line (keptRowsWords).
  */
 export function wordsTypedIn(written: unknown): Map<string, string> {
   const words = new Map<string, () => string>();
   keptChangeWords(written, null, words);
-  return new Map([...words].filter(([key]) => !key.startsWith("property:") && !key.startsWith("view:"))
-    .map(([key, word]) => [key, word()] as const).filter(([, word]) => word.trim()));
+  const typed = keptRowsWords(written) ?? [...words].filter(([key]) => !key.startsWith("property:") && !key.startsWith("view:"))
+    .map(([key, word]) => [key, word()] as const);
+  return new Map([...typed].filter(([, word]) => word.trim()));
 }
 
 // Refusals of one turn of the outbox come a round trip apart, each notice in the last one's place: one said the same

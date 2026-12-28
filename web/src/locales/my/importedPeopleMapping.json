@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "တန်ဖိုး {{count}} ခု",
   "usageMentions_other": "ရည်ညွှန်းချက် {{count}} ခု",
-  "usageRecords": "ထိုသူ၏ စာမျက်နှာများ၊ မှတ်ချက်များ သို့မဟုတ် တုံ့ပြန်မှုများတွင်",
+  "usageRecords": "စာမျက်နှာများ၊ မှတ်ချက်များ သို့မဟုတ် တုံ့ပြန်မှုများ ပြုလုပ်ခဲ့သည်",
   "place": "“{{title}}” တွင်",
   "apply": "ချိတ်ဆက်ရန်",
   "applying": "ချိတ်ဆက်နေသည်…",

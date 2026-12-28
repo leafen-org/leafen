@@ -15,6 +15,7 @@ import { inlineSign } from "@/lib/readingDirection";
 import { publicMutationService } from "@/lib/publicMutationService";
 import { userErrorText } from "@/lib/settingsErrors";
 import { errorField } from "@/lib/errorField";
+import type { InvitedAccounts } from "@/lib/workspacePeopleDirectory";
 import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
 import { accessRequestMessage } from "@/lib/accessRequestMessage";
 import type { PublicMutationRole } from "@/publicMutationWire.generated";
@@ -23,10 +24,10 @@ import type { Session } from "@/types";
 import { useProductPagesSelect } from "../product/productPagesStore";
 import { InviteChip } from "./TopBarShareInviteField";
 import { inviteStartRole, TopBarSharePermissionPicker } from "./TopBarSharePermissionPicker";
-import { finishInviteDraft, isInviteAddress, principalForInvite, type SelectedPrincipal } from "./topBarShareModel";
+import { finishInviteDraft, isInviteAddress, principalAtAddress, principalForInvite, type SelectedPrincipal } from "./topBarShareModel";
 import access from "./TopBarShareAccess.module.css";
 import css from "./InviteAndMentionPanel.module.css";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { pasteAsValues, takesValues } from "../../../../shared-web/src/typedValues";
 
 type Target = "member" | "guest";
@@ -88,7 +89,8 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
   onBack(): void;
   /** Done: the invite went. */
   onClose(): void;
-  onInvited?(emails: string[]): void;
+  /** Done: the addresses invited, and whom of them an account was shared with instead, found on the server at the address. */
+  onInvited?(emails: string[], accounts: InvitedAccounts): void;
 }) {
   const { t } = useTranslation("topBar");
   const ref = useRef<HTMLDivElement>(null), inputRef = useRef<HTMLInputElement>(null);
@@ -154,6 +156,10 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
         await confirmAction({ message: t("inviteMention.blockRefused"), confirmLabel: t("inviteMention.blockRefusedOk"), cancelLabel: null });
         return;
       }
+      // Whom each address is for: someone found on the server at it is added and shared with by their account (principalAtAddress).
+      const at = new Map<string, SelectedPrincipal>(await Promise.all(emails.map(async email =>
+        [email, await principalAtAddress(email, [], words => publicMutationService.principalsNamed(session, pageId, words, signal))] as const)));
+      if (signal.aborted) return;
       // The addresses whose invitation to the workspace carries the message.
       const told = new Set<string>();
       if (target === "member") {
@@ -161,6 +167,8 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
           // The request's message is the owner's to read, its whole text on the page's invitation.
           // An owner adds (a workspace's role names a member only, as the "멤버 초대" window reads it).
           if (workspace && workspace.role !== workspaceMemberRoles.member) {
+            const person = at.get(email);
+            if (person?.principalType === "user") { await api.grantWorkspaceMember(session, workspaceId, person.principalId); continue; }
             const answer = await api.addWorkspaceMemberByEmail(session, workspaceId, { email, role: workspaceMemberRoles.member, ...(message.trim() ? { message } : {}) }, signal);
             if (answer.invited) told.add(email);
           } else await api.requestMemberAdd(session, workspaceId, email, signal, accessRequestMessage(message)).catch((failure) => {
@@ -172,14 +180,17 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
       let { state } = await publicMutationService.state(session, pageId, signal);
       for (const email of emails) {
         ({ state } = await publicMutationService.mutate(session, pageId, {
-          requestId: newId(), expectedRevision: state.revision, action: "grant_permission", principalType: "email", principalId: email, role,
+          requestId: newId(), expectedRevision: state.revision, action: "grant_permission",
+          principalType: at.get(email)?.principalType ?? "email", principalId: at.get(email)?.principalId ?? email, role,
           // Said once, by the workspace's invitation where there is one: someone here already gets none, and a
           // request's message is the owner's to read, so the page's carries it to who it is written to.
           inviteMessage: told.has(email) ? "" : message, notifyOnAccess: false,
         }, signal));
       }
       if (signal.aborted) return;
-      onInvited?.(emails);
+      const accounts = new Map<string, { userId: string; displayName: string }>();
+      for (const [email, person] of at) if (person.principalType === "user") accounts.set(email, { userId: person.principalId, displayName: person.label });
+      onInvited?.(emails, accounts);
       onClose();
     } catch (failure) {
       if (signal.aborted) return;
@@ -212,7 +223,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
         // in the role menu (its own portal) it only keeps from reaching the picker.
         if (event.key !== "Escape") return;
         event.stopPropagation();
-        if (!event.defaultPrevented && ref.current?.contains(event.target as Node)) { event.preventDefault(); onBack(); }
+        if (!event.defaultPrevented && fieldEscape(event) && ref.current?.contains(event.target as Node)) { event.preventDefault(); onBack(); }
       }}>
       {/* A scope of its own inside the picker's, so the keys come here while it is open. */}
       <FocusScope contain>

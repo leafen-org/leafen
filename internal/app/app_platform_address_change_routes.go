@@ -47,3 +47,19 @@ func setAppOAuthReturnRoute(event *core.RequestEvent) error {
 	}
 	return listAppSecretsRoute(event)
 }
+
+// appOAuthOrigin is the server's address an app's outside sign-in goes back
+// to: the one the administrator is shown to register, wherever its person has
+// Leafen open, but the one it is open at where the provider has that.
+func appOAuthOrigin(event *core.RequestEvent, install storedAppInstall, provider string) (string, error) {
+	origin, err := outwardServerOrigin(event.Request)
+	if err != nil {
+		return "", err
+	}
+	config := authProviderConfig{ID: appOAuthReturnKey(install.ID, provider), ClientID: appOAuthClientID(event.App, install.ID, provider)}
+	if here, err := publicServerOrigin(event.Request); err == nil &&
+		authProviderReturnsHere(event.App, config, origin+apiRoot+appOAuthCallbackPath, here+apiRoot+appOAuthCallbackPath, false) {
+		return here, nil
+	}
+	return origin, nil
+}

@@ -107,8 +107,10 @@ export function propertySearchText(row: Page, prop: DbProperty, ctx: QueryContex
 const viewerTimeZone = resolvedViewerTimeZone();
 
 // What a filter or a sort reads of a formula or a rollup: the value its cell
-// works out. The rest are stored.
+// works out. The rest are stored. A value hidden from the reader is left out of
+// its row; one the row keeps all the same says what filters take it as (taskRow).
 function computedCellValue(row: Page, prop: DbProperty, ctx: QueryContext): unknown {
+  if (row.hiddenValues?.includes(prop.id)) return row.properties?.[prop.id];
   const stored = cellValue(row, prop);
   if (stored != null || (prop.type !== "formula" && prop.type !== "rollup")) return stored;
   try {

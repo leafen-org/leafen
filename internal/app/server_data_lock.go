@@ -59,6 +59,10 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 				if err := takeServerDataLock(event.App); err != nil {
 					return err
 				}
+				// A database it may only read would open, and then every change fail.
+				if err := datafiles.Writable(filepath.Join(event.App.DataDir(), datafiles.DocumentsFile)); err != nil {
+					return fmt.Errorf("the data folder %s: %w%s", event.App.DataDir(), err, folderRefusalSaid(err))
+				}
 			}
 			// Whether apps are tried on this server is settled with its folder in hand (try_apps.go).
 			if err := settleTryApps(event.App); err != nil {

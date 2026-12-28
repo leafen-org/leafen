@@ -3,6 +3,7 @@ package app
 import (
 	"reflect"
 	"strings"
+	"unicode"
 )
 
 func graphRichString(spans []graphTextSpan) string {
@@ -112,6 +113,43 @@ func graphRichStartClearOfPeers(before []rune, prefix, suffix int, stored []rune
 	return 0, false
 }
 
+// Whether two letters stand in one word. Where a script writes no spaces between
+// its words, each letter is a word of its own (shared-web writtenTogether.ts).
+func graphRichSameWord(left, right rune) bool {
+	letter := func(char rune) bool {
+		return (unicode.IsLetter(char) || unicode.IsNumber(char) || unicode.IsMark(char) || char == '_') &&
+			!unicode.In(char, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Thai, unicode.Lao, unicode.Khmer, unicode.Myanmar)
+	}
+	return letter(left) && letter(right)
+}
+
+// Whether a change and the peers' run, side by side in the base, share a word
+// one of them took a part of away: "The first words" written anew as "Theirs"
+// keeps its "The", and "A" written over that made "Airs" of the two. Such a
+// change is the writer's to make again over what the field holds now, both
+// one's words whole (web/src/lib/blockContentsOver.ts).
+func graphRichMeetsPeersInWord(before, wanted, stored []rune, prefix, suffix int) bool {
+	same, sameEnd := graphRichPeerRun(before, stored)
+	from, to, peerFrom, peerTo := prefix, len(before)-suffix, same, len(before)-sameEnd
+	// The letters on each side of the place where they meet, as the one whose word goes on over it wrote them.
+	joins := func(text []rune, at int) bool {
+		return at > 0 && at < len(text) && graphRichSameWord(text[at-1], text[at])
+	}
+	// Both only put letters in at one place: letters that go on the word there stay with it, not after the peers'.
+	if from == to && peerFrom == peerTo && from == peerFrom && len(stored) > len(before) {
+		// Two words each began there are the screen's to keep two.
+		return joins(wanted, prefix) || joins(stored, len(stored)-sameEnd) || suffix < len(wanted) && prefix < len(wanted)-suffix &&
+			graphRichSameWord(stored[len(stored)-sameEnd-1], wanted[prefix])
+	}
+	switch {
+	case to == peerFrom:
+		return to > from && joins(stored, same) || peerTo > peerFrom && joins(wanted, len(wanted)-suffix)
+	case peerTo == from:
+		return peerTo > peerFrom && joins(wanted, prefix) || to > from && joins(stored, len(stored)-sameEnd)
+	}
+	return false
+}
+
 // A native rich field remains a graph field. Merge an anchored local delta
 // against its current value; ambiguous/overlapping replacements are explicit
 // conflicts instead of silently overwriting a peer's snapshot.
@@ -139,6 +177,9 @@ func mergeGraphRichText(base, next, current []graphTextSpan) ([]graphTextSpan, e
 	for suffix < len(before)-prefix && suffix < len(wanted)-prefix && before[len(before)-suffix-1] == wanted[len(wanted)-suffix-1] {
 		suffix++
 	}
+	if beforeText != "" && graphRichMeetsPeersInWord(before, wanted, []rune(currentText), prefix, suffix) {
+		return nil, errGraphBlockContentConflict
+	}
 	deleted := string(before[prefix : len(before)-suffix])
 	prefixContext := string(before[max(0, prefix-32):prefix])
 	suffixContext := string(before[len(before)-suffix : min(len(before), len(before)-suffix+32)])
@@ -148,7 +189,8 @@ func mergeGraphRichText(base, next, current []graphTextSpan) ([]graphTextSpan, e
 	if currentText == beforeText {
 		start = prefix
 	} else if beforeText == "" {
-		start = 0
+		// Two who each wrote the whole of an empty field: the one kept first stays first, the other's after it.
+		start = len(stored)
 	} else if position, clear := graphRichStartClearOfPeers(before, prefix, suffix, stored); clear {
 		start = position
 	} else {
@@ -198,5 +240,13 @@ func mergeGraphRichText(base, next, current []graphTextSpan) ([]graphTextSpan, e
 		*side.current = mergeGraphRichMarks(side.before, side.next, *side.current)
 	}
 	insert := cutGraphRich(next, prefix, len(wanted)-suffix)
+	// A space theirs ends in is where their next word goes: this one's begin after one more.
+	if beforeText == "" && currentText != "" && !unicode.IsSpace(wanted[0]) {
+		apart := " "
+		if strings.Contains(currentText+nextText, "\n") {
+			apart = "\n"
+		}
+		insert = appendGraphRich([]graphTextSpan{{Text: apart}}, insert)
+	}
 	return appendGraphRich([]graphTextSpan{}, head, insert, tail), nil
 }

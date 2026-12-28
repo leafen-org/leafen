@@ -145,8 +145,9 @@ const (
 )
 
 // leafenWindowKey answers the app window's keys that a browser answers
-// itself, for the page it shows: loading it again (F5, Ctrl+R; with Shift past
-// what is kept), going back and forward (Alt+← →), its zoom (Ctrl+= or +,
+// itself, for the page it shows: loading it again (F5; with Ctrl or Shift, or
+// Ctrl+Shift+R, past what is kept; Ctrl+R where the page lets it by,
+// reloadKey), going back and forward (Alt+← →), its zoom (Ctrl+= or +,
 // Ctrl+-, Ctrl+0) and the whole screen (F11). The page hears none of them;
 // the tabs' own are window_tab_keys_other.go's, and every other key stays the
 // page's.
@@ -182,6 +183,9 @@ func leafenWindowKey(key C.int) {
 		}
 	})
 }
+
+// reloadByKey loads the page shown again for Ctrl+R (reloadKey).
+func reloadByKey(window *application.WebviewWindow) { reloadPage(window) }
 
 // zoomPage gives the page the window shows a zoom, kept to tenths: each tab
 // has its own, and the row keeps its size.

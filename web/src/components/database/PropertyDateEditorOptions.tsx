@@ -44,7 +44,7 @@ export function shownTimeFormat(timeFormat: string | undefined): string {
 
 /**
  * A row of a desktop window that opens a list beside it: its label, its value
- * in grey and "›"; on a touch screen's date sheet the sheets' 18px "›"
+ * in grey and "›", lit while its list is open; on a touch screen's date sheet the sheets' 18px "›"
  * (DateEditorSheet.module.css sets it 16 after the value).
  */
 export function ChoiceRowButton({ rowRef, label, current, open, disabled, onOpen, data }: {
@@ -59,7 +59,7 @@ export function ChoiceRowButton({ rowRef, label, current, open, disabled, onOpen
   const { touch } = useSidebarLayout(true);
   return (
     <button ref={rowRef} type="button" className={styles.choiceRow} disabled={disabled}
-      aria-haspopup="listbox" aria-expanded={open} onClick={onOpen} {...data}>
+      aria-haspopup="listbox" aria-expanded={open} data-list-beside={open && !touch || undefined} onClick={onOpen} {...data}>
       <span className={styles.choiceLabel}>{label}</span>
       <span className={styles.choiceValue}>{current}</span>
       {touch ? <SheetChevronRight size="page" className={styles.choiceChevron} aria-hidden="true" />

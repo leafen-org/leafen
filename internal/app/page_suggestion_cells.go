@@ -258,11 +258,9 @@ func (p *pocketBaseYgoPersistence) createCellSuggestion(
 		if err := writeSuggestionCell(ctx, txApp, cells, authorization, actorID, input.RequestID, input.BlockID, cell, text); err != nil {
 			return err
 		}
-		words := suggestionReplacementWords{
-			added: suggestionWordsOfKind(text, textSuggestionInsert),
-			away:  suggestionWordsOfKind(text, textSuggestionDelete),
-		}
-		thread, err := saveSuggestionThreads(txApp, authorization, actorID, input, edit, threads, suggestionTexts(text), words, nil)
+		thread, err := saveSuggestionThreads(
+			txApp, authorization, actorID, input, edit, threads, suggestionTexts(text), suggestionReplacementWordsOf(text), nil,
+		)
 		if err != nil {
 			return err
 		}
@@ -274,9 +272,10 @@ func (p *pocketBaseYgoPersistence) createCellSuggestion(
 // settleSuggestionWords accepts or rejects a suggestion's words where they
 // stand: in its block's text, or in the table cell its facts name; another
 // suggestion left with no words there is withdrawn (page_suggestion_emptied.go).
+// What it changes is kept (past).
 func settleSuggestionWords(
 	ctx context.Context, app core.App, authorization commentAuthorization, actorID, requestID, room string,
-	row storedComment, body suggestionThreadBody, accept bool,
+	row storedComment, body suggestionThreadBody, past *suggestionPast,
 ) error {
 	if row.BlockID == "" {
 		return nil
@@ -289,15 +288,17 @@ func settleSuggestionWords(
 		}
 		document := suggestionCellDocument(spans)
 		runs := suggestionTextRuns(document.GetText(suggestionCellRoot))
+		past.Texts = []suggestionPastText{{BlockID: row.BlockID, Cell: cell, Text: document.GetText(suggestionCellRoot).ToDelta()}}
 		document.Transact(func(transaction *crdt.Transaction) {
-			settleSuggestion(transaction, transaction.GetText(suggestionCellRoot), runs, row.ID, accept)
+			settleSuggestion(transaction, transaction.GetText(suggestionCellRoot), runs, row.ID, past.Accepted)
 		})
 		text := document.GetText(suggestionCellRoot)
 		if err := writeSuggestionCell(ctx, app, cells, authorization, actorID, requestID, row.BlockID, cell, text); err != nil {
 			return err
 		}
-		return withdrawEmptiedSuggestions(app, authorization, room, row, body.Suggestion.Field,
+		past.Withdrawn, err = withdrawEmptiedSuggestions(app, authorization, room, row, body.Suggestion.Field,
 			suggestionsSharingWords(runs, row.ID), suggestionTexts(text))
+		return err
 	}
 	document, err := loadPageTextDocument(app, room)
 	if err != nil {
@@ -305,14 +306,16 @@ func settleSuggestionWords(
 	}
 	root := ygoBlockTextRootPrefix + row.BlockID
 	runs := suggestionTextRuns(document.GetText(root))
+	past.keepText(document, row.BlockID)
 	update, changes := transactPageText(document, func(transaction *crdt.Transaction) {
-		settleSuggestion(transaction, transaction.GetText(root), runs, row.ID, accept)
+		settleSuggestion(transaction, transaction.GetText(root), runs, row.ID, past.Accepted)
 	})
 	if err := storePageSuggestionText(ctx, app, authorization, actorID, requestID, update, changes); err != nil {
 		return err
 	}
-	return withdrawEmptiedSuggestions(app, authorization, room, row, body.Suggestion.Field,
+	past.Withdrawn, err = withdrawEmptiedSuggestions(app, authorization, room, row, body.Suggestion.Field,
 		suggestionsSharingWords(runs, row.ID), suggestionTexts(document.GetText(root)))
+	return err
 }
 
 // cellSpans are the words of the block a suggested edit is in as it reads

@@ -133,7 +133,8 @@ export function AppMarketDetail({ session, app, device, onBack, onPress }: {
               <div key={use.service} className={page.use}>
                 <span className={page.useHead}>
                   <strong>{t(`apps.platform.services.${use.service}`, { defaultValue: use.service })}</strong>
-                  <span className={page.useLevel}>{t(use.may === "change" ? "apps.market.detail.mayChange" : "apps.market.detail.mayRead")}</span>
+                  <span className={page.useLevel}>{t(use.service === "invitations" ? "apps.market.detail.maySend"
+                    : use.may === "change" ? "apps.market.detail.mayChange" : "apps.market.detail.mayRead")}</span>
                 </span>
                 {appText(use.why ?? {}, i18n.language) ? <span className={page.useWhy}>{appText(use.why, i18n.language)}</span> : null}
               </div>

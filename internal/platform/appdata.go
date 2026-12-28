@@ -92,6 +92,9 @@ type appData struct {
 	// unsettled says whether the file came back from a backup isn't known, or
 	// what follows from it isn't done (restored_marks.go).
 	unsettled atomic.Bool
+	// stands is how many steps the file has taken, by its last migrate: a run of
+	// a version of other steps changes nothing in it (inTurn).
+	stands atomic.Int64
 	// readers are the connections of the file that only read
 	// (appdata_readers.go), nil in one of those.
 	readers *dataReaders
@@ -252,6 +255,7 @@ func (data *appData) migrate(ctx context.Context, steps []string, keep func(from
 		return 0, err
 	}
 	if version == len(steps) {
+		data.stands.Store(int64(version))
 		return version, nil
 	}
 	if version > 0 {
@@ -263,7 +267,7 @@ func (data *appData) migrate(ctx context.Context, steps []string, keep func(from
 	if err := data.conn.QueryRowContext(ctx, `SELECT page_count * page_size FROM pragma_page_count, pragma_page_size`).Scan(&bytes); err != nil {
 		return 0, err
 	}
-	limit := migrationTime(bytes)
+	limit, whole := migrationTime(bytes), ctx
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	// The transaction's end is this function's alone, never ctx's: the driver
@@ -280,7 +284,10 @@ func (data *appData) migrate(ctx context.Context, steps []string, keep func(from
 			_, err = tx.ExecContext(ctx, steps[index])
 		}
 		done()
-		if ctx.Err() != nil {
+		switch {
+		case whole.Err() != nil:
+			return 0, fmt.Errorf("storage.migrations[%d]: the steps were cut off: whoever asked for them went away, or the server is stopping", index)
+		case ctx.Err() != nil:
 			return 0, fmt.Errorf("storage.migrations[%d]: the steps ran past %s", index, limit.Round(time.Second))
 		}
 		if err != nil {
@@ -293,5 +300,9 @@ func (data *appData) migrate(ctx context.Context, steps []string, keep func(from
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`PRAGMA user_version = %d`, len(steps))); err != nil {
 		return 0, err
 	}
-	return version, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	data.stands.Store(int64(len(steps)))
+	return version, nil
 }

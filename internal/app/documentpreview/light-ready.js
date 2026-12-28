@@ -41,10 +41,14 @@ export async function bytesKept(href) {
 
 // The light view's modules light.js imports, and those they import: asked for
 // together, not each once the one importing it has come. A sheet's view, which
-// light.js imports for a sheet only, comes for a sheet, and what cuts a document's pages for a document.
-const modules = ["light.js", "light-hangul.js", "light-fonts.js", "light-serif.js"];
-const pageModules = ["light-pages.js", "light-page-heads.js", "light-latin.js", "light-direction.js", "light-lines.js", "light-notes.js", "light-tables.js", "light-table-look.js"];
-const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-sheet-book.js", "light-sheet-tools.js"];
+// light.js imports for a sheet only, comes for a sheet, and what cuts a document's pages for a document, and what
+// opens and prints a deck for a deck.
+const modules = ["light.js", "light-hangul.js", "light-fonts.js", "light-serif.js", "light-linked.js"];
+const pageModules = ["light-pages.js", "light-page-heads.js", "light-latin.js", "light-direction.js", "light-letters.js", "light-lines.js", "light-notes.js", "light-tables.js", "light-table-look.js", "light-cell-looks.js"];
+const sheetModules = ["light-sheet.js", "light-sheet-grid.js", "light-sheet-rows.js", "light-looks.js", "light-number-words.js", "light-sheet-book.js", "light-sheet-tools.js", "light-words.js",
+  "light-sheet-cell.js", "light-sheet-parts.js"];
+const moreModules = ["light-sheet-more.js", "light-sheet-drawing.js", "light-sheet-rules.js", "light-sheet-notes.js", "light-sheet-icons.js", "light-sheet-sparks.js", "light-sheet-chart.js", "light-formula-refs.js"];
+const deckModules = ["light-deck.js", "light-deck-boxes.js", "light-deck-faces.js", "light-deck-words.js", "light-crops.js", "light-deck-paper.js"];
 const preloaded = new Set();
 const preload = (href) => document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href, fetchPriority: "high" }));
 function preloadModules(names) {
@@ -53,6 +57,12 @@ function preloadModules(names) {
     preloaded.add(name);
     preload(new URL(name, import.meta.url).href);
   }
+}
+
+/** What draws a sheet's charts, pictures and rules (light-sheet-more.js), asked for with all it imports. */
+export function readyMore() {
+  preloadModules(moreModules);
+  return import("./light-sheet-more.js");
 }
 
 // pptx-renderer, a module: asked for as the scripts are, ahead of the rest.
@@ -79,7 +89,7 @@ const drawers = {
 // an answer up to), and one it has comes from there, the server asked nothing.
 export function readAheadFor(kinds = Object.keys(drawers)) {
   const files = [[new URL("light.css", import.meta.url).href, false]];
-  for (const name of ["light-ready.js", ...modules, ...pageModules, ...sheetModules]) files.push([new URL(name, import.meta.url).href, true]);
+  for (const name of ["light-ready.js", ...modules, ...pageModules, ...sheetModules, ...moreModules, ...deckModules]) files.push([new URL(name, import.meta.url).href, true]);
   for (const kind of kinds) for (const path of drawers[kind] ?? []) files.push([new URL(path, vendor).href, path.endsWith(".es.js")]);
   if (document.createElement("link").relList?.supports?.("prefetch")) {
     for (const [href, cors] of files) document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href, ...(cors ? { crossOrigin: "anonymous" } : {}) }));
@@ -108,6 +118,6 @@ export function readyFor(ext) {
   const ready = ext === "docx" ? Promise.all(drawers.docx.map(script))
     : ext === "xlsx" || ext === "csv" ? script(drawers.xlsx[0])
     : ext === "pptx" ? deck() : Promise.resolve();
-  preloadModules([...modules, ...(ext === "xlsx" || ext === "csv" ? sheetModules : ext === "docx" ? pageModules : [])]);
+  preloadModules([...modules, ...(ext === "xlsx" || ext === "csv" ? sheetModules : ext === "docx" ? pageModules : ext === "pptx" ? deckModules : [])]);
   return ready.then(() => undefined, () => undefined);
 }

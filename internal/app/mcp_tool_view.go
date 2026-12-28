@@ -159,7 +159,7 @@ func createMCPView(
 	formAudience := ""
 	if form.present() {
 		formAudience = nextNotionViewFormAudience(formAudienceNone, form)
-		if encodedConfig, err = withNotionViewFormAudience(app, dataSourceID, encodedConfig, formAudience, form); err != nil ||
+		if encodedConfig, err = withNotionViewFormAudience(app, authority.PrincipalID, dataSourceID, encodedConfig, formAudience, form); err != nil ||
 			json.Unmarshal(encodedConfig, &config) != nil {
 			return nil, notionMCPViewOutput{}, failedBecause(errMCPToolFailed, err)
 		}
@@ -591,7 +591,7 @@ func fetchMCPView(
 		if err := mcpViewSourceClosed(txApp, authority, source); err != nil {
 			return err
 		}
-		properties, _, err := loadMCPDataSourceSchema(txApp, source, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(txApp, source, authority)
 		if err != nil {
 			return err
 		}

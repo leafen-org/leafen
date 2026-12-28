@@ -46,7 +46,8 @@ import { useWorkspaceMembershipAsk } from "./WorkspaceMembershipRequest";
 import { dropHeldWorkspaceFile, onWorkspaceCreateRequest } from "@/lib/openWorkspace";
 import { takeWorkspaceCreateRequest } from "@/lib/startAsks";
 import { SidebarResizeHandle } from "./SidebarResizeHandle";
-import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek, useSidebarPeek } from "./sidebarPeek";
+import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek, sidebarWindowOpened, useSidebarPeek } from "./sidebarPeek";
+import { OpenedFromHere } from "@/lib/openedFromHere";
 import peekStyles from "./SidebarPeek.module.css";
 
 
@@ -416,6 +417,7 @@ export function Sidebar({
 
   return (
     <>
+      <OpenedFromHere.Provider value={sidebarWindowOpened}>
       <aside ref={sidebarRowToolsWait}
       className={`${styles.sidebar} ${peekStyles.peek}`}
       data-app-sidebar="true"
@@ -532,6 +534,7 @@ export function Sidebar({
       {!mobile && <SidebarResizeHandle width={width} minWidth={minWidth} maxWidth={maxWidth}
         onResizeStart={onResizeStart} onResizeNudge={onResizeNudge} onResizeReset={onResizeReset} />}
       </aside>
+      </OpenedFromHere.Provider>
       {workspaceCreateOpen && (
         <Suspense fallback={null}>
           <WorkspaceCreateDialog

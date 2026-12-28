@@ -16,7 +16,7 @@ export function listGroups<Row extends { id: string; subitemParentId?: string | 
   pagesById?: Readonly<Record<string, Page>>; propsByDatabaseId?: Readonly<Record<string, readonly DbProperty[]>>;
 }) {
   const all = Object.values(graphRows);
-  const grouper = tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, all, pagesById) });
+  const grouper = tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, all, pagesById, propsByDatabaseId) });
   const groupsOf = tableGroupsOf(property, grouper);
   const valueOf = tableGroupValueReader(property, properties, all, pagesById, propsByDatabaseId);
   const byId = new Map(rows.map((row) => [row.id, row]));

@@ -33,6 +33,7 @@ const (
 // through. The policy is read again every few seconds, so turning blocking on
 // reaches open pages; while it doesn't block, a write costs nothing more.
 func (a *ygoRoomAuthorization) OnPeerUpdate(info ygowebsocket.PeerUpdateInfo, apply func() error) error {
+	apply = a.toldToVisitors(info.Room, apply)
 	// Noted before the room has them, as it may store them at once (room_letter_writers.go).
 	if writer, known := info.Identity.(ygoPersistenceActor); known {
 		lettersInRooms.took(info.Room, writer, info.Update)
@@ -49,6 +50,18 @@ func (a *ygoRoomAuthorization) OnPeerUpdate(info ygowebsocket.PeerUpdateInfo, ap
 		return &ygowebsocket.PeerClose{Code: ygoDLPRefusedCloseCode, Reason: ygoDLPRefusedCloseReason(line)}
 	}
 	return apply()
+}
+
+// toldToVisitors is a peer's write applied, and the visitors who follow the
+// page told of it (public_content_follow_signals.go).
+func (a *ygoRoomAuthorization) toldToVisitors(room string, apply func() error) func() error {
+	return func() error {
+		err := apply()
+		if err == nil && a.app != nil {
+			publicPagesHearText(a.app, room)
+		}
+		return err
+	}
 }
 
 // ygoDLPRefusedCloseReason is the refusal's close reason: "dlp", then the

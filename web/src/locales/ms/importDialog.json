@@ -131,6 +131,7 @@
     "pdfNoText": "PDF ini tiada teks untuk diimport, seperti dokumen yang diimbas.",
     "pdfUnreadable": "Teks PDF ini tidak dapat dibaca.",
     "pdfOmitted_other": "{{count}} bahagian PDF ini terlalu padat atau bersarang terlalu dalam untuk dibaca dan telah ditinggalkan.",
+    "pdfUnreadPages_other": "Perkataan yang fonnya tidak menyatakan huruf yang diwakilinya tidak dapat dibaca dan telah ditinggalkan, pada halaman {{pages}}.",
     "filesLeftOut_other": "{{count}} fail yang digunakannya tidak dapat diimport: {{names}}",
     "moreNames_other": "{{names}} dan {{count}} lagi",
     "filesMissing_other": "{{count}} fail yang digunakan oleh halaman-halamannya tidak disertakan: {{names}}. Tempatnya dibiarkan kosong pada halaman masing-masing, untuk ditambah semula di sana.",
@@ -228,6 +229,22 @@
       "morePages_other": "dan {{count}} lagi",
       "template": "Templat “{{name}}”",
       "templateUnnamed": "Templat",
+      "page_other": "{{count}} halaman — {{why}}",
+      "page_or_database_other": "{{count}} halaman atau pangkalan data — {{why}}",
+      "moved_other": "{{count}} dipindahkan sebelum ini — {{why}}",
+      "synced_block_other": "{{count}} blok disegerakkan — {{why}}",
+      "page_link_other": "{{count}} pautan halaman — {{why}}",
+      "database_template_other": "{{count}} templat pangkalan data — {{why}}",
+      "what": {
+        "page": "Halaman",
+        "page_or_database": "Halaman atau pangkalan data",
+        "database": "Pangkalan data",
+        "linked_database": "Pangkalan data terpaut",
+        "synced_block": "Blok disegerakkan",
+        "page_link": "Pautan halaman",
+        "database_template": "Templat pangkalan data",
+        "block": "Blok"
+      },
       "why": {
         "unsupported_block_type": "jenis blok yang tiada dalam Leafen, dikecualikan",
         "block_not_given": "blok yang kandungannya tidak diberikan Notion kepada sambungan, ditinggalkan",
@@ -267,9 +284,19 @@
         "stale_hidden_view_property_setting_ignored": "tetapan tersembunyi bagi sifat yang sudah tiada telah ditinggalkan",
         "view_row_order_unavailable": "Notion tidak memberikan susunan yang ditetapkan secara manual",
         "view_subitems_relation_unknown": "Notion tidak menyatakan hubungan mana yang menempatkan subitem di bawahnya — hidupkan Subitem dalam Tetapan lain pangkalan data di Leafen dan pilihnya",
-        "property_values_preserved": "dikekalkan sebagai teks seperti yang ditunjukkan oleh Notion, seperti yang dipilih oleh pelan"
+        "property_values_preserved": "dikekalkan sebagai teks seperti yang ditunjukkan oleh Notion, seperti yang dipilih oleh pelan",
+        "page_not_given": "tidak disertakan, kerana tidak diberikan oleh Notion kepada sambungan ini",
+        "content_not_given": "dibiarkan kosong, kerana kandungannya tidak diberikan oleh Notion kepada sambungan ini",
+        "moved_not_given": "tidak diberikan oleh Notion kepada sambungan ini kali ini; dibiarkan seperti semasa dipindahkan",
+        "synced_block_not_given": "tidak disertakan, kerana blok asalnya tidak diberikan oleh Notion kepada sambungan ini",
+        "link_target_not_given": "tidak disertakan, kerana halaman yang ditujunya tidak diberikan oleh Notion kepada sambungan ini",
+        "template_not_given": "tidak disertakan, kerana tidak diberikan oleh Notion kepada sambungan ini"
       }
-    }
+    },
+    "notGiven_other": "Tidak diberikan oleh Notion kepada sambungan ini: {{count}} — lihat semuanya sebelum anda berhenti menggunakan Notion.",
+    "notGivenHint": "Tambahkan sambungan ini di bawah Connections pada halaman itu dalam Notion (halaman asal bagi blok disegerakkan) dan import sekali lagi, dan semuanya akan muncul di tempat asalnya.",
+    "mentionedIn": "disebut dalam “{{line}}”",
+    "openInNotion": "Buka dalam Notion"
   },
   "job": {
     "completed": "Import selesai",
@@ -285,6 +312,21 @@
     "goToImport": "Pergi ke import",
     "fileTooLarge": "Fail {{kind}} mesti 50 MiB atau lebih kecil",
     "requestTooLarge": "Fail {{kind}} ini terlalu besar untuk dihantar. Pecahkan fail dan cuba lagi."
+  },
+  "leftOutKinds": {
+    "refusedFiles_other": "{{count}} fail tidak dapat dimuat naik: tempatnya dibiarkan kosong",
+    "absentFiles_other": "{{count}} gambar dan fail tidak terdapat dalam fail tersebut",
+    "brokenLinks_other": "{{count}} pautan ke sesuatu yang tiada dalam fail: dikekalkan sebagai perkataan",
+    "footnotes_other": "{{count}} nota kaki dan nota hujung tidak diimport",
+    "footnoteMarks_other": "{{count}} tanda nota kaki: dikekalkan sebagai perkataan",
+    "comments_other": "{{count}} komen tidak diimport",
+    "headers_other": "{{count}} pengepala dan pengaki tidak diimport",
+    "textBoxes_other": "{{count}} kotak teks tidak diimport",
+    "charts_other": "{{count}} carta dan bentuk tidak diimport",
+    "media_other": "{{count}} video, audio dan benaman tidak diimport",
+    "drawings_other": "{{count}} lukisan tidak diimport",
+    "formValues_other": "{{count}} nilai yang ditaip dalam medan borang tidak diimport",
+    "pdfParts_other": "{{count}} bahagian PDF tidak dapat dibaca"
   },
   "archive": {
     "targetNotFresh": "Fail Leafen hanya boleh diimport ke ruang kerja kosong. Dalam menu ruang kerja, pilih “Ruang kerja baharu”, kemudian “Import daripada Leafen lain”, dan fail itu akan diimport ke sana.",
@@ -372,6 +414,8 @@
     "dayOrderMixedMonth": "Sesetengah tarikh dalam “{{column}}” ditulis dengan hari dahulu dan yang lain dengan bulan dahulu. Setiap tarikh dibaca mengikut satu-satunya susunan yang sepadan, dan yang sepadan dengan kedua-duanya dibaca dengan bulan dahulu.",
     "dayOrderHint": "Format tarikh Hari/Bulan/Tahun atau Bulan/Hari/Tahun membacanya mengikut susunan itu.",
     "numbersUnread_other": "{{count}} sel dalam “{{column}}” tidak dibaca sebagai nombor, jadi sel itu akan dibiarkan kosong.",
+    "datesUnread_other": "{{count}} sel dalam “{{column}}” tidak dapat dibaca sebagai tarikh, jadi akan dibiarkan kosong.",
+    "checkboxesUnread_other": "{{count}} sel dalam “{{column}}” tidak dapat dibaca sebagai kotak semak, jadi akan dibiarkan tidak bertanda.",
     "automationsNotRun_other": "CSV ini mempunyai lebih daripada {{count}} baris, jadi automasi pangkalan data tidak akan dijalankan untuk baris yang ditambahkannya."
   },
   "tabs": {
@@ -498,7 +542,7 @@
     "scanStoppedAgent": "Beritahu ejen anda halaman atau pangkalan data yang hendak dipindahkan: ia bermula semula dengan hanya yang itu, dan imbasan hanya membaca yang itu.",
     "reading": "Membaca draf…",
     "draftTitle": "Import seperti sedia ada",
-    "draftLead": "Semua diimport seperti dalam Notion. Semak apa yang dipindahkan dan ke mana ia pergi.",
+    "draftLead": "Halaman dan pangkalan data anda datang bersama kandungannya. Perkongsian, sejarah versi dan automasi tidak dipindahkan, dan laporan import menyenaraikan apa-apa lagi yang tidak datang seperti keadaan asalnya. Semak apa yang dipindahkan dan ke mana ia pergi.",
     "moving": "Memindahkan halaman {{pages}} · pangkalan data {{databases}} · baris {{rows}}",
     "rowsCapped": "(baris dikira sehingga had)",
     "place": "Lokasi import",
@@ -603,7 +647,7 @@
     "moved": "Dipindahkan: halaman {{pages}} · pangkalan data {{databases}} · baris {{rows}}",
     "movedPlanned": "Pelan mempunyai halaman {{pages}} · pangkalan data {{databases}} · baris {{rows}}.",
     "movedFewer": "Yang kurang daripada pelan ialah perkara yang Notion tidak berikan kepada proses: dipadam atau dipindahkan dalam Notion sejak imbasan, atau sumber yang tidak dikongsi dengan sambungan ini.",
-    "movedMore": "Yang lebih daripada pelan ialah perkara yang ditemui proses melebihi imbasan: ia membaca ke dalam badan baris, tempat ia menemui halaman dan pangkalan data yang tidak ditemui imbasan, atau ia dicipta dalam Notion sejak imbasan.",
+    "movedMore": "Yang lebih daripada pelan ialah perkara yang ditemui proses melebihi imbasan: ia turut membaca badan baris, tempat ia menemui halaman dan pangkalan data yang tidak ditemui imbasan, atau semua itu dicipta dalam Notion atau ditambahkan pada sambungan ini sejak imbasan.",
     "commentsUnavailable": "Notion tidak memberikan komen, jadi komen itu tidak dipindahkan.",
     "commentsUnreadable_other": "Notion tidak memberikan komen bagi {{count}} halaman atau blok, jadi komen itu tidak dipindahkan.",
     "filesSkipped_other": "{{count}} fail ditinggalkan dalam Notion.",
@@ -631,7 +675,7 @@
     "agentWorking": "Ejen anda sedang mengendalikannya. Anda boleh menutup tetingkap ini.",
     "agentRunning": "Leafen sedang memindahkannya sendiri. Anda boleh menutup tetingkap ini dan ejen anda. Peti masuk anda akan memberitahu anda apabila ia selesai; kemudian beritahu ejen anda “Sudah selesai,” dan ia akan menyemak hasilnya dan melaporkan kembali.",
     "agentDone": "Beritahu ejen anda “Sudah selesai,” dan ia akan menyemak hasilnya dan melaporkan kembali.",
-    "afterDone": "Jika anda terus menulis dalam Notion, Selesai › “Import perubahan lagi” hanya membawa perkara baharu atau yang berubah. Setelah semuanya dipindahkan, jadikan Notion baca sahaja atau berhenti menggunakannya — apa yang anda tulis dalam Leafen tidak kembali ke Notion.",
+    "afterDone": "Jika anda terus menulis dalam Notion, Selesai → “Import perubahan lagi” hanya membawa perkara baharu atau yang berubah. Setelah semuanya dipindahkan, jadikan Notion baca sahaja atau berhenti menggunakannya — apa yang anda tulis dalam Leafen tidak kembali ke Notion.",
     "agentPlanning": "Merancang dengan ejen anda",
     "agentPlanningLead": "Ejen anda menunjukkan pelan dalam perbualan anda, dan Leafen memindahkannya selepas anda meluluskannya.",
     "stopComments": "Hentikan import komen",
@@ -640,7 +684,9 @@
     "phaseBodies_other": "{{read}} daripada {{count}} isi dibaca",
     "phaseInner_other": "{{read}} daripada kira-kira {{count}} blok di dalamnya dibaca",
     "phaseTrashedRows_other": "{{count}} baris dalam tong sampah Notion",
-    "phaseTemplates_other": "{{count}} templat, tidak dikira dalam baris"
+    "phaseTemplates_other": "{{count}} templat, tidak dikira dalam baris",
+    "notGiven_other": "Tidak diberikan oleh Notion kepada sambungan ini: {{count}}",
+    "notGivenHint": "Sebelum mengimport, tambahkan sambungan ini di bawah Connections pada halaman itu dalam Notion (halaman asal bagi blok disegerakkan), dan semuanya akan turut diimport."
   },
   "useAnotherToken": "Gunakan token lain",
   "window": {
@@ -731,7 +777,7 @@
     "scanning": "Membaca bundel {{name}}…",
     "scanContinues": "Anda boleh menutup tetingkap ini. Leafen terus membaca bundel {{name}}; buka semula untuk melihat apa yang dipindahkan.",
     "scanFailed": "Proses membaca bundel terhenti. Hantar semula daripada pemalam.",
-    "draftLead": "Memindahkan semuanya seperti asalnya daripada {{name}}. Semak apa yang dipindahkan dan ke mana.",
+    "draftLead": "Memindahkan apa yang datang daripada {{name}}. Laporan import menyenaraikan apa-apa yang tidak datang seperti asalnya. Semak apa yang dipindahkan dan ke mana.",
     "filesSkipped_other": "{{count}} fail tidak dapat dipindahkan.",
     "phaseReading": "Membaca {{name}}…",
     "phaseCopying_other": "menyalin {{count}} fail daripada {{name}}",

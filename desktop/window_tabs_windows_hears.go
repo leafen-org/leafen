@@ -23,7 +23,8 @@ func (view *tabView) hears() {
 			return
 		}
 		pressed, redirected := args.comNumber(navigationArgsGetIsUserInitiated) != 0, args.comNumber(navigationArgsGetIsRedirected) != 0
-		if !tabGoes(view.id, address, pressed, false, redirected) {
+		// It doesn't say whether a script goes there or the person goes back; what an app asks for is a new window here (platform-web/src/pressedTab.ts).
+		if !tabGoes(view.id, address, pressed, false, redirected, false) {
 			args.call(navigationArgsPutCancel, 1)
 		}
 	})
@@ -86,7 +87,9 @@ func (view *tabView) hearsFrames() {
 	hearEvent(fuller, coreWebView2AddDownloadStarting, &iidDownloadStartingHandler, func(*comObject) {
 		if !view.hasPage {
 			go tabOnlySaved(view.id)
+			return
 		}
+		view.keysBackFromDownloads(downloadsLooks)
 	})
 	hearEvent(fuller, coreWebView2AddFrameCreated, &iidFrameCreatedHandler, func(args *comObject) {
 		frame := args.comPart(frameCreatedArgsGetFrame)

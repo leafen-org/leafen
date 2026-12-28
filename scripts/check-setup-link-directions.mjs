@@ -17,6 +17,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appServers } from './app-repositories.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -77,7 +78,7 @@ function walk(directory, keep, visit) {
     }
   }
 }
-for (const source of ['internal', 'cmd', 'desktop', 'organization']) {
+for (const source of ['internal', 'cmd', 'desktop', 'organization', ...appServers]) {
   walk(join(root, source), (name) => name.endsWith('.go') && !name.endsWith('_test.go'), (path) => {
     readFileSync(path, 'utf8').split('\n').forEach((line, index) => {
       if (/^\s*\/\//u.test(line)) return

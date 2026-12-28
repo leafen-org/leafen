@@ -122,7 +122,7 @@ has:
   computer; for a Leafen the app is logged in to, such as a company server, at
   that server's address. What the app's window hasn't sent to the server yet
   goes first, and the line under the icon says so.
-- An icon for each other service the server runs — **Messenger**, **Drive**,
+- An icon for each other service that is on — **Messenger**, **Drive**,
   **Office** — and one for each app its administrator installed that you may
   use. **Messenger**, **Drive** and **Office** have a small orange dot before
   their names, which says **Early access** when you point at it, at the top of
@@ -137,7 +137,11 @@ has:
 - A red number on an icon counts the notifications waiting unread there, and
   a blue dot, for the server's administrators, says a newer version of the app
   is out.
-- For the server's administrators, **Add app** after the apps.
+- For the server's administrators, a pale icon for each of **Messenger**,
+  **Drive** and **Office** that was never on here: a new server starts with the
+  pages alone. Pressing one says what it is, and **Turn on** turns it on for
+  everyone, with no restart; **Office** turns the drive on too. After the apps
+  they have **Add app**.
 
 ### Arranging the start screen
 
@@ -167,7 +171,7 @@ its menu:
   ([Apps](apps.md#managing-the-servers-apps)). The pages are always on.
 
 The order and what you hid are yours alone, the same on every device you log
-in on. A new app comes last. An app that was turned off or removed comes back
+in on. A new app comes last. One that was turned off or removed comes back
 to the place it had.
 
 A page the app is asked to show (a notification you press, a link the app is
@@ -253,7 +257,8 @@ reloads it, shows or hides the sidebar, zooms and fills the screen; and
 Leafen running unless you turned **Keep in background** off.
 
 The Windows and Linux apps have no menu bar; their keys do the same: F5 or Ctrl+R reloads
-the page, Ctrl+= and Ctrl+- zoom it and Ctrl+0 puts it back, F11 fills the
+the page (with several cells of a table chosen, Ctrl+R fills them from their
+first column instead, as Cmd+R does on a Mac), Ctrl+= and Ctrl+- zoom it and Ctrl+0 puts it back, F11 fills the
 screen, and Alt+Left and Alt+Right arrows go back and forward. Closing the
 window leaves Leafen running in the tray unless you turned **Keep in
 background** off. A PDF export opens the print window, where **Microsoft

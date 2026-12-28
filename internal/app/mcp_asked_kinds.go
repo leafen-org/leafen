@@ -61,6 +61,7 @@ func mcpAskedKindHere(kind string) bool {
 // and what is none.
 var mcpAskedKindOf = map[string]string{
 	"PUT /admin/accounts/{accountId}/administrator":                                             "account",
+	"POST /admin/accounts/belongings":                                                           "account",
 	"PUT /admin/accounts/{accountId}/owner":                                                     "account",
 	"PATCH /admin/accounts/{accountId}/state":                                                   "account",
 	"POST /admin/accounts/{accountId}/sessions/revoke":                                          "account",

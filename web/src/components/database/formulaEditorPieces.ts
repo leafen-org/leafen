@@ -20,7 +20,7 @@ export function formulaEditorPieces(
     if (lostAt !== undefined && at !== undefined && at > lostAt) return undefined;
     const source = at === undefined ? undefined : sources.get(at);
     const among = source ? related?.[source] ?? (source === properties[0]?.databaseId ? properties : undefined) : properties;
-    const property = (!source ? formulaPageField(properties, name) : undefined) ?? (among ? resolveFormulaPropertyReference(among, name) : undefined);
+    const property = among && (formulaPageField(among, name) ?? resolveFormulaPropertyReference(among, name));
     return property ? { name: property.name, type: property.type } : undefined;
   }, names, true);
 }

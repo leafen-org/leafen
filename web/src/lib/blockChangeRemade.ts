@@ -4,7 +4,8 @@ import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { blockChangeTextOf, type BlockChangeText } from "@/lib/blockChangeText";
 import { blocksStanding, type BlocksStanding } from "@/lib/blocksStanding";
 import { sendContentGraphChangeNow } from "@/lib/contentGraphSend";
-import { refusedForWhatItNames } from "@/lib/graphMadeAgain";
+import { blockContentsOver } from "@/lib/blockContentsOver";
+import { refusedForChangedContent, refusedForWhatItNames } from "@/lib/graphMadeAgain";
 import { newId } from "@/lib/ids";
 import { keptChangeRoutes } from "@/lib/keptChangeRoutes";
 import { wordsIntoNewLine } from "@/lib/lineWordsLeft";
@@ -221,12 +222,14 @@ export async function sendChangeMadeAgain(session: Session, input: NativeGraphMu
   leftOut: (operations: GraphOperation[]) => void) {
   const { pageId, rowTemplates = [] } = input, operations = input.operations as GraphOperation[];
   // A database's start is the server's to make, or the page's kind goes with it.
-  if (input.start || input.pageKind || !operations.some(({ kind }) => kind === "upsertBlock" || kind === "moveBlock" || kind === "deleteBlock")) throw refusal;
-  const heldNow = async () => {
+  if (input.start || input.pageKind || !refusedForChangedContent(refusal, operations)
+    && !operations.some(({ kind }) => kind === "upsertBlock" || kind === "moveBlock" || kind === "deleteBlock")) throw refusal;
+  const pageNow = async () => {
     const held = await collectContentGraphStructure(session, pageId, () => !signal?.aborted);
     if (!held) throw signal?.reason ?? refusal;
-    return blocksStanding(held.graph.blocks);
+    return held.graph;
   };
+  const heldNow = async () => blocksStanding((await pageNow()).blocks);
   const send: MadeAgain["send"] = (some, text = input) => {
     const rows = new Set(some.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []));
     const fills = rowTemplates.filter(({ rowId }) => rows.has(rowId));
@@ -234,6 +237,18 @@ export async function sendChangeMadeAgain(session: Session, input: NativeGraphMu
     return sendContentGraphChangeNow(session, pageId, { mutationId: newId(), operations: some, ...blockChangeTextOf(text),
       ...(fills.length ? { rowTemplates: fills } : {}) }, signal);
   };
+  // A block's content, or a database's name or description, changed elsewhere since it was read here: what was written goes over it as it stands
+  // (blockContentsOver.ts), and the page here is read again, as after content merged on the server.
+  for (let turn = 1, error = refusal; refusedForChangedContent(error, operations); turn += 1) {
+    const over = turn <= MADE_AGAIN ? blockContentsOver(operations, await pageNow()) : null;
+    if (!over) throw refusal;
+    try {
+      return { ...await send(over), mergedBlockContent: true };
+    } catch (refused) {
+      if (!refusedForChangedContent(refused, operations)) throw refused;
+      error = refused;
+    }
+  }
   for (let turn = 1; turn <= MADE_AGAIN; turn += 1) {
     const again = remadeBlockChange(operations, drawnBlocks(drawnGraph(pageId)), await heldNow());
     if (!again) throw refusal;

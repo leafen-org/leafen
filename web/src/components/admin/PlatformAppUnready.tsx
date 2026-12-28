@@ -5,7 +5,7 @@ import { sentenceGap } from "@/lib/sentenceGap";
 import type { Session } from "@/types";
 import { askedSentences } from "./PlatformAppAsks";
 import { Named, sentenceWith } from "./PlatformAppNamed";
-import type { PlatformUnready } from "./platformAskedApi";
+import type { PlatformDriveFor, PlatformUnready } from "./platformAskedApi";
 import styles from "./AdministratorApps.module.css";
 import own from "./PlatformAppReview.module.css";
 
@@ -17,22 +17,24 @@ import own from "./PlatformAppReview.module.css";
  * while the server has only a local address, no mail goes while it has no mail
  * settings, nothing goes out while every app's ways out are shut, and a part
  * this Leafen doesn't do stays off. None of it keeps the app from being
- * installed.
+ * installed. And the drive, off till now, comes on with an app that uses it.
  */
-export function PlatformAppUnready({ session, unready, toGive, takesGuests, onLeave }: {
+export function PlatformAppUnready({ session, drive, unready, toGive, takesGuests, onLeave }: {
   session: Session;
+  /** What installing it does to the drive it uses, where that is off: comes on with it, or stays off by the server's settings. */
+  drive?: PlatformDriveFor;
   unready: readonly PlatformUnready[];
   toGive: readonly string[];
   takesGuests: boolean;
   /** The review closes as a setting opens. */
   onLeave(): void;
 }) {
-  const { t } = useTranslation("serverConsole");
+  const { t } = useTranslation(["serverConsole", "desktopLanding"]);
   const mail = unready.some((part) => part.door === "network.mail" && part.why === "not_set");
   // Every way out shut by the server's one switch is said once; the line of what a screen loads itself says of its own.
   const shut = unready.filter((part) => part.why === "not_approved");
   // Of what the server isn't set up for, mail and files say what to turn on.
-  const files = unready.some((part) => part.door === "files" && part.why === "not_set");
+  const files = drive !== "setOff" && unready.some((part) => part.door === "files" && part.why === "not_set");
   // The camera and the microphone no app's screen has, on any server: what is taken with them is uploaded.
   const taken = unready.some((part) => part.why === "by_upload");
   const others = unready.filter((part) => part.why !== "not_approved" && part.why !== "by_upload" && !((part.door === "network.mail" || part.door === "files") && part.why === "not_set"));
@@ -49,6 +51,8 @@ export function PlatformAppUnready({ session, unready, toGive, takesGuests, onLe
           <button type="button" className={styles.inlineLink} onClick={() => { onLeave(); openServerAdmin({ section: "server-email" }); }}>{t("apps.platform.unreadyMailOpen")}</button>
         </p>
       ) : null}
+      {drive === "turnsOn" ? <p className={styles.note} data-platform-app-review-drive-on>{t("desktopLanding:start.on.withDrive")}</p> : null}
+      {drive === "setOff" ? <p className={styles.nameWarning} role="note" data-platform-app-review-drive-set-off>{t("apps.platform.driveSetOff")}</p> : null}
       {files ? <p className={styles.nameWarning} role="note" data-platform-app-review-no-drive>{t("apps.platform.unreadyFiles")}</p> : null}
       {shut.some((part) => part.door !== "network.direct") ? <p className={styles.nameWarning} role="note" data-platform-app-review-outside-shut>{t("apps.platform.unreadyShut")}</p> : null}
       {taken ? <p className={styles.nameWarning} role="note" data-platform-app-review-by-upload>{t("apps.platform.unreadyByUpload")}</p> : null}

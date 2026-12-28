@@ -27,6 +27,7 @@
     "pickDate": "Изабери датум",
     "untilAction": "Верификуј до овог дана",
     "verified": "Верификовано",
+    "expired": "Верификација је истекла",
     "someone": "неко",
     "verifiedUntil": "До: {{date}}",
     "verifiedIndefinitelyTip": "Верификација: <name>{{name}}</name>, без датума истека",

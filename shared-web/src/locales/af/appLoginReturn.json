@@ -1,0 +1,18 @@
+{
+  "title": "Koppel aan hierdie bediener?",
+  "body": "Hierdie bediener sal die rekening waarby jy sopas aangemeld het, kan gebruik.",
+  "help": "Koppel slegs as jy hierdie aanmelding op daardie bediener begin het, in die Leafen-app op hierdie rekenaar. As jy dit nie gedoen het nie, kies “Kanselleer”. Leafen sal nie weer op hierdie rekenaar oor hierdie bediener vra nie.",
+  "connect": "Koppel aan",
+  "cancel": "Kanselleer",
+  "doneTitle": "Jy kan na Leafen teruggaan",
+  "doneBody": "{account} is aan {app} gekoppel.",
+  "doneUnnamed": "Jou rekening is aan {app} gekoppel.",
+  "doneServer": "Bediener: {server}",
+  "heldTitle": "Gaan terug na Leafen om ’n rekening te kies",
+  "heldBody": "Jy het as {account} aangemeld, maar {app} is aan ’n ander rekening gekoppel. Kies in Leafen watter een dit gebruik.",
+  "heldUnnamed": "Jy het by ’n ander rekening aangemeld as die een waaraan {app} gekoppel is. Kies in Leafen watter een dit gebruik.",
+  "failedTitle": "Nie gekoppel nie",
+  "failedBody": "Gaan terug na Leafen om te sien hoekom.",
+  "canceledTitle": "Gekanselleer",
+  "canceledBody": "Niks nuuts is gekoppel nie. Jy kan hierdie bladsy sluit."
+}

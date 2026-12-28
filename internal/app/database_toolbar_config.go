@@ -140,7 +140,12 @@ func writeDatabaseToolbarConfigError(event *core.RequestEvent, err error) error 
 	if answered, err := answerDecisionHeld(event, err); answered {
 		return err
 	}
+	// A row's or a property's change refused for its reason, as the content
+	// change it is says it.
+	var refused *graphRequestError
 	switch {
+	case errors.As(err, &refused):
+		return apiError(event, refused.status, refused.code, refused.message)
 	case errors.Is(err, errDatabaseToolbarConfigNotFound), isPermissionDenied(err):
 		return answerDatabaseChangeRefused(event, func() error {
 			return apiError(event, http.StatusNotFound, errorCodeDatabaseToolbarConfigNotFound, "Database settings not found.")
@@ -244,6 +249,9 @@ func loadDatabaseToolbarConfigMetadata(
 		hasMore := len(templates) > limit
 		if hasMore {
 			templates = templates[:limit]
+		}
+		if err := showTemplatePresets(txApp, principalID, dataSourceID, templates); err != nil {
+			return err
 		}
 		databaseTemplatesAsRead(txApp, principalID, templates)
 		SnapshotIdentity := databaseToolbarSnapshotIdentity(

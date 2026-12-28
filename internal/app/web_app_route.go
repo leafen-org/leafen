@@ -26,19 +26,9 @@ func registerWebAppRoute(event *core.ServeEvent) {
 			return apiError(request, http.StatusNotFound, errorCodeAPIRouteNotFound, "This server has no such API.")
 		}
 		// A path kept for the services beside the documents is never one of
-		// their pages (service_routes.go): a mounted service's own routes
-		// answer under it, and with none there the server has nothing to
-		// answer, as for a path no route takes. Opened in a browser — a link
-		// to a file or a message of a service turned off since, kept in a
-		// page, a mail or a bookmark — it is answered by the app saying so
-		// (ServiceNotHere), with 404; a program's call — of its API, WebDAV —
-		// and what a page asks for stay simply missing.
+		// their pages (service_routes.go).
 		if keptForService(request.Request.URL.Path) {
-			if webDocumentRequest(request.Request) {
-				setLeafenDocumentPolicy(request.Response.Header(), "")
-				return serveAppDocumentAs(request, http.StatusNotFound)
-			}
-			return apis.NewNotFoundError("", nil)
+			return answerNoService(request)
 		}
 		// A path in a folder only the server answers in is missing when no
 		// route takes it, never a page of the app (serverOnlyPath).
@@ -55,6 +45,11 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		// app, whose page in its place would leave the module unloaded.
 		if webBuildFilePath(request.Request.URL.Path) {
 			return serveWebBuildFile(request, buildFiles)
+		}
+		// Nothing of Leafen's is at the path: an installed app's short address
+		// leads on to its public endpoint (root_names.go).
+		if leadShortAddress(request) {
+			return nil
 		}
 		// The app's page names this build's modules: a browser asks again
 		// before using a copy it kept, which an older build's would name
@@ -74,6 +69,22 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		}
 		return static(request)
 	})
+}
+
+// answerNoService answers a request to a path kept for the services beside
+// the documents with no service there, or one that is off: the server has
+// nothing to answer, as for a path no route takes. Opened in a browser — a
+// link to a file or a message of a service turned off since, kept in a page, a
+// mail or a bookmark — it is answered by the app saying so (ServiceNotHere),
+// with 404; a program's call — of its API, WebDAV — and what a page asks for
+// stay simply missing.
+func answerNoService(request *core.RequestEvent) error {
+	reads := request.Request.Method == http.MethodGet || request.Request.Method == http.MethodHead
+	if reads && webDocumentRequest(request.Request) {
+		setLeafenDocumentPolicy(request.Response.Header(), "")
+		return serveAppDocumentAs(request, http.StatusNotFound)
+	}
+	return apis.NewNotFoundError("", nil)
 }
 
 // registerAppDocumentRoute serves a document address that has a route of its

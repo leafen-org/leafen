@@ -16,7 +16,7 @@ import css from "./StartScreen.module.css";
  * the browser opens it, in a tab of its own, and nothing here waits on it.
  */
 export function StartCell({ id, name, icon, about, unread = 0, updates = false, building, early, line = "", failed = false, busy = false, chosen = false,
-  quiet = false, fixed = false, corner, under, lit, link, onPress, describedBy, cellRef, attributes }: {
+  quiet = false, fixed = false, order, lit, link, onPress, describedBy, cellRef, attributes }: {
   /** The place's id, by which it is moved and its menu opens; none for one that is neither ("앱 더하기"). */
   id?: string;
   name: string;
@@ -37,13 +37,12 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
   busy?: boolean;
   /** Its menu is open. */
   chosen?: boolean;
-  /** Its name in the quieter ink: the place that adds an app. */
+  /** Its name in the quieter ink: the place that adds an app, and a service never on here. */
   quiet?: boolean;
   /** It stays where it is, after those the person moves. */
   fixed?: boolean;
-  /** Drawn over the icon's foot corner, and under the name, over the room below it, so it moves no place. */
-  corner?: ReactNode;
-  under?: ReactNode;
+  /** Where it is drawn among the cells, where that isn't as they come (OfferedService.tsx). */
+  order?: number;
   /**
    * What the search's keys light it by (StartScreen.tsx): the key it is known by, the id its press has, and whether it
    * is lit now. Lit by them, it is no stop of the Tab key's: the keys stay in the search, where a word's first letter
@@ -68,10 +67,8 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
         {building ? <span id={`${own}-building`} className={css.building}>{building}</span> : null}
         {unread > 0 ? <span className={css.unread} aria-hidden="true" data-start-unread={unread}>{cappedCount(unread)}</span> : null}
         {updates ? <span className={css.updates} aria-hidden="true" data-start-updates /> : null}
-        {corner}
       </span>
       <span className={css.name}>{early ? <span className={css.early} aria-hidden="true" data-early-access-mark="" /> : null}{name}</span>
-      {under}
     </>
   );
   const pressed = {
@@ -80,7 +77,7 @@ export function StartCell({ id, name, icon, about, unread = 0, updates = false, 
     "data-icon-tip": early && about ? `${early}\n${about}` : early || about, "data-tip-side": about || early ? "top" as const : undefined, ...attributes,
   };
   return (
-    <div ref={cellRef} className={css.cell} role="listitem" data-start-cell="" data-start-place={fixed ? undefined : id} data-start-key={lit?.key}>
+    <div ref={cellRef} className={css.cell} style={order === undefined ? undefined : { order }} role="listitem" data-start-cell="" data-start-place={fixed ? undefined : id} data-start-key={lit?.key}>
       {link ? <a {...link} {...pressed} draggable={false}>{inside}</a>
         : <button type="button" {...pressed} aria-busy={busy || undefined} disabled={busy} onClick={onPress}>{inside}</button>}
       {early ? <span id={`${own}-early`} hidden>{early}</span> : null}

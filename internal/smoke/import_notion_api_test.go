@@ -15,10 +15,11 @@ import (
 // checks what came: the page tree, the databases with their properties and
 // rows, the relation between them, the picture copied and the mention. A
 // picture Notion no longer gives is reported, with its page, to copy again;
-// the sub-page the connection wasn't given stays an empty page and the
-// import reports it; the lists came two items a page and Notion asked once to wait,
-// and the run said how far it got while it ran. A second run reads Notion
-// again and makes nothing twice.
+// the sub-pages the connection wasn't given are said, with where they stood
+// and their addresses, and aren't counted as moved; the lists came two items
+// a page and Notion asked once to wait, and the run said how far it got while
+// it ran. A second run reads Notion again and makes nothing twice, and once
+// the connection is given them, they come where they stood.
 func TestNotionAPIImport(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -65,8 +66,8 @@ func TestNotionAPIImport(t *testing.T) {
 		if job.TotalItems == 0 || job.ProcessedItems != job.TotalItems {
 			t.Fatalf("the finished import says %d of %d", job.ProcessedItems, job.TotalItems)
 		}
-		if tally := first.RunReport.Tally; tally == nil || tally.Made.Pages != 3 || tally.Made.Databases != 2 || tally.Made.Rows != 5 {
-			t.Fatalf("the run says it made %+v, not the 3 pages, 2 databases and 5 rows", tally)
+		if tally := first.RunReport.Tally; tally == nil || tally.Made.Pages != 2 || tally.Made.Databases != 2 || tally.Made.Rows != 5 {
+			t.Fatalf("the run says it made %+v, not the 2 pages, 2 databases and 5 rows", tally)
 		}
 	})
 	t.Run("ListsPagedAndWaitedOut", func(t *testing.T) {
@@ -100,6 +101,11 @@ func TestNotionAPIImport(t *testing.T) {
 		if _, text := fetchPage(t, session, plans[0].ID); !strings.Contains(text, plansText) {
 			t.Fatalf("the sub-page's text is %q", text)
 		}
+		// A mention in a table's cell comes as one in a line does.
+		cells, err := json.Marshal(importReadGraph(t, w, plans[0].ID).blocksOf("table_row"))
+		if err != nil || !strings.Contains(string(cells), `"pageId":"`+top[0].ID+`"`) {
+			t.Fatalf("the table's cell doesn't mention the top page %s: %s (%v)", top[0].ID, cells, err)
+		}
 		graph := importReadGraph(t, w, top[0].ID)
 		copied := slices.DeleteFunc(graph.blocksOf("image"), func(block importBlock) bool { return importContent(block, "fileId") == "" })
 		if len(copied) != 1 {
@@ -107,16 +113,29 @@ func TestNotionAPIImport(t *testing.T) {
 		}
 	})
 	t.Run("DatabasesAndRelation", func(t *testing.T) { checkNotionDatabases(t, w, top[0].ID) })
-	// The sub-page the connection wasn't given keeps its place and title
-	// with nothing read into it; the import says so on the page that holds
-	// it, and goes on.
+	// The sub-page the connection wasn't given keeps its place and title and
+	// says why it is empty; one Notion didn't even list has a line where it
+	// stood. The import says both on the page that holds them, with their
+	// addresses, never that nothing differs, and goes on.
 	t.Run("PageWithoutAccessReported", func(t *testing.T) {
 		locked := importTitled(pages, lockedTitle)
 		if len(locked) != 1 || locked[0].ParentID != top[0].ID {
 			t.Fatalf("the sub-page the connection wasn't given is %+v", locked)
 		}
-		if blocks := importReadGraph(t, w, locked[0].ID).Blocks; len(blocks) != 0 {
-			t.Fatalf("the sub-page the connection wasn't given holds %d blocks", len(blocks))
+		if lines := notGivenLines(t, w, locked[0].ID, lockedID); len(lines) != 1 || len(importReadGraph(t, w, locked[0].ID).Blocks) != 1 {
+			t.Fatalf("the sub-page the connection wasn't given says %q, not the one line saying why it is empty", lines)
+		}
+		if lines := notGivenLines(t, w, top[0].ID, absentID); len(lines) != 1 || len(importTitled(pages, absentTitle)) != 0 {
+			t.Fatalf("the sub-page Notion left out has %d lines where it stood", len(lines))
+		}
+		if verify := first.RunReport.Verify; verify == nil || verify.NotGiven != 2 {
+			t.Fatalf("the check against Notion says %+v, not the two pages it wasn't given", verify)
+		}
+		_, report := fetchPage(t, connectMCP(t, w.mcpURL, w.key), first.RunReport.ReportPageID)
+		for _, id := range []string{lockedID, absentID} {
+			if !strings.Contains(report, strings.ReplaceAll(id, "-", "")) {
+				t.Fatalf("the report page doesn't give the address of %s:\n%s", id, report)
+			}
 		}
 		var issues struct {
 			Items []struct {
@@ -126,8 +145,15 @@ func TestNotionAPIImport(t *testing.T) {
 			} `json:"items"`
 		}
 		api(t, w.server.origin, w.key, http.MethodGet, base+"/notion-import/jobs/"+first.ImportJobID+"/block-issues", nil, &issues, http.StatusOK)
-		if len(issues.Items) != 1 || issues.Items[0].PageID != top[0].ID || issues.Items[0].BlockType != "child_page" || issues.Items[0].Count != 1 {
-			t.Fatalf("the import's report says %+v, not the one sub-page it couldn't read on the top page", issues.Items)
+		said := 0
+		for _, item := range issues.Items {
+			if item.PageID != top[0].ID && item.PageID != locked[0].ID {
+				t.Fatalf("the import's report says %+v, not only the two sub-pages it wasn't given", issues.Items)
+			}
+			said += item.Count
+		}
+		if said != 2 {
+			t.Fatalf("the import's report says %+v, not the two sub-pages it wasn't given", issues.Items)
 		}
 	})
 	// The picture whose file Notion no longer gives: the run says one file
@@ -224,6 +250,40 @@ func TestNotionAPIImport(t *testing.T) {
 			t.Fatalf("after copy again the migration says %d files weren't copied", run.FilesNotCopied)
 		}
 	})
+	// Once the connection is given the two pages, the next run brings them
+	// where they stood, in place of the lines that said why they were gone.
+	t.Run("GivenLaterComesWhereItStood", func(t *testing.T) {
+		fake.open()
+		opened := runNotionMigration(t, w, migration.ID)
+		if tally := opened.RunReport.Tally; opened.RunState != "done" || tally == nil || tally.Made.Pages < 1 {
+			t.Fatalf("the run after the pages were given ended %q and made %+v", opened.RunState, tally)
+		}
+		if verify := opened.RunReport.Verify; verify == nil || verify.NotGiven != 0 || verify.RemainingTotal != 0 {
+			t.Fatalf("the check against Notion still says %+v", verify)
+		}
+		after := importPages(t, w)
+		locked, absent := importTitled(after, lockedTitle), importTitled(after, absentTitle)
+		if len(locked) != 1 || len(absent) != 1 || absent[0].ParentID != top[0].ID {
+			t.Fatalf("after they were given, the locked page is there %d times and the absent one %+v", len(locked), absent)
+		}
+		_, text := fetchPage(t, connectMCP(t, w.mcpURL, w.key), locked[0].ID)
+		if !strings.Contains(text, lockedText) || len(importReadGraph(t, w, locked[0].ID).Blocks) != 1 {
+			t.Fatalf("the locked page says %q, not its own text alone", text)
+		}
+		if lines := notGivenLines(t, w, top[0].ID, absentID); len(lines) != 0 {
+			t.Fatalf("the line saying the absent page was gone is still there: %q", lines)
+		}
+	})
+}
+
+// notGivenLines are the lines of the page's text that give the address of
+// what Notion didn't give.
+func notGivenLines(t *testing.T, w *walk, pageID, notionID string) []string {
+	t.Helper()
+	_, text := fetchPage(t, connectMCP(t, w.mcpURL, w.key), pageID)
+	return slices.DeleteFunc(strings.Split(text, "\n"), func(line string) bool {
+		return !strings.Contains(line, strings.ReplaceAll(notionID, "-", ""))
+	})
 }
 
 // lostPicturePlaces are the image blocks on the page named after the
@@ -244,8 +304,10 @@ type notionRun struct {
 	ImportJobID string `json:"importJobId"`
 	ErrorCode   string `json:"errorCode"`
 	RunReport   struct {
-		Verify *struct {
+		ReportPageID string `json:"reportPageId"`
+		Verify       *struct {
 			RemainingTotal int `json:"remainingTotal"`
+			NotGiven       int `json:"notGiven"`
 		} `json:"verify"`
 		Tally *struct {
 			Made, Changed, Kept struct {
@@ -302,6 +364,8 @@ func runNotionMigration(t *testing.T, w *walk, migrationID string) notionRun {
 		"requestId": "notion-run-" + newID(t), "planRevision": plan.Revision,
 	}, &run, http.StatusOK, http.StatusAccepted, http.StatusCreated)
 	importUntil(t, "the run's end", importWait, func() (bool, string) {
+		// A count that is none isn't in the answer, so each is read afresh.
+		run = notionRun{seen: run.seen}
 		api(t, w.server.origin, w.key, http.MethodGet, path, nil, &run, http.StatusOK)
 		if run.RunState == "running" && run.ImportJobID != "" {
 			var job struct {

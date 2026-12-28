@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "This workspace is managed by an app. The people who can use the app see this page, and the organization’s owner or IT admin chooses them.",
   "noAccessOpenApp": "Open the plugin",
   "noAccessOpenPlatform": "Open the app",
+  "noAccessUnproven": "<name>{{account}}</name> isn’t confirmed as yours yet, so an invite to that address doesn’t open pages to you. Come in by the invite link you were given, or ask whoever shared the page to share it with you by name.",
   "noAccessAccount": "Logged in as <name>{{account}}</name>",
   "noAccessAddAccount": "Add another account",
   "requestAccess": "Request access",

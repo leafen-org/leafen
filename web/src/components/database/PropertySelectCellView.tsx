@@ -143,7 +143,9 @@ function OptionEditorPopover({
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => { nameRef.current?.focus({ preventScroll: true }); }, []);
   // Its name is kept however it closes — Enter, a press outside, Escape, the page left.
-  const named = useTypedName(option.id, "option", onRename, typedChange);
+  const named = useTypedName(option.id, "option", onRename, typedChange, { now: option.name, field: nameRef });
+  const describedRef = useRef<HTMLTextAreaElement>(null);
+  const described = useTypedName(option.id, "description", (words) => onDescribe?.(words), undefined, { now: option.description ?? "", field: describedRef });
   useEffect(() => {
     const editor = editorRef.current;
     return () => {
@@ -192,7 +194,7 @@ function OptionEditorPopover({
             aria-label={t("propertyCell:optionName")}
             ref={nameRef}
             onFocus={(event) => event.currentTarget.select()}
-            onInput={(event) => { dropOptionNameCommas(event.currentTarget); named.typed(event.currentTarget.value); }}
+            onInput={(event) => { dropOptionNameCommas(event.currentTarget); named.typed(event.currentTarget.value, event); }}
             onKeyDown={(event) => {
               if (imeComposing(event)) return;
               if (fieldEnter(event)) {
@@ -213,15 +215,16 @@ function OptionEditorPopover({
           )}
         </span>
         {onDescribe && describing && (
-          <textarea className={styles.optionDescription} defaultValue={option.description ?? ""} rows={1} maxLength={2000}
+          <textarea ref={describedRef} className={styles.optionDescription} defaultValue={option.description ?? ""} rows={1} maxLength={2000}
             aria-label={t("propertyTypeConfig:optionDescription")} placeholder={t("propertyTypeConfig:optionDescriptionPlaceholder")}
             autoFocus data-option-description
             onFocus={(event) => { const end = event.currentTarget.value.length; event.currentTarget.setSelectionRange(end, end); }}
-            onBlur={(event) => onDescribe(event.target.value.trim())}
+            onChange={(event) => described.typed(event.currentTarget.value.trim(), event)}
+            onBlur={(event) => described.saved(event.target.value.trim())}
             onKeyDown={(event) => {
               if (!fieldEnter(event) || event.shiftKey) return;
               event.preventDefault();
-              onDescribe(event.currentTarget.value.trim());
+              described.saved(event.currentTarget.value.trim());
             }} />
         )}
         {onDelete && (

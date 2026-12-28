@@ -8,6 +8,7 @@
   },
   "openRelation": "Åpne {{title}}",
   "openOrDownloadFile": "Åpne eller last ned {{name}}",
+  "computing": "Beregner",
   "noAccess": "Ingen tilgang",
   "formulaError": "Feil"
 }

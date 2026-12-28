@@ -42,10 +42,12 @@ function offsetText(minutes: number) {
   return `${sign}${String(Math.floor(size / 60)).padStart(2, "0")}:${String(size % 60).padStart(2, "0")}`;
 }
 
-/** One end: its day, or its day and time, with the offset of the clock it names. */
-function readEnd(value: string, readDay: (words: string) => string | null): string | null {
+type ReadDay = (words: string) => string | null;
+
+/** One end: its day, or its day and time, with the offset of the clock it names. The whole of it is read first (`readWhole`), then the day before its time. */
+function readEnd(value: string, readDay: ReadDay, readWhole = readDay): string | null {
   let words = value.trim();
-  const whole = words ? readDay(words) : null;
+  const whole = words ? readWhole(words) : null;
   if (whole) return whole;
   let offset: number | null = null;
   const named = CLOCK_NAME.exec(words);
@@ -91,10 +93,10 @@ export function readCSVExportEndTime(value: string, start: string): string | nul
 }
 
 /** The start of a date cell an export wrote, null for one it didn't. */
-export function readCSVExportDateStart(value: string, readDay: (words: string) => string | null): string | null {
+export function readCSVExportDateStart(value: string, readDay: ReadDay, readWhole = readDay): string | null {
   const ends = value.split("→");
   if (ends.length > 2) return null;
-  const start = readEnd(ends[0] ?? "", readDay);
+  const start = readEnd(ends[0] ?? "", readDay, readWhole);
   if (!start || ends.length === 1) return start;
-  return (readEnd(ends[1] ?? "", readDay) ?? readCSVExportEndTime(ends[1] ?? "", start)) ? start : null;
+  return (readEnd(ends[1] ?? "", readDay, readWhole) ?? readCSVExportEndTime(ends[1] ?? "", start)) ? start : null;
 }

@@ -95,6 +95,8 @@ func mcpAttachmentUnreachable(err error) error {
 	var notFound *net.DNSError
 	var timeout net.Error
 	switch {
+	case errors.Is(err, errOutboundNowhere):
+		return mcpAttachmentURLRefused("source_url's host name leads to nothing public that this server finds")
 	case errors.Is(err, errOutboundUnsafeDestination):
 		return mcpAttachmentURLRefused("source_url isn't a public address: its host name leads to this machine or a private network's address")
 	case errors.As(err, &notFound) && notFound.IsNotFound:
@@ -116,7 +118,7 @@ func newMCPAttachmentHTTPClient() *http.Client {
 		)
 	}
 	return &http.Client{
-		Transport: transport,
+		Transport: givenAddresses(transport),
 		Timeout:   time.Minute,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse

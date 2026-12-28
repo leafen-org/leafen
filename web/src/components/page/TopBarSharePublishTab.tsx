@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { pushRoute } from "@/lib/router";
@@ -8,7 +8,7 @@ import type { Session } from "@/types";
 import type { ShareFieldErrors, ShareSiteField } from "./ShareErrorLine";
 import { SiteStyleEditor } from "./SiteStyleEditor";
 import { TopBarSharePublishInTrash, TopBarSharePublishNeedsAccess, TopBarShareSitePanel } from "./TopBarShareSitePanel";
-import type { SitePreviewSettings } from "./TopBarShareSitePreview";
+import { editedOver, newSiteValues, siteValuesOf, type ShareSiteValues } from "./shareSiteValues";
 import { shareDatabaseOf } from "./useShareRules";
 import {
   defaultSiteSlug, normalizeSiteSlug, shareChangeTook, siteNavigationCandidates, type ShareMutationOutcome, type SharePage,
@@ -27,80 +27,59 @@ function publishedSharePage(page: SharePage): SharePage {
     kind: "database", siteAddressId: database } : page;
 }
 
-const EMPTY_SITE_PREVIEW: SitePreviewSettings = { previewImageFileId: "", faviconFileId: "", googleAnalyticsId: "", allowIndexing: false, allowDuplicate: true, showShare: true };
-
 /**
  * The site as the "게시" tab is editing it: what the server last said, or a
- * new site's defaults, until a publish sends it. A failed publish from the
- * site editor keeps what is being edited there (the window skips hydrate).
+ * new site's defaults, until a publish sends it. While the site editor is
+ * open, what was changed in it stays as the site is heard of again — a
+ * publish that didn't take, a change made elsewhere — and the rest follows
+ * the site (editedOver).
  */
 export function useShareSiteDraft(sharePage: SharePage, untitled: string, onStatus: ProductStatusSink, t: ReturnType<typeof useTranslation>["t"]) {
   const page = publishedSharePage(sharePage);
-  const [slug, setSlug] = useState(() => defaultSiteSlug(page, untitled));
-  // An empty title follows the page's name as it changes.
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
-  const [breadcrumbs, setBreadcrumbs] = useState(true);
-  const [search, setSearch] = useState(true);
-  const [branding, setBranding] = useState(true);
-  // A new site has no page shortcuts.
-  const [navigationPageIds, setNavigationPageIds] = useState<string[]>([]);
-  const [preview, setPreview] = useState<SitePreviewSettings>(EMPTY_SITE_PREVIEW);
+  const [values, setValues] = useState(() => newSiteValues(defaultSiteSlug(page, untitled)));
+  // What is edited, what the site had when last heard of, and whether the
+  // site editor is open, as they are now: a read lands, and an image is
+  // uploaded, long after the render that began them.
+  const now = useRef({ values, heard: values, styling: false });
   // The site editor, open over everything from "사이트 스타일 사용자 지정".
-  const [styling, setStyling] = useState(false);
+  const [styling, setStylingShown] = useState(false);
   // Why the last change refused what the site's fields hold — an address
   // another site has, or one the site can't have, an Analytics ID, an image,
   // a link title or description — each said under its own field
   // (shareFieldErrors).
   const [fieldErrors, setFieldErrors] = useState<ShareFieldErrors>({});
 
-  function hydrate(next: PublicMutationState) {
-    if (!next.site) {
-      setSlug(defaultSiteSlug(page, untitled));
-      setTitle("");
-      setDescription("");
-      setTheme("system");
-      setBreadcrumbs(true);
-      setSearch(true);
-      setBranding(true);
-      setNavigationPageIds([]);
-      setPreview(EMPTY_SITE_PREVIEW);
-      return;
-    }
-    setSlug(next.site.published ? next.site.slug : defaultSiteSlug(page, untitled)); // Taken down, it is published anew at its first path.
-    setTitle(next.site.title);
-    setDescription(next.site.description);
-    setTheme(next.site.theme);
-    setBreadcrumbs(next.site.showBreadcrumbs);
-    setSearch(next.site.showSearch);
-    setBranding(next.site.showBranding);
-    setNavigationPageIds(next.site.navigationPageIds);
-    setPreview({
-      previewImageFileId: next.site.previewImageFileId,
-      faviconFileId: next.site.faviconFileId,
-      googleAnalyticsId: next.site.googleAnalyticsId,
-      allowIndexing: next.site.allowIndexing,
-      allowDuplicate: next.site.allowDuplicate,
-      showShare: next.site.showShare,
-    });
+  function hold(next: ShareSiteValues) {
+    now.current.values = next;
+    setValues(next);
+  }
+
+  /** The site as the server says it now, in step with the revision a publish names. */
+  function hear(state: PublicMutationState) {
+    const next = siteValuesOf(state, defaultSiteSlug(page, untitled)), { values: held, heard } = now.current;
+    now.current.heard = next;
+    hold(now.current.styling ? editedOver(held, heard, next) : next);
+  }
+
+  function edit(change: Partial<ShareSiteValues>) {
+    hold({ ...now.current.values, ...change });
+  }
+
+  /** Opens the site editor, or closes it, which puts away what was changed in it and not published. */
+  function setStyling(open: boolean) {
+    now.current.styling = open;
+    setStylingShown(open);
+    if (!open) hold(now.current.heard);
   }
 
   function toggleNavigationPage(pageId: string) {
-    setNavigationPageIds((current) => {
-      if (current.includes(pageId)) return current.filter((candidate) => candidate !== pageId);
-      if (current.length >= publicMutationBounds.navigationPages) {
-        onStatus(t("siteBuilder:navigationLimit"), "error");
-        return current;
-      }
-      return [...current, pageId];
-    });
+    const current = now.current.values.navigationPageIds;
+    if (current.includes(pageId)) edit({ navigationPageIds: current.filter((candidate) => candidate !== pageId) });
+    else if (current.length >= publicMutationBounds.navigationPages) onStatus(t("siteBuilder:navigationLimit"), "error");
+    else edit({ navigationPageIds: [...current, pageId] });
   }
 
-  return {
-    slug, setSlug, title, description, theme, setTheme, breadcrumbs, setBreadcrumbs, search, setSearch, branding, setBranding,
-    navigationPageIds, setNavigationPageIds, toggleNavigationPage, preview, setPreview, styling, setStyling, fieldErrors, setFieldErrors, hydrate,
-  };
+  return { values, latest: () => now.current.values, hear, edit, toggleNavigationPage, styling, setStyling, fieldErrors, setFieldErrors };
 }
 
 export type ShareSiteDraft = ReturnType<typeof useShareSiteDraft>;
@@ -117,8 +96,10 @@ function publishedSiteHref(state: PublicMutationState | null) {
  * whose site is published keeps the published tab as it is, with no
  * restore there — only the page's trash band restores it.
  */
-export function TopBarSharePublishTab({ site, state, session, page: sharePage, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
-  onCopy, runMutation, onRestore, inTrash, hydrate, close, closeNow, t }: {
+export function TopBarSharePublishTab({ held, site, state, session, page: sharePage, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
+  onCopy, runMutation, onRestore, inTrash, close, closeNow, t }: {
+  /** What holds the page for now, closing it to its owner too; empty if nothing. */
+  held: string;
   site: ShareSiteDraft; state: PublicMutationState | null; session: Session; page: SharePage; pages: SharePage[]; untitled: string;
   busy: boolean; controlsDisabled: boolean; copied: boolean; errorCode: string; setErrorCode(next: string): void;
   onCopy(siteLink: string): void;
@@ -126,7 +107,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
     change?: { address?: boolean }): Promise<ShareMutationOutcome>;
   /** "복원" for a page in the trash, where the window can restore it. */
   onRestore?: () => void; inTrash: boolean;
-  hydrate(next: PublicMutationState): void; close(): void; closeNow(): void;
+  close(): void; closeNow(): void;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
   const page = publishedSharePage(sharePage);
@@ -147,22 +128,19 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
     pages,
     publicMutationBounds.navigationPages,
   );
-  // Publishing or updating the site, with these share settings; the
-  // address as the site will have it, from either place it is typed, and
-  // its link title and description as "검색 엔진 인덱싱" saves them.
-  const publishSite = (preview: SitePreviewSettings,
-    message = t(state?.site?.published ? "siteBuilder:updated" : "siteBuilder:published"), slug = site.slug,
-    named = { title: site.title, description: site.description }, address = false) => {
+  // Publishing or updating the site as it is edited, with a change of one
+  // row's: the address as the site will have it, from either place it is
+  // typed, or the link title and description "검색 엔진 인덱싱" saves.
+  const publishSite = (change: Partial<ShareSiteValues> = {},
+    message = t(state?.site?.published ? "siteBuilder:updated" : "siteBuilder:published"), address = false) => {
     setChangedAddress(address);
-    return runMutation({
-      action: "publish_site", slug: normalizeSiteSlug(slug) || slug, title: named.title.trim(), description: named.description,
-      theme: site.theme, showBreadcrumbs: site.breadcrumbs, showSearch: site.search, showBranding: site.branding,
-      navigationPageIds: site.navigationPageIds, ...preview,
-    }, message, { address });
+    const values = { ...site.latest(), ...change };
+    return runMutation({ action: "publish_site", ...values, slug: normalizeSiteSlug(values.slug) || values.slug, title: values.title.trim() },
+      message, { address });
   };
 
   return <>
-    {inTrash && !state?.site?.published ? <TopBarSharePublishInTrash onRestore={onRestore} /> : state?.canManage === false ? <TopBarSharePublishNeedsAccess /> : <TopBarShareSitePanel
+    {inTrash && !state?.site?.published ? <TopBarSharePublishInTrash onRestore={onRestore} /> : state?.canManage === false ? <TopBarSharePublishNeedsAccess held={held} /> : <TopBarShareSitePanel
       busy={busy}
       controlsDisabled={controlsDisabled}
       copied={copied}
@@ -172,7 +150,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       // The page's path edited in the address row.
       onAddressChange={async (slug) => {
         fieldChanged("slug");
-        return shareChangeTook(await publishSite(site.preview, t("siteBuilder:addressUpdated"), slug, undefined, true));
+        return shareChangeTook(await publishSite({ slug }, t("siteBuilder:addressUpdated"), true));
       }}
       addressError={changedAddress && !site.styling ? errorCode : ""}
       // A link title or description the site can't have says so under its
@@ -181,19 +159,16 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       failure={changedAddress || site.styling || site.fieldErrors.title || site.fieldErrors.description ? "" : errorCode}
       onScreenChange={() => { setErrorCode(""); site.setFieldErrors({}); }}
       // The tab turning to the published site's rows says it, with no toast.
-      onPublish={() => void publishSite(site.preview, "")}
+      onPublish={() => void publishSite({}, "")}
       onIndexingChange={(allowIndexing) => {
-        const next = { ...site.preview, allowIndexing };
-        site.setPreview(next);
-        void publishSite(next);
+        site.edit({ allowIndexing });
+        void publishSite();
       }}
-      onSearchDetailsSave={async (title, description) => shareChangeTook(
-        await publishSite(site.preview, undefined, site.slug, { title, description }))}
+      onSearchDetailsSave={async (title, description) => shareChangeTook(await publishSite({ title, description }))}
       onSearchTyped={(field) => fieldChanged(field)}
       onDuplicateChange={(allowDuplicate) => {
-        const next = { ...site.preview, allowDuplicate };
-        site.setPreview(next);
-        void publishSite(next);
+        site.edit({ allowDuplicate });
+        void publishSite();
       }}
       onManageSites={() => {
         close();
@@ -207,8 +182,8 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       published={state?.site?.published ?? false}
       session={session}
       siteLink={siteLink}
-      sitePreview={site.preview}
-      siteTitle={site.title} siteDescription={site.description} siteDefaultDescription={state?.site?.defaultDescription ?? ""}
+      sitePreview={site.values}
+      siteTitle={site.values.title} siteDescription={site.values.description} siteDefaultDescription={state?.site?.defaultDescription ?? ""}
       untitled={untitled}
     />}
     {/* "취소" leaves what was published and "변경 사항 게시" publishes;
@@ -217,18 +192,19 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       session={session} page={page} untitled={untitled} siteLink={siteLink} busy={busy} disabled={controlsDisabled}
       publishingAllowed={state.publishingAllowed ?? true} errorCode={errorCode} navigationCandidates={navigationCandidates}
       fieldErrors={site.fieldErrors}
-      siteTitle={site.title} siteSlug={site.slug} siteTheme={site.theme}
-      siteBreadcrumbs={site.breadcrumbs} siteSearch={site.search} siteBranding={site.branding}
-      siteNavigationPageIds={site.navigationPageIds} sitePreview={site.preview}
-      onSlugChange={(value) => { site.setSlug(value); fieldChanged("slug"); }}
-      onThemeChange={site.setTheme} onBreadcrumbsChange={site.setBreadcrumbs} onSearchChange={site.setSearch}
-      onBrandingChange={site.setBranding} onToggleNavigation={site.toggleNavigationPage} onNavigationOrderChange={site.setNavigationPageIds}
-      onSitePreviewChange={(next) => {
-        site.setPreview(next);
-        fieldChanged(...(["googleAnalyticsId", "previewImageFileId", "faviconFileId"] as const).filter((key) => next[key] !== site.preview[key]));
+      siteTitle={site.values.title} siteSlug={site.values.slug} siteTheme={site.values.theme}
+      siteBreadcrumbs={site.values.showBreadcrumbs} siteSearch={site.values.showSearch} siteBranding={site.values.showBranding}
+      siteNavigationPageIds={site.values.navigationPageIds} sitePreview={site.values}
+      onSlugChange={(slug) => { site.edit({ slug }); fieldChanged("slug"); }}
+      onThemeChange={(theme) => site.edit({ theme })} onBreadcrumbsChange={(showBreadcrumbs) => site.edit({ showBreadcrumbs })}
+      onSearchChange={(showSearch) => site.edit({ showSearch })} onBrandingChange={(showBranding) => site.edit({ showBranding })}
+      onToggleNavigation={site.toggleNavigationPage} onNavigationOrderChange={(navigationPageIds) => site.edit({ navigationPageIds })}
+      onSitePreviewChange={(change) => {
+        site.edit(change);
+        fieldChanged(...(["googleAnalyticsId", "previewImageFileId", "faviconFileId"] as const).filter((key) => key in change));
       }}
-      onCancel={() => { hydrate(state); setErrorCode(""); site.setFieldErrors({}); site.setStyling(false); closeNow(); }}
-      onPublish={() => void publishSite(site.preview, t("siteBuilder:changesPublished")).then((outcome) => {
+      onCancel={() => { setErrorCode(""); site.setFieldErrors({}); site.setStyling(false); closeNow(); }}
+      onPublish={() => void publishSite({}, t("siteBuilder:changesPublished")).then((outcome) => {
         if (shareChangeTook(outcome)) { site.setStyling(false); closeNow(); }
       })}
     /> : null}

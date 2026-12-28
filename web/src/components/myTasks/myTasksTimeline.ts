@@ -1,5 +1,6 @@
 import type { GraphRow, GraphRowValue, GraphView } from "@/contentGraph";
 import type { NativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
+import { writtenCell } from "@/lib/writtenCell";
 import { DUE, STATUS, TITLE } from "./myTaskRows";
 
 // The values of a task "내 작업" writes, by the kind its property holds them as.
@@ -28,7 +29,7 @@ export function myTasksTimelineAdapter({ makeTask, commitRows, updateView }: {
     async moveOrResizeRow(rowId, values, _isCurrent, alongside = {}) {
       const written = Object.entries({ ...alongside, [rowId]: values }).map(([id, set]) => ({ id,
         values: Object.fromEntries(Object.entries(set).flatMap(([propertyId, value]) => WRITTEN[propertyId]
-          ? [[propertyId, { type: WRITTEN[propertyId], value: value ?? null }]] : [])) }));
+          ? [[propertyId, writtenCell(WRITTEN[propertyId], value)]] : [])) }));
       commitRows(written, Object.keys(values).every((id) => id === DUE));
     },
     updateView: (view) => updateView(view),

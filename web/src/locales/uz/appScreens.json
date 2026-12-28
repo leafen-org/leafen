@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Fayl sifatida saqlanadi",
       "lossExcalidraw": "Excalidraw chizmalari",
       "lossExcalidrawWhy": "Fayl sifatida saqlanadi",
+      "lossCellFiles": "Jadval kataklari ichidagi rasmlar va fayllar",
+      "lossCellFilesWhy": "Jadvaldan darhol keyin joylashtiriladi",
+      "lossTitleFiles": "Diqqat bloki sarlavhasidagi rasmlar va fayllar",
+      "lossTitleFilesWhy": "Diqqat bloki ichida yuqoriga joylashtiriladi",
       "lossKept": "Leafen saqlamaydigan fayllar (SVG, HTML, bo‘sh fayllar)",
       "lossKeptWhy": "Ko‘chirilmadi"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Hujjat ochilmoqda…",
+    "opening": "Muharrir ochilmoqda… U ochilgach, yozganlaringiz kiritiladi.",
     "failed": "Bu hujjatni ochib bo‘lmadi.",
     "none": "Bu yerda ochish uchun sahifadagi HWP yoki HWPX faylini bosing.",
     "page": "{{at}} / {{of}} sahifa",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Faylni saqlab bo‘lmadi. Qayta urinib ko‘ring.",
     "printFailed": "Chop etib bo‘lmadi. Qayta urinib ko‘ring.",
     "downloadFailed": "Faylni yuklab olib bo‘lmadi. Qayta urinib ko‘ring.",
+    "linkNowhere": "Bu havola na veb-sahifaga, na email manzilga olib bormaydi, shuning uchun uni bu yerda ochib bo‘lmaydi.",
     "savedAsHwpx": "Bu HWPni to‘liq qayta yozib bo‘lmadi, shuning uchun HWPX sifatida saqlandi.",
     "noEditor": "Bu yerda muharrir ishga tushmadi, shuning uchun hujjat faqat o‘qish uchun ko‘rsatilmoqda.",
     "touch": "Sensorli ekranda avval faqat o‘qish uchun ko‘rsatiladi.",
@@ -403,7 +409,11 @@
       "open": "Ochish",
       "unknown": "Bu usulda himoyalangan Hangul fayllarini bu yerda hali ochib bo‘lmaydi. Hancom Office’da parolni olib tashlang, faylni saqlab, qayta biriktiring.",
       "distribution": "Bu .hwpx fayli tarqatish uchun saqlangan, shuning uchun uni bu yerda ochib bo‘lmaydi. Uni yuklab olib, Hancom Office’da oching.",
-      "short": "Bu fayl faqat o‘qish uchun ochildi: paroli besh belgidan qisqa, shuning uchun uni shu parol bilan qayta saqlab bo‘lmaydi."
+      "short": "Bu fayl faqat o‘qish uchun ochildi: paroli besh belgidan qisqa, shuning uchun uni shu parol bilan qayta saqlab bo‘lmaydi.",
+      "leftOff": "Fayl parolsiz saqlanadi",
+      "leftOffWhat": "Bu formatni parol bilan qulflab bo‘lmaydi, shuning uchun saqlangan fayl kimda bo‘lsa, o‘sha uni ocha oladi.",
+      "cancel": "Bekor qilish",
+      "download": "Yuklab olish"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown vositalari — Obsidian ombori yoki Bear, Joplin, Craft, Roam va boshqalarning Markdown eksporti"
     },
     "markdownPick": "Markdown eksportini yuklash (.zip)",
-    "markdownLead": "Obsidian ombori uchun ombor papkasini ZIP qilib, uni tanlang. Boshqa vositalardan esa qaydlaringizni Markdown sifatida eksport qiling (Bear: Export Notes › Markdown yoki TextBundle; Joplin: Export › MD; Craft: Export › Markdown; Roam: Export All › Markdown), so‘ng papkani ZIP qilib, uni tanlang.",
+    "markdownLead": "Obsidian ombori uchun ombor papkasini ZIP qilib, uni tanlang. Boshqa vositalardan esa qaydlaringizni Markdown sifatida eksport qiling (Bear: Export Notes → Markdown yoki TextBundle; Joplin: Export → MD; Craft: Export → Markdown; Roam: Export All → Markdown), so‘ng papkani ZIP qilib, uni tanlang.",
     "markdownReading": "Qaydlar o‘qilmoqda… {{total}} tadan {{done}} tasi",
     "markdownAgain": "Bu eksport avval ham bu yerga ko‘chirilgan: faqat shundan buyon o‘zgargan narsalar kiradi.",
     "obsidianAgain": "Bu ombor avval ham bu yerga ko‘chirilgan: faqat shundan beri o‘zgargan narsalar olinadi.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Ko‘p tanlov emas, matn sifatida saqlanadi"
     },
     "siyuanPick": "SiYuan daftarlarini yuklash (.zip)",
-    "siyuanLead": "Ish maydonining data papkasini ZIP arxivga soling (uning joyi SiYuan › Settings › About bo‘limida ko‘rsatilgan) yoki daftarning Export › SiYuan .sy.zip bandini tanlang. Har bir daftar sahifaga aylanadi, hujjatlari esa uning ostida joylashadi.",
+    "siyuanLead": "Ish maydonining data papkasini ZIP arxivga soling (uning joyi SiYuan → Settings → About bo‘limida ko‘rsatilgan) yoki daftarning Export → SiYuan .sy.zip bandini tanlang. Har bir daftar sahifaga aylanadi, hujjatlari esa uning ostida joylashadi.",
     "siyuanReading": "Hujjatlar o‘qilmoqda… {{total}} tadan {{done}} tasi",
     "siyuanAgain": "Bu daftarlar avval bu yerga ko‘chirilgan: faqat shundan buyon o‘zgarganlari kiradi.",
     "noSiyuan": "Bu ZIPda SiYuan hujjatlari (.sy) yo‘q.",
@@ -476,7 +486,7 @@
     "evernotePick": "Evernote eksportlarini yuklash (.enex)",
     "evernoteChosen_one": "{{count}} ta fayl",
     "evernoteChosen_other": "{{count}} ta fayl",
-    "evernoteLead": "Evernote’da: daftarning ⋯ › Export notebook… › ENEX. Bir nechta daftarning fayllarini bir yo‘la tanlang yoki ularning ZIP faylini tanlang. Har bir daftar ma’lumotlar bazasiga aylanadi.",
+    "evernoteLead": "Evernote’da: daftarning ⋯ → Export notebook… → ENEX. Bir nechta daftarning fayllarini bir yo‘la tanlang yoki ularning ZIP faylini tanlang. Har bir daftar ma’lumotlar bazasiga aylanadi.",
     "evernoteReading": "Qaydlar o‘qilmoqda… {{done}} ta",
     "evernoteAgain": "Avval Evernote’dan bu yerga ko‘chirilgan: bu daftarlar o‘sha ko‘chirishni davom ettiradi.",
     "noEnex": "Ularning ichida ENEX fayllari yo‘q.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Saytdagi maydonlar o‘qilmoqda…",
     "noSpaces": "Bu hisob saytdagi hech bir maydonni o‘qiy olmaydi.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "API tokenni id.atlassian.com › Security › API tokens bo‘limida yarating — Confluence’ni o‘qiy oladigan, qamrovi cheklangan token ham ishlaydi. Sahifalar, ularning ierarxiyasi, biriktirmalar va izohlar ko‘chiriladi.",
+    "apiLead": "API tokenni id.atlassian.com → Security → API tokens bo‘limida yarating — Confluence’ni o‘qiy oladigan, qamrovi cheklangan token ham ishlaydi. Sahifalar, ularning ierarxiyasi, biriktirmalar va izohlar ko‘chiriladi.",
     "siteMissing": "Avval sayt manzilini kiriting.",
     "authFailed": "Confluence email va API tokenni qabul qilmadi.",
     "siteFailed": "O‘sha Confluence saytiga ulanib bo‘lmadi.",
@@ -512,7 +522,7 @@
     "pick": "Confluence eksportini (.zip) yuklash",
     "choose": "Fayl tanlash",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Confluence’da: Space settings › Export space › HTML. Blog maqolalari va izohlar bu eksportga kirmaydi.",
+    "confluenceLead": "Confluence’da: Space settings → Export space → HTML. Blog maqolalari va izohlar bu eksportga kirmaydi.",
     "go": "Import qilish",
     "reading_one": "Eksport o‘qilmoqda… {{count}} sahifadan {{done}} tasi",
     "reading_other": "Eksport o‘qilmoqda… {{count}} sahifadan {{done}} tasi",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Eksport ularni o‘z ichiga olmagan",
     "lossOutsideImage": "Boshqa saytlardagi rasmlar",
     "lossOutsideImageWhy": "Manziliga xatcho‘p sifatida saqlanadi",
-    "lossCellBlocks": "Jadval kataklaridagi rasmlar, ro‘yxatlar va kod",
-    "lossCellBlocksWhy": "Kataklarda faqat matn qoladi",
+    "lossCellBlocks": "Jadval kataklari ichidagi ro‘yxatlar, kod va jadvallar",
+    "lossCellBlocksWhy": "Ro‘yxatlar va kod katak matni sifatida saqlanadi, jadvallar darhol keyin joylashtiriladi",
+    "lossCellFiles": "Jadval kataklari ichidagi rasmlar va fayllar",
+    "lossCellFilesWhy": "Jadvaldan darhol keyin joylashtiriladi",
+    "lossTitleFiles": "Diqqat bloki sarlavhasidagi rasmlar va fayllar",
+    "lossTitleFilesWhy": "Diqqat bloki ichida yuqoriga joylashtiriladi",
     "lossOtherPage": "Maydondan tashqaridagi sahifalarga havolalar",
     "lossOtherPageWhy": "Matn sifatida saqlanadi",
     "lossResolvedComments": "Hal qilingan izohlar",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Hujjat ochilmoqda…",
-    "opening": "Muharrir ochilmoqda… Ungacha faqat o‘qish mumkin.",
+    "opening": "Muharrir ochilmoqda… U ochilgach, yozganlaringiz kiritiladi.",
     "failed": "Bu hujjatni ochib bo‘lmadi.",
     "none": "Bu yerda ochish uchun sahifadagi docx, xlsx yoki pptx faylini bosing.",
     "reading": "Faqat o‘qish uchun",
@@ -663,6 +677,7 @@
     "downloadFailed": "Yuklab olib bo‘lmadi",
     "undo": "Bekor qilish",
     "redo": "Qayta bajarish",
+    "font": "Shrift",
     "openElsewhere": "Boshqa fayllar o‘z sahifalaridan ochiladi: bu oyna faqat shu yerda ochilgan faylni tahrirlaydi.",
     "pressWhere": "Bosilgan joy topilmadi. Yozmoqchi bo‘lgan joyingizni bosing.",
     "newElsewhere": "Yangi hujjatlar Leafen’ning Kutubxona → Hujjatlar bo‘limida “Yangi hujjat” orqali yaratiladi: bu oyna faqat shu yerda ochgan faylni tahrirlaydi.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Parol noto‘g‘ri. Qayta urinib ko‘ring.",
     "sealedPassword": "Parol",
     "sealedOpen": "Ochish",
-    "sealedUnknown": "Bu usulda himoyalangan fayllarni bu yerda hali ochib bo‘lmaydi. Word, Excel yoki PowerPoint’da parolni olib tashlang, faylni saqlab, qayta biriktiring."
+    "sealedUnknown": "Bu usulda himoyalangan fayllarni bu yerda hali ochib bo‘lmaydi. Word, Excel yoki PowerPoint’da parolni olib tashlang, faylni saqlab, qayta biriktiring.",
+    "sealedLeftOff": "Fayl parolsiz saqlanadi",
+    "sealedLeftOffWhat": "Bu formatni parol bilan qulflab bo‘lmaydi, shuning uchun saqlangan fayl kimda bo‘lsa, o‘sha uni ocha oladi.",
+    "sealedCancel": "Bekor qilish",
+    "sealedDownload": "Yuklab olish",
+    "refuses": {
+      "other": "Bu yerda buni bajarib bo‘lmaydi.",
+      "protected": "Bu varaq himoyalangan, shuning uchun uni o‘zgartirib bo‘lmaydi.",
+      "workbook": "Bu faylning varaqlari himoyalangan, shuning uchun ularni qo‘shib, ko‘chirib yoki nomini o‘zgartirib bo‘lmaydi.",
+      "array": "Massiv formulasi natijasining bir qismini o‘zgartirib bo‘lmaydi. Uni o‘zgartirish uchun butun massivni tanlang.",
+      "arrayInTable": "Jadvalda bir nechta katakni to‘ldiradigan massiv formulasi bo‘lishi mumkin emas.",
+      "name": "Bu yaroqli nom yoki katak manzili emas.",
+      "nameTaken": "Bu nom allaqachon ishlatilmoqda. Boshqa nom kiriting.",
+      "cutSize": "Kesilgan kataklar va siz joylashtirayotgan oraliq hajmi har xil. Bitta katakni yoki bir xil hajmdagi oraliqni tanlang.",
+      "cutHidden": "Kesilgan kataklarni filtr bilan yashirilgan qatorlarga joylashtirib bo‘lmaydi.",
+      "cutInside": "Kesilgan qator yoki ustunlarni ularning o‘z ichiga kiritib bo‘lmaydi.",
+      "merged": "Bu faqat barcha birlashtirilgan kataklar bir xil hajmda bo‘lsa ishlaydi.",
+      "pushedOff": "Bu mazmunga ega kataklarni varaqdan tashqariga surib yuboradi.",
+      "tableShift": "Bu ushbu varaqdagi jadval kataklarini siljitadi.",
+      "several": "Bir nechta oraliq tanlanganida bu ishlamaydi.",
+      "tooLarge": "Oraliqni to‘ldirish uchun juda katta.",
+      "longFormula": "Formula juda uzun.",
+      "unchecked": "Bu yerda imlo faqat ingliz tili uchun tekshiriladi. Boshqa tillardagi matn tekshirilmadi."
+    },
+    "unlike": {
+      "gone": "Saqlash bu muharrir qo‘llab-quvvatlamaydigan narsalarni tashlab ketadi: {{things}}.",
+      "some": "Bu fayl bu muharrir qo‘llab-quvvatlamaydigan imkoniyatlardan foydalanadi, shuning uchun saqlashda uning ba’zi qismlari tashlab ketilishi mumkin.",
+      "kept": "Bular bu muharrirda ishlamaydi, lekin faylda qoladi: {{things}}.",
+      "things": {
+        "slicers": "slicerlar",
+        "timelines": "vaqt chiziqlari",
+        "model": "ma’lumotlar modeli va ma’lumotlar ulanishlari",
+        "formatting": "ba’zi shartli formatlash",
+        "pivots": "ba’zi PivotTable’lar (qiymatlari saqlanadi)",
+        "macros": "makroslar",
+        "controls": "forma boshqaruv elementlari va joylashtirilgan obyektlar",
+        "headerPictures": "yuqori va pastki kolontitullardagi rasmlar",
+        "links": "boshqa fayllarga havolalar",
+        "sheets": "ba’zi varaqlar",
+        "charts": "ba’zi diagrammalar",
+        "objects": "guruhlangan shakllar va SmartArt kabi obyektlar",
+        "formulas": "ba’zi formulalar (qiymatlari saqlanadi)",
+        "values": "o‘qib bo‘lmagan katak qiymatlari",
+        "other": "boshqa imkoniyatlar"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Server boshqaruvi → Tashqaridan kirish bo‘limida Tailscale’ni (bepul ochiq manzil) yoqsangiz, Leafen https manzilga ega bo‘ladi va bu manzil ham o‘shanga o‘zgaradi.",
     "member": "Server administratori Server boshqaruvi → Tashqaridan kirish bo‘limini yoqsa, Leafen https manzilga ega bo‘ladi va bu manzil ham o‘shanga o‘zgaradi. Undan buni so‘rang.",
     "turnOn": "Tashqaridan kirishni yoqish"
+  },
+  "typedAhead": {
+    "notYet": "Muharrir ochilmoqda… U ochilgach, joylashtirish mumkin.",
+    "where": "“{{words}}” qayerga qo‘yilishi aniq emas. Xohlagan joyingizni bosing — o‘sha yerga qo‘yiladi.",
+    "field": "Muharrir ochilgach kiritiladigan matn"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Fayl shikastlangan yoki PowerPoint taqdimoti emas.",
       "hangul": "Fayl shikastlangan yoki Hangul hujjati emas."
     },
-    "next": "Uni boshqa ilovada ochish uchun yuklab oling."
+    "next": "Uni boshqa ilovada ochish uchun yuklab oling.",
+    "partly": "Faylning bir qismi shikastlangan, shuning uchun u faqat o‘qish uchun ko‘rsatiladi. Shikastlangan qism ko‘rinmasligi mumkin."
   },
   "appFailure": {
     "codes": {

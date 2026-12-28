@@ -1,6 +1,7 @@
 package organization
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,8 @@ import (
 
 // A company group's people, read a window at a time by name to the last one,
 // and the lists named by email — a group's people, a connection's
-// administrators — checked line by line. A directory's group has no size of
+// administrators — checked line by line, where an account's ID names one
+// that has no email. A directory's group has no size of
 // its own, so a read gives a window and where the next starts rather than
 // its first people as if they were all; a list is refused for the lines that
 // can't be on it, each named by its place, and for nothing else: no count of
@@ -43,7 +45,7 @@ type companyGroupMember struct {
 // companyGroupMembersWindow fills a group's read with a window of its people
 // by name, from the cursor on (the managed users' list's, a name and an ID),
 // and where the next window starts.
-func companyGroupMembersWindow(app core.App, group storedCompanyGroup, cursor string, response *leafen.CompanyGroupResponse) error {
+func companyGroupMembersWindow(ctx context.Context, app core.App, group storedCompanyGroup, cursor string, response *leafen.CompanyGroupResponse) error {
 	after, err := decodeManagedUsersCursor(cursor)
 	if err != nil {
 		return err
@@ -66,13 +68,8 @@ func companyGroupMembersWindow(app core.App, group storedCompanyGroup, cursor st
 		last := rows[len(rows)-1]
 		response.HasMore, response.NextCursor = true, encodeManagedUsersCursor(last.SortName, last.UserID)
 	}
-	response.Members = make([]leafen.SSOConnectionAdministratorResponse, 0, len(rows))
-	for _, row := range rows {
-		response.Members = append(response.Members, leafen.SSOConnectionAdministratorResponse{
-			UserID: row.UserID, Name: row.Name, Email: row.Email,
-		})
-	}
-	return nil
+	response.Members, err = companyGroupMembersNamed(ctx, app, rows)
+	return err
 }
 
 // emailListEdit is what a save of a list named by email asks for: the whole
@@ -122,8 +119,8 @@ type emailListEditInput struct {
 
 // emailListEditTakes is what a save without a list takes, as it is told.
 func emailListEditTakes(whose string) string {
-	return whose + " by email: emails, the whole list ([] for none), or add and remove, " +
-		"the emails to put on it and take off it, which leave the rest as the list holds them when the save is written."
+	return whose + " by email, or by account ID for one who has no email: emails, the whole list ([] for none), or add and remove, " +
+		"who to put on it and take off it, which leave the rest as the list holds them when the save is written."
 }
 
 // refuseEmailListEditBoth refuses a save naming the whole list and lines to
@@ -200,14 +197,13 @@ func readCompanyGroupMembersChange(app core.App, groupID string, edit emailListE
 // server's one write for those people alone, however many stay: one more
 // person saved on a list of everyone wrote everyone again. A list saved
 // meanwhile is read again under the write, so an edit of some lines keeps
-// what the other save changed. It answers how many came or went, and keeps
+// what the other save changed. It answers who came and went, and keeps
 // each in the group's record with the administrator who saved it.
-func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group storedCompanyGroup, edit emailListEdit) (int, error) {
+func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group storedCompanyGroup, edit emailListEdit) (companyGroupMembersChange, error) {
 	change, err := readCompanyGroupMembersChange(app, group.ID, edit)
 	if err != nil || len(change.Added)+len(change.Removed) == 0 {
-		return 0, err
+		return change, err
 	}
-	count := 0
 	err = app.RunInTransaction(func(txApp core.App) error {
 		version, err := readCompanyGroupVersion(txApp, group.ID)
 		if err == nil && version != change.Version {
@@ -233,7 +229,6 @@ func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group sto
 				return err
 			}
 		}
-		count = len(changed)
 		kept := leafen.CompanyGroupChange{GroupID: group.ID, ConnectionID: group.ConnectionID, Change: leafen.CompanyGroupLeft,
 			Source: leafen.CompanyGroupChangeByAdmin, ActorID: access.PrincipalID}
 		if err := leafen.RecordCompanyGroupPeople(txApp, kept, change.Removed, now); err != nil {
@@ -251,13 +246,14 @@ func saveCompanyGroupMembers(app core.App, access ssoConnectionAccess, group sto
 		// it now, and so do the apps given to it.
 		return leafen.CompanyPeopleChanged(txApp, changed, []string{group.ID}, now)
 	})
-	return count, err
+	return change, err
 }
 
 // Why a line of a list named by email can't be on it, as its refusal names it.
 const (
-	emailLineNotAnEmail    = "not an email address"
+	emailLineNotAnEmail    = "not an email address, nor an account's ID"
 	emailLineNoAccount     = "no account on this server has this email"
+	emailLineNoSuchID      = "no person's account on this server has this ID"
 	emailLineNotConnection = "not one of the connection's people: an account with an address on its verified domains, or one its directory sent"
 )
 
@@ -309,7 +305,8 @@ func (refusal *emailListRefusal) answer(event *core.RequestEvent, stage string) 
 }
 
 // connectionEmailAccounts reads the accounts the emails of a body's field
-// name, every line checked: each must be an account on the server, and with
+// name — or for one with no email, their account's ID —, every line checked:
+// each must be an account on the server, and with
 // connectionID one of that connection's people — on its verified domains, or
 // sent by its directory. The lines that can't be on the list refuse it
 // together, each named, so one change fixes them all. The whole list is asked
@@ -325,19 +322,26 @@ func emailAccountsTakenOff(app core.App, emails []string, code, rule string) (ma
 	return emailLinesAccounts(app, emails, "remove", "", code, rule, false)
 }
 
-// emailLinesAccounts reads the accounts a field's lines name, refusing the
-// lines that aren't addresses, and with onList those no account has or not of
-// the connection.
+// emailLinesAccounts reads the accounts a field's lines name by an address or
+// an account's ID, refusing the lines that are neither, and with onList those
+// no account has or not of the connection.
 func emailLinesAccounts(app core.App, emails []string, field, connectionID, code, rule string, onList bool) (map[string]bool, error) {
-	addresses := make([]string, len(emails))
-	given := make([]string, 0, len(emails))
+	addresses, named := make([]string, len(emails)), make([]string, len(emails))
+	given, givenIDs := make([]string, 0, len(emails)), []string{}
 	for index, raw := range emails {
 		if email, ok := leafen.NormalizeEmailIdentity(raw); ok {
 			addresses[index] = email
 			given = append(given, email)
+		} else if id := strings.TrimSpace(raw); accountIDShape.MatchString(id) {
+			named[index] = id
+			givenIDs = append(givenIDs, id)
 		}
 	}
 	accounts, err := accountsOfEmails(app, given, connectionID)
+	if err != nil {
+		return nil, err
+	}
+	byID, err := accountsOfIDs(app, givenIDs, connectionID)
 	if err != nil {
 		return nil, err
 	}
@@ -345,12 +349,17 @@ func emailLinesAccounts(app core.App, emails []string, field, connectionID, code
 	refusal := &emailListRefusal{code: code, rule: rule, field: field}
 	for index, raw := range emails {
 		account, found := accounts[addresses[index]]
+		if named[index] != "" {
+			account, found = byID[named[index]]
+		}
 		problem := ""
 		switch {
-		case addresses[index] == "":
+		case addresses[index] == "" && named[index] == "":
 			problem = emailLineNotAnEmail
 		case !found && !onList:
 			continue
+		case !found && named[index] != "":
+			problem = emailLineNoSuchID
 		case !found:
 			problem = emailLineNoAccount
 		case !account.Connected:
@@ -368,7 +377,7 @@ func emailLinesAccounts(app core.App, emails []string, field, connectionID, code
 	return ids, nil
 }
 
-// emailAccount is an account an email names, and whether it is one of the
+// emailAccount is an account an email, or its ID, names, and whether it is one of the
 // connection's people; every account is of no connection named.
 type emailAccount struct {
 	Email     string `db:"email"`
@@ -385,11 +394,10 @@ func accountsOfEmails(app core.App, emails []string, connectionID string) (map[s
 	}
 	connected := `TRUE`
 	if connectionID != "" {
-		connected = `EXISTS (` + connectionManagedDomainSQL("{:connectionId}", "[[user]].[[id]]") + `)
-			OR EXISTS (SELECT 1 FROM {{leafen_sso_people}} WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = [[user]].[[id]])`
+		connected = connectionPersonSQL("[[user]].[[id]]")
 	}
 	found := []emailAccount{}
-	if err := app.DB().NewQuery(`SELECT [[address]].[[email]], [[user]].[[id]], (` + connected + `) AS [[connected]]
+	if err := app.DB().NewQuery(`SELECT [[address]].[[email]], [[user]].[[id]], ` + connected + ` AS [[connected]]
 		FROM (SELECT DISTINCT [[value]] AS [[email]] FROM json_each({:emails})) [[given]]
 		CROSS JOIN {{leafen_account_emails}} [[address]] ON [[address]].[[email]] = [[given]].[[email]]
 		CROSS JOIN {{users}} [[user]] ON [[user]].[[id]] = [[address]].[[user_id]]`).
@@ -403,8 +411,9 @@ func accountsOfEmails(app core.App, emails []string, connectionID string) (map[s
 	return accounts, nil
 }
 
-// The rules the two lists go by, said after the lines that broke them.
+// The rules the lists go by, said after the lines that broke them.
 const (
 	companyGroupMembersRule = "Each must be one of the connection's people: an account with an address on its verified domains, or one its directory sent."
-	administratorsRule      = "Each administrator must be the email of an account on this server."
+	serverGroupMembersRule  = "Each must be the email of an account on this server, or the ID of one that has no email."
+	administratorsRule      = "Each administrator must be the email of an account on this server, or the ID of one that has no email."
 )

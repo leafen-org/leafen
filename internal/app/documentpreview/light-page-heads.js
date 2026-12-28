@@ -4,8 +4,13 @@
 // was last saved with; what it needs told is marked in the document it read before it draws it (markModel).
 import { directed, layDirections } from "./light-direction.js";
 import { latinNamer } from "./light-latin.js";
-import { footnotesOf, markNotes, written } from "./light-notes.js";
+import { lettered, rubies } from "./light-letters.js";
+import { linksAsWord } from "./light-links.js";
+import { footnotesOf, markNotes, numbersHeld, written } from "./light-notes.js";
+import { bordersSaid, wearBorders } from "./light-page-borders.js";
+import { linkPictures, picturesLinked } from "./light-picture-links.js";
 import { moreThanWords, settled } from "./light-settled.js";
+import { markTabs, standTabs } from "./light-tabs.js";
 
 // Letters no file has, standing where a page's number, or how many pages there are, is to be.
 const PAGE = "\ue0f0";
@@ -16,8 +21,8 @@ const add = (element, name) => { element.className = [element.className, name].f
 /** The sections' properties of a document, in their order. */
 const propsOf = ({ documentPart: { body } }) => [...body.children.map((child) => child.sectionProps), body.props].filter(Boolean);
 
-/** Marks, in a document docx-preview read and is to draw, what its pages are cut by; `tableStyle` its table styles (light-table-look.js). */
-export function markModel(model, tableStyle) {
+/** Marks, in a document docx-preview read and is to draw, what its pages are cut by; `tableStyle` its table styles (light-table-look.js), `worn` where its cells' looks are put (light-cell-looks.js). */
+export function markModel(model, tableStyle, worn) {
   // A section that names no header or footer of a kind has the one before its own, which docx-preview leaves out.
   propsOf(model).reduce((before, props) => {
     for (const kind of ["headerRefs", "footerRefs"]) {
@@ -26,6 +31,13 @@ export function markModel(model, tableStyle) {
     }
     return props;
   }, {});
+  // A paragraph's style linked to one for letters (Title and Title Char) are each what it says itself: docx-preview
+  // draws either with the other's letters over its own, where a program changed the one and left the other.
+  for (const style of model.stylesPart?.styles ?? []) style.linked = null;
+  // A first page of its own that names none has none, which docx-preview gives the other pages'.
+  for (const props of propsOf(model)) {
+    for (const kind of props.titlePage ? ["headerRefs", "footerRefs"] : []) if (!props[kind].some(({ type }) => type === "first")) props[kind].push({ type: "first", id: "" });
+  }
   const styles = new Map((model.stylesPart?.styles ?? []).map((style) => [style.id, style]));
   const keeps = (id, seen = new Set()) => {
     const style = styles.get(id);
@@ -44,10 +56,15 @@ export function markModel(model, tableStyle) {
     }
     element.children?.forEach(mark);
   };
+  const around = model.parts.map((part) => part.rootElement).filter((element) => ["header", "footer"].includes(element?.type));
+  const notes = [model.footnotesPart, model.endnotesPart].flatMap((part) => part?.notes ?? []);
+  for (const element of [model.documentPart.body, ...around, ...notes]) rubies(element);
+  linksAsWord(model);
   mark(model.documentPart.body);
   markNotes(model);
-  layDirections(model, tableStyle);
-  for (const part of model.parts) if (["header", "footer"].includes(part.rootElement?.type)) markNumbers(part.rootElement);
+  markTabs(model, [model.documentPart.body, ...around, ...notes]);
+  layDirections(model, tableStyle, worn);
+  around.forEach(markNumbers);
 }
 
 // markNumbers puts the mark of a number where a field says the page's, in the first of the runs that show it as it was
@@ -82,10 +99,12 @@ const simpleField = /<(\w+):fldSimple((?:\s+[\w:]+=(?:"[^"]*"|'[^']*'))*)\s*(\/?
 
 /**
  * A Word file whose fields are each written the long way, as runs that begin it, say what it is and end it, round the
- * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all; whose text
- * says which font its Latin letters go on in (light-latin.js), and which way it reads, in words docx-preview keeps
- * (light-direction.js); and, with `way`, whose suggested changes are all accepted or rejected (light-settled.js), `told`
- * where they are more than words, and its styles as they are written. The bytes as they came where nothing is to change.
+ * words it last showed: docx-preview leaves out one written the short way (<w:fldSimple>), words and all; whose letters
+ * it would leave out are said in ones it keeps (light-letters.js); whose text says which font its Latin letters go on in
+ * (light-latin.js), and which way it reads, in words docx-preview keeps (light-direction.js); whose linked pictures are
+ * what a link shows (light-picture-links.js); and, with `way`, whose
+ * suggested changes are all accepted or rejected (light-settled.js), `told` where they are more than words, and its
+ * styles as they are written. The bytes as they came where nothing is to change.
  */
 export async function wholeFields(data, way = null, told = {}) {
   const zip = await globalThis.JSZip.loadAsync(data);
@@ -102,7 +121,10 @@ export async function wholeFields(data, way = null, told = {}) {
   for (const { name } of zip.file(/^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/u)) {
     const written = await zip.file(name).async("string");
     if (!way) told.more ||= moreThanWords(written);
-    const xml = directed(latin(asSettled(written)));
+    const whole = asSettled(written);
+    if (name === "word/document.xml") told.borders = bordersSaid(whole, whole.includes(":pgBorders") ? await zip.file("word/settings.xml")?.async("string") : "");
+    const linked = picturesLinked(whole) ? linkPictures(whole, await zip.file(name.replace(/([^/]+)$/u, "_rels/$1.rels"))?.async("string")) : whole;
+    const xml = directed(await latin(lettered(name.endsWith("notes.xml") ? numbersHeld(linked) : linked, !way)));
     if (xml !== written) {
       found = true;
       zip.file(name, xml);
@@ -154,9 +176,10 @@ const footOf = (page) => [...page.children].find((child) => child.tagName === "F
 
 /**
  * The headers and footers of the pages drawn in root, of the document model says. again reads the document anew, has it
- * changed by the function given, and answers the pages it then draws.
+ * changed by the function given, and answers the pages it then draws. `borders` are what its sections have round their
+ * pages (light-page-borders.js).
  */
-export async function pageHeads(model, root, again) {
+export async function pageHeads(model, root, again, borders = []) {
   const sections = [...root.querySelectorAll("section.docx")];
   const all = propsOf(model);
   const evenly = Boolean(model.settingsPart?.settings?.evenAndOddHeaders);
@@ -219,6 +242,8 @@ export async function pageHeads(model, root, again) {
           }
         }
       });
+      standTabs(pages.flatMap((page) => [headOf(page), footOf(page)].filter(Boolean)));
+      wearBorders(pages, borders);
     },
     /** A section's footnotes: each one's mark in the text, and its words under it, in their order. */
     footnotesOf(section) {

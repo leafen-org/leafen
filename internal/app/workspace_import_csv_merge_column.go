@@ -17,9 +17,9 @@ type workspaceCSVMergeColumn struct {
 	property workspaceCSVMergeProperty
 	// clock is the importer's: a time a cell writes without one is theirs.
 	clock *time.Location
-	// dayFirst is a date column whose days of two numbers read day first
+	// dayOrder is how a date column reads its days of two numbers
 	// (workspace_import_csv_day_order.go).
-	dayFirst bool
+	dayOrder workspaceImportCSVDayOrder
 	// decimalComma is an importer who writes a decimal comma
 	// (workspace_import_csv_numbers.go).
 	decimalComma bool
@@ -289,7 +289,7 @@ func (column *workspaceCSVMergeColumn) value(text string) (json.RawMessage, bool
 		}
 		parsed = number
 	default:
-		return workspaceImportCSVValue(column.property.Type, text, column.clock, column.dayFirst)
+		return workspaceImportCSVValue(column.property.Type, text, column.clock, column.dayOrder)
 	}
 	encoded, err := json.Marshal(parsed)
 	return encoded, err == nil

@@ -10,8 +10,8 @@ import {
 import { editorBlockChildrenNow, editorBlockListPlaces, editorBlockSiblingPlace } from "./editorBlockIndex";
 import { syncedBlockKeepingOut, syncedBlockSource } from "./syncedBlockModel";
 import { syncedCopyCrossingNow, syncedCopyEnterable, syncedCopyLeavable, type SyncedCopyCrossing } from "./syncedCopyPlaces";
-import { drawnBlocks, type DrawnBlock } from "./blockOccurrences";
-import { drawnOrder, walkable } from "./drawnBlockOrder";
+import { drawnBlocks } from "./blockOccurrences";
+import { chosenDrawn, drawnOrder, walkable } from "./drawnBlockOrder";
 import { keepsItsBlocks } from "./outdentBoundary";
 
 /**
@@ -254,22 +254,6 @@ function takesBlocks(graph: ContentGraph, block: GraphBlock) {
 export type BlockSelectionWalk = { anchor: string; focus: string };
 
 /**
- * Drawn blocks chosen together, with where each was chosen: what a synced
- * copy draws goes with the copy when the copy is among them.
- */
-function chosenDrawn(drawn: readonly DrawnBlock[]) {
-  // In reading order a copy's blocks follow it, named under it.
-  const kept: DrawnBlock[] = [];
-  let under = "";
-  for (const entry of drawn) {
-    if (under && entry.at.startsWith(under)) continue;
-    kept.push(entry);
-    under = `${entry.at}/`;
-  }
-  return { selection: new Set(kept.map(({ block }) => block.id)), places: new Map(kept.map(({ block, at }) => [block.id, at] as const)) };
-}
-
-/**
  * Arrow keys move the selection to the block before or after it in the
  * keyboard's order; Shift moves the selection's far end from the block it
  * started from: downward it steps over
@@ -391,30 +375,28 @@ function contentChange(graph: ContentGraph, changes: readonly [GraphBlock, Recor
 /**
  * Space and Cmd/Ctrl+Enter check the selected to-dos, or uncheck them when
  * all are checked, and open the selected toggles, or close them when all are
- * open; null when none is selected.
+ * open; false when none is selected.
  */
-export function blockStateChange(graph: ContentGraph, selection: ReadonlySet<string>): EditorGraphChange | null {
-  const selected = graph.blocks.filter((block) => selection.has(block.id));
+export function turnBlockState(adapter: NativeEditorGraphAdapter, selection: ReadonlySet<string>) {
+  const selected = adapter.graph.blocks.filter((block) => selection.has(block.id));
   const todos = selected.filter((block) => block.type === "to_do");
   const toggles = selected.filter((block) => TOGGLE_BLOCK_TYPES.has(block.type as never));
   const checked = todos.some((block) => block.content.checked !== true);
-  const collapsed = toggles.some((block) => block.content.collapsed !== true);
-  return contentChange(graph, [
-    ...todos.map((block) => [block, { checked }] as [GraphBlock, Record<string, unknown>]),
-    ...toggles.map((block) => [block, { collapsed }] as [GraphBlock, Record<string, unknown>]),
-  ]);
+  if (todos.length) adapter.changeLayout((graph) => contentChange(graph, todos.map((block) => [block, { checked }])));
+  if (toggles.length) adapter.setToggleCollapsed(toggles, toggles.some((block) => block.content.collapsed !== true));
+  return todos.length + toggles.length > 0;
 }
 
 /**
- * Left and Right close or open the selected toggles; null when none changes.
+ * Left and Right close or open the selected toggles; false when none changes.
  * Left closes and Right opens whichever way the screen or the toggle's line
  * reads, unlike the arrows that step along a row: they keep their sides on
  * an Arabic screen, on an English line and on an Arabic one whose triangle
  * stands on the right and points left while closed.
  */
-export function togglesCollapsedChange(graph: ContentGraph, selection: ReadonlySet<string>, collapsed: boolean): EditorGraphChange | null {
-  return contentChange(graph, graph.blocks
-    .filter((block) => selection.has(block.id) && TOGGLE_BLOCK_TYPES.has(block.type as never)
-      && (block.content.collapsed === true) !== collapsed)
-    .map((block) => [block, { collapsed }]));
+export function turnSelectedToggles(adapter: NativeEditorGraphAdapter, selection: ReadonlySet<string>, collapsed: boolean) {
+  const turning = adapter.graph.blocks.filter((block) => selection.has(block.id) && TOGGLE_BLOCK_TYPES.has(block.type as never)
+    && (block.content.collapsed === true) !== collapsed);
+  if (turning.length) adapter.setToggleCollapsed(turning, collapsed);
+  return turning.length > 0;
 }

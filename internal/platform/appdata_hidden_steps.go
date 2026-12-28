@@ -114,5 +114,12 @@ var hiddenSteps = []string{`
 	);
 	CREATE INDEX _leafen_room_packed_before_stored ON _leafen_room_packed_before (stored);`, `
 	-- When what is done later was first tried, 0 before (later_runs.go).
-	ALTER TABLE _leafen_later ADD COLUMN began INTEGER NOT NULL DEFAULT 0;`,
+	ALTER TABLE _leafen_later ADD COLUMN began INTEGER NOT NULL DEFAULT 0;`, `
+	-- What the app's people wrote for a mail someone with no account sets
+	-- going (mail_texts.go), under the app's own name for it.
+	CREATE TABLE _leafen_mail_texts (
+		id TEXT PRIMARY KEY,
+		text TEXT NOT NULL,
+		at INTEGER NOT NULL
+	);`,
 }

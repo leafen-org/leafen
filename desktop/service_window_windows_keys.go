@@ -12,8 +12,9 @@ import (
 )
 
 // The app window's keys that a browser answers itself, with Ctrl where a
-// Mac's menu bar has ⌘: loading the page shown again (F5, Ctrl+R; Ctrl+F5,
-// Shift+F5 and Ctrl+Shift+R past what is kept), going back and forward in it
+// Mac's menu bar has ⌘: loading the page shown again (F5; Ctrl+F5, Shift+F5
+// and Ctrl+Shift+R past what is kept; Ctrl+R where the page lets it by,
+// reloadKey), going back and forward in it
 // (Alt+← →, a mouse's or keyboard's back and forward keys), its zoom
 // (Ctrl+= or +, Ctrl+-, Ctrl+0) and the whole screen (F11). WebView2 leaves
 // them to the app (Wails turns its browser keys off), so the app answers
@@ -91,7 +92,7 @@ func windowKeyDoes(key uint32) func() {
 	switch {
 	case key == w32.VK_F5 && !alt && (ctrl || shift), key == 'R' && ctrl && shift && !alt:
 		return func() { reloadShownPage(window, true) }
-	case key == w32.VK_F5 && !alt, key == 'R' && ctrl && !shift && !alt:
+	case key == w32.VK_F5 && !alt:
 		return func() { reloadShownPage(window, false) }
 	case key == w32.VK_LEFT && alt && !ctrl && !shift, key == w32.VK_BROWSER_BACK:
 		return func() { runInShownPage(window, "history.back()") }
@@ -110,6 +111,9 @@ func windowKeyDoes(key uint32) func() {
 	}
 	return nil
 }
+
+// reloadByKey loads the page shown again for Ctrl+R (reloadKey).
+func reloadByKey(window *application.WebviewWindow) { reloadShownPage(window, false) }
 
 // reloadShownPage loads the page shown again, a tab's or the window's own,
 // as it goes when the app ends; past what is kept, at once.

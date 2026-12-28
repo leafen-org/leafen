@@ -128,7 +128,8 @@ func pageBusyForMemberOf(app core.App, principalID, pageID string, copies bool) 
 		return ""
 	}
 	switch busy {
-	case pageBusyMoving, pageBusyWiki, pageBusyCopying, pageBusyWorkspaceMoving, pageBusyMovingBack, pageBusyWorkspaceMovingBack:
+	case pageBusyMoving, pageBusyWiki, pageBusyCopying, pageBusyWorkspaceMoving, pageBusyMovingBack, pageBusyDatabaseMovingBack,
+		pageBusyWorkspaceMovingBack:
 		if _, err := pageAccessDespiteHold(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView)); err != nil && !heldBackToldTo(app, principalID, pageID, busy) {
 			return ""
 		}
@@ -218,6 +219,11 @@ func pageBusyMessage(reason string) string {
 	case pageBusyMovingBack:
 		return "This page can be read but not changed for now. Blocks of it, or the database it belongs to, were being moved between two pages; " +
 			"that move couldn't be finished, and moving them back is stuck part way. " + pageBusyMovingBackWays
+	case pageBusyDatabaseMovingBack:
+		return "This waits for a database. One on this page was being moved to another page; " +
+			"that move couldn't be finished, and moving it back is stuck part way. In the app, the text and the other databases beside it take changes, " +
+			"but not that database, nor what takes the page whole, as moving, copying, sharing, deleting or restoring it; what an agent, " +
+			"an integration or an import writes on the page itself waits too. " + pageBusyMovingBackWays
 	case pageBusyWorkspaceMovingBack:
 		return "This page can be read but not changed for now. It was being moved to another workspace; that move couldn't be finished, " +
 			"and moving it back is stuck part way. " + pageBusyMovingBackWays

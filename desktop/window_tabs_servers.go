@@ -79,6 +79,8 @@ func tellTabsServers(anew bool) {
 		return
 	}
 	tabsServersSaid.last = servers
+	// The start screen is its server's account used last.
+	quickSearch.personMayHaveGone()
 	tellRow(tabsServersEvent, servers)
 }
 

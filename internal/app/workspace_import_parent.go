@@ -24,7 +24,8 @@ import (
 // The parent is checked when the import is admitted, when its page is
 // created — a held parent stays its parent — and when it is published; an
 // import waits while it is held (workspace_import_held.go). The published
-// page joins the end of the parent's body, or the top level if the parent
+// page joins the end of the parent's body, or where a batch's order puts it
+// (workspaceImportBatchPlacement), or the top level if the parent
 // can no longer hold it (workspaceImportParentLost): no longer the
 // importer's to add to, gone to the trash or deleted for good on the way.
 
@@ -191,9 +192,9 @@ func placeWorkspaceImportRootUnder(
 }
 
 // publishWorkspaceImportRootPlacement adds a published import page to its
-// parent's body.
+// parent's body, a batch's where the batch's order puts it.
 func publishWorkspaceImportRootPlacement(
-	app core.App, ownerID, workspaceOwnerID, workspaceID, dataSourceID string, page *core.Record,
+	app core.App, ownerID, workspaceOwnerID, workspaceID, dataSourceID, batchJobID string, page *core.Record,
 ) error {
 	parentID := page.GetString("parent_id")
 	if parentID == "" {
@@ -215,7 +216,11 @@ func publishWorkspaceImportRootPlacement(
 		if !workspaceImportParentLost(err) {
 			return err
 		}
-		position, err := newPageSiblingPosition(app, workspaceID, "", newPagePlace{})
+		after, err := workspaceImportBatchTopBefore(app, batchJobID, page.Id)
+		if err != nil {
+			return err
+		}
+		position, err := newPageSiblingPosition(app, workspaceID, "", newPagePlace{After: after})
 		if err != nil {
 			return err
 		}
@@ -223,7 +228,11 @@ func publishWorkspaceImportRootPlacement(
 		page.Set("position", position)
 		return publishWorkspaceImportAtPrivateTop(app, ownerID, workspaceOwnerID, workspaceID, page)
 	}
-	return placeChildPageBlock(app, workspaceOwnerID, workspaceID, parentID, page.Id, ownerID, pageBodyPlacement{Type: "end"})
+	placement, err := workspaceImportBatchPublishedPlacement(app, batchJobID, page.Id, parentID)
+	if err != nil {
+		return err
+	}
+	return placeChildPageBlock(app, workspaceOwnerID, workspaceID, parentID, page.Id, ownerID, placement)
 }
 
 // publishWorkspaceImportAtPrivateTop takes a published import page out of

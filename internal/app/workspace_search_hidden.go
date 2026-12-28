@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -51,6 +52,15 @@ func newWorkspaceSearchHiddenReader(app core.App, workspaceID, principalID strin
 
 // hidden is, of a batch of matches, those certainly hidden from the reader.
 func (reader *workspaceSearchHiddenReader) hidden(app core.App, pageIDs []string) (map[string]bool, error) {
+	return reader.hiddenIn(app, pageIDs, nil)
+}
+
+// hiddenIn is hidden with the pages of teamspaces that give the reader
+// nothing, shut, told as others' private ones are: such a page opens to them
+// by a share on it or above it alone, or, to someone in a teamspace that
+// gives its members nothing, by the roles a page's own sharing sets
+// (effectiveTeamspaceRole), which leave it to the full check.
+func (reader *workspaceSearchHiddenReader) hiddenIn(app core.App, pageIDs []string, shut map[string]bool) (map[string]bool, error) {
 	hidden := map[string]bool{}
 	if reader == nil || len(pageIDs) == 0 {
 		return hidden, nil
@@ -91,17 +101,17 @@ func (reader *workspaceSearchHiddenReader) hidden(app core.App, pageIDs []string
 		if page.PrivateOwner == leafenSystemAuthorID {
 			continue
 		}
-		if page.TeamspaceID != "" || page.PrivateOwner == reader.principalID || withShares[page.ID] {
+		if page.TeamspaceID != "" && !shut[page.TeamspaceID] || page.PrivateOwner == reader.principalID || withShares[page.ID] {
 			continue
 		}
-		// A page with none above it is all its own sharing.
-		if page.ParentID == "" {
+		// A private page with none above it is all its own sharing.
+		if page.ParentID == "" && page.TeamspaceID == "" {
 			hidden[page.ID] = true
 			continue
 		}
 		nested = append(nested, page.ID)
 	}
-	private, err := reader.privateBeyondShares(app, nested)
+	private, err := reader.privateBeyondShares(app, nested, shut)
 	if err != nil {
 		return nil, err
 	}
@@ -111,12 +121,13 @@ func (reader *workspaceSearchHiddenReader) hidden(app core.App, pageIDs []string
 	return hidden, nil
 }
 
-// privateBeyondShares is, of someone else's private pages, those closed to
-// the reader: no share on one or on the pages above it whose shares reach
-// it, and no item above it, whose access it would follow. The pages and
+// privateBeyondShares is, of someone else's private pages and those of
+// teamspaces shut to the reader, those closed to them: no share on one or on
+// the pages above it whose shares reach it, and no item above it, whose
+// access it would follow. The pages and
 // those above them are read at once (2026-10-17: read page by page, a
 // member's search asked twice for each of 496 private pages).
-func (reader *workspaceSearchHiddenReader) privateBeyondShares(app core.App, pageIDs []string) (map[string]bool, error) {
+func (reader *workspaceSearchHiddenReader) privateBeyondShares(app core.App, pageIDs []string, shut map[string]bool) (map[string]bool, error) {
 	private := map[string]bool{}
 	if len(pageIDs) == 0 {
 		return private, nil
@@ -145,11 +156,22 @@ func (reader *workspaceSearchHiddenReader) privateBeyondShares(app core.App, pag
 		sharesOpen = `SELECT [[page_id]] FROM {{leafen_page_permissions}} WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))
 		UNION `
 	}
+	params := dbx.Params{"ids": string(encoded), "principalId": reader.principalID}
+	elsewhere, rolesOpen := "[[teamspace_id]] != ''", ""
+	if len(shut) > 0 {
+		closed, err := json.Marshal(append(slices.Collect(maps.Keys(shut)), ""))
+		if err != nil {
+			return nil, err
+		}
+		params["shut"] = string(closed)
+		elsewhere = "[[teamspace_id]] NOT IN (SELECT [[value]] FROM json_each({:shut}))"
+		rolesOpen = `UNION SELECT [[page_id]] FROM {{leafen_page_teamspace_roles}} WHERE [[page_id]] IN (SELECT [[value]] FROM json_each({:ids}))`
+	}
 	opening := []string{}
 	if err := app.DB().NewQuery(sharesOpen + `SELECT [[id]] FROM {{leafen_database_rows}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 		UNION SELECT [[id]] FROM {{leafen_pages}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			AND ([[teamspace_id]] != '' OR [[private_owner_id]] = {:principalId})
-	`).Bind(dbx.Params{"ids": string(encoded), "principalId": reader.principalID}).Column(&opening); err != nil {
+			AND (` + elsewhere + ` OR [[private_owner_id]] = {:principalId})
+		` + rolesOpen).Bind(params).Column(&opening); err != nil {
 		return nil, err
 	}
 	opens := make(map[string]bool, len(opening))

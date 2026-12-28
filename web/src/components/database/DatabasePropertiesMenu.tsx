@@ -9,7 +9,7 @@ import { useInSettingsPanel, useOpenSettingsScreen, useSettingsScreenHead } from
 import type { DatabaseDeletedProperty } from "@/databaseDataSourceWire.generated";
 import type { DatabaseDeletedPropertiesSurface } from "@/lib/databaseDeletedProperties";
 import type { DbProperty, Page } from "@/lib/types";
-import { RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
+import { commitRelationProperty, RELATION_CREATION_BOUNDS, relationDatabaseOptions, type RelationDatabaseOption, type RelationPropertyCommand } from "@/lib/relationPropertyCreationModel";
 import { placeBesideRow, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { PropertyType } from "@/lib/types";
 import { configForType, localizedPropertyTypeLabel } from "./propertyTypes";
@@ -89,6 +89,8 @@ type PropertiesMenuProps = {
 /** The panel's list fades at each end it scrolls on past, 1.7px a pixel still to scroll there, 34px at most (lib/edgeFade.ts). */
 const fadeListEdges = (list: HTMLDivElement | null) => (list ? watchEdgeFadeAsSized(list, 1.7) : undefined);
 
+const settingsPanelOf = (from: HTMLElement | null) => from?.closest<HTMLElement>("[data-docked-panel]") ?? null;
+
 export function DatabasePropertiesMenu({
   contextIdentity,
   dataSource,
@@ -163,7 +165,7 @@ export function DatabasePropertiesMenu({
     setTypesOpen(false);
     if (!type || !onCreateProperty) return;
     if (type === "relation") { setRelationOpen({ anchor: newRef.current }); return; }
-    setDetailId(make(type, localizedPropertyTypeLabel(type)).id);
+    openDetail(make(type, localizedPropertyTypeLabel(type)).id, newRef.current);
   }
   // From the panel's screen: named as typed or for its type, with the icon picked and its type's settings.
   function makeNew({ type, name, icon }: NewPropertyChoice) {
@@ -173,7 +175,7 @@ export function DatabasePropertiesMenu({
       { ...(configForType(type, undefined, dataSource.id) ?? {}), ...(icon ? { icon } : {}) });
     setNewOpen(false);
     setMadeFromNew(true);
-    setDetailId(made.id);
+    openDetail(made.id, screenRef.current);
   }
   const [deleted, setDeleted] = useState<DatabaseDeletedProperty[]>([]);
   const [deletedCursor, setDeletedCursor] = useState<string>();
@@ -217,11 +219,12 @@ export function DatabasePropertiesMenu({
       setDeletedBusy(false);
     }
   }
-  // A restored property opens on its settings.
-  async function restoreDeleted(propertyId: string) {
+  // A restored property opens on its settings; its line, and the button in it, are gone by then.
+  async function restoreDeleted(propertyId: string, button: HTMLElement) {
+    const panel = settingsPanelOf(button);
     if (!deletedProperties || !await changeDeleted(() => deletedProperties.restore(propertyId), propertyId)) return;
     setDeletedOpen(false);
-    setDetailId(propertyId);
+    openDetail(propertyId, panel);
   }
   // Asked first, since it can't be undone.
   async function deleteForever(propertyId: string) {
@@ -264,10 +267,11 @@ export function DatabasePropertiesMenu({
   // ones and "← 속성 편집" over a property opened from the list, each "←" back
   // to the list.
   const leaveDetail = () => { setDetailId(null); if (madeFromNew) { setMadeFromNew(false); setNewOpen(true); } };
-  // Opened from the docked settings, a property's settings roll its column beside them, as from its column (revealColumnBesidePanel).
+  // Opened from the docked settings — picked, made or restored there — a property's settings roll its column beside them,
+  // as from its column (revealColumnBesidePanel).
   const openDetail = (propertyId: string, from: HTMLElement | null) => {
     setDetailId(propertyId);
-    const panel = from?.closest<HTMLElement>("[data-docked-panel]");
+    const panel = settingsPanelOf(from);
     const trigger = panel && document.querySelector<HTMLElement>('[data-database-settings-trigger][aria-expanded="true"]');
     if (panel && trigger) revealColumnBesidePanel(trigger, propertyId, () => panel);
   };
@@ -285,16 +289,22 @@ export function DatabasePropertiesMenu({
   }
   // A relation asks which database first, in the settings' place; its settings follow. From "새 속성" its "←" comes back there, and
   // putting it away puts the settings away with it.
+  const relationCreation = {
+    snapshot: { databases: relationDatabaseOptions(dataSources), snapshotIdentity },
+    context: {
+      bounds: RELATION_CREATION_BOUNDS,
+      identity: contextIdentity,
+      notifyFailure: () => {},
+      commit: async (command: RelationPropertyCommand) => commitRelationProperty(command, properties, {
+        change: (property) => madeWrite.after(onCommitProperties)!([property]),
+        make: () => make("relation", command.name, command.propertyConfig),
+      }),
+      searchDatabases: searchRelationDatabases,
+    },
+  };
   const relationDialog = (open: { anchor: HTMLElement | null; name?: string }) => onCreateProperty ? (
     <RelationPropertyCreationDialog anchor={open.anchor} initialName={open.name} databaseId={dataSource.id}
-      snapshot={{ databases: relationDatabaseOptions(dataSources), snapshotIdentity }}
-      context={{
-        bounds: RELATION_CREATION_BOUNDS,
-        identity: contextIdentity,
-        notifyFailure: () => {},
-        commit: async (command) => make("relation", command.name, command.propertyConfig),
-        searchDatabases: searchRelationDatabases,
-      }}
+      snapshot={relationCreation.snapshot} context={relationCreation.context}
       onBack={newOpen ? backToNew : undefined}
       onCancel={(byKeys) => { setRelationOpen(null); if (newOpen) onDone?.(byKeys); }}
       onCreated={(property) => {
@@ -312,7 +322,7 @@ export function DatabasePropertiesMenu({
           onClose={() => { setOpenedAtDetail(false); setDetailId(null); }} onDuplicated={onDone && (() => onDone())} editing={{
           contextIdentity, dataSource, dataSources, properties, snapshotIdentity, view, writable, pagesById,
           propertiesByDataSourceId, onCommitProperties: madeWrite.after(onCommitProperties)!, onUpdateView: madeWrite.after(onUpdateView)!,
-          onDeleteProperty: madeWrite.after(onDeleteProperty),
+          onDeleteProperty: madeWrite.after(onDeleteProperty), relationCreation: writable ? relationCreation : undefined,
         }} />
       </>
     );
@@ -337,11 +347,11 @@ export function DatabasePropertiesMenu({
           {deleted.map((property) => (
             <div key={property.id} className={styles.sourcePropertyRow} data-deleted-property={property.id}>
               <span className={styles.propertyToggle}>
-                <PropertyIcon property={property} size="small" />
+                <PropertyIcon property={property} size="regular" />
                 <span {...ownWords()}>{property.name}</span>
               </span>
               <button type="button" disabled={!writable || deletedBusy} data-restore-property
-                aria-label={labels.restorePropertyNamed(property.name)} onClick={() => void restoreDeleted(property.id)}>
+                aria-label={labels.restorePropertyNamed(property.name)} onClick={(event) => void restoreDeleted(property.id, event.currentTarget)}>
                 <RestoreIcon size="small" aria-hidden="true" />
               </button>
               <button type="button" disabled={!writable || deletedBusy} data-delete-property-forever

@@ -1,5 +1,6 @@
 import { blockItemText } from "./blockItemText";
 import { googleMapsFrame, googleMapsShortLink } from "./googleMapsFrame";
+import { openStreetMapPageAlone } from "./openStreetMapFrame";
 import { safeUrl } from "./richtextUrlPolicy";
 
 /**
@@ -45,6 +46,14 @@ export type EmbedService = {
    * the link keeps only some of its links so (CodePen's, ownBlockService).
    */
   ownBlock?: true | ((url: URL) => boolean);
+  /**
+   * Its window takes its own links alone: given another, the block stays the
+   * service's row, "알 수 없는 URL" at its end (EmbedUnknownLink) — a link
+   * preview's (Google Drive, Figma). Every other window takes any link: one it
+   * doesn't draw makes a plain embed of that page, as the embed's own window
+   * does (embedServiceTaking).
+   */
+  ownLinksOnly?: true;
   /** The frame address for one of its links, or null when the link is not its. */
   frame(url: URL): string | null;
 };
@@ -57,6 +66,7 @@ export const EMBED_SERVICES: readonly EmbedService[] = [
     id: "google_drive",
     name: "Google Drive",
     linkPreview: true,
+    ownLinksOnly: true,
     keywords: ["google", "drive", "link preview"],
     frame(url) {
       const parts = segments(url);
@@ -86,6 +96,7 @@ export const EMBED_SERVICES: readonly EmbedService[] = [
     name: "Figma",
     paste: { urlLast: true },
     linkPreview: true,
+    ownLinksOnly: true,
     keywords: ["figma", "link preview"],
     frame(url) {
       if (host(url) !== "figma.com") return null;
@@ -204,6 +215,15 @@ export function embedServiceForLink(raw: unknown): EmbedService | undefined {
 }
 
 /**
+ * The service an embed is of once a window takes a link, a plain embed's or a
+ * service's (`service`) alike: the one the link is, none for another site's
+ * page; the window's own where it takes its links alone (ownLinksOnly).
+ */
+export function embedServiceTaking(service: EmbedService | undefined, link: string): EmbedService | undefined {
+  return service?.ownLinksOnly ? service : embedServiceForLink(link);
+}
+
+/**
  * An embed's service: the one it was made for ("/ 메뉴"), else the one its
  * link is. A service's link given to a plain embed — typed, pasted, by an
  * agent or through the API — draws as that service's block (a Google Maps
@@ -296,10 +316,12 @@ export function embedServiceFrame(raw: string, serviceId?: unknown): string | nu
  * A link a site refuses to be framed by, made a bookmark however it is given
  * as an embed — Replit's (replit.com/@replit/Python: from the "/replit"
  * block, a plain embed's link field and the paste menu's "Repl 임베드", each
- * a bookmark card).
+ * a bookmark card), and a map site's page that has no map to frame
+ * (openStreetMapPageAlone).
  * Where a link is taken, embedBecomesBookmark asks this and tells the person.
  */
 export function embedLinkMakesBookmark(raw: string, serviceId?: unknown) {
   const target = embedService(serviceId) ?? embedServiceForLink(raw);
-  return target?.id === "replit" && Boolean(embedServiceFrame(raw, target.id));
+  if (!target) return openStreetMapPageAlone(raw);
+  return target.id === "replit" && Boolean(embedServiceFrame(raw, target.id));
 }

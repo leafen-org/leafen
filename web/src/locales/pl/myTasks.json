@@ -8,7 +8,7 @@
   "taskSources": "Źródła zadań",
   "newPersonalTaskDatabase": "Nowa prywatna baza zadań",
   "missingTasks": "Nie widzisz swoich zadań?",
-  "missingTasksHelp": "Tylko bazy zadań mogą być źródłami. W ustawieniach widoku bazy wybierz Struktura i źródło › Zmień na › „Zmień na bazę zadań” i przypisz zadanie sobie.",
+  "missingTasksHelp": "Tylko bazy zadań mogą być źródłami. W ustawieniach widoku bazy wybierz Struktura i źródło → Zmień na → „Zmień na bazę zadań” i przypisz zadanie sobie.",
   "dueDate": "Termin",
   "status": "Status",
   "group": {

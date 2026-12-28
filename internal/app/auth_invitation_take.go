@@ -72,10 +72,15 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 	// A guest invite link is anyone's to take (page_guest_link_take.go), under its pages' sharing locks.
 	release := lockPageGuestLinkPages(event.App, token)
 	defer release()
-	// Whether a service's invitation waits, asked before the transaction (service_invitations_asked.go).
-	asked := askServiceInvitations(event.Request.Context(), event.App, token, "")
+	// Whether a service's invitation waits, and how one that ended stands for them, asked before the transaction (service_invitations_asked.go).
+	asked := askServiceInvitationsFor(event.Request.Context(), event.App, token, "", user.Id)
+	vouched, vouchedErr := invitationVouches(event.Request.Context(), event.App, token)
+	asked.vouched = vouched
 	err := event.App.RunInTransaction(func(txApp core.App) error {
-		var err error
+		err := vouchedErr
+		if err != nil {
+			return err
+		}
 		if strings.HasPrefix(token, serviceInvitationTokenPrefix) {
 			response, err = takeServiceInvitation(txApp, user, token, mailed, input.WithoutEmail, asked, time.Now())
 			return err
@@ -88,7 +93,7 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 			response, err = takeNameInvitationSignedIn(txApp, user, token, time.Now())
 			return err
 		}
-		response, err = takeEmailInvitation(txApp, user, token, mailed, input.WithoutEmail, time.Now())
+		response, err = takeEmailInvitation(txApp, user, token, mailed, input.WithoutEmail, asked, time.Now())
 		return err
 	})
 	if err != nil {
@@ -125,7 +130,7 @@ func takeInvitationSignedIn(event *core.RequestEvent) error {
 // takeEmailInvitation settles the invitation's address for the account that
 // holds it (keepInvitedAddress; mailed, the link came in the server's mail)
 // and admits the account to what its addresses are invited to where they count.
-func takeEmailInvitation(app core.App, user *core.Record, token string, mailed, without bool, now time.Time) (invitationTakeResponse, error) {
+func takeEmailInvitation(app core.App, user *core.Record, token string, mailed, without bool, asked serviceInvitationsAsked, now time.Time) (invitationTakeResponse, error) {
 	if !strings.HasPrefix(token, signupInvitationTokenPrefix) {
 		return invitationTakeResponse{}, errSignupInvitationInvalid
 	}
@@ -155,7 +160,7 @@ func takeEmailInvitation(app core.App, user *core.Record, token string, mailed, 
 	if err != nil {
 		return invitationTakeResponse{}, err
 	}
-	addressTaken, err := settleInvitedAddress(app, user, token, stored.Email, admission.Join, mailed, without, serviceInvitationsAsked{}, now)
+	addressTaken, err := settleInvitedAddress(app, user, token, stored.Email, admission.Join, mailed, without, asked, now)
 	if err != nil {
 		return invitationTakeResponse{}, err
 	}
@@ -197,7 +202,7 @@ func settleInvitedAddress(app core.App, user *core.Record, token, email string, 
 		if err != nil {
 			return false, err
 		}
-		if err := keepInvitedAddress(app, user.Id, email, join.WorkspaceID, mailed, proven, now); err != nil {
+		if err := keepInvitedAddress(app, user.Id, email, join.WorkspaceID, mailed, proven, asked.vouched, now); err != nil {
 			return false, err
 		}
 	}
@@ -288,7 +293,7 @@ func takeInvitedAddress(app core.App, user *core.Record, token, email string, jo
 	if err := addVerifiedAccountEmail(app, user, email); err != nil {
 		return nil, false, err
 	}
-	if err := keepInvitedAddress(app, user.Id, email, join.WorkspaceID, mailed, false, now); err != nil {
+	if err := keepInvitedAddress(app, user.Id, email, join.WorkspaceID, mailed, false, asked.vouched, now); err != nil {
 		return nil, false, err
 	}
 	if err := auditAccountEmailChange(app, user, email, "add"); err != nil {

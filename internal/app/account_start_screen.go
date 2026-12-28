@@ -46,10 +46,10 @@ const (
 
 // accountStartScreen is a person's start screen: its places now, in their
 // order, the hidden ones where they would stand — and for an administrator
-// the app it offers to install (account_start_screen_featured.go).
+// the services never on here yet (account_start_screen_offered.go).
 type accountStartScreen struct {
-	Places   []accountStartScreenPlace   `json:"places"`
-	Featured *accountStartScreenFeatured `json:"featured,omitempty"`
+	Places  []accountStartScreenPlace   `json:"places"`
+	Offered []accountStartScreenOffered `json:"offered,omitempty"`
 }
 
 type accountStartScreenPlace struct {
@@ -67,25 +67,22 @@ type accountStartScreenPlace struct {
 
 // A change names what it changes: the places in the order they are to show,
 // those left out coming after in the order they have; places to hide; places
-// to show again; the app offered, set aside.
+// to show again.
 type accountStartScreenInput struct {
-	Order    []string `json:"order"`
-	Hide     []string `json:"hide"`
-	Show     []string `json:"show"`
-	SetAside string   `json:"setAside"`
+	Order []string `json:"order"`
+	Hide  []string `json:"hide"`
+	Show  []string `json:"show"`
 }
 
 // keptStartScreen is what the account keeps: the order once the person set
 // one, with what isn't here now in its place, and what they hid — and
 // whether the app list its "앱 추가" opens shows the apps in English too
-// (account_english_apps.go), the app offered they set aside
-// (account_start_screen_featured.go), and that they pressed the praise card
+// (account_english_apps.go), and that they pressed the praise card
 // (account_praise_card.go).
 type keptStartScreen struct {
 	Order             []string `json:"order,omitempty"`
 	Hidden            []string `json:"hidden,omitempty"`
 	EnglishApps       bool     `json:"englishApps,omitempty"`
-	FeaturedSetAside  string   `json:"featuredSetAside,omitempty"`
 	PraiseCardPressed bool     `json:"praiseCardPressed,omitempty"`
 }
 
@@ -108,7 +105,7 @@ func startScreenHere(ctx context.Context, app core.App, userID string) (here []a
 			here = append(here, accountStartScreenPlace{ID: service.Name, Name: serviceNameFor(ctx, app, service.Name, userID)})
 		}
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.StartApps == nil || !serviceAnswers(ctx, service) {
 			continue
 		}
@@ -274,7 +271,7 @@ func readAccountStartScreen(event *core.RequestEvent) error {
 		withoutStartScreenUnread(here)
 	}
 	screen := startScreenOf(kept, here, whole)
-	screen.Featured = startScreenFeaturedFor(event.Request.Context(), event.App, user.Id, kept)
+	screen.Offered = startScreenOffered(event.Request.Context(), event.App, user.Id, wholeStartScreenOrder(kept.Order, whole), screen.Places)
 	return event.JSON(http.StatusOK, screen)
 }
 
@@ -337,14 +334,13 @@ func saveAccountStartScreen(event *core.RequestEvent) error {
 	}
 	input := accountStartScreenInput{}
 	bound := event.BindBody(&input)
-	if bound == nil && len(input.Order) == 0 && len(input.Hide) == 0 && len(input.Show) == 0 && input.SetAside == "" {
+	if bound == nil && len(input.Order) == 0 && len(input.Hide) == 0 && len(input.Show) == 0 {
 		return apiError(event, http.StatusBadRequest, errorCodeAccountStartScreenInvalid,
-			"Send at least one of order, hide and show to change, each a list of places' ids, or setAside, the featured app's id.")
+			"Send at least one of order, hide and show to change, each a list of places' ids.")
 	}
 	here, whole := startScreenHere(event.Request.Context(), event.App, user.Id)
 	ids := startScreenIDs(here)
-	if problem := firstNonempty(requestBodyProblem("change of the start screen", bound), accountStartScreenProblem(input, ids),
-		startScreenSetAsideProblem(input.SetAside)); problem != "" {
+	if problem := firstNonempty(requestBodyProblem("change of the start screen", bound), accountStartScreenProblem(input, ids)); problem != "" {
 		return apiError(event, http.StatusBadRequest, errorCodeAccountStartScreenInvalid, refusalMessage("Check the start screen.", problem))
 	}
 	kept := keptStartScreen{}
@@ -361,9 +357,6 @@ func saveAccountStartScreen(event *core.RequestEvent) error {
 			return slices.Contains(input.Show, id) || slices.Contains(input.Hide, id)
 		})
 		kept.Hidden = boundedStartScreen(append(kept.Hidden, input.Hide...), ids)
-		if input.SetAside != "" {
-			kept.FeaturedSetAside = input.SetAside
-		}
 		stored, err := json.Marshal(kept)
 		if err != nil {
 			return err
@@ -387,6 +380,6 @@ func saveAccountStartScreen(event *core.RequestEvent) error {
 	TellScreens(startScreenHears, []string{user.Id})
 	addStartScreenUnread(event, user.Id, here)
 	screen := startScreenOf(kept, here, whole)
-	screen.Featured = startScreenFeaturedFor(event.Request.Context(), event.App, user.Id, kept)
+	screen.Offered = startScreenOffered(event.Request.Context(), event.App, user.Id, wholeStartScreenOrder(kept.Order, whole), screen.Places)
 	return event.JSON(http.StatusOK, screen)
 }

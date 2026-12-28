@@ -44,7 +44,7 @@ func writeWorkspaceExportNotionMarkdown(app core.App, output io.Writer, job stor
 			subPages[block.ID] = true
 		}
 	}
-	publicBlockID := func(blockID string) string {
+	publicBlockID := askedOnce(func(blockID string) string {
 		if subPages[blockID] {
 			publicID, _ := notionPagePublicID(app, blockID)
 			return publicID
@@ -54,7 +54,7 @@ func writeWorkspaceExportNotionMarkdown(app core.App, output io.Writer, job stor
 		}
 		publicID, _ := notionBlockPublicID(app, job.WorkspaceID, blockID)
 		return publicID
-	}
+	})
 	references, err := loadNotionMarkdownReferences(app, payload.AuthorityOwnerID, job.WorkspaceID, pageID, blocks, reader)
 	if err != nil {
 		return err

@@ -14,6 +14,7 @@ import {
 import { PageAnalyticsChart } from "./PageAnalyticsChart";
 import styles from "./PageAnalyticsPanel.module.css";
 import { displayDateTime } from "@/lib/displayDate";
+import { timeAgo } from "@/lib/relativeTime";
 import { GuideInlineLink, GuidePanelFoot } from "@/components/GuideHelp";
 
 // The analytics tab: "조회수 (총 N회)" with the
@@ -26,19 +27,6 @@ import { GuideInlineLink, GuidePanelFoot } from "@/components/GuideHelp";
 // General; the account's own view history in My settings.
 
 const RANGES = [7, 28, 90, 365] as const;
-
-/** "8초 전", "3일 전": how long ago, in the reader's language. */
-function ago(value: string, locale: string) {
-  const at = new Date(value).getTime();
-  if (Number.isNaN(at)) return "";
-  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
-  for (const [unit, size, below] of [["second", 1, 60], ["minute", 60, 60 * 60], ["hour", 3600, 86400], ["day", 86400, 30 * 86400],
-    ["month", 30 * 86400, 365 * 86400]] as const) {
-    if (seconds < below) return format.format(-Math.floor(seconds / size), unit);
-  }
-  return format.format(-Math.floor(seconds / (365 * 86400)), "year");
-}
 
 export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, service }: {
   pageId: string;
@@ -109,7 +97,7 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
     <li key={key}>
       <span className={styles.face}><PersonAvatar userId={userId} name={name(displayName)} size={18} bot={app || undefined} /></span>
       <span className={styles.personName}>{app && displayName ? t("updatesPanel:versions.byApp", { name: displayName }) : name(displayName)}</span>
-      <time className={styles.personAgo} dateTime={at} title={displayDateTime(at, locale)}>{ago(at, locale)}</time>
+      <time className={styles.personAgo} dateTime={at} title={displayDateTime(at, locale)}>{timeAgo(at, locale)}</time>
     </li>
   );
 

@@ -195,6 +195,8 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 	if run.person.UserID != "" {
 		clock = service.clock(ctx, run.person.UserID)
 	}
+	// anew says its person is to be asked again what they let the app do (out_consent.go).
+	anew := false
 	told := map[string]any{"action": run.action, "now": appNow().In(clock).Format(time.RFC3339), "by": run.by, "can": service.canFor(ctx, run.app, run.person.UserID)}
 	if run.guest != nil {
 		told["guest"] = run.guest
@@ -234,11 +236,11 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 		// Without it an app can't tell someone who hasn't let it read their
 		// pages from someone with no workspace it may read.
 		if !run.app.manifest.Uses.IsZero() {
-			held, err := service.allowed(ctx, run.app, run.person.UserID)
+			held, outgrown, err := service.letNow(ctx, run.app, run.person.UserID)
 			if err != nil {
 				return nil, errUnread
 			}
-			told["allowed"] = held
+			told["allowed"], anew = held, outgrown && len(service.asked(ctx, run.app.manifest)) > 0
 		}
 	}
 	input, err := json.Marshal(told)
@@ -249,7 +251,11 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 		run.asks = &asksOfRun{}
 	}
 	asks := run.asks
+	if anew {
+		asks.askAnew()
+	}
 	manifest := run.app.manifest
+	ctx = ofSteps(ctx, len(run.app.whole.Storage.Migrations))
 	// The package's digest names the worker, whose bytes are read only for a child that hasn't got it.
 	worker := func() ([]byte, error) {
 		wasm, found, err := service.file(ctx, manifest.Slug, manifest.Worker)
@@ -262,7 +268,7 @@ func (service *Service) perform(ctx context.Context, run performance) ([]byte, e
 	if reads {
 		runSQL, caller.Grade = run.app.data.runReading, account.GradeRead
 		notify = func(context.Context, []byte) ([]byte, error) {
-			return nil, errors.New("the manifest says this action only reads (reads): it sends no notice")
+			return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): it sends no notice")
 		}
 	}
 	sql := func(ctx context.Context, payload []byte) ([]byte, error) {

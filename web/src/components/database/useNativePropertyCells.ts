@@ -10,6 +10,7 @@ import { buttonExecutionCanRestart, databaseButtonResultFromWire } from "@/lib/b
 import { newId } from "@/lib/ids";
 import { dataSourcePage, nameDatabasePages } from "@/lib/dataSourcePage";
 import { useOptionalProductToast } from "@/lib/productToast";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { DbProperty, Page, TextSpan } from "@/lib/types";
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { lookupById, lookupList, lookupOver } from "@/lib/keptLookup";
@@ -25,6 +26,8 @@ import type { PropertyValueReadContext } from "./PropValue";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { valueAsRead } from "./valueAsRead";
 import { rowValuesReadOnly } from "./rowValuesLocked";
+import { rowPlace } from "@/lib/rowPlaceKept";
+import { sayValueNotSaved } from "./valueNotSaved";
 
 const propertyCellSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 const NO_ORGANIZATION_PROFILES: PropertyCellEnvironment["snapshot"]["organizationProfiles"] = [];
@@ -147,12 +150,30 @@ export function useNativePropertyCells({
   const cellWays = useMemo<Pick<PropertyCellEnvironment, "context" | "operations"> | undefined>(() => {
     if (!adapter) return undefined;
     const currentGeneration = () => latest.current.requestGeneration;
-    // A value typed in (`typed`) is saved once the typing ends (lib/typedWrites.ts).
-    const commitValue = (rowId: string, propertyId: string, value: unknown, generationValue: number, spans?: TextSpan[], typed = false) => {
-      const current = latest.current;
-      const row = current.rows.find((candidate) => candidate.id === rowId);
+    /*
+     * What is written in a cell is its row's, whether the view still shows
+     * the row or not: a number's first digit, a first tag or a first day may
+     * take the row out of a filter or to another group, and someone else's
+     * edit may as it is typed, while the cell goes on taking what follows
+     * (useHeldCellEditor). So a row is found among its database's rows, not
+     * the view's, and a value goes however often the rows were read or drawn
+     * since its cell was (the row's others are never sent with it). Only a
+     * row or a property gone, a property of another type or a table that
+     * turned read-only keeps it from being saved, and that is said, what was
+     * typed offered to copy: nothing written here is let go unsaid. Whether
+     * the person may change the row is the server's to say.
+     */
+    const rowNow = (rowId: string) => {
+      const { graphRows, rows: shown } = latest.current;
+      return graphRows[rowPlace(graphRows, rowId)] ?? shown.find((candidate) => candidate.id === rowId);
+    };
+    // A value typed in (`typed`) is saved once the typing ends (lib/typedWrites.ts), and so is a number, shown a digit at a time all the same:
+    // one change a database's automations hear once, not one for each digit.
+    const commitValue = (rowId: string, writtenIn: Pick<DbProperty, "id" | "type">, value: unknown, spans?: TextSpan[], typed = false, typedOn?: TitleValue | null) => {
+      const current = latest.current, propertyId = writtenIn.id;
+      const row = rowNow(rowId);
       const property = current.properties.find((candidate) => candidate.id === propertyId);
-      if (!row || !property || rowValuesReadOnly(current.readOnly, row, property.type) || valueScope.signal.aborted || current.requestGeneration !== generationValue) return;
+      if (!row || property?.type !== writtenIn.type || rowValuesReadOnly(current.readOnly, row, property.type)) return sayValueNotSaved(value, writtenIn.type);
       const canonicalValue = property.type === "files" ? graphFilePropertyValue(value) : value;
       // A page verified without owners is its verifier's, as the server keeps
       // it (a verified page has an owner); the Verification property
@@ -166,16 +187,12 @@ export function useNativePropertyCells({
         ? { [ownerId]: { type: "person" as const, value: [currentUserId] } } : {};
       const key = `${rowId}:${propertyId}`, intent = Symbol(key);
       valueWrites.current.set(key, intent);
-      // Snapshot changes include this writer's own receipts and peer cells.
-      // Admit against the shown generation, then publish only the latest
-      // admitted value in the same live surface and native field type.
+      // The value alone, the row's others as someone else may have changed them
+      // since. That it was saved is said for the cell's latest, while its view shows.
       return adapter.commitRows([{
         ...row,
-        values: { ...row.values, [property.id]: { type: property.type, value: canonicalValue, ...(spans?.length ? { spans } : {}) }, ...ownerFill },
-      }], () => !valueScope.signal.aborted && valueWrites.current.get(key) === intent
-        && latest.current.contextIdentity === contextIdentity && Boolean(latest.current.adapter)
-        && latest.current.rows.some(candidate => candidate.id === rowId)
-        && latest.current.properties.some(candidate => candidate.id === propertyId && candidate.type === property.type), typed)
+        values: { [property.id]: { type: property.type, value: canonicalValue, ...(spans?.length ? { spans } : {}) }, ...ownerFill },
+      }], () => !valueScope.signal.aborted && valueWrites.current.get(key) === intent, typed || property.type === "number", typedOn)
         .finally(() => { if (valueWrites.current.get(key) === intent) valueWrites.current.delete(key); });
     };
     return {
@@ -188,12 +205,13 @@ export function useNativePropertyCells({
         currentGeneration,
       },
       operations: {
-        setValue: (rowId, property, value, context) => commitValue(rowId, property.id, value, context.generation),
-        setTextValue: (rowId, property, value, context, spans) => commitValue(rowId, property.id, value, context.generation, spans, true),
+        setValue: (rowId, property, value) => commitValue(rowId, property, value),
+        setTextValue: (rowId, property, value, _context, spans, typedOn) => commitValue(rowId, property, value, spans, true, typedOn),
+        // A property's settings are worked out from those its cell shows: from others read since, they are not written over them.
         updateProperty: (propertyId, patch, context) => {
           const current = latest.current;
           const property = current.properties.find((candidate) => candidate.id === propertyId);
-          if (!property || current.readOnly || current.requestGeneration !== context.generation) return;
+          if (!property || current.readOnly || current.requestGeneration !== context.generation) return sayValueNotSaved();
           return adapter.commitProperties([{
             ...property,
             name: patch.name ?? property.name,
@@ -202,10 +220,7 @@ export function useNativePropertyCells({
           }], () => latest.current.requestGeneration === context.generation);
         },
         // A person cell picks from the organization's people.
-        searchPlaces: adapter.searchPlaces ? async (query,signal,context) => {
- if (latest.current.requestGeneration !== context.generation) throw new Error("The place editor changed.");
- return adapter.searchPlaces!(query,signal);
- } : undefined,
+        searchPlaces: adapter.searchPlaces ? (query,signal) => adapter.searchPlaces!(query,signal) : undefined,
         searchPeople: adapter.searchPeople
           ? (input, options) => adapter.searchPeople!(input, options)
           : async (input) => ({ organization: undefined, query: input.query, limit: input.limit, people: [] }),
@@ -222,8 +237,8 @@ export function useNativePropertyCells({
         },
         // A button's run keeps its id while its question waits, so the answer
         // confirms that run; cancelling forgets it.
-        runButton: async (rowId, propertyId, confirmationToken, options, context) => {
-          if (!adapter.runButton || latest.current.readOnly || latest.current.requestGeneration !== context.generation) return null;
+        runButton: async (rowId, propertyId, confirmationToken, options) => {
+          if (!adapter.runButton || latest.current.readOnly) return null;
           const key = `${rowId}:${propertyId}`;
           const executionId = buttonRuns.current.get(key) ?? newId();
           buttonRuns.current.set(key, executionId);
@@ -244,12 +259,12 @@ export function useNativePropertyCells({
         },
         discardButton: (rowId, propertyId) => { buttonRuns.current.delete(`${rowId}:${propertyId}`); },
         loadRelation: () => {},
-        setRelation: (rowId, property, relatedRowIds, context) => commitValue(rowId, property.id, relatedRowIds, context.generation),
+        setRelation: (rowId, property, relatedRowIds) => commitValue(rowId, property, relatedRowIds),
         // A relation's "새로 만들기" makes a row in the database it relates
         // to, then names it what was typed (PropertyRelationCell.tsx).
-        createRelatedRow: async (dataSourceId, options, context) => {
+        createRelatedRow: async (dataSourceId, options) => {
           const source = dataSources.find((candidate) => candidate.id === dataSourceId);
-          const current = () => !options.signal?.aborted && latest.current.requestGeneration === context.generation;
+          const current = () => !options.signal?.aborted;
           if (!source || !current() || latest.current.readOnly) return null;
           const row = await adapter.createRow(source, null, null, current, {});
           if (!row) return null;
@@ -258,25 +273,20 @@ export function useNativePropertyCells({
           return made;
         },
         // A row it just made, or one it shows, as a page section's "페이지 이름 바꾸기" renames.
-        renameRelatedRow: async (rowId, title, context) => {
-          const row = relatedRows.current.get(rowId) ?? latest.current.graphRows.find(({ id }) => id === rowId);
+        renameRelatedRow: async (rowId, title) => {
+          const row = relatedRows.current.get(rowId) ?? rowNow(rowId);
           relatedRows.current.delete(rowId);
           const titleId = row && Object.keys(row.values).find((id) => row.values[id]?.type === "title");
-          if (!row || !titleId || latest.current.readOnly || latest.current.requestGeneration !== context.generation) return;
-          await adapter.commitRows([{ ...row, values: { ...row.values, [titleId]: { type: "title", value: title } } }],
-            () => !valueScope.signal.aborted && latest.current.requestGeneration === context.generation);
+          if (!row || !titleId || latest.current.readOnly) return sayValueNotSaved(title, "title");
+          await adapter.commitRows([{ ...row, values: { [titleId]: { type: "title", value: title } } }], () => !valueScope.signal.aborted);
         },
-        discardRelatedRow: async (rowId, context) => {
+        discardRelatedRow: async (rowId) => {
           relatedRows.current.delete(rowId);
-          const current = () => !valueScope.signal.aborted && latest.current.requestGeneration === context.generation;
-          if (latest.current.readOnly || !current()) return;
-          await adapter.deleteRows([rowId], current);
+          if (latest.current.readOnly) return;
+          await adapter.deleteRows([rowId], () => !valueScope.signal.aborted);
         },
         notify: (message, kind) => notify?.(message, kind === "info" ? "default" : kind),
-        getCurrentFiles: (rowId, propertyId) => {
-          const row = latest.current.rows.find((candidate) => candidate.id === rowId);
-          return normalizeFileAttachments(row?.values[propertyId]?.value);
-        },
+        getCurrentFiles: (rowId, propertyId) => normalizeFileAttachments(rowNow(rowId)?.values[propertyId]?.value),
       },
     };
   }, [adapter, contextIdentity, currentUserId, dataSource.id, dataSources, notify, pageId, requestGeneration, valueScope, workspaceId]);

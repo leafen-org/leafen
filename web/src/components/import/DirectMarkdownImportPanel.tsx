@@ -246,7 +246,7 @@ export function DirectMarkdownImportPanel({
       )}
       {/* Its kind's mark is all the window takes of a name. */}
       {!batchFiles && job && endedAs === "completed" ? (
-        <ImportFinishedWindow names={[job.format === workspaceImportFormats.csv ? "import.csv" : "import.md"]} onClose={() => setJob(null)}
+        <ImportFinishedWindow job={job} names={[job.format === workspaceImportFormats.csv ? "import.csv" : "import.md"]} onClose={() => setJob(null)}
           onOpen={job.rootPageId && onNavigate ? () => onNavigate(pageHref(job.rootPageId!)) : undefined} />
       ) : null}
       {!batchFiles && job && endedAs === "failed" ? (

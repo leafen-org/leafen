@@ -77,10 +77,11 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 	ctx context.Context, request databaseRowPageMoveAcrossRequest, access databaseRowPageMoveAccess,
 ) (graphMutationReceipt, error) {
 	leave, moveMade := databaseRowPageMoveLeave{}, (*databaseRowPageMoveMade)(nil)
+	kept := map[string][]storedGraphRowValue{} // what the rows leave in the database they go from
 	return p.applyContentGraphMutationContext(ctx, request.PrincipalID, request.TargetPageID,
 		graphMutationInput{MutationID: request.MutationID},
 		contentGraphMutationHooks{
-			MovedRows: func() []string { return leave.rows }, MoveMade: func() *databaseRowPageMoveMade { return moveMade },
+			RowsComeBack: true, MovedRows: func() []string { return leave.rows }, MoveMade: func() *databaseRowPageMoveMade { return moveMade },
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
 				authority, err := access.row(txApp)
 				if err != nil {
@@ -167,18 +168,17 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 						return contentGraphMutationPreparation{}, err
 					}
 				}
-				moveMade = &values.made
+				moveMade, kept = &values.made, values.Kept
 				leave, err = leaveDatabaseRowPageSource(txApp, authority, tree, request.TargetPageID, request.TargetDataSourceID, request.PrincipalID, taken)
-				if err == nil {
-					err = keepDatabaseRowPageMoveValues(txApp, leave.rows, values.Kept, authority.DataSourceID, request.TargetDataSourceID)
-				}
 				if err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
 				return contentGraphMutationPreparation{Operations: operations}, nil
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
-				if err := moveMade.asStored(txApp); err != nil {
+				if err := keepDatabaseRowPageMoveValues(txApp, leave.rows, kept, leave.authority.DataSourceID, request.TargetDataSourceID); err != nil {
+					return err
+				} else if err := moveMade.asStored(txApp); err != nil {
 					return err
 				}
 				if err := leave.finish(txApp, request.PrincipalID, request.MutationID, request.TargetPageID, request.TargetDataSourceID); err != nil {

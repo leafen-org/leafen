@@ -6,7 +6,7 @@ package account
 type AppNotice struct {
 	// Kind is what happened: AppStopped, AppRevoked, AppCallsLost,
 	// AppLaterMissed, AppLaterHeld, AppGuestsAsked, AppLinkAsked, AppUseAsked,
-	// AppLinkLost, AppManageNobody or AppManageReturned for the administrators,
+	// AppLinkLost, AppMailLow, AppManageNobody or AppManageReturned for the administrators,
 	// the other AppManage… for whoever manages the app, AppGuestsAllowed,
 	// AppGuestsDeclined, AppLinkAllowed, AppLinkDeclined, AppUseAllowed,
 	// AppUseDeclined, AppDataReady or AppDataFailed for those who asked.
@@ -22,7 +22,7 @@ type AppNotice struct {
 	Other map[string]string
 	// Target is where pressing it goes, a path of the server's.
 	Target string
-	// Count is how many it is about, for AppCallsLost, AppLaterMissed, AppLaterHeld and AppManageAddress.
+	// Count is how many it is about, for AppCallsLost, AppLaterMissed, AppLaterHeld, AppMailLow and AppManageAddress.
 	Count int
 }
 
@@ -46,6 +46,9 @@ const (
 	// couldn't be made.
 	AppDataReady  = "data-ready"
 	AppDataFailed = "data-failed"
+	// AppMailLow is the day's mail of every app nearly gone, or, where it names
+	// one, that app's part of it; Count is how many mails found no room since.
+	AppMailLow = "mail-low"
 	// AppGuestsAsked is a member's request to let an app take guests by
 	// link, which its notice allows or declines there.
 	AppGuestsAsked = "guests-asked"

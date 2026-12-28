@@ -1,62 +1,63 @@
 # Messenger
 
 <!-- guide-sources:
-messenger-web/src/locales/en/messenger.json
-messenger-web/src/Start.tsx
-messenger-web/src/StartTeam.tsx
-messenger-web/src/Rail.tsx
-messenger-web/src/RailMenus.tsx
-messenger-web/src/SidebarPane.tsx
-messenger-web/src/WorkspaceMenu.tsx
-messenger-web/src/WorkspaceDetails.tsx
-messenger-web/src/ChannelDialog.tsx
-messenger-web/src/AddPeople.tsx
-messenger-web/src/JoinedCard.tsx
-messenger-web/src/ConversationHeader.tsx
-messenger-web/src/ConversationTabs.tsx
-messenger-web/src/Composer.tsx
-messenger-web/src/MessageTools.tsx
-messenger-web/src/menuOrder.ts
-messenger-web/src/ThreadPane.tsx
-messenger-web/src/SplitPane.tsx
-messenger-web/src/schedule.ts
-messenger-web/src/CustomTime.tsx
-messenger-web/src/Outbox.tsx
-messenger-web/src/pastedRich.ts
-messenger-web/src/boxLimit.ts
-messenger-web/src/QuickSearch.tsx
-messenger-web/src/useSearch.tsx
-messenger-web/src/search/Kinds.tsx
-messenger-web/src/ActivityTab.tsx
-messenger-web/src/activityKeys.ts
-internal/messenger/search.go
-messenger-web/src/NotifyPreferences.tsx
-messenger-web/src/useShortcuts.ts
-messenger-web/src/InviteDialog.tsx
-messenger-web/src/OutsideSteps.tsx
-messenger-web/src/ShareLink.tsx
-messenger-web/src/admin/InvitesRow.tsx
-internal/messenger/guests.go
-messenger-web/src/WorkspaceAdd.tsx
-messenger-web/src/huddle/HuddleWindow.tsx
-messenger-web/src/canvas/CanvasPane.tsx
-messenger-web/src/workflow/TriggerDialog.tsx
-messenger-web/src/workflow/model.ts
-messenger-web/src/workflow/shapes.tsx
-messenger-web/src/apps/AppsPage.tsx
-messenger-web/src/apps/CliSignIn.tsx
-internal/messenger/hosted_run.go
-messenger-web/src/admin/AdminPage.tsx
-messenger-web/src/admin/Advisor.tsx
-messenger-web/src/admin/Groups.tsx
-messenger-web/src/admin/GroupDetail.tsx
-messenger-web/src/admin/GroupWindows.tsx
-messenger-web/src/admin/ImportPage.tsx
-messenger-web/src/admin/SlackPage.tsx
+leafen-messenger/messenger-web/src/locales/en/messenger.json
+leafen-messenger/messenger-web/src/Start.tsx
+leafen-messenger/messenger-web/src/StartTeam.tsx
+leafen-messenger/messenger-web/src/Rail.tsx
+leafen-messenger/messenger-web/src/RailMenus.tsx
+leafen-messenger/messenger-web/src/SidebarPane.tsx
+leafen-messenger/messenger-web/src/WorkspaceMenu.tsx
+leafen-messenger/messenger-web/src/WorkspaceDetails.tsx
+leafen-messenger/messenger-web/src/ChannelDialog.tsx
+leafen-messenger/messenger-web/src/AddPeople.tsx
+leafen-messenger/messenger-web/src/JoinedCard.tsx
+leafen-messenger/messenger-web/src/ConversationHeader.tsx
+leafen-messenger/messenger-web/src/ConversationTabs.tsx
+leafen-messenger/messenger-web/src/Composer.tsx
+leafen-messenger/messenger-web/src/askCall.ts
+leafen-messenger/messenger-web/src/MessageTools.tsx
+leafen-messenger/messenger-web/src/menuOrder.ts
+leafen-messenger/messenger-web/src/ThreadPane.tsx
+leafen-messenger/messenger-web/src/SplitPane.tsx
+leafen-messenger/messenger-web/src/schedule.ts
+leafen-messenger/messenger-web/src/CustomTime.tsx
+leafen-messenger/messenger-web/src/Outbox.tsx
+leafen-messenger/messenger-web/src/pastedRich.ts
+leafen-messenger/messenger-web/src/boxLimit.ts
+leafen-messenger/messenger-web/src/QuickSearch.tsx
+leafen-messenger/messenger-web/src/useSearch.tsx
+leafen-messenger/messenger-web/src/search/Kinds.tsx
+leafen-messenger/messenger-web/src/ActivityTab.tsx
+leafen-messenger/messenger-web/src/activityKeys.ts
+leafen-messenger/messenger/search.go
+leafen-messenger/messenger-web/src/NotifyPreferences.tsx
+leafen-messenger/messenger-web/src/useShortcuts.ts
+leafen-messenger/messenger-web/src/InviteDialog.tsx
+leafen-messenger/messenger-web/src/OutsideSteps.tsx
+leafen-messenger/messenger-web/src/ShareLink.tsx
+leafen-messenger/messenger-web/src/admin/InvitesRow.tsx
+leafen-messenger/messenger/guests.go
+leafen-messenger/messenger-web/src/WorkspaceAdd.tsx
+leafen-messenger/messenger-web/src/huddle/HuddleWindow.tsx
+leafen-messenger/messenger-web/src/canvas/CanvasPane.tsx
+leafen-messenger/messenger-web/src/workflow/TriggerDialog.tsx
+leafen-messenger/messenger-web/src/workflow/model.ts
+leafen-messenger/messenger-web/src/workflow/shapes.tsx
+leafen-messenger/messenger-web/src/apps/AppsPage.tsx
+leafen-messenger/messenger-web/src/apps/CliSignIn.tsx
+leafen-messenger/messenger/hosted_run.go
+leafen-messenger/messenger-web/src/admin/AdminPage.tsx
+leafen-messenger/messenger-web/src/admin/Advisor.tsx
+leafen-messenger/messenger-web/src/admin/Groups.tsx
+leafen-messenger/messenger-web/src/admin/GroupDetail.tsx
+leafen-messenger/messenger-web/src/admin/GroupWindows.tsx
+leafen-messenger/messenger-web/src/admin/ImportPage.tsx
+leafen-messenger/messenger-web/src/admin/SlackPage.tsx
 shared-web/src/locales/en/earlyAccess.json
-internal/messenger/tools.go
-internal/messenger/dndtime.go
-internal/messenger/files.go
+leafen-messenger/messenger/tools.go
+leafen-messenger/messenger/dndtime.go
+leafen-messenger/messenger/files.go
 -->
 
 This chapter shows Leafen's messenger: its workspaces, channels and direct
@@ -71,14 +72,17 @@ apps are in [Desktop and phone apps](desktop-and-phone-apps.md).
 ## Opening the messenger
 
 The messenger is at `/messenger/` on your Leafen server, and **Messenger** on
-the start screen opens it. It is in early access: on the start screen a small
+the start screen opens it. A new server starts with it off: its administrator
+sees a pale **Messenger** on the start screen, and pressing it says what it is
+and turns it on for everyone, at once
+([Self-hosting](../self-hosting.md#services)). It is in early access: on the start screen a small
 orange dot before its name says so (**Early access** when you point at it), and
 the first time you open it each day a
 card in the corner says what that means, and that calls are still being tried
 out. Close the card with its × and it stays closed on all your devices for the
 rest of the day. What you write in the messenger stays as it is in later
-versions. A server's administrator may turn the messenger off for everyone
-([Self-hosting](../self-hosting.md#services)): it then isn't on the start
+versions. A server's administrator may turn the messenger off again for
+everyone: it then isn't on the start
 screen, and what it keeps waits, as it was, until it is turned on again.
 
 The messenger keeps workspaces of its own, apart from the pages' workspaces.
@@ -191,7 +195,9 @@ A channel is a conversation around one topic.
    Choose **Create**: the channel opens.
 4. Add people or agents, in the window over it: to a public channel all the
    workspace's members, or **Add specific people**, as to a private one. Then
-   **Add**, or **Skip for now**.
+   **Add**, or **Skip for now**. Where the server has one workspace, someone of
+   this server's accounts who isn't in it is found by name here too, and is
+   [invited](#inviting-people) to it and to the channel at once.
 
 The first time you look at a channel you made, joined or were added to, a card
 at its end lets you choose its section in your sidebar and which of its
@@ -208,9 +214,14 @@ notifications**, how many are in it and **More channel actions** (**Channel deta
 view**; for everyone in it **Edit settings**, **Add template to channel** and
 **Add a workflow**; under **My list** **Add channel to Starred** and **Move
 channel**; and **Leave channel** — a private channel asks first, as you can
-only come back if invited). An archived channel's people still rename it and leave
-it there; its topic and description stay as they were, and its menu has no
-**Add channel to Starred** or **Move channel**. Under it,
+only come back if invited; its last member is asked to archive it instead, as
+no one could open it again, and can still read it and bring it back). Its topic
+stands beside its name: rest on it to read all of it, press it to edit it. The
+workspace's admins and owners rename any public channel and the private ones
+they are in, and a channel's managers rename theirs, an archived one too. An
+archived channel's people still leave it there; its topic and description stay
+as they were, and its menu has no **Add channel to Starred** or **Move
+channel**. Under it,
 its tabs: **Messages**, what is pinned and its files and links, once there are
 any; then its own — its canvases and lists and its folders, in the order they
 came — and its workflows. **View link details** (ⓘ) on a link among the files
@@ -222,8 +233,11 @@ template. **+** at the end of the tabs adds a **File** (a canvas or a list,
 there already or new), a **Link**, a **Workflow**, a **Folder** or a template
 (**Add template to channel**); **Edit
 tabs** orders and renames them, hides those you choose, takes one off and
-adds one too. Taking off a canvas or a list that is shared nowhere else in the
-channel asks whether its people keep access to it. In the channel's details ›
+adds one too. A canvas or a list the channel's people can't open yet is shared
+with them as you add it, and you are asked first whether they may edit or only
+view it; one they have already stays as it was shared. Taking off a canvas or a
+list that is shared nowhere else in the channel asks whether its people keep
+access to it. In the channel's details ›
 **Settings**, whoever manages it chooses who can add, remove and reorder tabs:
 **Everyone**, or a **Channel Manager** alone. What the folders hold stays
 everyone's to change. There, too, the workspace's admins and owners and the
@@ -246,7 +260,9 @@ of its own:
 3. Choose **Add**.
 
 In a folder, **+** adds a link, or a file: one shared in the channel, or a
-canvas or a list of yours, which the channel's people can open from then on.
+canvas or a list of yours. Where the channel's people can't open that one yet,
+you are asked whether they may edit or only view it from then on; taken out of
+the folder again, it closes to them unless it is shared there some other way.
 **More actions** renames or deletes the folder. Beside a link it copies, edits
 or deletes it, beside a file it takes the file out of the folder, and either
 moves to another folder. A folder deleted goes with its links for everyone in
@@ -267,8 +283,11 @@ and its channel managers change and everyone else reads:
   posted there.
 - **Member permissions**: what its members do themselves — archive it, invite
   external people to it, add and remove its workflows, and change its
-  description and its topic. What you untick is left to administrators and the
-  channel's managers.
+  description and its topic — and, of a private channel in more than one
+  workspace, add people of the organization to it. What you untick is left to
+  administrators and the channel's managers.
+- **Guest permissions**: of a private channel in more than one workspace,
+  whether its guests add people of the organization to it.
 
 ### Channel templates
 
@@ -299,6 +318,7 @@ goes on to the message.
 Direct messages are under **Direct messages** in the sidebar and in **DMs** on
 the rail. A direct message with several people is a group conversation. Its
 **Settings** › **Change to a private channel** makes it a channel, for good.
+Writing to the same people again then starts a new group.
 **Add people to this conversation** in a direct message's details (in a
 group's, **Members** › **Add people**) takes up to nine with you, then asks
 **Include conversation history?**: none, **From today**, **From the
@@ -344,7 +364,9 @@ yours alone until it goes; one deleted meanwhile, or that you can no longer
 open, stays behind and the rest is sent. Pressing one there opens it to change;
 deleting it asks first and offers **Save as Draft**. A comment on a canvas or a
 list is scheduled the same way, without files, and waits there too; if you may
-no longer comment when its time comes, it stays there and says why. A forward scheduled and then
+no longer comment when its time comes, it stays there and says why. Forwarding what
+someone else wrote in a private channel or a direct message to a public channel
+asks first, saying how many are in it. A forward scheduled and then
 kept as a draft keeps the message it forwards, a card in the box: it goes as it
 is when you send the draft, and if it was deleted, or you can no longer read it,
 the box says so and nothing is sent until you take the card out.
@@ -413,7 +435,9 @@ under **Preferences** › **Advanced** turned off, ⌘Z unsends it at once.
 ## Threads, reactions and mentions
 
 - **Reply in thread** opens the message's thread beside the conversation,
-  the box to reply in right after its last reply.
+  the box to reply in right after its last reply. It opens at its end; one
+  you scrolled up in and closed opens again where you were, or from the first
+  reply others have sent since, until you reload.
   **Also send to** the channel puts your reply in the channel as well; a
   reply of yours already sent goes there later by **Also send to channel**
   in its **⋮** menu, and **Remove from channel…** takes it out again.
@@ -433,10 +457,19 @@ under **Preferences** › **Advanced** turned off, ⌘Z unsends it at once.
   thing at a time, has no split view.
 - A reaction is an emoji under a message; press it again to take yours off.
 - Type **@** and a name to mention someone, or **Mention someone** in the
-  box. `@channel` and `@here` reach a channel's members; where the channel's
+  box. Any part of the name finds them; one typed whole, with a space or a
+  comma after it, is a mention too, where it is one person's alone, and so are
+  a group's and a channel's (**#**). A mention stands out in the box as it will
+  in the message; a name in what you paste stays plain words, reaching no one.
+  One that several people go by is framed with a **?**: click it to choose
+  which.
+  `@channel` and `@here` reach a channel's members; where the channel's
   settings turn them off, or they aren't yours to use, the list says so and
   they go as plain words, reaching no one — in a message sent later and in a
-  channel's reminder too. A mention reaches
+  channel's reminder too. In a channel of six members or more you are asked
+  before one goes, or is scheduled: **Cancel** leaves your words in the box. How
+  often is an administrator's to set, in **Settings & permissions** ›
+  **Permissions** › **Check before notifying everyone**. A mention reaches
   the person in **Activity**, under **Mentions**; one in a canvas does too,
   where the canvas is shared with them. Someone who isn't in the channel isn't
   told: a note only you see offers to **Add** them. **Don't show again** stops
@@ -532,8 +565,8 @@ comment** put comments and emoji on it too, and those who **Can edit** change
 it. One of your own put at the top of a conversation whose people can't open it
 yet is asked about first: **Share** it with them, to edit or to view, or
 **Cancel**, and it isn't put there. Its **Advanced settings** keep sharing it to its owner: put in a channel's
-tab or folder by anyone else, it then opens there only for whom it was shared
-with. Someone else who opens it there, or by its link, is offered **Request
+tab or folder by anyone else, it then stands there only for whom it was shared
+with, and the others aren't told its name. Someone else who opens it by its link is offered **Request
 access**: its owner hears of it in a message from Leafen, whose **Grant view
 access** lets them view it (**Ignore** lets it be). One who may only view it sees
 **View only** at its top, which offers **Request edit access** and **Request
@@ -611,8 +644,10 @@ view**, which shows it beside the conversation you go on reading, until its
 
 The search box at the top finds people, channels, files, workflows and more;
 ⌘K (Ctrl+K) opens it from anywhere. As you type, it offers the places whose
-names match, the workflows you may start among them, and **Show results for**
-the words across the workspace, with recent messages that match under them.
+names match — a public channel you aren't in is marked **Not in channel** —,
+the workflows you may start among them, the files whose names match, and
+**Show results for** the words across the workspace, with recent messages that
+match under them.
 Opened with ⌘K, Enter goes to the first of those places, or starts the workflow; opened from the search box, it searches, and **Show results in
 this conversation** finds the words in the one you are reading alone, beside it,
 as the magnifier at a conversation's top does. What you typed stays in the
@@ -716,17 +751,59 @@ written out, their display name, user ID, full name or email; a channel as
 its link, its ID written out or its ID; a time as a date, a date to sort by, a
 date and time or a compact one, in UTC or in the time zone of whoever
 published the workflow, or as a timestamp; a canvas by its title or its URL.
-**Publish** turns it on. Once published, even if unpublished later,
-the event that starts it stays the kind it is (**Change Trigger** is dim):
-its settings still change, and **Publish changes**, with how many things
-changed beside it, puts them to work at once. The first time you publish a
-workflow, its messages with you appear under **Apps** in the sidebar.
+Steps, and a branch step's branches, change places by the handle among a card's
+tools: drag it, or press **↑** or **↓** on it.
+**Publish** turns it on; one unpublished goes out again as you press it, for the
+same people. In a channel where only some may post, a workflow posts only if
+whoever published it may, or the workflow is let in: publishing it as someone
+who manages the channel lets it in, and the channel says its posting permissions
+changed. Published by anyone else, it says which channels it can't post in and
+whom to ask. Who manages the channel adds and removes workflows in its details ›
+**Settings** › **Posting permissions**. Every other step, too, does only what
+whoever published the workflow may do by hand: archiving a channel, changing its
+topic, adding people or calling **@channel** where only some may stops there, or
+leaves the call as words. Publishing it says at which steps and whom to ask;
+someone who may, added as a workflow manager, presses **Publish** to take it
+over as it is. Once published, even if unpublished later,
+the event that starts it stays the kind it is (**Change Trigger** is dim).
+Its settings still change: the builder asks first, and the change applies
+right away. Changed steps wait for **Publish changes**, with how many things
+changed beside it. The first time you publish a workflow, its messages with
+you appear under **Apps** in the sidebar.
+
+A workflow that starts **On a schedule** starts once, every day, every
+weekday, or every week, month or year on the day it first starts on: "Every
+month on the third Friday" and "Every month on day 15" are both there to
+choose. **Custom** starts it every so many days, weeks, months or years, on
+the days of the week you choose, and ends it on a last day or after a number
+of times. A month without the date starts it on its last day. The time stays
+the same by the clock of the time zone chosen, through daylight saving time
+too.
+
+A message a step sends can have up to five buttons (**Add button**). A button
+stays: anyone who sees it can press it, and press it again, and each press
+goes on with the steps after it for whoever pressed, with a form of their own
+and a line of its own in the activity log. A button does one of three things:
+**Continue the workflow**, **Add a branch**, which gives it steps of its own,
+or **Open a link**. With **Single click** on, the buttons go away after one
+press; those of a workflow made before there was this setting have it on.
+Under **Advanced options**, **Restrict to specific people** keeps a button to
+the people you choose, and **Turn off the button on a specific date** dims it
+from the start of that day in your time zone. A button of a workflow that is
+no longer published says so when pressed, and works again once it is.
 
 A reaction starts a workflow by any of up to 20 emojis. In the channels it
 watches, the emoji picker and the reaction itself say which workflow the emoji
 starts. Whoever reacts sees no progress of it, unless it asks them with a form.
 A branch step goes down the first branch whose rule matches; a branch set to
-**Otherwise** runs when no other does.
+**Otherwise** runs when no other does. Each branch has a window of its own,
+opened from its name; a rule about a drop-down's answer or a pressed button
+offers the choices there are.
+A **Delay this workflow** step waits a number of seconds, minutes, hours, days
+or weekdays (Saturdays and Sundays not counted, by the clock of the schedule's
+time zone or of whoever published the workflow), or until a date and time.
+A form's drop-down can open on a **Default choice**, and **Form preview** shows
+the form as it will open.
 **Share workflow** and **Copy workflow link** in **⋮** work for a workflow whatever
 starts it: its card has **Start workflow** when a link does, and says what
 starts it otherwise.
@@ -743,8 +820,13 @@ too, and closing the new window closes the form as **✕** does. **⇕** beside
 it opens the workflow's details beside the conversation, as **View details**
 in a workflow's **⋮** does: what it is for, who manages it, its steps for its
 managers, and **Start workflow**. Its managers see what it did in **View
-activity log**: each run with how it stands, who started it and why it
-stopped, narrowed by **Filter**; press one to see what it did step by step.
+activity log**: each run with how it stands, who started it (not for one that
+starts on a schedule) and why it stopped, narrowed by **Filter**; press one to
+see what it did step by step — which branch it went by, the channel a message
+went to, when a delay was over.
+A run whose message keeps a button for whoever presses it next reads **Button
+open** there, apart from the ones **Waiting** for someone: each press goes on in a
+run of its own.
 
 A channel's **Workflows** tab has two lists. **Featured workflows** (up to 15,
 **Feature workflow**) stand in the message box in its place: one as a green
@@ -756,8 +838,9 @@ channel's **Add a workflow** do) are found in the tab. Each line has **Start
 workflow** for one from a link, what starts any other, and a **⋮** to feature
 a bookmarked one, copy its link, see its details, its activity, edit,
 duplicate or forward it, and take it out of its list. Publishing a workflow
-started from a link can bookmark it in a channel, and **Feature this workflow
-in the channel** features it there too. Apps read and change the featured
+started from a link can bookmark it in a channel (**Add to channel**, which opens
+the channel's **Workflows** tab beside it), and **Feature this workflow in the
+channel** features it there too. Apps read and change the featured
 ones with Slack's `workflows.featured.*` methods.
 
 **Add a spreadsheet row** (under **Spreadsheets**, and offered after a form
@@ -807,6 +890,13 @@ their own workspace. An administrator of the organization administers the
 workspaces they are in; one who isn't in every workspace the app is in sees who can reach it and ends that, under
 **App approval** › **Installed apps** › **Access**, and may take the app over
 there once no collaborator is left.
+In an organization of one workspace, an administrator of it does the rest of
+that for an app installed over the organization, or nowhere yet, whose settings
+aren't theirs to open: they end who can reach it there, and remove or delete it
+from **Apps** › **Set up**. Its secrets and settings stay with its collaborators
+and the organization's administrators, and so does taking it over: whoever sees
+an app's token can read and write as the app, and stopping an app takes none of
+them.
 
 The settings list their pages at the left:
 **Basic Information** (its credentials; its app-level tokens, each made with
@@ -879,6 +969,25 @@ their tokens; the organization's installation is added to those workspaces.
 An app that asks for a webhook has its workspace chosen first, among the
 organization's workspaces you are in, then its channel there; the app is added
 to that workspace.
+
+Such an app can ask to administer the organization too, with a person's scopes
+such as `admin.users:write`: let people in, change roles, look after channels,
+approve other apps. They open only when the organization's primary owner
+installs the app over the whole organization, by hand. The page that asks for
+**Allow** then says in full what the app **will be able to administer**, above
+everything else it asks for. Whoever else installs it, or for one workspace,
+sees the same under **Permissions this install doesn't open**: the rest of the
+app works, and those methods answer `missing_scope`. An app installed before with
+such scopes administers nothing until the primary owner allows it once more.
+
+- It acts as the primary owner who allowed it, in every workspace of the
+  organization, whether or not the app is added there.
+- The audit log has what it changes with both names, as **Ada, through Rota**.
+- It ends as soon as ownership of the organization is transferred or the app is
+  uninstalled, and doesn't come back when ownership does.
+- **App approval** › **Installed apps** says **Administers the organization**
+  beside such an app: press it for what it may do, and who allowed that and when.
+
 **App approval** › **Installed apps** lists each app with where it is
 installed, the app that manages it, its source, its access level
 (organization or workspace), its scopes, who can reach it and whether it is
@@ -903,9 +1012,10 @@ its **⋯** › **Add to more workspaces** — with **Default for future workspa
 it is added to each workspace made in the organization later —, take it out of some with **Remove from
 workspaces**, or take it out of all of them with **Uninstall from your org**;
 the app hears `team_access_granted`, `team_access_revoked` and
-`app_uninstalled`. Taking it out of the organization, and giving its bot more
-permissions by installing it again, are for the organization's administrators
-alone, from the app's settings too.
+`app_uninstalled`. Taking it out of the organization is for the organization's
+administrators, and for those of its workspace where it has only one; giving its
+bot more permissions by installing it again is for the organization's
+administrators alone, from the app's settings too.
 
 Below the list, **Your App Configuration Tokens** › **Generate Token** makes a
 configuration token for one of your workspaces, as Slack's app settings do: it
@@ -1076,13 +1186,21 @@ Where the server sends no mail, nothing is sent; where it has no public
 address others can open, the mail goes without its link. Either way the
 window gives each address its own link to pass on yourself, which works for
 that address only. An invited person with no account on the server makes one
-as they open it.
+as they open it. Someone of this server's accounts with no email address is
+in the workspace at once, with nothing to accept: a notice in their
+[inbox](favorites-recents-and-notifications.md#what-you-hear-about) says who
+added them and opens it.
 
 A workspace's administrators may look at invitations first: **Settings &
 permissions** › **Permissions** › **Invitations** › **Require admin
 approval**. A member's invitation is then a request, sent to **All admins, via
 Leafen** or to one channel (**This channel:**), where an administrator
-approves or denies it. Whoever asked hears what became of it.
+approves or denies it. So is someone of this server's accounts with no email
+address whom a member adds: they are in once an administrator approves. Whoever
+asked hears what became of it. Turning it on
+turns off the invite links members made, for good: the setting says how many
+before you save it. While it is on, only an administrator's **Invite link**
+lets people in.
 
 As someone you invited comes, a line in your direct messages with them says so.
 **Don’t notify me about this again** in it stops those lines.
@@ -1104,7 +1222,9 @@ In their channels guests write, react, share files and use canvases, lists and
 calls as anyone there does, and write directly to the people they share a
 channel with. They can't invite anyone to the workspace, join a public channel
 by themselves, delete messages, mention `@everyone`, or make workflows, apps,
-user groups or emoji.
+user groups or emoji. Nor do they see the workspace's user groups, but one
+mentioned where they are, or how a channel is set up: its details show them who
+is in it, what it is about and its tabs.
 
 In an organization of several workspaces, whoever manages a channel can keep it
 from guests: in its details › **Settings** › **Guest access**, choose
@@ -1113,8 +1233,17 @@ until you choose **Allow**.
 
 **Set a time limit** has a guest's account end at 11:59 PM on the day you
 choose: they are then out of the workspace, and what they wrote stays. An
-administrator changes the date, or makes a guest a member, under **People** ›
-**Members**.
+administrator changes the date with **Set expiration date**, and their channels
+with **Edit channels**, under **People** › **Members**.
+
+To make a member a guest, or a guest a member, choose **Change account type** in
+their **⋮** there. Choose what they are, then **Next**: the channels a guest is
+in now stand there, and they leave those you take out. Private channels you
+aren't in can't be named to you, so they are only counted; tick **Keep … in …
+private channels you're not in**, or the guest leaves them and comes back only
+as someone there adds them. A guest becomes an admin or an owner once they are a
+member. Someone whose account changes while they have the messenger open is told
+what they are now.
 
 Someone of another company who has a Leafen of their own needs no guest
 account: share a channel with them instead.
@@ -1135,7 +1264,8 @@ own `100.x` address and this computer's are fine as they are).
    address and choose **Add**. Or make a link anyone of theirs may take for 14
    days: **Settings** › **Share Link**.
 2. Choose **An external organization**, then what their people may do.
-3. Add a note if you like and send the invitation.
+3. Add a note if you like and send the invitation. It lasts 14 days too,
+   from when an administrator approved it where they look at invitations first.
 
 They take it in their own messenger, by **Add channels** › **Join a channel by
 its invitation link**. The channel then stands in both, and your server keeps
@@ -1146,13 +1276,23 @@ reaching you; nobody is told, and **Preferences** › **Privacy & visibility** �
 **Invitations you’ve blocked** lets them again. **Directories** › **Invitations** lists what you sent and were sent, and
 **Directories** › **External** the people of other organizations.
 
+A channel in several workspaces, or in all of the organization, is shared as
+the strictest of them lets: with nobody while one of them shares nothing with
+other organizations, and only once it is approved where one of them asks that.
+Someone who looks after every one of those workspaces approves it — for a
+channel of the whole organization, its administrators. A channel shared
+already isn't put into a workspace that would not have let it be.
+
 ### What people of another organization may do
 
 You choose one of two as you invite them, for their whole organization:
 
 - **Post and invite**: they write, answer, react and share files, and bring
   their coworkers into the channel.
-- **Only post**: the same, but they can't invite their coworkers.
+- **Only post**: the same, but they can't invite their coworkers. Their
+  server turns away whoever is added there, says why, and does so while yours
+  can't be reached too, once both run a version later than 0.10.4. Those
+  already in the channel stay.
 
 Either way they reach this channel alone, with its canvases, lists, topic and
 pins; they don't use your apps there, and your workflows only as below. A canvas or a
@@ -1160,11 +1300,15 @@ list either organization puts at the channel's top stays that organization's:
 the others open, edit and comment on it there, with the pictures and files in
 it and their own, but can't share it on. An
 administrator changes it later, or disconnects an organization, under
-**Connect with other organizations** › **Connections**. Once disconnected, each
-side keeps the history it had, and the other side's copy of the channel is
-archived. An organization whose server or yours is at a plain `http://`
-address shows **Stopped** there: nothing goes either way, and what waits goes
-once both are at https again.
+**Connect with other organizations** › **Connections**. Archive a channel your
+server keeps and it is archived for them too, until you unarchive it; either
+side may still archive it for itself alone. Once disconnected, each
+side keeps the history it had, whichever of the two you chose, and the other
+side's copy of the channel is archived; direct messages with its people can only be read. Connected again,
+either of the two picks those up where they left off, by **Resume this
+conversation** where the message box was. An organization whose server or yours
+is at a plain `http://` address shows **Stopped** there: nothing goes either
+way, and what waits goes once both are at https again.
 
 People you meet in a shared channel can be written to directly, alone or in a
 group with others, yours or theirs: once you have a direct message with someone
@@ -1180,6 +1324,11 @@ written to directly, and their workflows' links and buttons used, between
 your server and theirs. The server keeping the channel only introduces the
 two; what passes between you never goes through it, and an organization one
 side disconnected stays disconnected.
+
+You can write to someone while a server between you is off: the conversation
+reaches them, with all you wrote in it, once it is on. When it hasn't after an
+hour, or their organization doesn't take it, a line in your direct messages with
+yourself says whom it didn't reach.
 
 ### Workflows with other organizations
 
@@ -1217,7 +1366,9 @@ The workspace's icon at the top of the rail lists your workspaces on this
 server and others, and **Add a workspace**:
 
 - **Sign in to another workspace**: a workspace on another Leafen server.
-- **Find workspaces**: this server's workspaces you may join.
+- **Find workspaces**: this server's workspaces you may join, or ask to with
+  **Request to join**. Once an administrator approves, an invitation comes to
+  your email address; with none, you are in at once.
 - **Create a new workspace**, for the server's administrator.
 
 Ctrl+Tab goes to the next workspace.
@@ -1263,6 +1414,27 @@ kind and showing archived ones, with **Reset**) and ordered by a column's head
 is narrowed by who did it, the days and what it was done to. All three are
 saved as they are narrowed, as a CSV file.
 
+The audit log says of an app who installed, removed, changed or deleted it, and,
+where who may use it or one of its functions, the channels it is used in, how it
+connects or where its tokens are used from changed, what that was before and is
+now. It has each incoming webhook added or deleted too, with the channel it posts
+in. Of a secret or a variable it keeps the name alone, never what it holds.
+
+In an organization of several workspaces, the owner of one reads that workspace's
+records alone, on the page and through an app they let read the log. The
+organization's owners read all of them, and they alone read what isn't of one
+workspace: a login of someone who is in several, what was recorded before each
+record said its workspace and after the second workspace was made, and the legal
+holds, data loss prevention rules, information barriers and compliance exports,
+which are theirs alone.
+
+Who downloads which file, canvas, list or workflow form responses isn't recorded
+until an owner of the organization turns on **Record who downloads what** at the
+top of the **Audit log**. The page then says since when it has been recording. It
+covers every workspace of the organization. Only owners, and apps an owner lets read the audit
+log, see it, as far as they read the log. Turned off, nothing new is recorded and what was recorded
+stays. Turning it on or off is itself in the log.
+
 Someone invited stands among the members until they come: in their row's
 **⋯**, give the invitation more time, change what they come in as — they do
 as that, an administrator or a guest of the channels you chose — or delete it.
@@ -1274,6 +1446,16 @@ organization they are as they were, and so are their direct messages.
 **Activate account** puts them back in the channels they were in, read as far as
 they had, but for one that was deleted or moved, that a group keeps to its
 people, or that they were taken out of meanwhile.
+Their account on the server goes on. When they still use its other services —
+the pages, the drive, the office — the notice names them and stays until you
+close it: a server administrator goes on from it to that account in **Server
+admin** › **Users**, where deactivating it closes everything at once, and
+anyone else asks one of them. An agent that deactivates someone is told the same.
+An account deactivated on the server is deactivated here within seconds, in every
+workspace and in channels shared with other organizations, and the audit log says so.
+Activated there again, it is active here as it was, but for a workspace an
+administrator had taken the person out of; **Activate account** here can't do that
+for them.
 
 A workspace has one primary owner. To transfer it, they choose **⋯** ›
 **Transfer ownership** in their own row of **Members**, pick an active full
@@ -1283,6 +1465,9 @@ primary owner can transfer it again. A primary owner transfers the workspace, or
 it, before deleting their Leafen account. When a primary owner has left or
 can't log in, the server's owner transfers it for them
 ([Self-hosting: The server's owner](../self-hosting.md#the-servers-owner)).
+
+In an organization of several workspaces, whoever made one of them is an owner
+or administrator of them all. Their role can't be lowered in one workspace alone.
 
 - **Roles and permissions**: **Account types** — what each kind of account
   may do; a row's ⋯ › **Edit permissions** takes it from a kind or gives it
@@ -1297,9 +1482,16 @@ data**, **Legal holds**, **Data loss prevention**, **Information barriers**
 and the **Audit log**; on **Export data**, **Schedule exports** and the
 **Compliance export** of some people's conversations, private channels and
 direct messages too; **Data retention** and how long files, canvases and lists
-are kept; and **Two-factor authentication** for everyone. Its administrators
+are kept; and **2-step verification** for everyone. Its administrators
 export its public channels and see the rest; a page of the owners' opened by
 its address says so.
+
+**Legal holds**, **Data loss prevention**, **Information barriers** and the
+**Compliance export** reach what is said in every workspace of the organization.
+With several workspaces they are therefore the organization's owners' alone, and
+the owner of one workspace, who has the rest of the above, is told so. The
+channels an administrator of one workspace finds, renames, moves, archives or
+deletes are those in it; an administrator of the organization has every channel.
 
 ### Security advisor
 
@@ -1386,6 +1578,27 @@ previews, files an app keeps elsewhere, files over 100 MB (64 MB for PDF,
 Office and HWP documents), or canvases in channels shared with other
 organizations. A new rule looks over what is shared or changed from then on.
 
+### Information barriers
+
+**Data** › **Information barriers** keeps the people of one user group from
+speaking with those of others between themselves. From the moment one is added:
+
+- A direct message or group direct message between them can only be read. Nobody
+  adds a message or a reply to it, changes one, reacts, pins, adds a tab or a
+  file, or starts a huddle there — not through an app, a workflow or an agent
+  either — and its place to write says why. One huddle going on there ends.
+- New direct messages and huddles between them can't be started.
+- A canvas, a list or a file they share outside a channel can only be read, by
+  its owner too; the owner can still take it back from the other person, or
+  delete it. So can one that another organization's server keeps, in a group
+  direct message with its people.
+- Someone can still delete their own messages there. A message scheduled for
+  such a direct message comes back to its writer as a draft when its time comes.
+- Channels both are in stay open to them.
+
+In a group direct message, a barrier between any two of its people holds for
+all of them. Deleting the barrier opens everything again.
+
 ### Company groups
 
 **People** › **Groups** lists your company's groups, the ones an identity
@@ -1400,7 +1613,9 @@ them for the first time.
 Open a group to see its **Members**, **Workspaces** and **Channels**:
 
 - **Connect workspaces** adds the group's people to workspaces; people already
-  there aren't affected. The organization's administrators connect groups.
+  there aren't affected. The organization's administrators connect groups. A
+  guest of the server on the group isn't added, and one who becomes a member of
+  the company later joins then where the membership is required.
 - Where you turn on **Required** membership, people who join the group later
   are added too, nobody can leave on their own, and whoever leaves the group
   leaves the workspace. Where it is **Optional**, only the people in the group
@@ -1440,9 +1655,10 @@ they are.
 - **Import data** › **CSV or text file** brings messages in from anywhere
   else: a file with a line for each message — its Unix time, channel, author's
   name and text, in that order, between commas or another delimiter you
-  choose, with text of several lines in double quotes. It is looked over and
-  can be reversed as an export is; an author written by email address is
-  matched to whoever has it here.
+  choose, with text of several lines in double quotes, saved as UTF-8, UTF-16 or
+  what a Korean, Japanese or Chinese spreadsheet saves. It is looked over and can be reversed as an
+  export is; an author written by email address is matched to whoever has it
+  here.
 - **Export data** makes a ZIP of the workspace's public channels in the form
   Slack's exports have, which this page's **Import data** reads back too. It is
   made while everyone goes on working; the page shows how far it is, a direct
@@ -1517,14 +1733,19 @@ groups are connected with `messenger-list-company-groups`,
 The messenger answers Slack's Web API at `/messenger/api/` followed by the
 method's name, such as `/messenger/api/chat.postMessage`, so a Slack app or
 client points there with its token instead of at Slack. The administrators'
-methods, such as `admin.usergroups.addTeams`, take a person's sign-in or key,
-and change a company group as Slack's do an IdP group: changing who is in one
-answers `restricted_action`. An app's token is told people's email addresses in
+methods, such as `admin.usergroups.addTeams`, take a person's sign-in or key, or
+the user token of an app the organization's primary owner let administer it
+([Apps and bots](#apps-and-bots)), each by its own scope of the Web API. A
+company group is to them what an IdP group is there: changing who is in one
+answers `restricted_action`. The ones Leafen adds, such as exporting the
+workspace's data, deleting it and transferring its ownership, never take an app's
+token; creating a workspace is the server administrator's and doesn't either. An app's token is told people's email addresses in
 `users.info`, `users.list` and the events about people only with the
 `users:read.email` scope; without it the field is left out and the answer says
 what is `needed`. What administrators did is read by a security tool from the
 Audit Logs API, `/messenger/audit/v1/logs`, with an owner's token granted
-`auditlogs:read`. The messenger's Slack-compatible
+`auditlogs:read`: an organization owner's reads every workspace's records, a
+workspace owner's that workspace's. The messenger's Slack-compatible
 MCP endpoint is `/messenger/mcp`: it takes a person's token of an app switched
 on for it in the app's settings, under **Agents › Model Context Protocol (MCP)
 server**, and offers the tools that token's scopes allow: messages, threads and

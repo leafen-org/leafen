@@ -29,6 +29,8 @@ import (
 	"leafen.org/leafen/internal/appturns"
 	"leafen.org/leafen/internal/coderun"
 	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/outbound"
+	"leafen.org/leafen/internal/pressedtabs"
 	"leafen.org/leafen/internal/signinreturn"
 )
 
@@ -98,6 +100,8 @@ type Service struct {
 	roomsLook time.Time
 	// guestDoor is held while one more guest's session opens, and room is made for it (guests.go).
 	guestDoor sync.Mutex
+	// endpointDoor is held while an endpoint is opened, or shut (adminEndpoints).
+	endpointDoor sync.Mutex
 	// guestNames counts the names of rooms the guests by apps' addresses try (guest_rooms.go).
 	guestNames *approoms.Names
 	// guestsUnder are the guests' runs that go or wait now, guestSame the
@@ -118,10 +122,12 @@ type Service struct {
 	roomsForgottenAt time.Time
 	// guestAsks is held while a request for an app's guests is made, joined or answered (guest_asks.go).
 	guestAsks sync.Mutex
-	// tabs are the tabs opened for pages outside, until they go there (pressed_tabs.go).
-	tabs pressedTabs
+	// tabs are the tabs opened for pages outside, until they go there (internal/pressedtabs).
+	tabs pressedtabs.Tabs
 	// tells are what the apps' runs say in their rooms (room_tells.go).
 	tells tells
+	// relayed are the lines of the record of calls outside that take more (relay_record.go).
+	relayed relayLines
 	// inbox is where what the rooms send the server waits for the apps' answers (rooms.go).
 	inbox *approoms.Inbox
 	// tableWatches stop what each app hears of its places, and placed is
@@ -176,14 +182,20 @@ type Service struct {
 	appRequests underWayRequests
 	// clocks are people's clocks as last read (schedules.go).
 	clocks clocks
+	// looked is the minute the schedules were last looked at (queueDue).
+	looked scheduleLook
 	// screenKey seals the tickets an app's files open with (screens.go).
 	screenKey []byte
+	// keptPages holds the endpoints' pages that keep things, as they go out (endpoint_keeps.go).
+	keptPages pagesMade
 	// tries are the runs kept on a server started to try apps (try.go).
 	tries tries
 	// under counts the requests and scheduled runs under way (shutdown.go).
 	under underWay
-	// returns keeps each outside login with the browser it was started in (oauth.go).
-	returns *signinreturn.Returns
+	// returns keeps each outside login with the browser it was started in (oauth.go), and
+	// renewing has each one's tokens renewed by one call at a time (oauth_tokens.go).
+	returns  *signinreturn.Returns
+	renewing outbound.InTurn
 }
 
 // New makes the platform; its file opens as the server starts (DataFile).

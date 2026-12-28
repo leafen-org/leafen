@@ -135,14 +135,20 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 	}
 	var zipLog workspaceImportZipLog
 	var body strings.Builder
+	// What of the files couldn't come in as it was, each with its page.
+	titles := make(map[string]string, len(items))
+	for _, item := range items {
+		titles[item.PageID] = item.Title
+	}
+	leftOut := workspaceImportBatchLeftOutList(language, payload.LeftOut, titles)
 	if zipName != "" {
 		var err error
 		if zipLog, err = readWorkspaceImportZipLog(r.app, job.ID, zipName, language, items); err != nil {
 			return err
 		}
-		body.WriteString(workspaceImportZipLogBody(text, zipLog, job.WorkspaceID, job.ID))
+		body.WriteString(workspaceImportZipLogBody(text, zipLog, job.WorkspaceID, job.ID, leftOut))
 	} else {
-		r.writeWorkspaceImportBatchFileTable(&body, text, language, items, files, imported, failed)
+		r.writeWorkspaceImportBatchFileTable(&body, text, language, items, files, imported, failed, leftOut)
 	}
 	pageID, inside := "", false
 	if err := r.app.RunInTransaction(func(tx core.App) error {
@@ -191,13 +197,14 @@ func (r *durableJobRunner) writeWorkspaceImportBatchLog(job storedJob, payload w
 // in a box, then a table without a header row, each file numbered (seen
 // 2026-11-05).
 func (r *durableJobRunner) writeWorkspaceImportBatchFileTable(
-	body *strings.Builder, text map[string]string, language string, items []workspaceImportBatchLogItem, files, imported, failed int,
+	body *strings.Builder, text map[string]string, language string, items []workspaceImportBatchLogItem, files, imported, failed int, leftOut string,
 ) {
 	summary := countwords.Sprintf(text["summary"], files, imported)
 	if failed > 0 {
 		summary += countwords.Sprintf(text["failedSummary"], failed)
 	}
 	body.WriteString("<callout>\n\t" + summary + "\n" + workspaceImportMissingFilesList(text, workspaceImportMissingFiles(items)) + "</callout>\n")
+	body.WriteString(leftOut)
 	row := func(cells ...string) {
 		body.WriteString("<tr>\n")
 		for _, cell := range cells {

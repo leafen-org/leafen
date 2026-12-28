@@ -8,6 +8,7 @@ import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { useRowsKeptMadeShown } from "./useRowsKeptMadeShown";
 import { tellPageEditedHere } from "@/lib/pageEditedHere";
+import { pagesByIdOf } from "@/lib/pageIndex";
 import { graphWriteEditsPage } from "./graphWritePageEdit";
 import { createAuthenticatedEditorBridge } from "@/components/editor/createAuthenticatedEditorBridge";
 import { onSettledBlockSuggestion } from "@/components/editor/suggestingMode";
@@ -67,6 +68,8 @@ export function usePageBodyEditing(input: {
   workspaceId?: string;
   /** A database template's body, whose @ menu offers "when duplicated" mentions. */
   templateMentions?: boolean;
+  /** The page holding the database whose template the body is. */
+  templatePageId?: string;
   /** Where the body's structure changes wait for a server that can't be reached. */
   mutationOutbox?: NativeGraphMutationOutbox;
   /** The databases the pages hold in their bodies, which the @ menu offers too. */
@@ -186,19 +189,24 @@ export function usePageBodyEditing(input: {
   // up only at the next list read), kept apart from the list past the frame
   // that shows the edit (lib/pageEditedHere.ts).
   const editedTold = useRef(0);
+  // A template's body is its database's: written, it edits the page that is the database, and none that holds it
+  // among its blocks (database_template_edits.go).
   const editedBy = session.user.id, databasePage = page?.kind === "database";
+  const templateHolder = input.templatePageId ? pagesByIdOf(input.pages)[input.templatePageId] : undefined;
+  const editedPage = input.templatePageId === undefined ? pageId : templateHolder?.kind === "database" ? templateHolder.id : null;
   const noteBodyEdited = useCallback((editedPageId: string, operations?: readonly GraphOperation[]) => {
-    if (editedPageId !== pageId || Date.now() - editedTold.current < 2000) return;
+    if (editedPageId !== pageId || !editedPage || Date.now() - editedTold.current < 2000) return;
     if (operations && !graphWriteEditsPage(readGraph(), operations, databasePage)) return;
     editedTold.current = Date.now();
-    tellPageEditedHere({ id: editedPageId, updatedAt: new Date(editedTold.current).toISOString(), lastEditedBy: editedBy });
-  }, [databasePage, editedBy, pageId, readGraph]);
+    tellPageEditedHere({ id: editedPage, updatedAt: new Date(editedTold.current).toISOString(), lastEditedBy: editedBy });
+  }, [databasePage, editedBy, editedPage, pageId, readGraph]);
   const graphWrites = useContentGraphWrites({
     onBodyEdited: noteBodyEdited,
     conversionNotice, currentPageId: pageId, readGraph, graphRevision, mutationOutbox, onAccess, session, setGraph, setMessage: onStatus,
     settleToolbarDataSources,
     onDateCommand: dateCommands.onDateCommand,
-    onPropertyConversion: dateCommands.recordValueCommand,
+    onStep: dateCommands.recordValueCommand,
+    onStepGone: dateCommands.dropCommand, isLatestStep: dateCommands.isLatestCommand,
   });
   dateWriter.current = graphWrites;
   const pendingWrites = useCallback((id: string) => (

@@ -169,7 +169,7 @@ func interactiveAutomationUndoRowOperations(app core.App, ownerID string, progre
 				continue
 			}
 			if before, held := entry.Before[propertyID]; held {
-				values[propertyID] = graphRowValue{Type: before.Type, Value: json.RawMessage(before.Value), Spans: before.Spans}
+				values[propertyID] = graphRowValue{Type: before.Type, Value: json.RawMessage(before.Value), Spans: before.Spans, Restored: true}
 			} else if cleared, valid := interactiveAutomationValueForType(graphRowValueCleared, wrote.Type); valid {
 				values[propertyID] = graphRowValue{Type: wrote.Type, Value: cleared}
 			}

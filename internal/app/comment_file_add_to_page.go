@@ -52,10 +52,10 @@ func addDatabaseRowCommentFileToPageRoute(event *core.RequestEvent) error {
 // the end of the page the body names.
 func addCommentFileToPage(event *core.RequestEvent, personID string, target nativeCommentTarget) error {
 	input := pageFileAddInput{}
-	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.DestinationPageID) == "" {
+	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.DestinationPageID) == "" || len(input.RequestID) > pageFileAddRequestMax {
 		return apiError(event, http.StatusBadRequest, errorCodePageFileSaveInvalid, "Choose the page to add the file to.")
 	}
-	comment, err := loadCommentForTarget(event.App, target, strings.TrimSpace(event.Request.PathValue("commentId")))
+	comment, err := loadCommentShownTo(event.App, personID, target, strings.TrimSpace(event.Request.PathValue("commentId")))
 	if err != nil {
 		return commentAPIError(event, err, persistentReadComment)
 	}
@@ -71,5 +71,5 @@ func addCommentFileToPage(event *core.RequestEvent, personID string, target nati
 	if err != nil || record.GetString("workspace") != comment.WorkspaceID || record.GetString("sha256") == productFileUploadPendingDigest {
 		return apiError(event, http.StatusNotFound, errorCodePageFileSaveInvalid, "No such file on that comment.")
 	}
-	return addStoredFileToPage(event, personID, strings.TrimSpace(input.DestinationPageID), record, "")
+	return addStoredFileToPage(event, personID, input, record, "")
 }

@@ -8,6 +8,7 @@ import { civilDate, civilAtInstant, civilDateFromParts, civilDays, civilMonth, c
   localDate, readWallDateTime, clockAtInstant, readClock } from "@/lib/nativeDate";
 import { toCalendarDate } from "@internationalized/date";
 import { rangeArrow, shortMonthDay } from "./dateShapes"; export { rangeArrow };
+import { fullYear } from "../../lib/fullYear";
 import { chosenTwelveHourTime, dayFieldText, plainDateDraft, plainTimeDraft, readFieldDay, readShortMonthDay, shortTime, twelveHourTime, type DayOrder } from "../../lib/dateWords";
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
@@ -76,12 +77,10 @@ export function parseDateDraft(value: string, fallbackYear = new Date().getFullY
   if (yearFirst) return makeDate(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
 
   // Numeric drafts must win before parseDate(): its new Date() fallback would consume "7/4" with V8's
-  // default year (2001) and "1/2/99" as 1999, bypassing fallbackYear and the two-digit-year expansion below.
+  // default year (2001), bypassing fallbackYear, and "1/2/50" as 1950, bypassing fullYear.
   const numeric = /^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/.exec(raw);
   if (numeric) {
-    let year = numeric[3] ? Number(numeric[3]) : fallbackYear;
-    if (year < 100) year += 2000;
-    return makeDate(year, Number(numeric[1]), Number(numeric[2]));
+    return makeDate(numeric[3] ? fullYear(numeric[3]) : fallbackYear, Number(numeric[1]), Number(numeric[2]));
   }
 
   if (/^\d{4}-\d{2}-\d{2}[T ]/u.test(raw)) return parseDate(raw);
@@ -109,15 +108,15 @@ export function formatDateDraft(date: Date | null, dateFormat?: string): string 
 }
 
 /**
- * A typed day, read as a date field reads one: text left as the field wrote `shown` is that day (a short date has no year
- * to read back); the short format's shape first, in this year ("3월 5" typed over 2027-01-02 became 2026-03-05); else
- * readFieldDay ("내일", "3월 5일" and "3/5" in the year nearest today; "3월 5" and "5" none).
+ * A typed day, read as a date field reads one: text left as the field wrote `shown` is that day (a short date has no year to read back); the short
+ * format's shape first, in this year ("3월 5" typed over 2027-01-02 became 2026-03-05); else readFieldDay ("내일", "3월 5일" and "3/5" in the year
+ * nearest today; "3월 5" and "5" none). `whole`: text from elsewhere, a word naming a day whole ("yesterday", not "yes").
  */
-export function parseDateDraftIn(value: string, dateFormat?: string, shown?: Date | null): Date | null {
+export function parseDateDraftIn(value: string, dateFormat?: string, shown?: Date | null, whole = false): Date | null {
   const typed = plainDateDraft(value).trim(), short = dateFormat === "short" ? readShortMonthDay(typed) : null;
   if (shown && typed === plainDateDraft(formatDateDraft(shown, dateFormat)).trim()) return makeDate(shown.getFullYear(), shown.getMonth() + 1, shown.getDate());
   if (short) return makeDate(new Date().getFullYear(), ...short);
-  const day = readFieldDay(typed, PROPERTY_DAY_ORDERS[dateFormat ?? ""]);
+  const day = readFieldDay(typed, PROPERTY_DAY_ORDERS[dateFormat ?? ""], undefined, whole);
   return day === undefined ? parseDateDraft(typed) : day && makeDate(...day);
 }
 const PROPERTY_DAY_ORDERS: Readonly<Record<string, DayOrder>> = { month_day_year: "mdy", day_month_year: "dmy", year_month_day: "ymd" };

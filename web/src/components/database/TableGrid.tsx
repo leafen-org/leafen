@@ -33,13 +33,16 @@ import { chosenCellAfterKey, rowGutterZ, stickyPad, tablePart } from "./tableInt
 import { headBoxPointer, noteColumnsUnderBoxes } from "./tableBoxBand";
 import { cellOnNamedLine } from "./tableCellLine";
 import { chooseCellByKey } from "./tableCellKeys";
+import { showRangeEnd } from "./tableCellReveal";
 import { type TableGroup, type TableTreeRow } from "./tableViewModel";
 import { groupFirstLines, tableGridLines, type GridLines, type TableProjectedRow } from "./tableGridLines";
 import { gridEntryLine, gridGroupLines, tableGridDrag } from "./tableGridDrag";
+import { groupPlace, linePlace, type linesMoved } from "./viewGroupLines";
 import { mapItems, placesById } from "@/lib/rowsReplaced";
 import { pasteOnTableCell, type TablePaste } from "./tableCellPaste";
 import { useTableGridChoice } from "./useTableGridChoice";
 import { useHeldCellEditor } from "./useHeldCellEditor";
+import { CellPickerHoldContext } from "./cellPickerHold";
 import { useCellToolsShown } from "./cellToolsShown";
 import { useKeysHideRowTools } from "./useKeysHideRowTools";
 import styles from "./databaseSheet";
@@ -166,6 +169,8 @@ type TableGridProps = {
   onMoveProperty(sourceId: string, targetId: string, side: "before" | "after"): void;
   /** `lines`: the group each row left and the one it lands in, a row under several groups dragged from one (tableGridDrag). */
   onMoveRow(sourceIds: readonly string[], targetId: string, side: "before" | "after", lines?: { to?: string; groupOf(rowId: string): string | undefined }): void;
+  /** Whether rows let go on a group with none of its rows drawn take something there (groupPlace; no `targetId` in onMoveRow). */
+  groupTakes?(moved: ReturnType<typeof linesMoved>): boolean;
   onOpenProperty(property: GraphProperty, returnTo: HTMLElement): void;
   /** A rollup with no relation yet opens its settings from its cell. */
   onConfigureProperty?(property: GraphProperty, cell: HTMLElement): void;
@@ -324,16 +329,17 @@ export function TableGrid(props: TableGridProps) {
 
   // A cell the keys move to may be in a row not drawn yet: the row is brought into view first, and the
   // cell takes focus once it draws, by its line's name, rows coming in over it meanwhile.
-  function focusCell(row: number, column: number) {
+  const focusCell = (row: number, column: number) => withCell(row, column, chooseCellByKey);
+  function withCell(row: number, column: number, use: (cell: HTMLElement) => void) {
     const line = drag.shown[row], cell = cellOnNamedLine(gridRef.current, line, column);
-    if (cell) { chooseCellByKey(cell); return; }
+    if (cell) { use(cell); return; }
     const index = entries.findIndex((entry, at) => entry.kind === "row" && (entry.displayIndex ?? at) === row);
     if (index < 0) return;
     windowedRows.reveal(index);
     let frames = 0;
     const retry = () => {
       const drawn = cellOnNamedLine(gridRef.current, line, column);
-      if (drawn) chooseCellByKey(drawn);
+      if (drawn) use(drawn);
       else if (++frames < 10) window.requestAnimationFrame(retry);
     };
     window.requestAnimationFrame(retry);
@@ -346,7 +352,12 @@ export function TableGrid(props: TableGridProps) {
   const rowReorder = useDragReorder(`table-row:${gridId}`,
     (_sourceId, targetId, side,
       carried) => { const moved = drag.moved(carried, targetId); onMoveRow(moved.rowIds, moved.targetId, side, moved); },
-    { band: true, next: (sourceId) => drag.next(sourceId), carry: (sourceId) => drag.carry(sourceId) });
+    { band: true, next: (sourceId) => drag.next(sourceId), carry: (sourceId) => drag.carry(sourceId), placeOf: grouped ? linePlace : undefined });
+  // What a group draws around its rows, on which a row lands in the group; `landing`, on the group itself.
+  const groupZone = (key: string, group: string) => rowReorder.zone(key, groupPlace(group), (source) => {
+    const into = drag.into(source, group);
+    return Boolean(into && props.groupTakes?.(into));
+  });
   // Only the cell under the pointer, or whose tools have the focus, draws them.
   const cellTools = useCellToolsShown();
   useKeysHideRowTools(scrollRef, cellTools);
@@ -361,8 +372,10 @@ export function TableGrid(props: TableGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const heldEditor = useHeldCellEditor<TableTreeRow<TableProjectedRow>>(listRef);
   const [focusedLine, setFocusedLine] = useFocusedTableRow(frozen > 0 || entries.length > TABLE_WINDOW_THRESHOLD);
-  const { cellRange, chooseRows } = useTableGridChoice({ gridRef, lines: drag.shown, items: visibleItems, properties, part: partOf, readOnly,
-    focusCell, keepDrawn: setFocusedLine, onSelectAll: props.onSelectAll, onCellsValue: props.onCellsValue, onCopyCells: props.onCopyCells });
+  const { cellRange, chooseRows } = useTableGridChoice({ gridRef, lines: drag.shown, items: visibleItems, properties, part: partOf, chosenRows: selectedRows, readOnly,
+    focusCell, showEnd: (end, from) => withCell(end.row, end.column, (cell) => showRangeEnd(cell, from.column)),
+    keepDrawn: setFocusedLine, onSelectAll: props.onSelectAll, onCellsValue: props.onCellsValue, onCopyCells: props.onCopyCells,
+    valueContext: propertyValueContext, cellEnvironment: propertyCellEnvironment });
   const groupWays = useRef<TableGroupHeadWays>(null);
   const openLabels = { open: t("openRowLabel"), close: t("closeRowLabel"),
     openAria: phone ? undefined : props.openRowIn === "center" || props.openRowIn === "full" ? t(`databaseView:peekModes.${props.openRowIn}`) : t("openInSidePeek") };
@@ -401,6 +414,7 @@ export function TableGrid(props: TableGridProps) {
   const measure = useRef(windowedRows.measure);
   measure.current = windowedRows.measure;
   const measureEntry = useKeyedRefs<string>((_key, element) => { measure.current?.(element); });
+  const zoneElement = useKeyedRefs<string>((key, element) => { measure.current?.(element); return rowReorder.zoneElementRef(key)(element); });
   const rowElement = useKeyedRefs<string>((id, element) => {
     measure.current?.(element);
     return rowReorder.elementRef(id)(element);
@@ -437,8 +451,9 @@ export function TableGrid(props: TableGridProps) {
   groupWays.current = { toggle: onToggleGroup, menu: (key, element, naming) => { const group = groups.find((at) => at.key === key); if (group) props.onGroupMenu?.(group, element, naming); },
     add: (key) => props.onAddGroupRowFirst?.(key, groups.find((at) => at.key === key)?.rows[0]?.row.id ?? null) };
   function groupHeader(group: TableGroup<TableProjectedRow>, index: number, key: string) {
+    const landing = groupZone(key, group.key) && collapsedGroups.has(group.key);
     return (
-      <div key={key} ref={measureEntry(key)} data-index={index} className={styles.tableGroupHeader} role="row" data-table-group-key={group.key}
+      <div key={key} ref={zoneElement(key)} data-index={index} className={styles.tableGroupHeader} role="row" data-table-group-key={group.key} data-group-drop={landing ? "after" : undefined}
         data-group-pointed={pointedGroup === group.key ? "true" : undefined} data-sticky-head="" data-sticky-stack={group.key}>
         <TableGroupHeadCell group={group} span={properties.length + 1} collapsed={collapsedGroups.has(group.key)} ways={groupWays}
           count={props.groupCounts ? group.rows.filter((entry) => entry.depth === 0).length : undefined}
@@ -465,15 +480,16 @@ export function TableGrid(props: TableGridProps) {
   const headShape = () => [readOnly, headReadOnly, headAddable, columns, frozen, stickyKey, keyOf(properties), keyOf(t), Boolean(props.onSelectAll),
     Boolean(props.onAddProperty), props.addPropertyOmits?.join(",") ?? "", newPropertySourceKey(props.addPropertyIdSource),
     Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? "", warnedHeadsKey(properties, headProperties)].join("\n");
-  function headRow(rowIds: readonly string[], entry?: { key: string; index: number; stack: string }) {
+  function headRow(rowIds: readonly string[], entry?: { key: string; index: number; stack: string; boxed: boolean }) {
+    const landing = Boolean(entry && groupZone(entry.key, entry.stack) && !entry.boxed);
     const all = rowIds.length > 0 && rowIds.every((id) => selectedRows.has(id));
     const some = selectedRows.size > 0 && rowIds.some((id) => selectedRows.has(id));
-    const key = entry?.key ?? "", shape = `${headShape()}\n${entry?.index}\n${all}\n${some}\n${selectedRows.size > 0}\n${rowIds.length > 0}`;
+    const key = entry?.key ?? "", shape = `${headShape()}\n${entry?.index}\n${all}\n${some}\n${selectedRows.size > 0}\n${rowIds.length > 0}\n${landing}`;
     headRowIds.current.set(key, rowIds);
     const kept = heads.current.get(key);
     if (kept?.shape === shape && !columnReorder.dragging) { headsShown.set(key, kept); return kept.element; }
     const element = (
-      <div key={entry?.key} ref={entry ? measureEntry(entry.key) : undefined} data-index={entry?.index}
+      <div key={entry?.key} ref={entry ? zoneElement(entry.key) : undefined} data-index={entry?.index} data-group-drop={landing ? "after" : undefined}
         className={styles.tableHead} role="row" data-table-head data-table-group-head={entry ? "true" : undefined} data-sticky-head="" data-sticky-stack={entry?.stack}
         style={{ gridTemplateColumns: `${readOnly ? "" : "var(--table-gutter-width) "}${columns}${headAddable ? " auto" : ""}` }}>
         {!readOnly && <div className={styles.rowGutterHead} role="columnheader" aria-label={t("rowActions")}
@@ -500,8 +516,9 @@ export function TableGrid(props: TableGridProps) {
   }
 
   // A group's "더 불러오기" or its calculations, a line of its own.
-  const groupLine = (key: string, index: number, content: ReactNode, line?: "summary") => <div key={key} ref={measureEntry(key)} data-index={index} data-table-group-line={line}>{content}</div>;
-  const groupMoreRow = (group: TableGroup<TableProjectedRow>, index: number, key: string) => groupLine(key, index,
+  const groupLine = (group: string, key: string, index: number, content: ReactNode, line?: "summary") => { groupZone(key, group);
+    return <div key={key} ref={zoneElement(key)} data-index={index} data-table-group-line={line}>{content}</div>; };
+  const groupMoreRow = (group: TableGroup<TableProjectedRow>, index: number, key: string) => groupLine(group.key, key, index,
     <TableLoadMoreRow loading={loading} limit={groupRowLimit} onLimit={onLoadLimit}
       onLoadMore={() => setGroupMore((current) => ({ ...current, [group.key]: (current[group.key] ?? 0) + 1 }))} />);
 
@@ -576,7 +593,10 @@ export function TableGrid(props: TableGridProps) {
   heldEditor.begin();
   const withHeldRow = (drawn: ReactNode[]) => {
     const out = heldEditor.outOfView();
-    return out ? [...drawn, tableRow(out.item, out.displayIndex, out.index, out.key, true)] : drawn;
+    if (!out) return drawn;
+    // As its row is now: what was picked in it goes on from there.
+    const item = out.row && out.row !== out.item.row.row ? { ...out.item, row: { ...out.item.row, row: out.row } } : out.item;
+    return [...drawn, tableRow(item, out.displayIndex, out.index, out.key, true)];
   };
 
   return (<>
@@ -618,13 +638,15 @@ export function TableGrid(props: TableGridProps) {
               <TableFreezeEdge frozen={frozen} frozenWidth={frozenWidth} stickyLeft={frozen > 0 ? gutterLeft : undefined}
                 onFreeze={props.onFreezeColumns} />
             )}
+            <CellPickerHoldContext.Provider value={heldEditor.hold}>
             {withHeldRow(windowedRows.entries.map((slot) => {
               if (slot.kind === "gap") return <div key={slot.key} aria-hidden="true" style={windowGapStyle(slot.size)} />;
               const entry = entries[slot.index];
               if (entry.kind === "group") return groupHeader(entry.group, slot.index, entry.key);
-              if (entry.kind === "head") return headRow(gridGroupLines(entry.group.key, shownRows.get(entry.group.key) ?? []), { key: entry.key, index: slot.index, stack: entry.group.key });
+              if (entry.kind === "head") return headRow(gridGroupLines(entry.group.key, shownRows.get(entry.group.key) ?? []), { key: entry.key, index: slot.index, stack: entry.group.key,
+                boxed: !entry.group.rows.length && offersNewRows && Boolean(onEditEmptyGroupFilters || onClearEmptyGroupSearch) });
               if (entry.kind === "more") return groupMoreRow(entry.group, slot.index, entry.key);
-              if (entry.kind === "summary") return groupLine(entry.key, slot.index, props.groupSummary?.(entry.group.key), "summary");
+              if (entry.kind === "summary") return groupLine(entry.group.key, entry.key, slot.index, props.groupSummary?.(entry.group.key), "summary");
               // A view showing its archived rows makes no page.
               if (!offersNewRows && (entry.kind === "subitemAdd" || entry.kind === "add")) return null;
               if (entry.kind === "subitemAdd") {
@@ -633,14 +655,15 @@ export function TableGrid(props: TableGridProps) {
                   onAdd={() => onAddRow(entry.parentId, null)} />;
               }
               if (entry.kind === "add" || entry.kind === "newGroup") {
-                const group = entry.kind === "add" ? entry.group : null;
-                return <TableGroupAddRow key={entry.key} ref={measureEntry(entry.key)} index={slot.index}
+                const group = entry.kind === "add" ? entry.group : null, landing = Boolean(group && groupZone(entry.key, group.key));
+                return <TableGroupAddRow key={entry.key} ref={(group ? zoneElement : measureEntry)(entry.key)} index={slot.index} landing={landing}
                   label={group ? newPageLabel : t("boardView:newGroup")} kind={entry.kind} groupAdd={props.groupAdd}
                   empty={group && !group.rows.length ? { onEditFilters: onEditEmptyGroupFilters, onClearSearch: onClearEmptyGroupSearch } : undefined} filtersOnly={readOnly}
                   onAdd={() => { if (group) onAddGroupRow?.(group.key); }} />;
               }
               return entry.kind === "row" ? tableRow(entry.item, entry.displayIndex ?? slot.index, slot.index, entry.key) : null;
             }))}
+            </CellPickerHoldContext.Provider>
             {windowedRows.after > 0 && <div aria-hidden="true" style={windowGapStyle(windowedRows.after)} />}
           </div>
           {/* An empty table shows only its head and "New page"; a screen reader still hears it is empty. */}

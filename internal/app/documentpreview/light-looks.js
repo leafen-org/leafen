@@ -48,7 +48,7 @@ function tinted(hex, tint) {
 
 // colorOf is a color element's color (rgb, a theme's color or a palette number, each with its tint), or null for
 // the automatic one and one the file can't say.
-function colorOf(element, theme) {
+export function colorOf(element, theme) {
   if (!element || ["1", "true"].includes(element.getAttribute("auto") ?? "")) return null;
   const tint = Number(element.getAttribute("tint")) || 0;
   const rgb = element.getAttribute("rgb");
@@ -114,7 +114,7 @@ function edgesOf(border, theme) {
  * among the file's cell formats — its letters, fill, edges, and its words' place, wrapping and indent.
  */
 export function bookLooks(book) {
-  const theme = (book.Themes?.themeElements?.clrScheme ?? []).map((color) => String(color?.rgb ?? "").slice(-6));
+  const theme = themeOf(book);
   const styles = parse(partText(book, String(book.Directory?.style || "xl/styles.xml").replace(/^\//u, "")));
   const sheet = styles.documentElement;
   const list = (group, name) => childrenOf(childOf(sheet, group), name);
@@ -134,6 +134,29 @@ export function bookLooks(book) {
     };
   });
   return { looks, base: looks[0] ?? null };
+}
+
+/** The colors a workbook's theme names by number. */
+export const themeOf = (book) => (book.Themes?.themeElements?.clrScheme ?? []).map((color) => String(color?.rgb ?? "").slice(-6));
+
+/** What a rule's format (a dxf) gives a cell it takes: the CSS of the letters it names, a fill, lines, and a number format; each only where it says one. */
+export function ruleLook(dxf, theme) {
+  const [font, fill, format] = [childOf(dxf, "font"), childOf(dxf, "fill"), childOf(dxf, "numFmt")];
+  const { css } = font ? letters(font, theme) : { css: {} };
+  // A rule takes away what the cell's own format has, too.
+  if (childOf(font, "b") && !isOn(childOf(font, "b"))) css.fontWeight = "400";
+  if (childOf(font, "i") && !isOn(childOf(font, "i"))) css.fontStyle = "normal";
+  const pattern = childOf(fill, "patternFill");
+  // A rule's plain fill is its pattern's background.
+  const plain = ["solid", null].includes(pattern?.getAttribute("patternType") ?? null) && (colorOf(childOf(pattern, "bgColor"), theme) ?? colorOf(childOf(pattern, "fgColor"), theme));
+  return { css, fill: plain || (fill ? fillOf(fill, theme) : null), edges: edgesOf(childOf(dxf, "border"), theme), format: format?.getAttribute("formatCode") ?? null };
+}
+
+/** The formats a workbook's rules name by number. */
+export function ruleLooks(book) {
+  const theme = themeOf(book);
+  const styles = parse(partText(book, String(book.Directory?.style || "xl/styles.xml").replace(/^\//u, "")));
+  return childrenOf(childOf(styles.documentElement, "dxfs"), "dxf").map((dxf) => ruleLook(dxf, theme));
 }
 
 /** partText is a part of the file (read with bookFiles) as text, or its first `head` bytes. */
@@ -214,8 +237,8 @@ export function placeWords(td, words, look) {
     words.style.justifyContent = ACROSS[look.horizontal];
     words.style.textAlign = look.horizontal === "right" ? "end" : look.horizontal.startsWith("cent") || look.horizontal === "distributed" ? "center" : "start";
   }
-  // Words not wrapped still break where they say so, as the originals' sheets and previews show them.
-  if (look.wrap) {
+  // Words not wrapped still break where they say so, as the originals' sheets and previews show them; a number is one line.
+  if (look.wrap && td.dataset.t === "s") {
     words.style.whiteSpace = "pre-wrap";
     words.style.overflowWrap = "anywhere";
   } else if (words.textContent.includes("\n")) words.style.whiteSpace = "pre";
@@ -227,4 +250,19 @@ export function placeWords(td, words, look) {
     words.style.fontSize = "70%";
     words.style.translate = look.font.shift === "superscript" ? "0 -0.3em" : "0 0.3em";
   }
+}
+
+/**
+ * Stands a number, a date, TRUE or an error (`kind`) in its cell where its format puts it across (`horizontal`), so that
+ * one too wide is cut at its end and never at its front (light.css). In a sheet from the right its words start at the
+ * cell's left: they are held there, and stand away from it by a margin that is none once they are too wide.
+ */
+export function standNumber(words, kind, horizontal, fromRight) {
+  if (!fromRight && !ACROSS[horizontal]) return;
+  const across = ACROSS[horizontal] ?? (kind === "n" ? "flex-end" : "center");
+  const [start, end] = [across === "flex-start" ? "0" : "auto", across === "flex-end" ? "0" : "auto"];
+  if (!fromRight) return void Object.assign(words.style, { marginInlineStart: start, marginInlineEnd: end });
+  Object.assign(words.style, { width: "auto", margin: "0", justifyContent: "flex-end" });
+  // What it holds reads its own way, whose start and end aren't the sheet's.
+  Object.assign(words.firstElementChild.style, { marginRight: start, marginLeft: end });
 }

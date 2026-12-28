@@ -15,7 +15,9 @@ import (
 // isn't given back by the links the cells kept, and what it related
 // meanwhile comes to the rows here once their cells are all read, those that
 // held nothing too. A cell written here meanwhile still goes by what was
-// written (settleDatabasePropertyConversionLinks).
+// written (settleDatabasePropertyConversionLinks). Undoing what made it a
+// relation in the first place takes the other side with it, as undoing a new
+// two-way relation does (databaseRelationMakingUndone).
 
 // databasePropertyConversionOtherSide is the other side a property made a
 // relation again names, a relation of its own to this data source that no
@@ -134,4 +136,22 @@ func gatherDatabasePropertyConversionLinks(app core.App, turn databasePropertyCo
 			SourceDataSourceID: conversion.DataSourceID, PropertyID: conversion.PropertyID,
 			TargetDataSourceID: pair.TargetDataSourceID, PairPropertyID: pair.PairPropertyID, Gather: true,
 		}}})
+}
+
+// databaseRelationMakingUndone tells whether a relation changes back to the
+// type it had by an undo of the change that made it one: the property's last
+// type change, marked undone as this one is planned
+// (restoreDatabasePropertyConversion). A relation that came back by an undo
+// had its other side before.
+func databaseRelationMakingUndone(app core.App, propertyID, toType string) (bool, error) {
+	last := struct {
+		Undone int `db:"undone"`
+	}{}
+	found, err := queryOne(app.DB().NewQuery(`
+		SELECT ([[undone_by_undo]] = 1 AND [[status]] = 'restored' AND [[restore_of]] IS NULL
+			AND [[to_type]] = {:relation} AND [[from_type]] = {:toType}) AS [[undone]]
+		FROM {{leafen_database_property_conversions}} WHERE [[property_id]] = {:propertyId}
+		ORDER BY [[created_at]] DESC, rowid DESC LIMIT 1
+	`).Bind(dbx.Params{"relation": graphValueTypeRelation, "toType": toType, "propertyId": propertyID}), &last)
+	return found && last.Undone == 1, err
 }

@@ -262,8 +262,11 @@ gives one:
 - `issues`: what can't move as it is — properties of a type Leafen has none
   for or with a setting it can't keep (a button's action, a rollup's
   calculation), formulas naming a property that is gone or using a function
-  it can't run, databases or pages the connection can't read, views Notion
-  doesn't give, block types the import leaves out, and a connection Notion
+  it can't run, databases or pages the connection can't read (each with the
+  page it is in, `parentTitle`, and its `address` in Notion: Notion leaves
+  them out without a word, so name them to the person before the plan — on
+  that page's Connections they add this connection, then scan again; what
+  is missing inside rows only the run finds), views Notion doesn't give, block types the import leaves out, and a connection Notion
   keeps comments from (`comments_unreadable`, its `detail` the connection's
   own page in Notion: ask once, then tick "Read comments" there yourself,
   on its Configuration tab under Capabilities, and scan again — in their
@@ -480,7 +483,9 @@ whole, in their language, while you wait for their yes. It carries:
 - what changes, if you recommend anything beyond as-is, and each set of
   options the person asked to make one with the rows that change
   (`confirm.merged_options`);
-- what can't come (the `agenda` and "What can't come");
+- what can't come (the `agenda` and "What can't come"), first what Notion
+  doesn't give the connection (an item with an `address`), each by its page:
+  added on that page's Connections before the run, it comes with the rest;
 - with a browser to run it in, the settings reading (the part `reading`),
   in plain words, before you open Notion for it: you'll open Notion in your
   browser to read how their pages and databases look — full width, font,
@@ -679,8 +684,8 @@ answers as soon as the run ends.
   as they open it (in the Leafen app on their computer, a leafen:// link the
   app opens in a tab of its window, logged in).
 - `not_whole` counts what hasn't come whole so far, as Leafen's import
-  screen does: while the run goes, by its three counts; once it ends, each
-  item in words, with `import_issues` naming it by page and why.
+  screen does: while the run goes, by its counts; once it ends, each item in
+  words, with `import_issues` naming it by page and why.
 - `migration` and `import` come short; `detail` true gives them as stored,
   for a value the short answer leaves out.
 - `next` says where it is — the stage, and how its time stands against the
@@ -755,15 +760,19 @@ by its `migration_id`.
     (`report_link`; the run writes the page under the imported top page,
     or beside it when that is a database, its id is
     `runReport.reportPageId`);
-  - first what didn't move at all — files not copied (`file_groups`),
+  - how it ended, in the sentence `ended` gives;
+  - first what Notion didn't give the connection (`not_whole.not_given`):
+    each by its page, its name if it has one, and its `notion_url`, for the
+    person to look at before they close Notion;
+  - then what didn't move at all — files not copied (`file_groups`),
     comments Notion didn't give, a people mapping that failed, people not
     invited yet (`peopleNotInvited`: how many, and what lets the rest in, as
     under `people`), values sent aside (the `runReport`);
   - how many people were invited and, apart from it, whose mail goes later or
     not at all (`peopleInvited`, `peopleMailLater`, `peopleMailUnsent`, as
     under `people`), with where to copy their links;
-  - then what didn't come whole as `not_whole` says it — the same three
-    counts (blocks, properties, views) Leafen's import screen and the report
+  - then what didn't come whole as `not_whole` says it — the same counts
+    (blocks, properties, views) Leafen's import screen and the report
     show, each item by its `say` and count, so the person can pair them;
   - then what still differs from Notion (`check_groups`) and what stays at
     Leafen's defaults (`formats_left_groups`, forms);

@@ -71,6 +71,7 @@ import { useDatabaseOpenHref } from "./databaseOpenHref";
 import { useNewRowTemplate } from "./useDefaultTemplateRows";
 import { boardCardLoads, tableInitialLoadLimit } from "./queryProjection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import type { BoardCardDrop } from "./boardColumnDrop";
 import { boardSubgroupMode } from "./boardSubgroupModel";
 import { chosenOptionColor } from "./colors";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
@@ -256,7 +257,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const database = useMemo(() => dataSourcePage(snapshot.dataSource, snapshot.workspaceId, 0, { databaseFeatures: snapshot.databaseFeatures }), [snapshot]);
   // Its rows its filters keep in its sorts' order, or its own: an edit that arrives places the rows it changed alone (viewRowProjection.ts), and a value picked shows on its card,
   // in its new group, at once, the order worked out behind the press (useDeferredPlacing; a card made, moved or gone is placed at once), reading through relations as its cards do.
-  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.propertyValueContext),
+  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.properties, snapshot.propertyValueContext),
     placedFrom = useMemo(() =>
       projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
         rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, related: placing.related ?? null }),
@@ -582,6 +583,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     void makeRowThatOpens(() => addRow(groupKey, "", laneKey, atTop), (rowId) => operations.openRow(rowId, contextForOpen()));
   }
   const fullLine = useMemo(() => compactFullLineIds(view.config), [view.config]);
+  const cardDrop: BoardCardDrop = { dragScope, onDropAt: (key, index, laneKey) => void dropCard(key, index, laneKey),
+    canTakeCard: (key, laneKey) => { const { card, from = null } = dragged.current; return !card || takesCard(card, from, key, laneKey); } };
   const columnElement = (column: typeof shownColumns[number], part?: "head" | "cell", laneKey?: string) => (
     <CardFullLineContext.Provider key={laneKey === undefined ? column.key : `${column.key}\n${laneKey}`} value={fullLine}>
     <BoardColumn column={draftRowId ? { ...column, rows: column.rows.filter((row) => row.id !== draftRowId) } : column} part={part} laneKey={laneKey} viewConfig={snapshot.view.config}
@@ -603,15 +606,12 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
           laneKey) => opensCard(laneKey) ? addOpenRow(groupKey, laneKey, false) : startDraft(groupKey, laneKey)}
         onAddOpenRow={(groupKey) => lanes || opensCard() ? addOpenRow(groupKey) : startDraft(groupKey, undefined, true)}
         drafting={draftGroup !== null && (draftGroup === column.key || draftGroup.startsWith(`${column.key}\n`))}
-        canTakeCard={(key, lane) => {
-          const { card, from = null } = dragged.current;
-          return !card || takesCard(card, from, key, lane);
-        }}
+        canTakeCard={cardDrop.canTakeCard}
         draft={draftGroup === draftKey(column.key, laneKey) ? draftFor(column.key, laneKey) : undefined}
         onCardDragEnd={() => { setDraggingId(null); dragged.current = {}; }}
         onCardDragStart={(rowId, key,
           carried) => { dragged.current = { card: rowId, from: key, carried }; setDraggingId(rowId); }}
-        onDropAt={(key, index, subgroupKey) => void dropCard(key, index, subgroupKey)}
+        onDropAt={cardDrop.onDropAt}
         onDropGroup={(targetId) => void dropGroup(targetId)}
         onGroupDragStart={(groupId) => { dragged.current = { group: groupId }; }}
         onGroupKeyDown={(groupId, direction) => void moveGroupByKeyboard(groupId, direction)} onGroupMenu={openGroupMenu}
@@ -651,7 +651,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
         addLane={laneAdd && ((className) => <ViewGroupAdd kind={laneAdd} property={subgroupProperty!} environment={snapshot.propertyCellEnvironment} className={className} marker="board-add-lane"
           taken={laneOptions?.map((option) => option.name) ?? subLanes.lanes.map((lane) => lane.label)}
           has={(value) => subLanes.lanes.some((lane) => lane.key === laneKeyOf(value))} onAdd={addLane} />)}
-          renderColumn={columnElement} />
+          drop={cardDrop} renderColumn={columnElement} />
         : windowColumns.map((column) => columnElement(column))}
       <BoardSideGroups pinned={pinnedColumns} onMoreGroups={shownColumns.length > groupCount
         ? () => setGroupWindow({ key: groupWindowKey, count: groupCount + BOARD_GROUP_STEP }) : undefined}

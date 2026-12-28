@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · samo pregled",
       "shared": "Dijeljeni podaci",
-      "kept": "Podaci koje čuva dodatak",
+      "kept": "Podaci koje dodatak čuva",
       "mine": "{{name}} · moji podaci"
     },
     "wikiNames": {
@@ -167,6 +167,8 @@
     "retry": "Pokušaj ponovno",
     "openLink": "Dodatak želi otvoriti {{host}}, stranicu izvan Leafena. Otvoriti je?",
     "openLinkAction": "Otvori",
+    "openSignIn": "Dodatak želi otvoriti prozor za prijavu radi povezivanja računa. Otvoriti ga?",
+    "openTab": "Dodatak želi otvoriti stranicu u novoj kartici. Otvoriti je?",
     "by": "Autor: {{developer}}",
     "openWorkspace": "Otvori radni prostor dodatka",
     "more": "Više",

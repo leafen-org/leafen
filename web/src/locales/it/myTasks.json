@@ -8,7 +8,7 @@
   "taskSources": "Sorgenti delle attività",
   "newPersonalTaskDatabase": "Crea database di attività privato",
   "missingTasks": "Non vedi le tue attività?",
-  "missingTasksHelp": "Solo i database di attività possono essere sorgenti. In Impostazioni vista di un database, scegli Struttura e sorgente › Trasforma in › “Trasforma in database di attività” e imposta te come assegnatario dell'attività.",
+  "missingTasksHelp": "Solo i database di attività possono essere sorgenti. In Impostazioni vista di un database, scegli Struttura e sorgente → Trasforma in → “Trasforma in database di attività” e imposta te come assegnatario dell'attività.",
   "dueDate": "Scadenza",
   "status": "Stato",
   "group": {

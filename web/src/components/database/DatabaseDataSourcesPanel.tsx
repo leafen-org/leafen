@@ -17,10 +17,9 @@ import { Copy, DotsHorizontal, MoveIcon, Plus, Trash, X } from "@/icons/leafen";
 import { DataSourceCandidateSearch } from "./DataSourceCandidateSearch";
 import { DataSourceMark, LinkedDataSourceMark } from "./DataSourceMark";
 import { useCopyNotice } from "@/lib/copyNotice";
-import { newId } from "@/lib/ids";
-import { recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
 import { stepBackNativeEditorCommand } from "../editor/nativeEditorUndoScopes";
 import { DatabaseDataSourcesContext, sourceGoesBeside, type DatabaseDataSourcesSurface } from "./databaseDataSourcesContext";
+import { startSourceStep, useDataSourceTrash } from "./databaseSourceSteps";
 import { SourceBesideNote } from "./SourceBesideNote";
 import type { DatabaseSettingsStart } from "./DatabaseMoreSettingsMenu";
 import { DatabaseTaskSettings } from "./DatabaseTaskSettings";
@@ -59,7 +58,7 @@ export function DatabaseDataSourcesPanel({
   const pageNames = usePageNames();
   const labels = databaseViewLabels();
   const { t } = useTranslation(["databaseView", "common"]);
-  const toast = useOptionalProductToast();
+  const toast = useOptionalProductToast(), sendToTrash = useDataSourceTrash(surface);
   const refusal = viewLimitRefusal(surface.viewCount), refusalTip = useHoverTip({ delay: 180 });
   const [screen, setScreen] = useState<Screen>({ kind: "list" });
   const [busy, setBusy] = useState(false);
@@ -96,7 +95,7 @@ export function DatabaseDataSourcesPanel({
   }
 
   // A source going to the trash asks first, its action filled red, then
-  // offers to take it back.
+  // offers to take it back (useDataSourceTrash).
   async function trash(dataSourceId: string) {
     const title = titleOf(dataSourceId);
     const views = surface.viewCounts[dataSourceId] ?? 0;
@@ -104,32 +103,7 @@ export function DatabaseDataSourcesPanel({
       message: t("databaseView:dataSourceTrashTitle", { title }), detail: t("databaseView:dataSourceTrashDetail", { count: views }),
       confirmLabel: t("databaseView:dataSourceTrashConfirm"), cancelLabel: t("common:actions.cancel"), danger: "filled",
     })) return;
-    await run(async () => {
-      if (!await surface.trash(dataSourceId)) return;
-      const message = t("databaseView:dataSourceTrashed", { title });
-      const key = offerTrashBack(dataSourceId, message);
-      toast?.notify(message, "default",
-        { label: t("databaseView:undo"), onClick: () => stepBackNativeEditorCommand(key, () => { void surface.restore(dataSourceId); }) });
-    });
-  }
-
-  // A source sent to the trash is a step of the page's ⌘Z, which brings it
-  // back and ⌘⇧Z sends again; the notice's "실행 취소" is the page's ⌘Z: it
-  // takes back the page's latest step, the trash or what was done after it
-  // (a title typed meanwhile goes, the source staying in the trash). Where
-  // the page keeps no history, the notice brings the source back itself.
-  // Brought back, its notice goes.
-  function offerTrashBack(dataSourceId: string, message: string) {
-    const user = surface.session?.user.id;
-    const scope = user ? `${surface.workspaceId}/${surface.pageId}/${user}` : null;
-    const key = `data-source-trash:${dataSourceId}:${newId()}`;
-    const step = async (forward: boolean) => {
-      const done = forward ? await surface.trash(dataSourceId) : await surface.restore(dataSourceId);
-      if (done && !forward) toast?.dismissMessage(message);
-      return done;
-    };
-    if (scope) recordCommittedNativeEditorCommand(scope, key, step);
-    return key;
+    await run(() => sendToTrash(dataSourceId, title));
   }
 
   function sourceMenu(dataSourceId: string): SidebarMenuRow[] {
@@ -138,8 +112,8 @@ export function DatabaseDataSourcesPanel({
         setMenuFor(null);
         void copyNotice(dataSourceId, t("databaseView:dataSourceIdCopied", { name: titleOf(dataSourceId) }));
       } };
-    // A reader copies the source's ID and nothing more.
-    if (surface.readOnly) return [copy];
+    // A reader copies the source's ID and nothing more, and so does who edits the database alone.
+    if (surface.readOnly || !surface.sourcesLeave) return [copy];
     // Its row, with no "›" at its end, opens the page picker at the menu's
     // start side by the row.
     const move: SidebarMenuRow = { key: "move", label: t("databaseView:moveDataSourceToMenu"), icon: <MoveIcon size="regular" />,
@@ -178,21 +152,23 @@ export function DatabaseDataSourcesPanel({
     // the picker stayed up while the server moved it); a refusal says why.
     void run(async () => {
       setNotice(labels.dataSourceMoving);
+      const command = startSourceStep(surface, "move", dataSourceId);
       const moved = await surface.move(dataSourceId, { pageId: destination.id, moveViews: answer === "views" });
       if (moved?.status !== "moving") setNotice("");
-      if (moved?.status !== "moved") return;
+      if (moved?.status !== "moved") return command.fail();
       const message = destination.kind === "database" ? t("databaseView:dataSourceMovedTo", { title })
         // A page's new database goes by the source's name, "새 데이터베이스" while it has none.
         : t("databaseView:dataSourceMovedToPage", { title: dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)),
           page: pageNames.title(destination) });
-      const back = offerMoveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
+      const back = moveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
         : { fromDatabaseId: moved.databaseId, index, viewId: moved.viewId });
-      toast?.notify(message, "default", [
+      if (!command.asked) toast?.notify(message, "default", [
         // A database a page's body holds opens as its own page, a page or a full-page database as itself.
         { label: t("databaseView:dataSourceMovedGo"), onClick: () => pushRoute(destination.kind === "database" && destination.parentId
           && !pages?.some(({ id }) => id === destination.id) ? inlineDatabaseFullPageHref(destination.parentId, destination.id) : pageHref(destination.id)) },
-        { label: t("databaseView:undo"), onClick: () => stepBackNativeEditorCommand(back.key, () => { void back.own(); }) },
+        { label: t("databaseView:undo"), onClick: () => stepBackNativeEditorCommand(command.key, () => { void back(false); }) },
       ]);
+      command.land(back);
     });
   }
 
@@ -202,12 +178,9 @@ export function DatabaseDataSourcesPanel({
   // notice's "실행 취소" is the page's ⌘Z, as the trash's is: it takes back
   // the page's latest step, the move or what was done after it (a title typed
   // meanwhile goes, the source staying where it went). Where the page keeps
-  // no history, the notice takes the move back itself (`own`). Taken back,
+  // no history, the notice takes the move back itself. Taken back,
   // its notice goes.
-  function offerMoveBack(dataSourceId: string, message: string, back: Parameters<typeof surface.moveBack>[1] | null) {
-    const user = surface.session?.user.id;
-    const scope = user ? `${surface.workspaceId}/${surface.pageId}/${user}` : null;
-    const key = `data-source-move:${dataSourceId}:${newId()}`;
+  function moveBack(dataSourceId: string, message: string, back: Parameters<typeof surface.moveBack>[1] | null) {
     let undone = false;
     const refuse = async () => {
       // Asked once the press on the notice has closed the open settings and
@@ -217,7 +190,7 @@ export function DatabaseDataSourcesPanel({
         confirmLabel: t("databaseView:dataSourceMoveNotAllowedOk"), cancelLabel: null });
       return false;
     };
-    const step = async (forward: boolean) => {
+    return async (forward: boolean) => {
       if (forward || undone) return false;
       if (!back) return refuse();
       const status = await surface.moveBack(dataSourceId, back);
@@ -228,8 +201,6 @@ export function DatabaseDataSourcesPanel({
       toast?.dismissMessage(message);
       return true;
     };
-    if (scope) recordCommittedNativeEditorCommand(scope, key, step);
-    return { key, own: () => step(false) };
   }
 
   if (screen.kind === "link") {

@@ -8,6 +8,7 @@ import {
   type AdministratorServerMoveCounts as Counts,
   type AdministratorServerMoveIn as MoveIn,
   type AdministratorServerMoveOut as MoveOut,
+  type AdministratorServerMoveServiceCount as ServiceCount,
 } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
 import { followAcrossTabs, tellTabs } from "../../lib/followAcrossTabs";
@@ -20,12 +21,13 @@ import styles from "./AdministratorSettingsPage.module.css";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { ReadFailed } from "../ReadFailed";
-import { joinSentences } from "@/lib/sentenceGap";
+import { useServiceDataName } from "./ServiceDataRestore";
+import { joinSentences, together } from "@/lib/sentenceGap";
 import { serverComputerContext } from "@/lib/serverComputer";
 
 // While a move runs, its state is read again this often.
 const STATUS_MS = 2000;
-const COUNTS: (keyof Counts)[] = ["people", "workspaces", "pages", "files", "edits"];
+const COUNTS = ["people", "workspaces", "pages", "files", "edits"] as const satisfies readonly (keyof Counts)[];
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -137,7 +139,7 @@ export function ServerMoveSetting({ session }: {
           <p className={styles.emailProviderMeta}>
             {t("serverMove.movedIn", { address: moveIn.from || t("serverMove.anotherServer"), time: formatTime(moveIn.movedAt) })}
           </p>
-          <CountTable expected={moveIn.expected} actual={moveIn.actual} t={t} />
+          <CountTable expected={moveIn.expected} actual={moveIn.actual} t={t} session={session} />
           <div className={dataStyles.actions}>
             <button type="button" className={styles.secondaryButton} disabled={busy}
               onClick={() => void act(() => api.closeServerMoveIn(session), setMoveIn)} data-server-move-in-dismiss>
@@ -171,12 +173,12 @@ export function ServerMoveSetting({ session }: {
           <p className={styles.emailProviderMeta} role="status">
             {t(moveOut.state === "copying" ? "serverMove.copying" : "serverMove.finishing", { address: moveOut.to })}
           </p>
-          <CountTable expected={moveOut.counts} t={t} />
+          <CountTable expected={moveOut.counts} t={t} session={session} />
         </div>
       ) : !receiving && moveIn.state !== "moved" ? (
         <div className={styles.emailProviderBlock} data-server-move-out={moveOut.state}>
           <div className={styles.organizationSubhead}><span>{t("serverMove.outTitle")}</span></div>
-          {moveOut.state === "failed" ? <p className={dataStyles.live} data-error="true">{t("serverMove.failed")}</p> : null}
+          {moveOut.state === "failed" ? <MoveFailed counts={moveOut.counts} t={t} session={session} /> : null}
           <div className={styles.tunnelFields}>
             <label>
               <span>{t("serverMove.codeLabel")}</span>
@@ -261,20 +263,68 @@ export function ServerMoveSetting({ session }: {
   );
 }
 
-function CountTable({ expected, actual, t }: { expected: Counts; actual?: Counts; t: Translate }) {
+/** A move that stopped, and whose data kept it from beginning: a service whose file can't be read is never moved uncounted. */
+function MoveFailed({ counts, t, session }: { counts: Counts; t: Translate; session: Session }) {
+  const unread = counts.services?.filter((one) => one.unread) ?? [];
+  const serviceName = useServiceDataName(session, unread);
   return (
-    <div className={dataStyles.summary} data-server-move-counts>
-      {COUNTS.map((key) => (
-        <div key={key} className={dataStyles.summaryRow} data-server-move-count={key}>
-          <span>{t(`serverMove.count.${key}`)}</span>
-          <strong>
-            {actual ? (actual[key] === expected[key]
-              ? t("serverMove.countSame", { count: actual[key] })
-              : t("serverMove.countDiffers", { actual: countText(actual[key]), expected: countText(expected[key]) })) : countText(expected[key])}
-          </strong>
-        </div>
-      ))}
-    </div>
+    <p className={dataStyles.live} data-error="true">
+      {joinSentences([unread.length ? t("serverMove.failedUnread", { services: together(unread.map((one) => serviceName(one.service))) }) : "", t("serverMove.failed")].filter(Boolean))}
+    </p>
+  );
+}
+
+/** A service's kinds of what people keep, those either server counted; of one either couldn't count, a line of its own alone. */
+type ServiceLine = { service: string; kind: string; unread?: boolean; sent?: ServiceCount; here?: ServiceCount };
+function serviceLines(expected: Counts, actual: Counts | undefined): ServiceLine[] {
+  const lines = new Map<string, ServiceLine>();
+  const unread = new Set([expected, actual].flatMap((counts) => counts?.services ?? []).filter((one) => one.unread).map((one) => one.service));
+  for (const [side, counts] of [["sent", expected], ["here", actual]] as const) {
+    for (const one of counts?.services ?? []) {
+      const lost = unread.has(one.service), kind = lost ? "" : one.kind, key = `${one.service} ${kind}`;
+      lines.set(key, { service: one.service, kind, unread: lost, ...lines.get(key), [side]: one });
+    }
+  }
+  // One neither side holds any of isn't told of.
+  return [...lines.values()].filter(({ unread: lost, sent, here }) => lost || sent?.count || here?.count);
+}
+
+/**
+ * What the old server counted, against what this one has: of the documents, and of each service by itself. One that couldn't be
+ * counted says so, never that it holds none; where an earlier version sent it without counting its services, that is said, and
+ * what is here of them is shown alone.
+ */
+function CountTable({ expected, actual, t, session }: { expected: Counts; actual?: Counts; t: Translate; session: Session }) {
+  const lines = serviceLines(expected, actual);
+  const serviceName = useServiceDataName(session, lines);
+  const uncounted = Boolean(actual) && !expected.servicesCounted;
+  const said = (sent: number, here: number | undefined) => here === undefined ? countText(sent) : here === sent
+    ? t("serverMove.countSame", { count: here }) : t("serverMove.countDiffers", { actual: countText(here), expected: countText(sent) });
+  const serviceSaid = ({ unread, sent, here }: ServiceLine) => {
+    if (unread) return t("serverMove.countUnread");
+    if (uncounted) return countText(here?.count ?? 0);
+    return said(sent?.count ?? 0, actual ? here?.count ?? 0 : undefined);
+  };
+  return (
+    <>
+      <div className={dataStyles.summary} data-server-move-counts>
+        {COUNTS.map((key) => (
+          <div key={key} className={dataStyles.summaryRow} data-server-move-count={key}>
+            <span>{t(`serverMove.count.${key}`)}</span>
+            <strong>{said(expected[key], actual?.[key])}</strong>
+          </div>
+        ))}
+        {lines.map((line) => (
+          <div key={`${line.service} ${line.kind}`} className={dataStyles.summaryRow} data-server-move-service={line.service} data-server-move-kind={line.kind}>
+            {/* The installed apps are what their file holds, by its name. */}
+            <span>{line.kind && line.kind !== "app"
+              ? t("serverMove.serviceCount", { service: serviceName(line.service), kind: t(`serverMove.kind.${line.kind}`, { defaultValue: line.kind }) }) : serviceName(line.service)}</span>
+            <strong>{serviceSaid(line)}</strong>
+          </div>
+        ))}
+      </div>
+      {uncounted ? <p className={styles.emailProviderMeta} data-server-move-uncounted>{t("serverMove.servicesUncounted")}</p> : null}
+    </>
   );
 }
 

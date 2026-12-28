@@ -7,7 +7,9 @@ import { useDragReorder } from "@/lib/useDragReorder";
 import type { DbProperty, Page, SelectOption } from "@/lib/types";
 import { DotsHorizontal, DragHandleIcon, SlidersIcon, XMarkIcon } from "../icons";
 import { chipStyle, type ColorName, newOptionColor, recoloredOption } from "./colors";
-import { statusGroupForOption, statusGroupLabelKey, synchronizeStatusGroupMembership, type statusGroupColumns } from "./propertyStatusPolicy";
+import { optionsAfterDrop, statusGroupForOption, statusGroupLabelKey, statusHeadId, synchronizeStatusGroupMembership, type statusGroupColumns } from "./propertyStatusPolicy";
+import { pickerFilledFromCell } from "./cellFilledPicker";
+import { useCellPickerHold } from "./cellPickerHold";
 import { CellMenuPortal, CellPickerHostContext } from "./PropertyCellMenu";
 import { PropertySelectOptionEditor } from "./PropertySelectCellView";
 import { PropertyStatusSheet } from "./PropertyStatusSheet";
@@ -21,6 +23,7 @@ import { useDatabasePropertySettings } from "./databasePropertySettings";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
 import { useCellText } from "./cellText";
 import { optionNameTaken, optionNameWithoutCommas, optionRenameChange } from "./optionNameText";
+import { optionIsNamed, optionsFound } from "./optionSearch";
 import { ownWords } from "@/lib/textDirection";
 import { keyCameLast } from "@/lib/lastPress";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
@@ -140,21 +143,8 @@ export function PropertySelectPicker({
     void operations.updateProperty(prop.id, { config: optionsConfig(next, patch) }, context);
   }
   function reorderOption(sourceId: string, targetId: string, side: "before" | "after") {
-    if (!sourceId || !targetId || sourceId === targetId) return;
-    const source = options.find((option) => option.id === sourceId);
-    if (!source || !options.some((option) => option.id === targetId)) return;
-    const next = options.filter((option) => option.id !== sourceId);
-    const targetIndex = next.findIndex((option) => option.id === targetId);
-    if (targetIndex < 0) return;
-    const target = next[targetIndex];
-    const targetGroup = target ? statusGroupForOption(prop.config, target) : undefined;
-    next.splice(
-      targetIndex + (side === "after" ? 1 : 0),
-      0,
-      // One with no color chosen takes its new group's.
-      targetGroup ? { ...source, group: targetGroup.name, ...(source.colorFromGroup ? { color: targetGroup.color } : {}) } : source
-    );
-    updateOptions(next, { optionSort: undefined });
+    const next = optionsAfterDrop(prop.config, options, sourceId, targetId, side);
+    if (next) updateOptions(next, { optionSort: undefined });
   }
   // Options drag within this picker only.
   const pickerId = useId();
@@ -179,11 +169,8 @@ export function PropertySelectPicker({
     if (prop.type === "status" && options.length <= 1) return;
     updateOptions(options.filter((o) => o.id !== id));
   }
-  // What's typed finds an option by its words, or by them without their
-  // commas, the name it would make (optionNameText.ts).
-  const filtered = options.filter((o) =>
-    [q, optionNameWithoutCommas(q)].some((typed) => o.name.toLowerCase().includes(typed.toLowerCase()))
-  );
+  // What's typed finds options, the one named so first, a status's with its group (optionSearch.ts).
+  const filtered = optionsFound(options, q, statusGroups.length ? (option) => statusGroupForOption(prop.config, option)?.id : undefined);
   const firstVisibleStatusOptionIds = new Set(
     statusGroups.flatMap((group) => {
       const option = filtered.find(
@@ -195,7 +182,7 @@ export function PropertySelectPicker({
   // What's typed makes an option named without its commas
   // (optionNameText.ts); the field keeps what was typed.
   const newName = optionNameWithoutCommas(q).trim();
-  const exact = options.some((o) => [q.trim().toLowerCase(), newName.toLowerCase()].includes(o.name.toLowerCase()));
+  const exact = options.some((o) => optionIsNamed(o, q));
   // A status's options are added in its settings only, its picker making none
   // and drawing no option "⋯".
   const canCreate = !structureLocked && !status && newName.length > 0 && !exact;
@@ -229,7 +216,7 @@ export function PropertySelectPicker({
               )}
             </span>
           ))}
-          <input {...picker.inputProps} ref={inputRef} className={styles.selectFieldInput} autoFocus={!touch}
+          <input {...picker.inputProps} ref={inputRef} className={styles.selectFieldInput} data-cell-picker-search="" autoFocus={!touch && !pickerFilledFromCell(triggerRef.current)}
             placeholder={selected.length ? undefined : t("propertyCell:searchOptionsAria")}
             onKeyDown={(event) => {
               // Backspace in an empty field takes the last chosen option back.
@@ -258,7 +245,7 @@ export function PropertySelectPicker({
             return (
             <Fragment key={o.id}>
               {statusGroup && firstVisibleStatusOptionIds.has(o.id) && (
-                <div className={styles.statusGroupLabel} role="presentation">
+                <div className={styles.statusGroupLabel} role="presentation" {...optionReorder.head(statusHeadId(statusGroup.id))}>
                   {groupKey ? t(`propertyCell:${groupKey}`) : statusGroup.name}
                 </div>
               )}
@@ -361,7 +348,7 @@ export function PropertySelectPicker({
     : q.trim() && filtered.length === 0 ? t("propertyCell:noOptionsFound") : t("propertyCell:selectOption");
   if (touch && status) {
     return <PropertyStatusSheet prop={prop} options={options} groups={statusGroups} label={ariaLabel} sheetRef={popoverRef}
-      onChoose={toggle} onEditProperty={editProperty ?? undefined} onClose={() => closeMenu(true)} after={<PickerOpened />} />;
+      onChoose={toggle} onEditProperty={editProperty ?? undefined} onClose={() => closeMenu(true)} after={<PickerOpened triggerRef={triggerRef} />} />;
   }
   if (touch) {
     return (
@@ -371,7 +358,7 @@ export function PropertySelectPicker({
           <PhoneSheetGroup label={heading ?? undefined}>{list}</PhoneSheetGroup>
           {after}
         </PhoneSheet>
-        <PickerOpened />
+        <PickerOpened triggerRef={triggerRef} />
       </TouchSheetLayout>
     );
   }
@@ -400,9 +387,10 @@ export function PropertySelectPicker({
 // The keys a picker's list takes from its search while it holds the focus (a press's pick).
 const PICKER_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"]);
 
-/** Tells a table's selection that a picker is open, as CellMenuPortal does. */
-export function PickerOpened(): ReactNode {
+/** Tells a table's selection that a picker is open and holds its cell's row, as CellMenuPortal does: a phone's sheet's, a formula's editor's. */
+export function PickerOpened({ triggerRef }: { triggerRef?: RefObject<Element | null> }): ReactNode {
   const host = useContext(CellPickerHostContext);
   useEffect(() => host?.opened(), [host]);
+  useCellPickerHold(triggerRef);
   return null;
 }

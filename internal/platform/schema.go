@@ -1,6 +1,9 @@
 package platform
 
-import "leafen.org/leafen/internal/delivery"
+import (
+	"leafen.org/leafen/internal/delivery"
+	"leafen.org/leafen/internal/outbound"
+)
 
 // platform.db's tables, made and changed one upgrade step each (store.go
 // opens the file and takes the steps it lacks).
@@ -377,4 +380,18 @@ var steps = []string{`
 	stepLocations,
 	// Whose account was deleted while each app's data was kept (takeout_people.go).
 	stepGonePeople,
+	// Which registration each outside login goes by, and whose account it is (oauth_client.go).
+	stepLoginClients,
+	// Which databases each app hears change for each of its people (follows.go).
+	stepFollows,
+	// Where each person was told each app could send what it sees, as they let it (out_consent.go).
+	stepOutTold,
+	// How often an app read the same place, on one line of its record (relay_record.go).
+	stepRelayTimes,
+	// The short address of each public endpoint opened (endpoint_short.go).
+	stepEndpointShort,
+	// The paths recorded before a part that may be a secret was hidden in them (relay_record.go).
+	outbound.HidePathsKept("relay_calls"),
+	// The webhook addresses people give Leafen for each app to send to (hook_addresses.go).
+	stepHookAddresses,
 }

@@ -111,19 +111,22 @@ type notionMigrationEstimateParts struct {
 // plan moves, in the person's language.
 func notionMigrationEstimateOf(parts notionMigrationEstimateParts, language string) notionMigrationEstimate {
 	rows := float64(parts.rows)
-	blocksPerRow, nestedPerRow, markdownPerRow := notionMigrationUnsampledRowBlocks, notionMigrationUnsampledRowNested, 0.0
+	blocksPerRow, nestedPerRow, markdownPerRow := notionMigrationUnsampledRowBlocks, notionMigrationUnsampledRowNested, 1.0
+	if parts.bundle {
+		markdownPerRow = 0
+	}
 	if parts.counts.SampledRows > 0 {
 		blocksPerRow = float64(parts.counts.SampledRowBlocks) / float64(parts.counts.SampledRows)
 		nestedPerRow = float64(parts.counts.SampledRowNested) / float64(parts.counts.SampledRows)
 		markdownPerRow = float64(parts.counts.SampledRowMarkdown) / float64(parts.counts.SampledRows)
 		blocksPerRow += notionMigrationInnerBlocksPerRow(parts.counts, nestedPerRow)
 	}
-	// The scan's requests hold the Markdown reads of pages with plain
-	// headings (notionMigrationScanHeadings), which the run makes again.
+	// The scan's requests hold the Markdown reads of its pages
+	// (scanNotionMigrationNotGiven), which the run makes again.
 	scanned := float64(parts.counts.Requests)
 	// What its nested blocks hold again: as many requests more, and twice as
-	// many at the longer end; and a row's Markdown, read once where its body
-	// has a plain heading Notion calls childless (notion_migration_scan_sample.go).
+	// many at the longer end; and a row's Markdown, read once where it has
+	// blocks (notion_migration_scan_sample.go).
 	readFew := scanned + rows*(1+markdownPerRow+nestedPerRow*2)
 	// Deeper than that, and rows in Notion's trash, which the run brings too.
 	readMany := scanned*1.2 + rows*(1.2+markdownPerRow+nestedPerRow*4)
@@ -247,29 +250,19 @@ func notionMigrationRoundStep(minutes float64) int {
 
 // notionMigrationDuration says a time in minutes as a person says it.
 func notionMigrationDuration(language string, minutes int) string {
-	hours, rest := minutes/60, minutes%60
-	if language == accountLanguageKo {
-		switch {
-		case hours == 0:
-			return fmt.Sprintf("%d분", minutes)
-		case rest == 0:
-			return fmt.Sprintf("%d시간", hours)
-		}
-		return fmt.Sprintf("%d시간 %d분", hours, rest)
-	}
-	plural := func(count int, one string) string {
-		if count == 1 {
-			return "1 " + one
-		}
-		return fmt.Sprintf("%d %ss", count, one)
-	}
-	switch {
+	return notionMigrationDurationSaid(minutes).in(language)
+}
+
+// notionMigrationDurationSaid is that for a notice, which says it in each language.
+func notionMigrationDurationSaid(minutes int) saidWords {
+	switch hours, rest := minutes/60, minutes%60; {
 	case hours == 0:
-		return plural(minutes, "minute")
+		return saysMinutes(minutes)
 	case rest == 0:
-		return plural(hours, "hour")
+		return saysHours(hours)
+	default:
+		return saysHoursMinutes(saysHours(hours), saysMinutes(rest))
 	}
-	return plural(hours, "hour") + " " + plural(rest, "minute")
 }
 
 // notionMigrationDurationRange says a range of minutes, or one time when

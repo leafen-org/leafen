@@ -9,6 +9,7 @@ import { takeDomSelection } from "@/lib/tiptapDomSelection";
 import { getEditable } from "./focus";
 import { independentTiptapEditor, nativeTiptapEditorAround, pageBodyEditorBeside } from "./nativeTiptapFocus";
 import { mergeOptions } from "./nativeTiptapJoinTargets";
+import { revealPlace } from "./nativeTiptapLineKeys";
 import {
   bodyPartHolds, bodyStart, caretInTitle, chooseDownIntoBody, chooseInTitleOnly, chooseUpIntoTitle, clearTitleBodyChoice, moveTitleEnd,
   removeTitleBodyChoice, titleBodyChosen, titleEnd,
@@ -76,7 +77,9 @@ function chooseUp(body: Editor, event: KeyboardEvent) {
   const title = titleAbove(body);
   if (!title) return false;
   const x = view.coordsAtPos(selection.head).left, end = titleEnd(title);
-  return chooseUpIntoTitle(body, title, home ? 1 : placeAt(title.view, x, lineMiddle(title.view, end)) ?? end, x);
+  if (!chooseUpIntoTitle(body, title, home ? 1 : placeAt(title.view, x, lineMiddle(title.view, end)) ?? end, x)) return false;
+  if (home) revealPlace(title.view, 1);
+  return true;
 }
 
 /** Shift with a key over words chosen across the title and the body: true when it moved them. */

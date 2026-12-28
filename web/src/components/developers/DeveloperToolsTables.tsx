@@ -29,7 +29,7 @@ import { PersonalAccessTokenRowMenu } from "./DeveloperTokenRowMenu";
 import styles from "./DeveloperTools.module.css";
 import shared from "./DeveloperTokenTables.module.css";
 import { listed } from "@/lib/sentenceGap";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
 
@@ -55,7 +55,7 @@ function ListBar({ query, onQuery, action, filter }: { query: string; onQuery(va
         <input ref={inputRef} className={styles.search} value={query} placeholder={t("developerTools.search")}
           aria-label={t("developerTools.search")} onChange={(event) => onQuery(event.target.value)}
           onBlur={() => { if (!query) setSearching(false); }}
-          onKeyDown={(event) => { if (event.key === "Escape") { onQuery(""); setSearching(false); } }} />
+          onKeyDown={(event) => { if (fieldEscape(event)) { onQuery(""); setSearching(false); } }} />
       ) : (
         <button type="button" className={styles.icon} aria-label={t("developerTools.search")} onClick={() => setSearching(true)}>
           <Search size="regular" aria-hidden="true" />

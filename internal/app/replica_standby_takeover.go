@@ -7,10 +7,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/benbjohnson/litestream"
 )
 
 // A standby taking the replica over (replica_standby.go): the primary's
@@ -42,35 +42,9 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 	// lost; one that doesn't answer in time is taken over as it stands.
 	var ready replicaHandoverReady
 	if session.primary.Holder != "" && session.watch.still(time.Now()) < replicaPauseAfter {
-		nonce, err := randomHex(16)
-		if err != nil {
+		var err error
+		if ready, err = session.askHandover(ctx); err != nil {
 			return err
-		}
-		// An answer left from an earlier asking goes first: what comes after
-		// answers this one, carrying its nonce, or none from a primary of a
-		// version before nonces (a pair updates the standby first).
-		if err := store404(session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaHandoverReadyName))); err != nil {
-			return err
-		}
-		if err := writeReplicaJSON(session.store, replicaHandoverName, replicaHandover{Holder: session.holder, Nonce: nonce}); err != nil {
-			return err
-		}
-		for deadline := time.Now().Add(replicaHandoverWait); time.Now().Before(deadline); {
-			// Let go while it asks, it takes nothing over.
-			if err := session.stillPaired(); errors.Is(err, errStandbyDismissed) {
-				return err
-			}
-			answer := replicaHandoverReady{}
-			if present, err := readReplicaJSON(session.store, replicaHandoverReadyName, &answer); err == nil && present &&
-				answer.Holder == session.primary.Holder && (answer.Nonce == nonce || answer.Nonce == "") {
-				ready = answer
-				break
-			}
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Second):
-			}
 		}
 	}
 	previous, err := standbyPredecessor(session)
@@ -79,7 +53,9 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 	}
 	// What the primary hadn't sent by now is on its disk alone; it sends it
 	// once this server has taken over, while it runs (replica_left_behind.go).
-	left := replicaFilesLeft{}
+	// Of the databases' changes one of an earlier version doesn't say it.
+	left, taken := replicaFilesLeft{}, session.takenFrom()
+	untold := ready.TXID == 0 && taken.untold()
 	if ready.TXID == 0 {
 		left = session.primaryWaiting()
 	}
@@ -95,24 +71,8 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 		return err
 	}
 	_ = forgetHandover(session.store)
-	// Follow on until the handed-over transactions are here — the
-	// documents' database's and each service's file's — or, from a primary
-	// that didn't answer, long enough for it to read the new owner.
-	wait, step := standbyFinalWait, standbyFinalWait
-	if ready.TXID > 0 {
-		wait, step = replicaHandoverWait, 250*time.Millisecond
-	}
-	followed := filepath.Join(session.folder, dataDatabaseFile)
-	for deadline := time.Now().Add(wait); time.Now().Before(deadline); {
-		if txid, err := litestream.ReadTXIDFile(followed); err == nil && ready.TXID > 0 && uint64(txid) >= ready.TXID &&
-			session.servicesFollowedTo(ctx, app, ready.Services) {
-			break
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(step):
-		}
+	if err := session.followToLast(ctx, ready); err != nil {
+		return err
 	}
 	session.cancel()
 	if err := <-session.done; err != nil && !errors.Is(err, context.Canceled) {
@@ -183,8 +143,12 @@ func (runner *replicationRunner) takeOver(ctx context.Context, session *standbyS
 		Kind:    restoreKindRestore, Phase: restorePhaseReady, Snapshot: standbySnapshotPrefix + now.UTC().Format("20060102T150405Z"),
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true, Handed: handed,
 	}, func() error {
-		return writeRestoreFile(work, standbyTakeoverName, map[string]any{"at": now.UnixMilli(), "from": session.primary.Origin, "reach": session.primary.Reach,
-			"leftFiles": left.Files, "leftBytes": left.Bytes, "leftBy": scheduledBackupWriterNamed(previous.Holder)})
+		note := map[string]any{"at": now.UnixMilli(), "from": session.primary.Origin, "reach": session.primary.Reach,
+			"leftFiles": left.Files, "leftBytes": left.Bytes, "leftBy": scheduledBackupWriterNamed(previous.Holder)}
+		if untold {
+			note["untold"] = takeoverUntold{Version: taken.Version, AsOf: projectReplicaReaches(lacks.asOf)}
+		}
+		return writeRestoreFile(work, standbyTakeoverName, note)
 	}); err != nil {
 		return err
 	}
@@ -241,6 +205,11 @@ func announceTakeover(app core.App) {
 		return
 	}
 	recordStandbyTakeoverAudit(app, takeoverFrom(takeover))
+	untold := takeoverUntoldOf(takeover)
+	if untold != nil {
+		at, _ := takeover["at"].(float64)
+		notifyAdministratorsOfServer(app, takeoverUntoldActivityPrefix, strconv.FormatInt(int64(at), 10), untold.Version, "", "/server/restore", false)
+	}
 	settings, err := loadAdministratorSettings(app)
 	if err != nil || !notificationEmailConfigured(settings) { // dropped read: a mail only; unread, none is sent this time and the takeover stands
 		return
@@ -250,15 +219,21 @@ func announceTakeover(app core.App) {
 		var subject, body string
 		if language == accountLanguageKo {
 			subject = "리펜 예비 서버로 전환했습니다"
-			body = "주 서버" + takeoverMailOrigin("", from) + "가 응답하지 않아 예비 서버로 전환했습니다. 마지막 몇 초의 변경이 빠졌을 수 있습니다.\r\n" +
-				"옛 주 서버는 다시 켜져도 변경을 받지 않습니다. 서버 관리 → 예비 서버에서 새 예비 서버를 추가하세요.\r\n"
+			body = "주 서버" + takeoverMailOrigin("", from) + "가 응답하지 않아 예비 서버로 전환했습니다. 마지막 몇 초의 변경이 빠졌을 수 있습니다.\r\n"
+			if untold != nil {
+				body += takeoverUntoldMail(app, untold, recipient, true)
+			}
+			body += "옛 주 서버는 다시 켜져도 변경을 받지 않습니다. 서버 관리 → 예비 서버에서 새 예비 서버를 추가하세요.\r\n"
 			if left.Files > 0 {
 				body += fmt.Sprintf("파일 %d개는 전환할 때까지 다 오지 못해 옛 주 서버에만 있습니다. 옛 주 서버를 켜 두면 이 서버로 마저 옵니다.\r\n", left.Files)
 			}
 		} else {
 			subject = "Leafen’s standby server took over"
-			body = "The primary" + takeoverMailOrigin(" ", from) + " stopped answering, so the standby took over. Changes from the last few seconds may be missing.\r\n" +
-				"The old primary takes no changes if it comes back. Pair a new standby in Server admin → Standby server.\r\n"
+			body = "The primary" + takeoverMailOrigin(" ", from) + " stopped answering, so the standby took over. Changes from the last few seconds may be missing.\r\n"
+			if untold != nil {
+				body += takeoverUntoldMail(app, untold, recipient, false)
+			}
+			body += "The old primary takes no changes if it comes back. Pair a new standby in Server admin → Standby server.\r\n"
 			if left.Files == 1 {
 				body += "One file hadn’t come over by then and is on the old primary alone. It follows while the old primary runs.\r\n"
 			} else if left.Files > 1 {

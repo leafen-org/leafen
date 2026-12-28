@@ -1,4 +1,5 @@
 import { api } from "@/api";
+import { viewsOnScreen } from "@/components/database/viewsOnScreen";
 import type { Session } from "@/types";
 import type {
   WorkspaceExportCurrentJobResult,
@@ -6,6 +7,7 @@ import type {
   WorkspaceExportJob,
   WorkspaceExportJobResult,
   WorkspaceExportScope,
+  WorkspaceExportViews,
 } from "@/workspaceExportWire.generated";
 import { newId } from "@/lib/ids";
 import { startRefused } from "./startRefused";
@@ -62,12 +64,25 @@ function sameOptions(
   );
 }
 
+/** What tells one export's views from another's in the little the browser keeps of a start (FNV-1a, twice over). */
+function workspaceExportViewsMark(views: WorkspaceExportViews | undefined) {
+  if (!views) return undefined;
+  const text = JSON.stringify(views);
+  let first = 0x811c9dc5, second = 0x01000193;
+  for (let index = 0; index < text.length; index += 1) {
+    first = Math.imul(first ^ text.charCodeAt(index), 0x01000193);
+    second = Math.imul(second ^ text.charCodeAt(index), 0x5bd1e995);
+  }
+  return `${text.length.toString(36)}-${(first >>> 0).toString(36)}-${(second >>> 0).toString(36)}`;
+}
+
 function sameStartIntent(
   remembered: RememberedWorkspaceExportStartIntent,
-  input: StartWorkspaceExportInput,
+  input: StartWorkspaceExportInput & { viewsMark?: string },
 ) {
   return (
     remembered.format === input.format
+    && remembered.viewsMark === input.viewsMark
     && sameScope(remembered.scope, input.scope)
     && sameOptions(remembered.options, input.options)
   );
@@ -76,18 +91,20 @@ function sameStartIntent(
 function workspaceExportStartIntent(
   actorId: string,
   input: StartWorkspaceExportInput,
+  viewsMark: string | undefined,
 ) {
   const scope = normalizedScope(input.scope);
   const remembered = readRememberedWorkspaceExportStartIntent(
     actorId,
     input.workspaceId,
   );
-  if (remembered && sameStartIntent(remembered, { ...input, scope })) return remembered;
+  if (remembered && sameStartIntent(remembered, { ...input, scope, viewsMark })) return remembered;
   const intent = {
     requestId: newId(),
     format: input.format,
     scope: { ...scope },
     options: { ...input.options },
+    ...(viewsMark ? { viewsMark } : {}),
   };
   rememberWorkspaceExportStartIntent(actorId, input.workspaceId, intent);
   return intent;
@@ -151,13 +168,17 @@ export function createWorkspaceExportService(transport: WorkspaceExportTransport
 
   return {
     async start(session: Session, input: StartWorkspaceExportInput) {
-      const intent = workspaceExportStartIntent(session.user.id, input);
+      // An export that says whether databases go out by their first view shows
+      // the current ones as this person's screen does.
+      const views = input.options.defaultDatabaseViews === false ? viewsOnScreen(session.user.id) : undefined;
+      const intent = workspaceExportStartIntent(session.user.id, input, workspaceExportViewsMark(views));
       // Refused by the server, the export began nothing and its intent goes (startRefused.ts).
       const started = await transport.startWorkspaceExport(session, input.workspaceId, {
         requestId: intent.requestId,
         format: input.format,
         scope: input.scope,
         options: input.options,
+        ...(views ? { views } : {}),
       }).catch((error: unknown) => {
         if (startRefused(error)) clearRememberedWorkspaceExportStartIntent(session.user.id, input.workspaceId, intent.requestId);
         throw error;

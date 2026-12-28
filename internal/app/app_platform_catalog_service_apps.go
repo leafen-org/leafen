@@ -13,6 +13,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/applisting"
 )
 
 // A schema 2 index lists both kinds of Leafen apps in one list (the
@@ -123,7 +124,7 @@ func appServiceAppsInstalled(ctx context.Context) map[string]string {
 // whether a service that installs them answers at all.
 func appPlatformInstalls(ctx context.Context) (map[string]string, bool) {
 	installed, platform := map[string]string{}, false
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.AppsInstalled != nil && serviceAnswers(ctx, service) {
 			platform = true
 			for id, version := range service.AppsInstalled(ctx) {
@@ -248,7 +249,7 @@ func catalogServicePackage(ctx context.Context, app core.App, catalogID, appID s
 		return account.CatalogPackage{}, err
 	}
 	listed := account.CatalogPackage{ID: entry.ID, Version: entry.Version, KeyFingerprint: entry.KeyFingerprint, Digest: entry.Digest,
-		SHA256: entry.Package.SHA256, Catalog: catalog.Name, Official: catalog.Kind == "official"}
+		SHA256: entry.Package.SHA256, Catalog: catalog.Name, Official: catalog.Kind == "official", Repo: applisting.RepoName(entry.Repo)}
 	if entry.newest != nil {
 		listed.NewerVersion, listed.NewerNeeds = entry.newest.Version, entry.newest.MinLeafen
 	}

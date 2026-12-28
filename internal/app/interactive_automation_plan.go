@@ -22,6 +22,9 @@ type interactiveAutomationSource struct {
 	TriggerDatabaseID   string
 	TriggerRowID        string
 	TriggerSnapshotJSON string
+	// Label is a database button's name as its cells show it now, where its
+	// document's own may be the one it had as its steps were saved.
+	Label string
 	// ActorID is who set off a database automation; it runs with another's
 	// rights (databaseAutomationEvaluationCandidate.RunnerID).
 	ActorID string
@@ -37,6 +40,8 @@ type interactiveAutomationProperty struct {
 	// Trashed is a property in its database's Deleted properties, which a
 	// step leaves as it is (automationStepProperty).
 	Trashed bool `db:"trashed"`
+	// Config is the settings of a property that holds options, and of no other.
+	Config string `db:"config"`
 }
 
 type interactiveAutomationRowValue struct {
@@ -89,6 +94,10 @@ type interactiveAutomationPlan struct {
 	interactiveAutomationStepResults
 	// The pages its relation values name (interactive_automation_relations.go).
 	interactiveAutomationRelationTargets
+	// The options its values name (interactive_automation_options.go), and
+	// whether one named none, which left its page's property as it was.
+	options  interactiveAutomationOptions
+	leftAsIs bool
 	// pageID is the page the run belongs to, and databasePages the page
 	// holding each database its actions read or write.
 	pageID        string
@@ -159,10 +168,11 @@ func loadInteractiveAutomationSource(
 
 	var row struct {
 		ID     string `db:"id"`
+		Name   string `db:"name"`
 		Config string `db:"config"`
 	}
 	err := app.DB().NewQuery(`
-		SELECT [[property]].[[id]], [[property]].[[config]]
+		SELECT [[property]].[[id]], [[property]].[[name]], [[property]].[[config]]
 		FROM {{leafen_database_properties}} [[property]]
 		JOIN {{leafen_database_rows}} [[row]]
 			ON [[row]].[[id]] = {:rowId}
@@ -189,8 +199,12 @@ func loadInteractiveAutomationSource(
 	if json.Unmarshal([]byte(row.Config), &config) != nil || len(config.Document) == 0 {
 		return interactiveAutomationSource{}, automationRefused("the button property has no steps yet: give it a button document first")
 	}
+	settings := map[string]any{}
+	if err := json.Unmarshal([]byte(row.Config), &settings); err != nil {
+		return interactiveAutomationSource{}, err
+	}
 	return interactiveAutomationSource{
-		Kind: locator.Kind, ID: locator.sourceID(), Document: config.Document,
+		Kind: locator.Kind, ID: locator.sourceID(), Document: config.Document, Label: databaseButtonShownLabel(row.Name, settings),
 		TriggerDatabaseID: locator.DatabaseID, TriggerRowID: locator.RowID,
 	}, nil
 }
@@ -223,6 +237,7 @@ func planInteractiveAutomationActions(
 		},
 		Outcomes: []interactiveAutomationOutcome{},
 		formulas: newInteractiveAutomationFormulas(app, authorization, source, executionTime),
+		options:  interactiveAutomationOptions{properties: properties},
 		pageID:   authorization.Page.Id, databasePages: map[string]string{},
 	}
 	for _, property := range properties {
@@ -333,7 +348,8 @@ func interactiveAutomationPropertiesOf(app core.App, owner string, databaseIDs [
 	}
 	rows := []interactiveAutomationProperty{}
 	if err := app.DB().NewQuery(`SELECT [[property]].[[id]], [[property]].[[data_source_id]], [[property]].[[type]], [[source]].[[page_id]],
-			NOT ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + ` AS [[trashed]]
+			NOT ` + databasePropertyNotTrashedSQL("[[property]].[[id]]") + ` AS [[trashed]],
+			CASE WHEN [[property]].[[type]] IN ('select', 'status', 'multi_select') THEN [[property]].[[config]] ELSE '' END AS [[config]]
 		FROM {{leafen_database_properties}} AS [[property]]
 		JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[id]] = [[property]].[[data_source_id]]
 			AND [[source]].[[owner]] = [[property]].[[owner]] AND [[source]].[[page_id]] = [[property]].[[page_id]]

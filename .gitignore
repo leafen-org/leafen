@@ -12,6 +12,10 @@ web/dist/
 web/node_modules/
 **/node_modules/
 *.log
+# The messenger, the drive and the office: repositories of their own inside this one (scripts/apps.sh).
+/leafen-messenger/
+/leafen-drive/
+/leafen-office/
 # Programs built in the source root by a plain go build, for any system.
 /leafen
 /leafen-runner

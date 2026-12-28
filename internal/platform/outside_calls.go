@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -31,7 +32,7 @@ const (
 	relayAnswers    = outbound.MaxResponseBytes
 )
 
-const relayTakes = `It takes {"method", "url", "headers", "body", "bodyBase64"}, with "saveTo" and "bodyFile" for files of the app's, or several without as {"all": […]}.`
+const relayTakes = `It takes {"method", "url", "headers", "body", "bodyBase64", "timeoutSeconds", "redirects"}, with "saveTo" and "bodyFile" for files of the app's or "port" for whether a port is open, or several without files as {"all": […]}.`
 
 // reachOut is what the calls of one run go by.
 type reachOut struct {
@@ -53,12 +54,27 @@ func (service *Service) relayer(run performance, filler *outbound.Credentials, r
 			relayOne
 			All *[]relayOne `json:"all"`
 		}{}
-		if err := json.Unmarshal(payload, &asked); err != nil || asked.All != nil && (asked.URL != "" || asked.any()) {
+		if err := json.Unmarshal(payload, &asked); err != nil || asked.All != nil && (asked.URL != "" || asked.Port || asked.any()) {
 			return nil, saysNo(reasonRequest, "%v: %s", errRelayDenied, relayTakes)
+		}
+		if err := service.goesOut(ctx, run); err != nil {
+			return nil, err
+		}
+		if !asked.any() {
+			var done context.CancelFunc
+			ctx, done = appengine.Waiting(ctx)
+			defer done()
 		}
 		reach, err := service.reachOut(ctx, run, filler, reads)
 		if err != nil {
 			return nil, err
+		}
+		if asked.All == nil && asked.Port {
+			said, err := reach.lookAtPort(ctx, asked.relayOne)
+			if err != nil {
+				return nil, relayNo(err, "")
+			}
+			return json.Marshal(said)
 		}
 		if asked.All == nil && asked.any() {
 			return reach.sendWithFile(ctx, asked.relayOne)
@@ -66,26 +82,22 @@ func (service *Service) relayer(run performance, filler *outbound.Credentials, r
 		if asked.All == nil {
 			response, err := reach.send(ctx, asked.Request)
 			if err != nil {
-				return nil, relayNo(err)
+				return nil, relayNo(err, response.URL)
 			}
 			return json.Marshal(response)
 		}
 		if len(*asked.All) > relayTogether {
 			return nil, saysNo(reasonSize, "One call asks for at most %d addresses.", relayTogether)
 		}
-		together := make([]outbound.Request, 0, len(*asked.All))
-		for _, each := range *asked.All {
-			if each.any() {
-				return nil, saysNo(reasonRequest, "A call that carries a file (saveTo, bodyFile) goes by itself, not among several.")
-			}
-			together = append(together, each.Request)
+		if slices.ContainsFunc(*asked.All, func(each relayOne) bool { return each.any() }) {
+			return nil, saysNo(reasonRequest, "A call that carries a file (saveTo, bodyFile) goes by itself, not among several.")
 		}
-		return json.Marshal(map[string]any{"all": reach.sendAll(ctx, together)})
+		return json.Marshal(map[string]any{"all": reach.sendAll(ctx, *asked.All)})
 	}
 }
 
 // sendAll sends several requests side by side: each one's answer, or its no, in its place.
-func (reach *reachOut) sendAll(ctx context.Context, asked []outbound.Request) []any {
+func (reach *reachOut) sendAll(ctx context.Context, asked []relayOne) []any {
 	answers, places := make([]any, len(asked)), make(chan struct{}, relaySideBySide)
 	together, under := atomic.Int64{}, sync.WaitGroup{}
 	for index, request := range asked {
@@ -94,12 +106,22 @@ func (reach *reachOut) sendAll(ctx context.Context, asked []outbound.Request) []
 			defer guardedExit("a call of several through the relay")
 			places <- struct{}{}
 			defer func() { <-places }()
-			response, err := reach.send(ctx, request)
+			if request.Port {
+				if said, err := reach.lookAtPort(ctx, request); err != nil {
+					answers[index] = relayNo(err, "")
+				} else {
+					answers[index] = said
+				}
+				return
+			}
+			response, err := reach.send(ctx, request.Request)
 			switch {
 			case err != nil:
-				answers[index] = relayNo(err)
+				answers[index] = cutShort(ctx, "leafen_relay", relayNo(err, response.URL))
 			case together.Add(int64(len(response.Body))) > relayAnswers:
-				answers[index] = saysNo(reasonSize, "The answers come to more than %d bytes together: ask for this one by itself.", relayAnswers)
+				no := saysNo(reasonSize, "The answers come to more than %d bytes together: ask for this one by itself.", relayAnswers)
+				no.URL = response.URL
+				answers[index] = no
 			default:
 				answers[index] = response
 			}
@@ -122,10 +144,10 @@ func (service *Service) reachOut(ctx context.Context, run performance, filler *o
 		return nil, saysNo(reasonFailed, "%v: the app's addresses couldn't be read", errRelayFailed)
 	}
 	network, signIn, signing := partOf(app.manifest.Network), service.signIn(app, person), &sync.Mutex{}
-	reach := &reachOut{service: service, run: run, reads: reads, settings: settings, declared: relayedAt(network.Relay, settings)}
+	reach := &reachOut{service: service, run: run, reads: reads, settings: settings, declared: app.manifest.relayedAt(network.Relay, settings)}
 	reach.call = outbound.Call{
 		// What a guest's run reaches is named as the manifest writes it, a setting by its name.
-		Entries: relayedAt(run.reached(network.Relay), settings), Errors: relayErrors, Secrets: secrets,
+		Entries: app.manifest.relayedAt(run.reached(network.Relay), settings), Errors: relayErrors, Secrets: secrets,
 		// One at a time: calls side by side with a login that ran out renew it once.
 		SignIn: func(ctx context.Context, key string) (string, error) {
 			signing.Lock()
@@ -134,8 +156,8 @@ func (service *Service) reachOut(ctx context.Context, run performance, filler *o
 		},
 		Admit: func() (func(), bool) { return relayLimits.Admit(app.manifest.ID, person.UserID, appNow()) },
 		// The web is for people and the app itself: what someone with no account sets going reads none of it.
-		Web:   network.Web && run.kind() != runOfGuest,
-		Owner: outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx),
+		Web: network.Web && run.kind() != runOfGuest, WebHTTP: network.readsHTTP() && run.kind() != runOfGuest,
+		Agent: app.agent(), Owner: outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx), Logins: app.whole.loginsKept(),
 		Leaving: service.leaving(ctx, run),
 		// A person's credentials go only where an entry names them, in a run for them.
 		Mentions: outbound.Mentions, Credential: filler.Fill, Credentials: filler.Values,
@@ -150,22 +172,32 @@ func (reach *reachOut) send(ctx context.Context, request outbound.Request) (outb
 		return outbound.Response{}, saysNo(reasonChanges, "%v: the manifest says this action only reads (reads): it sends %s alone",
 			errRelayDenied, strings.Join(outbound.ReadingMethods, ", "))
 	}
-	address, err := reach.settled(request.URL)
+	call, shut := reach.call, error(nil)
+	address, entry, listed, err := reach.atLine(request.URL)
+	if !listed {
+		address, err = reach.settled(request.URL)
+	}
 	if err != nil {
 		return outbound.Response{}, err
 	}
 	request.URL = address
-	shut := error(nil)
-	if at, err := url.Parse(address); err == nil {
+	if listed {
+		// It goes to that very address, and by nothing else the app may do.
+		call.Entries, call.Web = []outbound.Entry{entry}, false
+	} else if at, err := url.Parse(address); err == nil {
 		if _, reached := outbound.EntryFor(reach.call.Entries, at); !reached {
 			_, declared := outbound.EntryFor(reach.declared, at)
 			if reach.run.kind() == runOfGuest && (declared || partOf(app.manifest.Network).Web) {
 				return outbound.Response{}, saysNo(reasonGuests, "What someone with no account sets going reaches only the addresses named beside it (reaches).")
 			}
-			shut = reach.keptShut(at, request.Method)
+			shut = app.keptShutAt(at, request.Method, reach.settings)
 		}
 	}
-	response, record, err := outbound.Do(ctx, reach.call, request)
+	response, record, err := outbound.Do(ctx, call, request)
+	if refused := (*outbound.Refused)(nil); shut == nil && errors.As(err, &refused) && refused.Cause == outbound.CauseHTTP && !call.WebHTTP && call.Web {
+		// Asked for, or sent on to, by http, which the administrator keeps closed.
+		shut = app.keptShut("network.webHttp")
+	}
 	if shut != nil && errors.Is(err, errRelayDenied) {
 		err = shut
 	}
@@ -176,11 +208,10 @@ func (reach *reachOut) send(ctx context.Context, request outbound.Request) (outb
 	return response, err
 }
 
-// keptShut is the no of an address the manifest asks for by a part the
+// keptShutAt is the no of an address the manifest asks for by a part the
 // administrator keeps closed, nil for one it doesn't ask for.
-func (reach *reachOut) keptShut(at *url.URL, method string) error {
-	app := reach.run.app
-	if _, asked := outbound.EntryFor(relayedAt(partOf(app.whole.Network).Relay, reach.settings), at); asked {
+func (app *installed) keptShutAt(at *url.URL, method string, settings map[string]string) error {
+	if _, asked := outbound.EntryFor(app.whole.relayedAt(partOf(app.whole.Network).Relay, settings), at); asked {
 		if no := app.keptShut("network.relay"); no != nil {
 			return no
 		}
@@ -213,34 +244,45 @@ func (reach *reachOut) settled(address string) (string, error) {
 }
 
 // relayedAt are relay entries as the relay reads them, one at an address the
-// administrator gives where it is given.
-func relayedAt(relays []relayEntry, settings map[string]string) []outbound.Entry {
-	at := []relayEntry{}
+// administrator gives where it is given, with the certificate to trust there.
+func (manifest Manifest) relayedAt(relays []relayEntry, settings map[string]string) []outbound.Entry {
+	at := []outbound.Entry{}
 	for _, entry := range relays {
-		if key, named := outbound.SettingName(entry.URL); named {
-			if entry.URL = settings[key]; entry.URL == "" {
-				continue
-			}
+		key, named := outbound.SettingName(entry.URL)
+		if named {
+			entry.URL = settings[key]
 		}
-		at = append(at, entry)
+		if entry.URL == "" || named && manifest.setting(key).Type == settingAddresses {
+			// The addresses of a list are called by their numbers alone (atLine).
+			continue
+		}
+		for _, each := range relayedTo([]relayEntry{entry}) {
+			if named {
+				each.Setting, each.Trust = key, manifest.trusted(key, settings)
+			}
+			at = append(at, each)
+		}
 	}
-	return relayedTo(at)
+	return at
 }
 
-// relayNo is a call's no as its worker is told it, by its name.
-func relayNo(err error) *hostNo {
+// relayNo is a call's no as its worker is told it, by its name, with the last
+// address the call was at, "" for one that went to none.
+func relayNo(err error, at string) *hostNo {
 	no, refused := (*hostNo)(nil), (*outbound.Refused)(nil)
 	switch {
 	case errors.As(err, &no):
-		return no
+		told := *no
+		told.URL = at
+		return &told
 	case errors.Is(err, errRelayLimited):
-		return &hostNo{Message: err.Error(), Reason: reasonTooMany, RetryAfter: 60}
+		return &hostNo{Message: err.Error(), Reason: reasonTooMany, RetryAfter: 60, URL: at}
 	case errors.As(err, &refused):
-		return &hostNo{Message: err.Error(), Reason: refused.Why}
+		return &hostNo{Message: err.Error(), Reason: refused.Why, Cause: refused.Cause, URL: at}
 	case errors.Is(err, errRelayDenied):
-		return &hostNo{Message: err.Error(), Reason: reasonNotDeclared}
+		return &hostNo{Message: err.Error(), Reason: reasonNotDeclared, URL: at}
 	}
-	return &hostNo{Message: err.Error(), Reason: reasonFailed}
+	return &hostNo{Message: err.Error(), Reason: reasonFailed, URL: at}
 }
 
 // errLeavingRefused is what an organization's data rules keep from leaving.

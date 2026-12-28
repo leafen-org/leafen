@@ -1,0 +1,18 @@
+{
+  "title": "Bu sunucuya bağlansın mı?",
+  "body": "Bu sunucu, az önce oturum açtığınız hesabı kullanabilecek.",
+  "help": "Yalnızca bu oturum açmayı o sunucuda, bu bilgisayardaki Leafen uygulamasında siz başlattıysanız bağlayın. Başlatmadıysanız İptal'i seçin. Leafen bu bilgisayarda bu sunucuyu bir daha sormaz.",
+  "connect": "Bağla",
+  "cancel": "İptal",
+  "doneTitle": "Leafen'e geri dönebilirsiniz",
+  "doneBody": "{account} hesabı {app} uygulamasına bağlandı.",
+  "doneUnnamed": "Hesabınız {app} uygulamasına bağlandı.",
+  "doneServer": "Sunucu: {server}",
+  "heldTitle": "Hesap seçmek için Leafen'e dönün",
+  "heldBody": "{account} hesabıyla oturum açtınız, ancak {app} başka bir hesaba bağlı. Hangisini kullanacağını Leafen'de seçin.",
+  "heldUnnamed": "{app} uygulamasının bağlı olduğundan başka bir hesapta oturum açtınız. Hangisini kullanacağını Leafen'de seçin.",
+  "failedTitle": "Bağlanmadı",
+  "failedBody": "Nedenini görmek için Leafen'e dönün.",
+  "canceledTitle": "İptal edildi",
+  "canceledBody": "Yeni bir şey bağlanmadı. Bu sayfayı kapatabilirsiniz."
+}

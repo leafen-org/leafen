@@ -20,7 +20,6 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet";
 import { triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 export { fileNameFromUrl };
@@ -166,13 +165,8 @@ export function PropertyFileListItem({
   fileMenuId,
   fileMenuPlacement,
   fileMenuStyle,
-  renamingFileId,
-  renameDraft,
   fileMenuTriggerRef,
   fileActionMenuRef,
-  setRenameDraft,
-  cancelRename,
-  commitRename,
   closeFileMenu,
   toggleFileMenu,
   downloadOne,
@@ -188,13 +182,8 @@ export function PropertyFileListItem({
   fileMenuId: string | null;
   fileMenuPlacement: "above" | "below";
   fileMenuStyle: CSSProperties;
-  renamingFileId: string | null;
-  renameDraft: string;
   fileMenuTriggerRef: MutableRefObject<HTMLButtonElement | null>;
   fileActionMenuRef: MutableRefObject<HTMLDivElement | null>;
-  setRenameDraft: (value: string) => void;
-  cancelRename: () => void;
-  commitRename: (fileId: string) => void;
   closeFileMenu: () => void;
   toggleFileMenu: (fileId: string, trigger: HTMLButtonElement) => void;
   downloadOne: (file: FileAttachment) => Promise<void>;
@@ -203,45 +192,22 @@ export function PropertyFileListItem({
   removeFile: (fileId: string) => void;
 }) {
   const { t } = useTranslation(["propertyCell", "common"]);
-  const isRenaming = renamingFileId === file.id;
-  const picture = isImageAttachment(file) && !isRenaming;
+  const picture = isImageAttachment(file);
   // A file's line: its ⠿, its icon (20px, 10 after the ⠿'s glyph), its name 8
   // after and "⋯"
   // at the end, 28px high, a picture's the picture alone; what
   // it can do is in "⋯". The ⠿, shown on every line, one alone too, drags
   // the file to another place in the value's order (Alt+↑↓ moves it by
-  // one); not while it is renamed.
+  // one).
   return (
     <div className={styles.filesMenuItem} role="listitem" data-image-line={picture ? "true" : undefined} {...reorder.row(file.id)}>
       <span className={styles.fileDragHandle} data-file-drag-handle role="button" tabIndex={-1} aria-label={t("propertyCell:movePage")}
-        {...reorder.handle(file.id, !isRenaming, neighbours)}
+        {...reorder.handle(file.id, true, neighbours)}
         onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.preventDefault(); event.stopPropagation(); }}>
         <DragHandleIcon size="small" aria-hidden="true" />
       </span>
       {picture ? <FileMenuImage file={file} place={place} /> : <FileThumb file={file} className={styles.fileMenuThumb} iconSize="regular" />}
-      {picture ? null : isRenaming ? (
-        <input
-          className={styles.fileRenameInput}
-          autoFocus
-          // Its Tab goes round the list as before, not out of the cell (tableCellEditorTab.ts).
-          data-keeps-tab=""
-          aria-label={t("propertyCell:renameFile", { name: fileNameInLine(file.name) })}
-          value={renameDraft}
-          // The name opens chosen without its extension, as a file manager's rename does.
-          onFocus={(event) => {
-            const dot = event.currentTarget.value.lastIndexOf(".");
-            event.currentTarget.setSelectionRange(0, dot > 0 ? dot : event.currentTarget.value.length);
-          }}
-          onChange={(event) => setRenameDraft(event.target.value)}
-          onBlur={() => commitRename(file.id)}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            if (imeComposing(event)) return;
-            if (fieldEnter(event)) commitRename(file.id);
-            if (event.key === "Escape") cancelRename();
-          }}
-        />
-      ) : <FileMenuText file={file} place={place} />}
+      {picture ? null : <FileMenuText file={file} place={place} />}
       <button
         ref={fileMenuId === file.id ? fileMenuTriggerRef : undefined}
         type="button"

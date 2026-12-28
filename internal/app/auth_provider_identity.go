@@ -41,7 +41,7 @@ func completeAuthProviderSignIn(
 	if _, way, err := authProviderPerson(app, state.Provider, connection, claims); err != nil {
 		return "", err
 	} else if way == "" && claims.Email != "" {
-		asked = askServiceInvitations(context.Background(), app, "", claims.Email)
+		asked = askNewcomerInvitations(context.Background(), app, "", claims.Email)
 		if _, err := findAccountByEmail(app, claims.Email); errors.Is(err, sql.ErrNoRows) {
 			prepared, err := unknownPassword(app, "lap_")
 			if err != nil {
@@ -202,7 +202,8 @@ func findOrCreateAuthProviderUser(app core.App, connection *storedOIDCProvider, 
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	if err := authorizeProviderNewcomer(app, connection, claims, onDomain, asked); err != nil {
+	admission, err := authorizeProviderNewcomer(app, connection, claims, onDomain, asked)
+	if err != nil {
 		return nil, err
 	}
 	users, err := app.FindCollectionByNameOrId("users")
@@ -234,6 +235,9 @@ func findOrCreateAuthProviderUser(app core.App, connection *storedOIDCProvider, 
 	}
 	// The sign-in provider confirmed the address (account_email_proof.go).
 	if err := markAccountEmailProven(app, claims.Email); err != nil {
+		return nil, err
+	}
+	if err := keepProviderNewcomer(app, user.Id, onDomain, admission, asked, time.Now()); err != nil {
 		return nil, err
 	}
 	if err := admitVerifiedEmailInvitations(app, user); err != nil {

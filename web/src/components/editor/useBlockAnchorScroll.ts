@@ -33,18 +33,26 @@ function openedBlockTop(scroller: HTMLElement) {
 }
 
 /**
+ * Scrolls a page to a block on it, one place for every way there: a link, the
+ * address, a search result, a table of contents. `opened`: its page was
+ * opened at it.
+ */
+export function scrollToLinkedBlock(target: HTMLElement, opened = false) {
+  const scroller = pageScrollOf(target), behavior = opened ? "auto" : motionSafeScrollBehavior();
+  if (!scroller) { target.scrollIntoView({ behavior, block: "start", inline: "nearest" }); return; }
+  const rest = opened ? openedBlockTop(scroller) : LINKED_BLOCK_TOP;
+  const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - rest;
+  scroller.scrollTo({ top: Math.max(0, top), behavior });
+}
+
+/**
  * Scrolls a linked block into view and chooses it, leaving a block a link (a
  * reminder's, a block link) opened at chosen until the reader moves on (its
  * selection halo stays); one no editor takes is flashed instead. `opened`:
  * its page was opened at it.
  */
 export function revealLinkedBlock(target: HTMLElement, opened = false) {
-  const scroller = pageScrollOf(target), behavior = opened ? "auto" : motionSafeScrollBehavior();
-  if (scroller) {
-    const rest = opened ? openedBlockTop(scroller) : LINKED_BLOCK_TOP;
-    const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - rest;
-    scroller.scrollTo({ top: Math.max(0, top), behavior });
-  } else target.scrollIntoView({ behavior, block: "start", inline: "nearest" });
+  scrollToLinkedBlock(target, opened);
   const blockId = target.id.replace(/^block-/u, "");
   if (blockId && requestEditorBlockSelection(blockId, false, target)) return;
   target.dataset.commentFlash = "true";

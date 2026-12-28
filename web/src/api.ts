@@ -41,6 +41,8 @@ import {
 import { mcpOAuthOperations, type MCPAuthorizationApprovalInput, type MCPAuthorizationConsent, type MCPAuthorizationRedirect } from "./mcpOAuth";
 import type {
   PublicContentSearchRequest,
+  PublicContentCardsRequest,
+  PublicContentCardsResult,
   PublicContentCheckRequest,
   PublicContentCheckResult,
   PublicContentDiscussionsRequest,
@@ -455,6 +457,10 @@ export const api = {
     input: PublicContentDiscussionsRequest,
     options: { signal?: AbortSignal } = {},
   ) => request<PublicContentDiscussionsResult>(
+    "/public-content",
+    { method: "POST", body: JSON.stringify(input), signal: options.signal },
+  ),
+  publicContentCards: (input: PublicContentCardsRequest, options: { signal?: AbortSignal } = {}) => request<PublicContentCardsResult>(
     "/public-content",
     { method: "POST", body: JSON.stringify(input), signal: options.signal },
   ),

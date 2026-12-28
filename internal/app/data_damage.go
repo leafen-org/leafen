@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -35,14 +36,16 @@ const (
 	dataDamageAgentEvery = 12 * time.Hour
 )
 
-// startDataDamageCheck has the server's files checked behind it, once.
-func startDataDamageCheck(app core.App) {
+// startDataDamageCheck has the server's files checked behind it, once — or
+// those of the services named, turned on since (service_turn_on.go), which a
+// start left closed.
+func startDataDamageCheck(app core.App, among ...string) {
 	serverBackgroundOf(app).run("data files' check", func(ctx context.Context) {
 		if !waitUnlessStopped(ctx, dataDamageCheckAfter) {
 			return
 		}
 		began := time.Now()
-		damaged, err := datafiles.Damaged(ctx, app.DataDir())
+		damaged, err := datafiles.Damaged(ctx, app.DataDir(), among...)
 		if ctx.Err() != nil {
 			return
 		}
@@ -51,7 +54,7 @@ func startDataDamageCheck(app core.App) {
 		if err != nil {
 			app.Logger().Warn("Some of the server's data files couldn't be checked", "error", err)
 		}
-		app.Store().Set(dataDamageStoreKey, damaged)
+		noteDataDamage(app, damaged)
 		for _, damage := range damaged {
 			said := dataDamageSaid(damage)
 			app.Logger().Error(said, "file", damage.Name, "found", strings.Join(damage.Found, "; "))
@@ -59,6 +62,20 @@ func startDataDamageCheck(app core.App) {
 			fmt.Println("Warning: " + said)
 		}
 	})
+}
+
+var dataDamageNoting sync.Mutex
+
+// noteDataDamage keeps what a check found beside what another found of other files.
+func noteDataDamage(app core.App, damaged []datafiles.Damage) {
+	dataDamageNoting.Lock()
+	defer dataDamageNoting.Unlock()
+	for _, before := range dataDamageOf(app) {
+		if !slices.ContainsFunc(damaged, func(each datafiles.Damage) bool { return each.Name == before.Name }) {
+			damaged = append(damaged, before)
+		}
+	}
+	app.Store().Set(dataDamageStoreKey, damaged)
 }
 
 // dataDamageOf is what the check found damaged, none before it has run.

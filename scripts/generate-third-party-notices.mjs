@@ -16,15 +16,17 @@
 // texts come from third-party-notices-licenses.mjs; the parts below are
 // exported for a build that composes an edition of its own from them.
 //
-// Needs web/node_modules, the node_modules of another web app (messenger-web/,
-// drive-web/, office-web/) when it bundles a package the documents' screens don't, and
+// Needs the messenger, the drive and the office in their folders
+// (scripts/apps.sh), web/node_modules, the node_modules of another web app
+// (webApps below) when it bundles a package the documents' screens don't, and
 // the Go module cache.
 //
 //	node scripts/generate-third-party-notices.mjs [--check]
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines, appScreens } from './app-repositories.mjs'
 import { runDirectly } from './run-directly.mjs'
 import { aboutLines, apacheAppendix, goModules, licenseOf, npmPackages, ownModule, problems, section } from './third-party-notices-licenses.mjs'
 import { bundledData, bundledFaces } from './third-party-notices-screen-data.mjs'
@@ -36,7 +38,7 @@ const web = join(product, 'web')
 // platform's frame (platform-web/) bundles no package, only its own code and
 // the shared one, so there is nothing of it to list; with a first package in
 // its dependencies it joins these.
-const webApps = ['web', 'messenger-web', 'drive-web', 'office-web']
+const webApps = ['web', ...appScreens]
 const outputs = { full: join(web, 'notices', 'THIRD-PARTY-NOTICES.txt'), noapps: join(web, 'notices', 'THIRD-PARTY-NOTICES-noapps.txt') }
 const check = process.argv.includes('--check')
 // The packages bundled into every web app's build, each listed once: one
@@ -52,8 +54,10 @@ function screenPackages() {
 }
 
 // The files a build with these tags embeds, as paths in the product: internal/app's, and, where the server
-// program links them, the file preview's and the office's engine packages'.
-const officeEngines = [['catalog-apps/office-editor', 'the office\'s Word, Excel and PowerPoint editors'], ['builtin-apps/hwp-viewer', 'the office\'s Hangul editor']]
+// program links them, the file preview's and the office's engine packages' — asked for by import path, as the
+// office is a module of its own, which a ./ path from here doesn't reach.
+const engineOwners = { 'office-editor': 'the office\'s Word, Excel and PowerPoint editors', 'hwp-viewer': 'the office\'s Hangul editor' }
+const officeEngines = appEngines.map((folder) => [folder, engineOwners[basename(folder)] ?? 'the office'])
 const embeddingPackages = ['internal/app/documentpreview', ...officeEngines.map(([folder]) => folder)]
 export function embeddedFiles(tags) {
   const list = (format, target, ...more) => execFileSync('go', ['list', ...(tags ? ['-tags', tags] : []), ...more, '-f', format, target], {
@@ -61,7 +65,7 @@ export function embeddedFiles(tags) {
   }).split('\n').filter(Boolean)
   const linked = new Set(list('{{.ImportPath}}', './cmd/leafen', '-deps'))
   return new Set(['internal/app', ...embeddingPackages.filter((folder) => linked.has(`${ownModule}/${folder}`))]
-    .flatMap((folder) => list('{{join .EmbedFiles "\\n"}}', `./${folder}`).map((file) => `${folder}/${file}`)))
+    .flatMap((folder) => list('{{join .EmbedFiles "\\n"}}', `${ownModule}/${folder}`).map((file) => `${folder}/${file}`)))
 }
 
 // Libraries a screen the executable carries keeps in a vendor folder — a
@@ -134,7 +138,7 @@ export function officeEngineLibraries(embedded) {
 // fonts, say), which their builds bundle into the screens the program carries.
 export function serviceWebLibraries(apps = webApps.filter((app) => app !== 'web')) {
   return vendoredLibraries(null, apps
-    .map((app) => ({ owner: `the ${app.replace(/-web$/u, '')} screens`, vendor: join(product, app, 'src', 'vendor') })))
+    .map((app) => ({ owner: `the ${basename(app).replace(/-web$/u, '')} screens`, vendor: join(product, app, 'src', 'vendor') })))
 }
 
 // The file preview's libraries, which draw Word, Excel and PowerPoint files.
@@ -202,8 +206,9 @@ export function adaptedProgramCode() {
 }
 
 // What the program's own Go packages carry beside code: PDFium, which the
-// go-pdfium module has as a WebAssembly file with no license but its own, and
-// the font the server draws with; with the app platform (apps), the
+// go-pdfium module has as a WebAssembly file with no license but its own, the
+// font the server draws with, the hands it writes signatures in and the letters
+// of a PDF's Korean, Japanese and Chinese fonts; with the app platform (apps), the
 // JavaScript engine the code it is handed runs in, built from QuickJS and the
 // C library it is built with (internal/hostedjs/quickjs), which a build
 // without apps leaves out.
@@ -212,6 +217,14 @@ export function carriedByProgram(apps = true) {
   return [
     { name: 'PDFium chromium/8111 (https://pdfium.googlesource.com/pdfium: in github.com/klippa-app/go-pdfium, run by internal/pdfpages)', text: text('internal/pdfpages/PDFium-LICENSES.txt') },
     { name: 'Noto Sans KR 2.004 (https://github.com/notofonts/noto-cjk: internal/hangulfont)', text: text('internal/hangulfont/NotoSansKR-LICENSE.txt') },
+    // The hands a typed signature is written in, each file as published, only packed.
+    ...[['Caveat', 'caveat', 'Caveat'], ['Nanum Pen Script', 'nanumpenscript', 'NanumPenScript'], ['Yomogi', 'yomogi', 'Yomogi'], ['Long Cang', 'longcang', 'LongCang']]
+      .map(([name, from, file]) => ({
+        name: `${name} (https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/${from}: leafen-drive/drive/signing/hands)`,
+        text: text(`leafen-drive/drive/signing/hands/${file}-LICENSE.txt`),
+      })),
+    { name: `Adobe's CMap resources (https://github.com/adobe-type-tools/mapping-resources-pdf: Adobe-Korea1-UCS2, Adobe-Japan1-UCS2, Adobe-GB1-UCS2 and Adobe-CNS1-UCS2 as pdf.js packs them, written out into internal/filetext/pdfletters)`,
+      text: text('internal/filetext/pdfletters/LICENSE') },
     ...(apps ? [{ name: 'QuickJS-ng 0.18.0 and wasi-libc (https://github.com/quickjs-ng/quickjs, https://github.com/WebAssembly/wasi-libc: internal/hostedjs/quickjs/quickjs.wasm, run by internal/hostedjs)', text: text('internal/hostedjs/quickjs/QuickJS-LICENSES.txt') }] : []),
   ]
 }
@@ -245,8 +258,8 @@ function generate() {
   const screenData = section('Leafen\'s screens (data bundled into the web client)', bundledData(web))
   const screenFaces = section('Leafen\'s screens (fonts bundled into its web clients)', bundledFaces(web))
   const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
-  const programCarries = section('The Leafen program (the libraries and the font its Go packages carry)', carriedByProgram())
-  const programCarriesNoApps = section('The Leafen program (a library and a font its Go packages carry)', carriedByProgram(false))
+  const programCarries = section('The Leafen program (the libraries and the fonts its Go packages carry)', carriedByProgram())
+  const programCarriesNoApps = section('The Leafen program (a library, the fonts and the letters\' tables its Go packages carry)', carriedByProgram(false))
   const programCode = section('The Leafen program (code adapted from other projects into its Go source)', adaptedProgramCode())
   const appendix = apacheAppendix()
   const about = aboutLines()

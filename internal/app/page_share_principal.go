@@ -55,9 +55,10 @@ func pageSharePrincipal(app core.App, workspaceID, userID string) (string, strin
 type sharedAccountKey struct{}
 
 // withSharedAccount marks a share as given to an account the server named by
-// its ID (pageSharePrincipal): a share with it brings it in as a guest, as a
-// share with someone the sharer works with does (admitAccountShareGuest). A
-// share typed in a share box names no account this way.
+// its ID (pageSharePrincipal), or the sharer finds among the server's people
+// (withServerPersonFound): a share with it brings it in as a guest, as a
+// share with someone the sharer works with does (admitAccountShareGuest). An
+// address typed in a share box names no account this way.
 func withSharedAccount(ctx context.Context, userID string) context.Context {
 	return context.WithValue(ctx, sharedAccountKey{}, userID)
 }

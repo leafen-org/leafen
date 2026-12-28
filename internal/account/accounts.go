@@ -22,6 +22,12 @@ type Account struct {
 	Proven bool
 	// Addresses are the other addresses the server has proven theirs.
 	Addresses []string
+	// Vouched are those of all their addresses whose domain says where they
+	// are from: the ones proven theirs, and those another's word gave them —
+	// an administrator's, or that of the invitation one of the company sent to
+	// it. One they typed as they signed up, or added since, isn't among them
+	// until it is proven: ask these, never Email, of what a domain lets in.
+	Vouched []string
 	// Photo is the path their picture answers at, a photo or the icon they
 	// picked, "" for one shown by the first letter of their name. Anyone who
 	// has the path may load it.
@@ -33,13 +39,14 @@ type Account struct {
 	Administrator bool
 	// Guest is someone from outside the company the server belongs to, here
 	// for what was shared with them: a page's guest, a messenger channel's,
-	// a drive item's visitor. No one made them a member anywhere on the
-	// server — of a workspace of the documents, nor of a service that has
-	// members (Standings) —, they aren't its administrator, and no address
+	// a drive item's visitor. No one of the company made them a member
+	// anywhere on the server — of a workspace of the documents, nor of a
+	// service that has members (Standings) —, and that another guest did
+	// makes them none; they aren't its administrator, and no address
 	// proven theirs is on its verified domains. Someone whose invitation
 	// made their account stays a guest though they start a workspace of
 	// their own, and once what was shared with them is taken back, until
-	// they are made a member. An account that is in nothing yet and was
+	// one of the company makes them a member. An account that is in nothing yet and was
 	// invited to nothing isn't one. AccountsVersion changes with it.
 	Guest bool
 	// Created is when it was made.
@@ -74,6 +81,8 @@ type AccountsWanted struct {
 	// Find, when set, keeps to people a word of whose name, or one of whose
 	// addresses, starts with it, whatever its case.
 	Find string
+	// Off keeps to those who may not act now (Account.Suspended).
+	Off bool
 }
 
 // MostAccounts is the most one page of Checks.Accounts holds.

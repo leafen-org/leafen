@@ -64,7 +64,7 @@ export function boardValueGroups(property: GraphProperty, rows: readonly GraphRo
   const read = tableGroupValueReader(property, context.properties, rows, context.pagesById, context.propsByDatabaseId);
   const grouper = tableGrouper(property, {
     config: context.config, currentUserId: context.currentUserId,
-    ...tableGroupPages(context.properties, rows, context.pagesById),
+    ...tableGroupPages(context.properties, rows, context.pagesById, context.propsByDatabaseId),
   });
   const groupsOf = tableGroupsOf(property, grouper);
   const described = new Map<string, TableGroupDescriptor>();

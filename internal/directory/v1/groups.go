@@ -13,16 +13,16 @@ import (
 
 // Groups (the Directory API's groups and members): the company's groups, which
 // the server keeps — its directory sends them over SCIM, or its administrators
-// make them under a sign-in connection (account.Checks.CompanyGroups) — read
-// here and never changed here but for whether people find them
-// (includeInGlobalAddressList). They have no address of their own, so a
-// groupKey is a group's ID.
+// make them, under a sign-in connection or the server's own
+// (account.Checks.CompanyGroups) — read here and never changed here but for
+// whether people find them (includeInGlobalAddressList). They have no address
+// of their own, so a groupKey is a group's ID.
 
 // groupsElsewhere refuses a change to a group, and says where it is made.
 func (api *API) groupsElsewhere(response http.ResponseWriter, _ *http.Request) {
 	writeError(response, http.StatusBadRequest, "failedPrecondition", "These are the server's company groups, not Drive and Office's own, and aren't changed here: the company's "+
-		"directory sends them over SCIM, or a server administrator changes them in Server admin, SSO connections "+
-		"(/server/sso), under the connection's company groups.")
+		"directory sends them over SCIM, or a server administrator makes and changes them in Server admin, SSO connections "+
+		"(/server/sso), under the server's own groups or a connection's company groups.")
 }
 
 // groupResource is a group as the API's groups resource, with whether people

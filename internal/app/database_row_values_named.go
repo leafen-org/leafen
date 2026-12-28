@@ -15,7 +15,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // them (planDatabaseRowPageValues).
 
 // databaseRowPropertyKeys names the row's database's properties by every
-// key a write may give one.
+// key a write may give one. One closed to the writer has its ID alone, which
+// whoever holds it was given while it was open, and no name
+// (database_property_names_written.go).
 type databaseRowPropertyKeys struct {
 	app          core.App
 	dataSourceID string
@@ -24,7 +26,7 @@ type databaseRowPropertyKeys struct {
 	public       *notionPropertyIDs
 }
 
-func newDatabaseRowPropertyKeys(app core.App, dataSourceID string, properties []databaseRowPageProperty) *databaseRowPropertyKeys {
+func newDatabaseRowPropertyKeys(app core.App, writerID, dataSourceID string, properties []databaseRowPageProperty) (*databaseRowPropertyKeys, error) {
 	keys := &databaseRowPropertyKeys{
 		app: app, dataSourceID: dataSourceID,
 		byID:   make(map[string]databaseRowPageProperty, len(properties)),
@@ -32,18 +34,21 @@ func newDatabaseRowPropertyKeys(app core.App, dataSourceID string, properties []
 	}
 	for _, property := range properties {
 		keys.byID[property.ID] = property
+	}
+	named, _, err := propertiesNamedTo(app, writerID, properties, func(property databaseRowPageProperty) string { return property.ID })
+	for _, property := range named {
 		keys.byName[property.Name] = append(keys.byName[property.Name], property)
 	}
-	return keys
+	return keys, err
 }
 
 // loadDatabaseRowPropertyKeys reads the row's database's properties for the keys.
-func loadDatabaseRowPropertyKeys(app core.App, authority databaseRowPageAuthority) (*databaseRowPropertyKeys, error) {
+func loadDatabaseRowPropertyKeys(app core.App, writerID string, authority databaseRowPageAuthority) (*databaseRowPropertyKeys, error) {
 	properties, err := loadDatabaseRowPageProperties(app, authority, authority.ContainerPageID, authority.DataSourceID)
 	if err != nil {
 		return nil, err
 	}
-	return newDatabaseRowPropertyKeys(app, authority.DataSourceID, properties), nil
+	return newDatabaseRowPropertyKeys(app, writerID, authority.DataSourceID, properties)
 }
 
 // property is the one a key names, by its own ID, its public ID, or its name.
@@ -101,11 +106,11 @@ func databaseRowValuesByID[V any](keys *databaseRowPropertyKeys, field string, g
 // databaseRowPageReadByID is a row's write's values read and new options
 // keyed by property ID; its values are keyed so where they are checked
 // (planDatabaseRowPageValues).
-func databaseRowPageReadByID(app core.App, authority databaseRowPageAuthority, input *databaseRowPageValuesInput) error {
+func databaseRowPageReadByID(app core.App, writerID string, authority databaseRowPageAuthority, input *databaseRowPageValuesInput) error {
 	if len(input.Expected) == 0 && len(input.Options) == 0 {
 		return nil
 	}
-	keys, err := loadDatabaseRowPropertyKeys(app, authority)
+	keys, err := loadDatabaseRowPropertyKeys(app, writerID, authority)
 	if err != nil {
 		return err
 	}

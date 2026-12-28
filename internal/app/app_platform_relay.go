@@ -94,12 +94,13 @@ func runAppRelay(ctx context.Context, call appRelayCall, input appRelayInput) (a
 			return enforceOrganizationDLPContent(call.App, organizationID, appRelayDLPTexts(target, headers, contentType, body)...)
 		}
 	}
-	answer, record, err := outbound.Do(ctx, relay, outbound.Request(input))
+	answer, record, err := outbound.Do(ctx, relay, outbound.Request{Method: input.Method, URL: input.URL, Headers: input.Headers,
+		Body: input.Body, BodyBase64: input.BodyBase64})
 	if errors.Is(err, errDLPPolicyBlocked) {
 		record.Outcome = "dlp"
 	}
 	logAppRelay(call, record)
-	return appRelayResponse(answer), err
+	return appRelayResponse{Status: answer.Status, Headers: answer.Headers, Body: answer.Body, BodyBase64: answer.BodyBase64, URL: answer.URL}, err
 }
 
 // appRelayEntries are an app's approved relay entries as the boundary reads them.

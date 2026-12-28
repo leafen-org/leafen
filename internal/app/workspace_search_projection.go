@@ -67,6 +67,20 @@ type searchPageProjection struct {
 	CellMentions []string
 }
 
+// heldBytes is how much of its page's text a made entry holds while it waits
+// to be written. A long page's is in its chunks and in what it is made again
+// from (workspace_search_memo.go), its body left empty.
+func (projection *searchPageProjection) heldBytes() int {
+	held := len(projection.Title) + len(projection.TitleFolded) + len(projection.Body) + len(projection.BodyFolded)
+	if projection.memo == nil {
+		return held
+	}
+	for _, chunk := range projection.Chunks {
+		held += len(chunk.Body) + len(chunk.BodyFolded) + len(chunk.Indexed) + len(chunk.Grams)
+	}
+	return held + projection.memo.bytes
+}
+
 // searchTextBlockTypesJSON names every block type whose text a page's search
 // body reads: headings, lists, to-dos, toggles, quotes, callouts and code as
 // well as paragraphs.
@@ -191,7 +205,7 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 			}
 			continue
 		}
-		size := len(projection.Title) + len(projection.TitleFolded) + len(projection.Body) + len(projection.BodyFolded)
+		size := projection.heldBytes()
 		if len(built) > 0 && builtBytes+size > workspaceSearchSettleBytes {
 			settle()
 		}
@@ -203,7 +217,8 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 
 // workspaceSearchSettleBudget is about how long one write of the index
 // holds the write connection: pages are settled together until it is spent;
-// workspaceSearchSettleBytes is how much read text waits to be settled.
+// workspaceSearchSettleBytes is how much made entries hold while they wait to
+// be settled (heldBytes).
 const (
 	workspaceSearchSettleBudget = 25 * time.Millisecond
 	workspaceSearchSettleBytes  = 1 << 20

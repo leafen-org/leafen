@@ -26,6 +26,7 @@ package servicemount
 // backup, but the server answers as one without it and never opens its file,
 // so nothing of it runs.
 func Mount() {
+	mountPagesPeople()
 	mountMessenger()
 	mountDrive()
 	mountPlatform()

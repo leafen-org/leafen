@@ -66,6 +66,10 @@
     "exportsOff": "Uitvoer is deur jou organisasie of hierdie bladsy se spanruimte afgeskakel.",
     "move": "Om hierdie bladsy te skuif, is volle toegang daartoe nodig.",
     "moveAbove": "Om hierdie bladsy te skuif, is wysigtoegang tot die bladsy daarbo nodig.",
+    "moveTeamspace": "Om hierdie bladsy te skuif, het jy wysigtoegang tot sy spanruimte nodig.",
+    "moveSome": "Vir sommige hiervan het jy meer toegang nodig om hulle te skuif: {{names}}",
+    "moveSomeMore_one": "Vir sommige hiervan het jy meer toegang nodig om hulle te skuif: {{names}} en nog {{count}}",
+    "moveSomeMore_other": "Vir sommige hiervan het jy meer toegang nodig om hulle te skuif: {{names}} en nog {{count}}",
     "trash": "Om hierdie bladsy na die asblik te skuif, is wysigtoegang tot die bladsy daarbo nodig."
   },
   "customize": {

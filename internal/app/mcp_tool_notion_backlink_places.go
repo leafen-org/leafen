@@ -39,7 +39,7 @@ func mcpBacklinkKind(block pageBacklinksBlockWire) string {
 func mcpBacklinkPlaces(app core.App, backlinks []notionMCPBacklink) error {
 	properties := []string{}
 	for _, backlink := range backlinks {
-		if property := mcpBacklinkCellProperty(backlink.BlockID); property != "" {
+		if property := backlinkCellProperty(backlink.BlockID); property != "" {
 			properties = append(properties, property)
 		}
 	}
@@ -55,7 +55,7 @@ func mcpBacklinkPlaces(app core.App, backlinks []notionMCPBacklink) error {
 	}
 	for index := range backlinks {
 		backlink := &backlinks[index]
-		switch property := mcpBacklinkCellProperty(backlink.BlockID); {
+		switch property := backlinkCellProperty(backlink.BlockID); {
 		case property != "":
 			backlink.BlockID = ""
 			backlink.Property = &notionMCPBacklinkProperty{ID: notionPropertyRawID(public[property]), Name: names[property]}
@@ -66,9 +66,9 @@ func mcpBacklinkPlaces(app core.App, backlinks []notionMCPBacklink) error {
 	return nil
 }
 
-// mcpBacklinkCellProperty is the property of a cell's key ("cell:", the
+// backlinkCellProperty is the property of a cell's key ("cell:", the
 // row and the property); "" for any other.
-func mcpBacklinkCellProperty(key string) string {
+func backlinkCellProperty(key string) string {
 	cell, isCell := strings.CutPrefix(key, pageFieldReferenceCellPrefix)
 	if !isCell {
 		return ""

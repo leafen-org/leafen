@@ -46,7 +46,8 @@ type replicaContents struct {
 	// Files is that every file was there once.
 	Files bool `json:"files"`
 	// Behind are the databases with a change that has waited for
-	// replicaBehindSaid, each with the transaction it is.
+	// replicaBehindSaid, or that a stop left, each with the transaction it is;
+	// said until it is there.
 	Behind map[string]uint64 `json:"behind,omitempty"`
 }
 
@@ -77,8 +78,13 @@ func (contents *replicaContents) wentNames() []string {
 // says already: as a session starts, before it sends a database more, and once
 // every file was there.
 func (session *replicationSession) sayContents(more ...*litestream.DB) error {
+	return session.sayContentsBehind(replicaBehindSaid, more...)
+}
+
+// sayContentsBehind is that, with what has waited for so long said to be behind.
+func (session *replicationSession) sayContentsBehind(long time.Duration, more ...*litestream.DB) error {
 	now := time.Now()
-	contents := replicaContents{Holder: session.holder, Databases: []string{}, Went: []string{}, Behind: session.behindFor(replicaBehindSaid, now),
+	contents := replicaContents{Holder: session.holder, Databases: []string{}, Went: []string{}, Behind: session.stillBehind(session.behindFor(long, now)),
 		Files: session.contents.Files || session.files.sending.state(now).once}
 	for _, database := range append(session.databases(), more...) {
 		// An app removed with its data has no file any more.
@@ -159,7 +165,7 @@ func replicaSentBy(store scheduledBackupStore) (string, error) {
 	return lease.Version, err
 }
 
-// servicesOffIn is storedServicesOff of a data.db that may be of a version
+// servicesOffIn is the services off (loadServiceSwitches) of a data.db that may be of a version
 // before the setting.
 func servicesOffIn(ctx context.Context, documents *sql.DB) (map[string]bool, error) {
 	kept, stored := 0, ""
@@ -221,7 +227,7 @@ func replicaAsOf(ctx context.Context, client *replicaStoreClient, name string, c
 		return asOf, nil, err
 	}
 	if contents != nil && uint64(last.MaxTXID) < contents.Behind[name] {
-		short = &replicaReach{name: name, at: asOf.at, last: last.MaxTXID}
+		short = &replicaReach{name: name, at: asOf.at, last: last.MaxTXID, unsent: true}
 	}
 	return asOf, short, nil
 }

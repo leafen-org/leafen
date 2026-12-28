@@ -16,7 +16,8 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 	files := session.files.sending.state(now)
 	holds := replicaHolds{Lacking: files.lacking, Lost: files.lost}
 	holds.Checking, holds.Percent = session.files.comparing.status()
-	databaseSince, behindSince := session.noteDatabaseBehind(now), files.waitingSince
+	databaseSince, before := session.noteDatabaseBehind(now)
+	behindSince := files.waitingSince
 	if behindSince.IsZero() || (!databaseSince.IsZero() && databaseSince.Before(behindSince)) {
 		behindSince = databaseSince
 	}
@@ -29,6 +30,8 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 	}
 	if !files.once || len(left.databases) > 0 {
 		state, there = replicationStateStarting, time.Time{}
+	} else if !before {
+		there = time.Time{}
 	} else if !databaseSince.IsZero() && databaseSince.Before(there) {
 		there = databaseSince
 	}
@@ -40,7 +43,7 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 	}
 	// A copy on its way is no change that stays: the first one of a large
 	// database takes minutes on a slow line, and so does a large change.
-	staysSince := session.staysSince(now)
+	staysSince := session.staysSince()
 	databaseStays := !staysSince.IsZero() && now.Sub(staysSince) >= replicaFailingAfter
 	going := err == nil && !databaseStays && !files.stuck
 	runner.setStatus(func(status *replicationStatus) {
@@ -62,7 +65,7 @@ func (runner *replicationRunner) observe(session *replicationSession, tickErr er
 		return
 	}
 	if err == nil {
-		err = errReplicaStaysBehind
+		err = session.staysBehind()
 	}
 	runner.failed(err)
 }

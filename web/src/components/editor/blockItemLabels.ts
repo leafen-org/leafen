@@ -55,6 +55,15 @@ export function blockTypePlaceholder(type: BlockType) {
   return blockDefPlaceholder(getDef(type));
 }
 
+/**
+ * What an empty block that names itself wherever the caret is says to someone
+ * who can't write in it: the same name, a quote's its own in place of the
+ * words that ask for one. A callout, whose words only ask to type, says none.
+ */
+export function blockTypeReadPlaceholder(type: BlockType) {
+  return type === "callout" ? undefined : type === "quote" ? blockDefLabel(getDef(type)) : blockTypePlaceholder(type);
+}
+
 export function blockItemLabels() {
   const t = i18next.t;
   return {

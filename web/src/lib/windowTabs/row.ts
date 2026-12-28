@@ -1,5 +1,7 @@
 import { comesBackScript, readTabRest } from "../../../../shared-web/src/tabRest";
 import { readTabState } from "../../../../shared-web/src/tabState";
+import type { PlaceInUse } from "../placeInUse";
+import { tabAccountScript } from "../tabAccount";
 import { keepTabs, restoreTabs, signInsLeft } from "./kept";
 import { openAddress } from "./opening";
 import { tabsToRest } from "./resting";
@@ -39,6 +41,8 @@ export type WindowRow = {
   tabs(): WindowTabs;
   change(next: WindowTabs): void;
   openOnWeb(tab: WindowTab): void;
+  /** Whose place is shown, and in which workspace of the pages; `user` is "" where that isn't known yet. */
+  inUse(): PlaceInUse;
   /** Called with each change; returns the way to stop. */
   follow(hear: () => void): () => void;
   stop(): void;
@@ -86,11 +90,12 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
     return moved ? `${moved.origin}${pathname}${search}${hash}` : address;
   }
 
-  function says({ id, address, name, icon, state, user, ground }: TabSays): WindowTabs {
+  function says({ id, address, name, icon, state, user, profile, ground }: TabSays): WindowTabs {
     if (address !== undefined) pages.set(id, address);
     return tabSays(tabs, id, {
-      ...(address === undefined ? {} : { address: atNow(address, tabs.tabs.find((tab) => tab.id === id)?.profile) }), ...(name === undefined ? {} : { name }), ...(icon === undefined ? {} : { icon }),
-      ...(state === undefined ? {} : { state: readTabState(state) }), ...(user === undefined ? {} : { user }), ...(ground === undefined ? {} : { ground }),
+      ...(address === undefined ? {} : { address: atNow(address, profile ?? tabs.tabs.find((tab) => tab.id === id)?.profile) }),
+      ...(name === undefined ? {} : { name }), ...(icon === undefined ? {} : { icon }),
+      ...(state === undefined ? {} : { state: readTabState(state) }), ...(user === undefined ? {} : { user }), ...(profile === undefined ? {} : { profile }), ...(ground === undefined ? {} : { ground }),
     });
   }
 
@@ -103,7 +108,8 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
   function placeOf(tab: WindowTab): TabPlace {
     const own = !reads.isService(tab.address) && tab.profile === reads.active();
     const { id, address, profile, user, seen } = tab;
-    return { id, address, profile, user, own, first: seen ? comesBackScript(seen, own ? window.location.origin : new URL(address).origin) : "" };
+    const origin = own ? window.location.origin : new URL(address).origin;
+    return { id, address, profile, user, own, first: (own ? tabAccountScript(profile, user, origin) : "") + (seen ? comesBackScript(seen, origin) : "") };
   }
 
   // Has the window show the tab shown, its page opened where it has none or taken to the address the tab was given.
@@ -149,6 +155,16 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
     for (const { id } of was.tabs) if (pages.has(id) && !next.tabs.some((tab) => tab.id === id)) forget(id);
     const shown = shownTab(next);
     if (again || shown.id !== before.id || shown.address !== before.address) open();
+  }
+
+  // The start screen is its server's account used last. The pages' tabs, the app's own, say themselves whose they are,
+  // and nobody's while a page loads again, which may be another's by then; one not opened yet is whose it was. What a
+  // service's page says of that counts for nothing.
+  function inUse(): PlaceInUse {
+    const tab = shownTab(tabs);
+    if (isStartTab(tab)) return { profile: reads.active(), user: servers?.find(({ profile }) => profile === reads.active())?.users[0] ?? "", workspace: "" };
+    if (reads.isService(tab.address)) return { profile: tab.profile, user: tab.user, workspace: "" };
+    return { profile: tab.profile, user: tab.state.user || (pages.has(tab.id) ? "" : tab.user), workspace: tab.state.workspace };
   }
 
   // The pages of a server the window's own page left rest: opened again, the window goes back to it for them.
@@ -247,6 +263,7 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
     followAll(elsewhere.map(({ id }) => id));
     if (went.length) keep();
     endSignIns();
+    hearing.forEach((hear) => hear());
     waiting.splice(0).forEach(opens);
   }
 
@@ -347,6 +364,7 @@ export function windowRow(side: WindowSide, start: TabsStart, reads: RowPages, n
   return {
     tabs: () => tabs,
     change: (next) => change(next),
+    inUse,
     openOnWeb: (tab) => void side.openOnWeb(placeOf(tab)).catch(() => undefined),
     follow: (hear) => {
       hearing.add(hear);

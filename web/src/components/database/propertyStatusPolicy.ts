@@ -175,6 +175,29 @@ export function synchronizeStatusGroupMembership(
   };
 }
 
+/** What a status group's name goes by among the options a drag passes (useDragReorder's `head`). */
+export const statusHeadId = (groupId: string) => `status-group:${groupId}`;
+
+/**
+ * The options once `sourceId` is dropped beside `targetId`, an option or the name of a status's group
+ * (statusHeadId), under which it leads that group; null where nothing moves. A status's option joins the group it
+ * lands in, taking its color where it had none chosen.
+ */
+export function optionsAfterDrop(config: unknown, options: SelectOption[], sourceId: string, targetId: string,
+  side: "before" | "after"): SelectOption[] | null {
+  const source = options.find((option) => option.id === sourceId);
+  if (!source || sourceId === targetId) return null;
+  const next = options.filter((option) => option.id !== sourceId);
+  const named = statusGroupColumns(config).find((group) => statusHeadId(group.id) === targetId);
+  const target = named ? next.findIndex((option) => statusGroupForOption(config, option)?.id === named.id)
+    : next.findIndex((option) => option.id === targetId);
+  if (target < 0 && !named) return null;
+  const group = named ?? statusGroupForOption(config, next[target]);
+  next.splice(target < 0 ? next.length : target + (side === "after" && !named ? 1 : 0), 0,
+    group ? { ...source, group: group.name, ...(source.colorFromGroup ? { color: group.color } : {}) } : source);
+  return next;
+}
+
 /**
  * Whether an option is its status's default, which rows that set none read:
  * it can't be deleted.

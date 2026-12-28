@@ -259,8 +259,9 @@ func readPageWorkspaceMoveAudienceFor(app core.App, actorID, pageID string, inpu
 }
 
 // preparePageWorkspaceMove checks the move may go and writes its job: the
-// page, with full access, not a database's page nor in the trash, to another
-// workspace the mover may add pages to, where they asked.
+// page, with full access, not a database's page nor in the trash, out of a
+// place the mover may edit (pageLeavingAboveRefusal), to another workspace
+// they may add pages to, where they asked.
 func preparePageWorkspaceMove(
 	app core.App, actorID, pageID string, input pageWorkspaceMoveInput, requestHash string,
 ) (storedPageWorkspaceMove, error) {
@@ -290,6 +291,13 @@ func preparePageWorkspaceMove(
 	}
 	if page.GetBool("notion_import_staging") {
 		return storedPageWorkspaceMove{}, errPageWorkspaceMoveConflict
+	}
+	// It leaves where it is, as a move within its workspace does.
+	if refusal, err := pageLeavingAboveRefusal(app, actorID, page, true); err != nil {
+		return storedPageWorkspaceMove{}, err
+	} else if refusal != nil {
+		return storedPageWorkspaceMove{}, refusedFor(http.StatusForbidden, errorCodePermissionDenied,
+			refusalMessage("The page can't be moved to another workspace.", refusal.reason))
 	}
 	if input.DestinationWorkspaceID == source.WorkspaceID {
 		return storedPageWorkspaceMove{}, refuse(errPageWorkspaceMoveInvalid, "destinationWorkspaceId is the workspace the page is in: within it, PATCH /pages/{id} moves a page by parentId or teamspaceId")

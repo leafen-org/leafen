@@ -155,7 +155,10 @@ function carriesText(data: unknown) {
  * server that may have told no room of them, the room not open there yet, and
  * the page reads what changed since it read (collaboration.ts catchUps). A
  * connection that closes first drops what waited; the next one's answer holds
- * it all again. Stops with `signal`.
+ * it all again, and the page reads what changed as that one syncs. One closing
+ * takes nothing more either, its `close` told only once the server answered it
+ * or a wait passed (offline, seconds): the browser throws such a message away
+ * and logs an error. Stops with `signal`.
  */
 export function holdRoomTextBehindKeptChanges(provider: WebsocketProvider, pageId: string, signal: AbortSignal, waited: () => void) {
   const Socket = provider._WS as typeof WebSocket;
@@ -169,13 +172,18 @@ export function holdRoomTextBehindKeptChanges(provider: WebsocketProvider, pageI
       void afterKeptChangesWent(pageId, AbortSignal.any([signal, closed.signal])).then((held) => {
         const waiting = this.waiting ?? [];
         this.waiting = null;
-        if (closed.signal.aborted || signal.aborted) return;
+        if (closed.signal.aborted || signal.aborted || this.ending()) return;
         for (const data of waiting) send.call(this, data);
         if (held) waited();
       });
     }
 
+    private ending() {
+      return this.readyState === WebSocket.CLOSING || this.readyState === WebSocket.CLOSED;
+    }
+
     send(data: Parameters<WebSocket["send"]>[0]) {
+      if (this.ending()) return;
       if (this.waiting && carriesText(data)) this.waiting.push(data);
       else send.call(this, data);
     }

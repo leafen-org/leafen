@@ -8,6 +8,7 @@
   },
   "openRelation": "Otwórz stronę „{{title}}”",
   "openOrDownloadFile": "Otwórz lub pobierz plik „{{name}}”",
+  "computing": "Obliczanie",
   "noAccess": "Brak dostępu",
   "formulaError": "Błąd"
 }

@@ -26,7 +26,7 @@ export function CreatedTime({ value, className, suffix }: { value?: string; clas
   return (
     <>
       <time ref={own} className={className} dateTime={value} data-created-time
-        onMouseEnter={exact ? (event) => { if (mouseBringsTips()) setAnchor(event.currentTarget.getBoundingClientRect()); } : undefined}
+        onMouseEnter={exact ? (event) => { if (mouseBringsTips(event)) setAnchor(event.currentTarget.getBoundingClientRect()); } : undefined}
         onMouseLeave={() => setAnchor(null)}>
         {shortAgoLabel(value, now)}{suffix}
       </time>

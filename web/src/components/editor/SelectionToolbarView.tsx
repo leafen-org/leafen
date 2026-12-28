@@ -1,3 +1,4 @@
+import { closesFromCaret } from "@/lib/caretEscape";
 import { shortcutTipKeys } from "@/lib/keyboardShortcuts";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { useNativeToolbar } from "@/lib/nativeToolbar";
@@ -16,7 +17,7 @@ import { Fragment, type Dispatch, type MouseEvent as ReactMouseEvent, type Point
   useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BlockPageInAnchor } from "./BlockActionMenu";
-import { BlockIcon } from "./BlockIcon";
+import { BlockIcon, TurnChoiceIcon } from "./BlockIcon";
 import { TurnRowTip } from "./TurnRowTip";
 import { blockTurnChoiceLabel } from "./blockItemLabels";
 import { blockTurnChoices, type BlockTurnChoice } from "./blockTurnInto";
@@ -35,6 +36,7 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import { placeCommentRow } from "./selectionToolbarRow";
 import { useOpenerAtOpen } from "./selectionToolbarPlace";
 import { useTurnPageInRow } from "./turnPageInRow";
+import { EdgeFadeRows } from "@/components/EdgeFadeRows";
 
 /** The page's suggesting mode the toolbar turns on or off. */
 export type SelectionToolbarSuggesting = { active: boolean; onChange(active: boolean): void };
@@ -235,12 +237,8 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     colorOpener()!, size, viewport, { gap: 4, cap: COLOR_MENU_MAX_HEIGHT }) : null,
     [colorsOpen, toolbarPlace], undefined, { kind: "toolbar", onEscape: () => closeColors(false), onOutsidePress: dismissToolbar,
       inside, followsText: false, returnFocusRef: colorButtonRef, pressGoesOn: true,
-      // A color chosen gives the text the caret while the menu stays open;
-      // Escape there closes the menu alone, before the text takes the key.
-      onCaretKeyDown: (event) => {
-        if (event.key !== "Escape" || (event.target instanceof Node && colorMenuRef.current?.contains(event.target))) return;
-        event.preventDefault(); event.stopPropagation(); closeColors(false);
-      } });
+      // A color chosen gives the text the caret while the menu stays open.
+      onCaretKeyDown: closesFromCaret(colorMenuRef, () => closeColors(false)) });
   const turnMenu = usePopoverPlacement(turnMenuRef, turnOpen ? (_size, viewport) => placeTurnMenu(
     turnOpener()!, viewport) : null,
     [turnOpen, toolbarPlace], undefined, { kind: "toolbar", onEscape: () => closeTurn(false), onOutsidePress: dismissToolbar,
@@ -260,7 +258,8 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     [linkOpen, linkAtText, toolbarPlace], undefined, { kind: "menu", onEscape: () => {
       if (focusText && toolbarLinkMenuRef.current?.contains(document.activeElement)) setLinkLeft(true);
       else closeLinkEditor(false);
-    }, onOutsidePress: () => closeLinkEditor(false), inside, answersThroughShield: () => [toolbarRef.current], returnFocusRef: linkReturnFocusRef });
+    }, onCaretKeyDown: closesFromCaret(toolbarLinkMenuRef, () => closeLinkEditor(false)),
+    onOutsidePress: () => closeLinkEditor(false), inside, answersThroughShield: () => [toolbarRef.current], returnFocusRef: linkReturnFocusRef });
   // The picker holds the focus no more once left: then the text takes it.
   const focusTextRef = useRef(focusText); focusTextRef.current = focusText;
   useLayoutEffect(() => { if (linkLeft) focusTextRef.current?.(); }, [linkLeft]);
@@ -455,15 +454,15 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
         if (!pageIn.openByKey(event, Boolean(litTurn?.placeIn))) turnCollection.menuProps.onKeyDown?.(event); }}
         onPointerEnter={turnHover(true)} onPointerLeave={turnHover(false)}
         style={{ ...popoverPlacementStyle(turnMenu), width: TURN_MENU_WIDTH }}>
-        {turnParts.map((part, at) => <Fragment key={at}>{at > 0 && <div className={styles.menuDivider} role="separator" />}
+        <EdgeFadeRows>{turnParts.map((part, at) => <Fragment key={at}>{at > 0 && <div className={styles.menuDivider} role="separator" />}
         {part.rows.map(choice => <NativeMenuItem key={choice.key} state={turnCollection.state} itemKey={choice.key}
           className={styles.tbTurnItem} data-turn-menu-item={choice.key} role="menuitemradio" aria-checked={turnChecked(choice)}
           buttonRef={choice.placeIn ? pageIn.rowRef : undefined}>
-          {({ labelProps }) => <><span className={styles.tbTurnGlyph} aria-hidden="true"><BlockIcon type={choice.placeIn ? "link_to_page" : choice.type} size="regular" /></span>
+          {({ labelProps }) => <><span className={styles.tbTurnGlyph} aria-hidden="true"><TurnChoiceIcon choice={choice} /></span>
             <span {...labelProps}>{blockTurnChoiceLabel(choice)}</span>
             {turnChecked(choice) && <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" />}
             {choice.placeIn && <ChevronRight className={styles.tbTurnChevron} size="small" aria-hidden="true" />}</>}
-        </NativeMenuItem>)}</Fragment>)}
+        </NativeMenuItem>)}</Fragment>)}</EdgeFadeRows>
       </div><TurnRowTip menuRef={turnMenuRef} choice={litTurn} place={turnMenu} /></>}
       {colorsOpen && <div {...colorCollection.menuProps} ref={colorMenuRef} className={styles.tbColorMenu}
         style={{ ...popoverPlacementStyle(colorMenu), width: COLOR_MENU_WIDTH }}>

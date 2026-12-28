@@ -30,6 +30,8 @@ type appView struct {
 	Slug    string `json:"slug"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
+	// Languages are those it speaks, none for one that says none of itself.
+	Languages []string `json:"languages,omitempty"`
 	// Icon is the address of an installed app's icon, for the administrator.
 	Icon string `json:"icon,omitempty"`
 	// Developer and SignedBy say who made an installed app and the key its
@@ -74,15 +76,19 @@ type appView struct {
 	Sockets     []reachView      `json:"sockets,omitempty"`
 	Settings    []settingView    `json:"settings,omitempty"`
 	Credentials *credentialsView `json:"credentials,omitempty"`
-	// Web says it reads any public address, and OutsidePages where its screen
-	// opens new tabs, "*" for anywhere (outside_doors.go).
+	// Web says it reads any public address, WebHTTP that it reads those of http
+	// too, and OutsidePages where its screen opens new tabs, "*" for anywhere
+	// (outside_doors.go).
 	Web          bool     `json:"web,omitempty"`
+	WebHTTP      bool     `json:"webHttp,omitempty"`
 	OutsidePages []string `json:"outsidePages,omitempty"`
 	// Accounts are its own at a mail server, which the administrator gives (app_accounts.go).
 	Accounts []accountView `json:"accounts,omitempty"`
 	// Logins are its outside logins (oauth.go), and Hooks the webhooks it takes (hooks.go).
 	Logins *loginsView `json:"logins,omitempty"`
 	Hooks  []hookView  `json:"hooks,omitempty"`
+	// HookAddresses are the webhooks of other services people gave it to send to (hook_addresses.go).
+	HookAddresses *hooksOverview `json:"hookAddresses,omitempty"`
 	// Events are the changes in its places it hears of (tables.go), with those it lost.
 	Events []eventView `json:"events,omitempty"`
 	// Later are the actions it does later, with what waits, was missed and failed of each (later_admin.go).
@@ -136,7 +142,11 @@ func (service *Service) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/secret", service.adminSecret)
 	mux.HandleFunc("GET "+ownPrefix+"api/admin/relay", service.adminRelay)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/setting", service.adminSetting)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/address", service.adminAddress)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/certificate", service.adminCertificate)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/credentials", service.adminCredentials)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/logins/again", service.adminLoginsAgain)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/logins/return", service.adminLoginReturn)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/account", service.adminAccount)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/hook", service.adminHook)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/guests", service.adminGuests)
@@ -146,6 +156,7 @@ func (service *Service) adminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/guest-asks/{id}", service.adminAnswerGuestAsk)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/endpoints", service.adminEndpoints)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/doors", service.adminDoors)
+	mux.HandleFunc("POST "+ownPrefix+"api/admin/hook-addresses", service.adminHooks)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/empty", service.adminEmpty)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/mail", service.adminMail)
 	mux.HandleFunc("POST "+ownPrefix+"api/admin/managers", service.adminManagers)
@@ -172,13 +183,14 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 	ctx := request.Context()
 	language, revoked, unlinked := service.language(ctx, identity.UserID), service.revocations(ctx), error(nil)
 	apps, files := []appView{}, service.filesUse(ctx)
+	spoken, unheard := service.spoken(ctx)
 	for _, app := range service.installedApps() {
 		developer := ""
 		if app.manifest.Developer != nil {
 			developer = app.manifest.Developer.Name
 		}
 		apps = append(apps, appView{ID: "app:" + app.manifest.Slug, Slug: app.manifest.Slug,
-			Name: app.manifest.NameIn(language), Version: app.manifest.Version,
+			Name: app.manifest.NameIn(language), Version: app.manifest.Version, Languages: spoken[app.manifest.Slug],
 			Icon:      service.screenAddress(app.manifest.Slug, identity.UserID, app.manifest.Icon),
 			Developer: developer, SignedBy: app.signedBy,
 			Audience: app.audience.audienceBefore(), Guests: app.audience.Guests && !app.audience.narrowed(), InPages: app.manifest.Pages != nil, Problem: app.problem, Paused: app.paused,
@@ -191,7 +203,7 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		apps[len(apps)-1].Settings, apps[len(apps)-1].Credentials = service.connectionsOf(ctx, app, language)
 		apps[len(apps)-1].Accounts = service.accountsOf(ctx, app, language)
 		network := partOf(app.manifest.Network)
-		apps[len(apps)-1].Web, apps[len(apps)-1].OutsidePages = network.Web, network.Outside.Under
+		apps[len(apps)-1].Web, apps[len(apps)-1].WebHTTP, apps[len(apps)-1].OutsidePages = network.Web, network.readsHTTP(), network.Outside.Under
 		if network.Outside.Anywhere {
 			apps[len(apps)-1].OutsidePages = []string{"*"}
 		}
@@ -209,7 +221,9 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 		links, err := service.linksOf(ctx, app, language)
 		who, unnamed := service.audienceViewed(ctx, app.audience)
 		managers, unmanaged := service.managersViewed(ctx, app.manifest.ID)
-		apps[len(apps)-1].Links, apps[len(apps)-1].Who, apps[len(apps)-1].Managers, unlinked = links, &who, managers, errors.Join(unlinked, err, unnamed, unmanaged)
+		given, ungiven := service.hooksOverviewed(ctx, app, identity.UserID, language)
+		apps[len(apps)-1].Links, apps[len(apps)-1].Who, apps[len(apps)-1].Managers, unlinked = links, &who, managers, errors.Join(unlinked, err, unnamed, unmanaged, ungiven)
+		apps[len(apps)-1].HookAddresses = given
 		if managers.Handed {
 			// Its secrets are its managers' to give: not even what one ends with is told here.
 			withoutEnds(apps[len(apps)-1].Network)
@@ -217,9 +231,9 @@ func (service *Service) adminOverview(response http.ResponseWriter, request *htt
 	}
 	removed, err := service.removedApps(ctx, language, identity.UserID)
 	groups, unread := service.companyGroups(ctx)
-	mail, unsaid := service.mailOverview(ctx)
+	mail, unsaid := service.mailOverview(ctx, language)
 	left, unmanaged := service.leftManaged(ctx, language)
-	if err = errors.Join(err, unread, unlinked, unsaid, unmanaged); err != nil {
+	if err = errors.Join(err, unread, unlinked, unsaid, unmanaged, unheard); err != nil {
 		refuse(response, http.StatusInternalServerError, "apps_unread", "The installed apps weren't read: "+err.Error())
 		return
 	}

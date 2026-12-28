@@ -64,7 +64,7 @@ describe("what the office's screen on a page's file reaches", () => {
   let server, browser, agent, page
 
   before(async () => {
-    server = await startServer()
+    server = await startServer({ services: 'pages,drive,office' })
     browser = await launchBrowser()
     const context = await personBrowser(browser)
     context.setDefaultTimeout(seen)

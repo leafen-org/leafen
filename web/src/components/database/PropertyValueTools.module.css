@@ -48,10 +48,10 @@
   display: flex;
 }
 
-/* A phone has no pointer either: an ID's line keeps its copy in view, its
+/* A phone and a tablet have no pointer either: an ID's line keeps its copy in view, its
    20px mark in a box with a hairline edge like a relation page's "−", in
    the middle of the line, both boxes centred alike. */
-.tools[data-place="line"][data-phone-kept="true"] {
+.tools[data-place="line"][data-touch-kept="true"] {
   display: flex;
   inset-block: 0;
   height: fit-content;

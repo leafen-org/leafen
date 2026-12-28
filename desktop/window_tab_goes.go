@@ -57,13 +57,16 @@ const (
 )
 
 // tabWay decides a navigation of a tab's whole page: the page going by itself
-// or by a link pressed (link), one pressed for a new tab (newTab), or a
-// redirect of one let go on (redirected). to is where it goes instead.
+// or by a link pressed (link), one pressed for a new tab (newTab), a redirect
+// of one let go on (redirected), or by its script (script), as the system
+// says: false where it doesn't say, and for one back or forward. to is where
+// it goes instead.
 //
 //   - within its server the tab goes on, from a service to another of its
 //     places and to another service's the page itself leads to; but a
 //     service's page leading to one of the pages opens that apart, as the
-//     pages are the app's own there;
+//     pages are the app's own there, and so does an installed app's leading
+//     by itself to any place that isn't the app's (leavesApp);
 //   - a link pressed for a new tab opens beside it;
 //   - a server's sign-in screen, the first time, is gone to again with a
 //     fresh code, at the place it would sign in to: the sign-in there ended;
@@ -76,7 +79,7 @@ const (
 //     left, which takes the tab's sign-in to the one it is at now;
 //   - elsewhere, a press opens it apart, and so does the page leaving by
 //     itself: its script, a form.
-func tabWay(tab *openTab, address string, link, newTab, redirected bool) (way int, to string) {
+func tabWay(tab *openTab, address string, link, newTab, redirected, script bool) (way int, to string) {
 	parsed, err := url.Parse(address)
 	if err != nil {
 		return tabGoesNowhere, ""
@@ -102,7 +105,7 @@ func tabWay(tab *openTab, address string, link, newTab, redirected bool) (way in
 			return tabSignsIn, tab.origin + next
 		}
 		return tabGoesOn, ""
-	case here && tab.showsService() && !redirected && !app.ServicePlace(parsed.Path) && !passesThroughTab(parsed.Path):
+	case here && tab.showsService() && !redirected && !passesThroughTab(parsed.Path) && (!app.ServicePlace(parsed.Path) || script && tab.leavesApp(parsed)):
 		return tabOpens, address
 	case here, redirected, tab.away, tab.serverMoved(parsed, link):
 		return tabGoesOn, ""
@@ -120,6 +123,26 @@ func tabWay(tab *openTab, address string, link, newTab, redirected bool) (way in
 // has followed the server there (web/src/lib/addressChangeFollow.ts).
 func (tab *openTab) serverMoved(to *url.URL, link bool) bool {
 	return !tab.place.Own && !link && (to.Scheme == "https" || to.Scheme == "http") && app.AddressHandoffArrival(to.Path)
+}
+
+// leavesApp says whether an installed app's page goes to a place of its
+// server's that isn't the app's: by its script, what the app asked to have
+// opened, a guide of the server's or another service's page, which a browser
+// opens in a tab of its own. The app stays where it is.
+func (tab *openTab) leavesApp(to *url.URL) bool {
+	at, err := url.Parse(tab.at)
+	return err == nil && appPlaceOf(at.Path) != "" && appPlaceOf(to.Path) != appPlaceOf(at.Path)
+}
+
+// appPlaceOf is the place of the installed app a path is in, "/a/<slug>/", and
+// "" for a path of none: what is under "/a/_…" is the platform's own.
+func appPlaceOf(path string) string {
+	under, ok := strings.CutPrefix(path, "/a/")
+	slug, _, _ := strings.Cut(under, "/")
+	if !ok || slug == "" || strings.HasPrefix(slug, "_") {
+		return ""
+	}
+	return "/a/" + slug + "/"
 }
 
 // showsService says whether a tab was opened on a service's place.
@@ -160,7 +183,7 @@ func (tab *openTab) asAddress(parsed *url.URL, address string) string {
 // tabGoes decides a navigation of a tab's whole page (tabWay) and does what
 // it says instead of one it stops; says whether the page goes on. Asked on
 // the main thread, as the web view waits for the answer.
-func tabGoes(id, address string, link, newTab, redirected bool) bool {
+func tabGoes(id, address string, link, newTab, redirected, script bool) bool {
 	if id == tabRow {
 		return address == tabRowOpening().address
 	}
@@ -179,7 +202,7 @@ func tabGoes(id, address string, link, newTab, redirected bool) bool {
 		defer tabs.mu.Unlock()
 		return address == tab.place.Address || tab.goesOn(address)
 	}
-	way, to := tabWay(tab, address, link, newTab, redirected)
+	way, to := tabWay(tab, address, link, newTab, redirected, script)
 	if parsed, err := url.Parse(address); way == tabGoesOn && !tab.holds(address) && (redirected || err == nil && tab.serverMoved(parsed, link)) {
 		tab.away = true
 	}

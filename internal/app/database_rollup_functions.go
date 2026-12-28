@@ -54,7 +54,7 @@ func databaseRollupInGroup(value any, options []string) bool {
 // (an option's name, a person's name); any other value as it is. Only what
 // the rollup shows reads it this way: its filters, counts and groups keep
 // the value itself (its leaves, the options' IDs).
-func databaseRollupShownValue(target storedDatabaseQueryProperty, value any, people *databaseFormulaPeople) any {
+func databaseRollupShownValue(target storedDatabaseQueryProperty, value any, context databaseQueryContext) any {
 	switch target.Type {
 	case graphValueTypeSelect, graphValueTypeStatus, graphValueTypeMultiSelect:
 		multi := target.Type == graphValueTypeMultiSelect
@@ -72,10 +72,7 @@ func databaseRollupShownValue(target storedDatabaseQueryProperty, value any, peo
 	case graphValueTypePerson, graphValueTypeCreatedBy, graphValueTypeLastEditedBy:
 		names := []any{}
 		for _, id := range databaseQueryValueStrings(value) {
-			if name := people.name(id); name != "" {
-				id = name
-			}
-			names = append(names, id)
+			names = append(names, context.People.shownName(id, context.FormulaTime.Language))
 		}
 		if len(names) == 0 {
 			return nil

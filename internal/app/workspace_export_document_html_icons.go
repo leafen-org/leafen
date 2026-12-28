@@ -167,7 +167,7 @@ func (renderer *workspaceExportRenderer) pageIcon(icon, iconType string) workspa
 		if picture, bundled := workspaceExportBundledIcon(icon); bundled {
 			return workspaceExportIcon{Name: icon, Picture: picture}
 		}
-		if href := renderer.fileHref(icon, graphBlockTypeImage); href != "" {
+		if href := renderer.pictureHref(icon, renderer.folder, true); href != "" {
 			return workspaceExportUploadedIcon(icon, renderer.document.Files[icon], href)
 		}
 		if link := workspaceExportSafeLink(icon); strings.HasPrefix(link, "http") {

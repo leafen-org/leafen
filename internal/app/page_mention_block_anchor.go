@@ -10,6 +10,8 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+
+	"github.com/reearth/ygo/crdt"
 )
 
 // A page mention may name a block on its page: a mention of the
@@ -96,15 +98,24 @@ func pageMentionAnchorBlock(app core.App, pageID, blockID string) (storedNotionB
 // "$"s; an equation block its expression; nothing for a block without text.
 func pageMentionBlockWords(app core.App, block storedNotionBlock, say func(graphTextSpan) string) string {
 	if block.Type == graphBlockTypeEquation {
-		content := map[string]any{}
-		_ = json.Unmarshal([]byte(block.Content), &content)
-		expression, _ := content["expression"].(string)
-		return expression
+		return pageMentionBlockWordsIn(nil, block, say)
 	}
 	document, found, err := readPageText(app, block.PageID)
 	// dropped read: words only; unread, the block's mention reads by its written words
 	if err != nil || !found {
 		return ""
+	}
+	return pageMentionBlockWordsIn(document, block, say)
+}
+
+// pageMentionBlockWordsIn is pageMentionBlockWords of a page's text already
+// read, which an equation block needs none of.
+func pageMentionBlockWordsIn(document *crdt.Doc, block storedNotionBlock, say func(graphTextSpan) string) string {
+	if block.Type == graphBlockTypeEquation {
+		content := map[string]any{}
+		_ = json.Unmarshal([]byte(block.Content), &content)
+		expression, _ := content["expression"].(string)
+		return expression
 	}
 	spans, _ := rowPageBlockTextAsItStands(document, block.ID, false)
 	var words strings.Builder

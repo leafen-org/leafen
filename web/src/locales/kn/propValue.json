@@ -8,6 +8,7 @@
   },
   "openRelation": "{{title}} ತೆರೆಯಿರಿ",
   "openOrDownloadFile": "{{name}} ತೆರೆಯಿರಿ ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+  "computing": "ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತಿದೆ",
   "noAccess": "ಪ್ರವೇಶವಿಲ್ಲ",
   "formulaError": "ದೋಷ"
 }

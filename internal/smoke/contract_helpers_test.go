@@ -30,6 +30,10 @@ type contractServer struct {
 	key, mcpURL, workspaceID string
 }
 
+// everyService has a server run every service from its start, as a new one
+// begins with the pages alone.
+const everyService = "LEAFEN_SERVICES=pages,messenger,drive,office"
+
 // startContractServer starts one for the test, with env (NAME=value) added
 // to the server's environment, stopped when the test ends.
 func startContractServer(t *testing.T, env ...string) *contractServer {

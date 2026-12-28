@@ -18,7 +18,7 @@ export type BundleSource = {
   origin?: string;
   status: "importing" | "ready" | "failed" | "detached" | "closed";
   importJobId?: string;
-  losses: Array<{ what: string; why: string; count: number }>;
+  losses: Array<{ what: string; why: string; count: number; places?: Array<{ pageId?: string; rowId?: string; blockId?: string; name?: string }> }>;
 };
 
 const sourcesPath = (workspaceId: string, connectionId = "") =>

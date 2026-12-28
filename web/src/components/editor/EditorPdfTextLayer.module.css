@@ -34,9 +34,27 @@
   line-height: 1;
   text-align: initial;
   transform-origin: 0 0;
+  /* pdf.js sizes the layer in whole steps of these (setLayerDimensions); without them its size is no length at all and
+     the layer is 0 by 0, no word of the page to be pressed. */
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
   --min-font-size: 1;
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
+  /* A press on a page's own room lets go of the words chosen on it, and one there may start choosing some. */
+  -webkit-user-select: text;
+  user-select: text;
+  isolation: isolate;
+}
+/* A page its file turns: its words turned with the drawing. */
+.pdfTextLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pdfTextLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdfTextLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
 }
 .pdfTextLayer :is(span, br) {
   position: absolute;
@@ -44,10 +62,10 @@
   white-space: pre;
   cursor: text;
   transform-origin: 0% 0%;
-  user-select: text;
 }
 .pdfTextLayer > :not(:global(.markedContent)),
 .pdfTextLayer :global(.markedContent) span:not(:global(.markedContent)) {
+  z-index: 1;
   --font-height: 0;
   --scale-x: 1;
   --rotate: 0deg;

@@ -5,6 +5,7 @@
   "placeholder": "Ваша формула",
   "preview": "Предпросмотр:",
   "previewSearch": "Поиск",
+  "closedProperty": "Свойство, которое вам не видно",
   "pickPreview": "Выбрать страницу",
   "previewSheetTitle": "Предпросмотр результата формулы страницы",
   "syntaxCheck": "Проверка синтаксиса",

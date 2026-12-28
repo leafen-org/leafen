@@ -22,7 +22,8 @@
     "wiki": "此访客邀请链接所分享的页面正在 Wiki 与其他类型之间转换，因此你现在无法进入。该链接未被使用：请在转换完成后重新打开。",
     "other": "此访客邀请链接所分享的页面正在处理另一项更改，因此你现在无法进入。该链接未被使用：请在处理完成后重新打开。",
     "movingBack": "在此访客邀请链接所分享的页面与另一页面之间移动的区块卡在了回滚中，因此你现在无法进入。该链接未被使用。服务器每 5 分钟重试一次，请稍后重新打开链接；如果一直如此，请告知发送该链接的人。",
-    "workspaceMovingBack": "此访客邀请链接所分享的页面在从另一个工作空间移回时卡住了，因此你现在无法进入。该链接未被使用。服务器每 5 分钟重试一次，请稍后重新打开链接；如果一直如此，请告知发送该链接的人。"
+    "workspaceMovingBack": "此访客邀请链接所分享的页面在从另一个工作空间移回时卡住了，因此你现在无法进入。该链接未被使用。服务器每 5 分钟重试一次，请稍后重新打开链接；如果一直如此，请告知发送该链接的人。",
+    "databaseMovingBack": "在此访客邀请链接所分享的页面与另一页面之间移动的数据库卡在了回滚中，因此你暂时无法进入。此链接尚未被使用。服务器每 5 分钟会再试一次，请稍后重新打开；如果一直如此，请告知发送链接的人。"
   },
   "nameInvitationUsed": "此邀请已被使用。请向邀请你的人索取新的邀请。",
   "nameInvitationWithdrawn": "此邀请已撤回。请向邀请你的人索取新的邀请。",
@@ -305,6 +306,7 @@
   "invitationTitle": "你已受邀",
   "invitationLeadBy": "{{inviter}} 邀请你加入 {{place}}。",
   "invitationLeadPageBy": "{{inviter}} 邀请你进入页面 {{place}}。",
+  "invitationLeadSharedBy": "{{inviter}} 在 {{service}} 中与你分享了 {{place}}。",
   "invitationLeadTo": "来自 {{place}} 的邀请。",
   "invitationBody": "填写名称即可进入。",
   "invitationBodyAsks": "填写名称，然后申请加入此工作空间。",
@@ -379,6 +381,7 @@
   "phoneDeviceBody": "服务器有公开地址，因此你的手机也能打开它。",
   "signedInLink": {
     "invitationTitle": "此邀请会创建新账号",
+    "invitationOverTitle": "此邀请无法使用",
     "guestLinkTitle": "这是一个访客邀请链接",
     "guestLinkNotTaken": "{{account}} 无法接受此访客邀请链接。请重新打开链接，如果仍然不行，请告知发送该链接的人。",
     "invitationBodyFor": "这是发给 {{invited}} 的邀请，用于创建账号并加入。此浏览器已以 {{account}} 登录，因此未在此处使用。请在受邀者的设备上，或其他浏览器或隐私窗口中打开。",

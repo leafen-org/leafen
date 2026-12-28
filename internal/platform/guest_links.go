@@ -98,7 +98,7 @@ func (service *Service) makeOwnLink(ctx context.Context, run performance, open s
 			maker = run.guest.ID
 		}
 	}
-	err := app.data.changeLinks(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := app.data.changeHidden(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		standing, guests, theirs := 0, 0, 0
 		if err := tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM _leafen_guest_links WHERE ends > ? AND dropped = 0),
 			(SELECT count(*) FROM _leafen_guest_links WHERE made_by <> ''), (SELECT count(*) FROM _leafen_guest_links WHERE made_by <> '' AND made_by = ?)`,
@@ -150,7 +150,7 @@ func (service *Service) dropOwnLink(ctx context.Context, app *installed, id stri
 	hash, ends, held := "", int64(0), false
 	// No visit by it begins as it goes (beginVisit).
 	service.guestDoor.Lock()
-	err := app.data.changeLinks(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := app.data.changeHidden(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		err := tx.QueryRowContext(ctx, `SELECT token_hash, ends FROM _leafen_guest_links WHERE id = ?`, id).Scan(&hash, &ends)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -181,8 +181,8 @@ func (service *Service) dropOwnLink(ctx context.Context, app *installed, id stri
 	return nil
 }
 
-// changeLinks is a transaction of the platform's on the app's links.
-func (data *appData) changeLinks(ctx context.Context, change func(ctx context.Context, tx *sql.Tx) error) error {
+// changeHidden is a transaction of the platform's on its tables in an app's file.
+func (data *appData) changeHidden(ctx context.Context, change func(ctx context.Context, tx *sql.Tx) error) error {
 	ctx, end := context.WithTimeout(ctx, linkAskLimit)
 	defer end()
 	if err := data.take(ctx); err != nil {
@@ -248,7 +248,7 @@ func (service *Service) clearOwnLinks(ctx context.Context) {
 	}
 	service.ownLinksLooked.Store(now.UnixMilli())
 	service.eachLater(func(app *installed) {
-		_ = app.data.changeLinks(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		_ = app.data.changeHidden(ctx, func(ctx context.Context, tx *sql.Tx) error {
 			cleared, err := tx.ExecContext(ctx, `DELETE FROM _leafen_guest_links WHERE rowid IN (SELECT rowid FROM _leafen_guest_links WHERE ends <= ? LIMIT ?)`,
 				now.UnixMilli(), guestsCleared)
 			if err == nil {

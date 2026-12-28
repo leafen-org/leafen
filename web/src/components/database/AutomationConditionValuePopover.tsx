@@ -19,6 +19,7 @@ import pickStyles from "./AutomationConditionPicks.module.css";
 import { POPOVER_MARGIN } from "@/lib/popoverPlacement";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { optionsFound } from "./optionSearch";
 
 const WIDTH = 266;
 // "모든 옵션"'s place among an option list's rows for the keys.
@@ -90,7 +91,7 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
     const head = fromMenu ? ref.current : operatorRef.current ?? doneRef.current;
     (field ?? (first ? head : null))?.focus({ preventScroll: true });
   }, [choices.choosing, choices.typing]);
-  const shown = items.filter((item) => item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = choices.pills ? optionsFound(items, query) : items.filter((item) => item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const nothing = !all && !(chosen ?? []).length;
   // People picked leave the list for the search's chips; under "모든 옵션" all are listed, dimmed (ConditionPersonRow).
   const listed = choices.personList ? shown.filter((item) => all || !(chosen ?? []).includes(item.id)) : shown;

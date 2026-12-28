@@ -15,6 +15,7 @@ import { listMessage } from "./backupRestoreMessages";
 import { backupPlaceUnavailable, backupRefusalDetails } from "./scheduledBackupFailure";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
+import { useShownOnce } from "@/lib/shownOnce";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -38,9 +39,9 @@ export function BackupProtection({ session, schedule, onSchedule, askCode, onCod
   const { t } = useTranslation("serverConsole");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [code, setCode] = useState("");
-  // Whether the code shown is the first way to open the backups.
-  const [codeFirst, setCodeFirst] = useState(false);
+  // The code the server showed once, and whether it is the first way to open the backups.
+  const [made, setMade] = useShownOnce<{ code: string; first: boolean }>(`backup-code:${session.user.id}`);
+  const code = made?.code ?? "";
   const copy = useCopyNotice();
   const [choosing, setChoosing] = useState(false);
   const [password, setPassword] = useState("");
@@ -98,8 +99,7 @@ export function BackupProtection({ session, schedule, onSchedule, askCode, onCod
     const first = !protectedNow;
     await run(async () => {
       const result = await api.createBackupRecoveryCode(session);
-      setCode(result.code);
-      setCodeFirst(first);
+      setMade({ code: result.code, first });
       return result.schedule;
     });
   }
@@ -142,8 +142,8 @@ export function BackupProtection({ session, schedule, onSchedule, askCode, onCod
   }
 
   function codeSaved() {
-    setCode("");
-    setMessage(codeFirst ? firstSealed : t("protection.codeReplaced"));
+    setMade(null);
+    setMessage(made?.first ? firstSealed : t("protection.codeReplaced"));
     onCodeSaved?.();
   }
 

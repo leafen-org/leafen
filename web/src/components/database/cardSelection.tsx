@@ -15,7 +15,7 @@ import { useViewChoiceJoin } from "./viewChoiceJoin";
 import { windowedLines } from "@/lib/useWindowedRows";
 import { useKeptChoice } from "@/lib/selectionMemory";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
-import { openRowMenuByKey, rowMenuChoosesRow } from "./rowMenuByKey";
+import { doRowMenuLineByKey, newTabEnter, openRowMenuByKey, rowMenuChoosesRow, rowMenuLineKey } from "./rowMenuByKey";
 import { useChosenRowsAnswered } from "./chosenRowsMenu";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { escapeForWindowOver } from "./viewWindowEscape";
@@ -23,6 +23,8 @@ import { useCarried, useChoiceLetGo } from "@/lib/carriedChoice";
 import { chosenAsLines, chosenRowsOf, groupLine, lineRowId } from "./viewGroupLines";
 import { pageTookPress } from "@/components/editor/caretShiftPress";
 import { useViewChoicePaste } from "./viewChoicePaste";
+import { closesCellWritten, stopWritingElsewhere } from "./cellShiftPress";
+import { chosenBeside, useOneViewChosen } from "./oneViewChosen";
 
 /**
  * The cards or list rows a view has chosen: a card made from "+ 새 작업" and
@@ -44,7 +46,8 @@ import { useViewChoicePaste } from "./viewChoicePaste";
  * the view's empty room choosing its first item. Within the view they move the
  * choice alone: the focus stays where it was, on the item or "⋯" a menu gave
  * it back to (chosenItemFocus.ts) or a view's control. Enter opens the item
- * and leaves it chosen; ⌘D copies the chosen ones and chooses the copies; ⌘A
+ * and leaves it chosen, ⌘Enter in a new tab, and the keys its menu's lines show
+ * do those lines on it (rowMenuLineKey), whichever item holds the focus; ⌘D copies the chosen ones and chooses the copies; ⌘A
  * chooses every item the view shows, or hands the key to the page around an
  * inline view (chooseAllInView).
  * ← → do nothing. A card's "⋯" or a list row's handle opens its menu with the
@@ -144,7 +147,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     `[data-card-choice="${CSS.escape(line)}"], [data-card-choice="${CSS.escape(lineRowId(line))}"]`) ?? []).find((item) => cardLine(item) === line);
   const shown = (rowId: string) => Boolean(itemOf(rowId) ?? root.current?.querySelector(`[data-card-choice-for="${CSS.escape(rowId)}"]`));
   // A peek opened beside or over the view sets them aside while it is open (peekSetsChoiceAside.ts).
-  usePeekSetsChoiceAside(root, () => chosenNow.current, setChosen, shown);
+  usePeekSetsChoiceAside(root, () => chosenNow.current, setChosen, (line) => !chosenBeside(root.current) && shown(line));
+  // Rows chosen in another view on the page let these go, and these those (oneViewChosen.ts).
+  useOneViewChosen(root, chosen, () => setChosen(new Set()));
   // Where a stretched choice began, and its moving end.
   const ends = useRef<{ anchor: string; head: string } | null>(null);
   // Each line once, where it first stands: a calendar draws a card going on into the next week once in each week, and
@@ -223,21 +228,32 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       const item = target?.closest<HTMLElement>("[data-card-choice], [data-card-choice-for]");
       return item && root.current?.contains(item) ? cardLine(item) ?? item.dataset.cardChoiceFor ?? null : null;
     };
-    const down = (event: MouseEvent) => { if (within(event)) event.preventDefault(); };
+    // A value being written in a timeline's table: the press only closes its editor (closesCellWritten).
+    let closed = false;
+    const down = (event: MouseEvent) => {
+      const item = within(event);
+      closed = Boolean(item) && closesCellWritten();
+      if (item) event.preventDefault();
+    };
     const click = (event: MouseEvent) => {
       const rowId = within(event);
       if (!rowId) return;
       event.preventDefault();
       event.stopPropagation();
+      if (closed) { closed = false; return; }
       // One not among the items in order (a timeline's row of no date, which has no bar) joins the choice as it
       // is, and stays through the stretches after.
-      if (!order().includes(rowId)) { setChosen(new Set([...chosenNow.current, rowId])); return; }
+      if (!order().includes(rowId)) { setChosen(new Set([...chosenNow.current, rowId])); stopWritingElsewhere(); return; }
       // Within what is chosen it stretches from the far end it last reached.
       const reached = ends.current;
       if (reached && chosenNow.current.has(rowId) && reached.head !== rowId) stretch(reached.head, rowId);
       else if (reached?.anchor) stretch(reached.anchor, rowId); else chooseOne(rowId);
-      // The keys follow it, even from a page's text around an inline view.
-      (event.target as HTMLElement).closest<HTMLElement>("[data-card-choice]")?.focus({ preventScroll: true });
+      // The keys follow it, even from a page's text around an inline view: to the item, or, one that takes no focus (a
+      // timeline's bar), from the page, what held the focus before — a view's tab — letting it go.
+      const item = (event.target as HTMLElement).closest<HTMLElement>("[data-card-choice]"), before = document.activeElement;
+      item?.focus({ preventScroll: true });
+      if (item && before instanceof HTMLElement && document.activeElement === before && !item.contains(before)) before.blur();
+      else if (!item) stopWritingElsewhere();
     };
     document.addEventListener("mousedown", down, true);
     document.addEventListener("click", click, true);
@@ -285,6 +301,15 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
           event.preventDefault();
           openRowMenuByKey(() => onMenu(lineRowId(rowId), item, copyHere(item, lineRowId(rowId))));
         }
+        return;
+      }
+      // The keys of that menu's lines, and ⌘Enter: on the chosen item, not on the one the focus was left on, nor the page.
+      const line = onMenu && (rowMenuLineKey(event, chosen.size) ?? (chosen.size === 1 && !event.repeat && newTabEnter(event) ? "new_tab" : null));
+      if (onMenu && line) {
+        const item = [...chosen].map(itemOf).find(Boolean) ?? (line === "new_tab" ? root.current : null);
+        event.preventDefault();
+        event.stopPropagation();
+        if (item) doRowMenuLineByKey(line, () => onMenu(lineRowId([...chosen][0]), item));
         return;
       }
       // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen; pasted on a page, they leave the trash and their

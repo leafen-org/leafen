@@ -25,9 +25,10 @@ import (
 // (native_api_body_mutation_id.go). The refusal is the 400 a strict reading
 // gives: LEAFEN_INVALID_INPUT naming each field, with the fields the
 // operation reads, and, as for every refusal, what else the body lacks or
-// holds wrong (api_error_details.go). The screen's own requests, an app's
-// and a body too large to read back aren't judged here: they keep their
-// operation's answer.
+// holds wrong (api_error_details.go). An app's request is refused only where
+// the name is plainly meant for one the operation reads
+// (api_misnamed_request.go). The screen's own requests and a body too large
+// to read back aren't judged here: they keep their operation's answer.
 
 func registerAgentUnknownFieldRefusal(event *core.ServeEvent) {
 	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
@@ -36,27 +37,41 @@ func registerAgentUnknownFieldRefusal(event *core.ServeEvent) {
 }
 
 func refuseAgentUnknownFields(event *core.RequestEvent) error {
-	request := event.Request
-	switch request.Method {
-	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-	default:
+	if !strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") || !apiErrorAgentRequest(event) {
 		return event.Next()
 	}
-	if !strings.HasPrefix(request.URL.Path, apiRoot+"/") || request.ContentLength <= 0 || request.ContentLength > apiErrorBodyBytes {
-		return event.Next()
+	unknown := []apiErrorField{}
+	if apiErrorBodyRead(event.Request) {
+		unknown = agentUnknownFields(event)
 	}
-	if media, _, err := mime.ParseMediaType(request.Header.Get("Content-Type")); err != nil || media != "application/json" {
-		return event.Next()
+	for _, field := range apiMisnamedFields(event) {
+		if !slices.ContainsFunc(unknown, func(named apiErrorField) bool { return named.Name == field.Name }) {
+			unknown = append(unknown, field)
+		}
 	}
-	if !apiErrorAgentRequest(event) {
-		return event.Next()
-	}
-	unknown := agentUnknownFields(event)
 	if len(unknown) == 0 {
 		return event.Next()
 	}
+	return refuseUnknownFields(event, unknown)
+}
+
+// refuseUnknownFields answers a request sent with names its operation
+// doesn't read.
+func refuseUnknownFields(event *core.RequestEvent, unknown []apiErrorField) error {
 	apiErrorAbout(event, nil, unknown...)
 	return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, apiErrorWrongSentence(unknown))
+}
+
+// apiErrorBodyRead tells whether a request has a JSON body whose fields are
+// read back.
+func apiErrorBodyRead(request *http.Request) bool {
+	switch request.Method {
+	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+	default:
+		return false
+	}
+	media, _, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	return err == nil && media == "application/json" && request.ContentLength > 0 && request.ContentLength <= apiErrorBodyBytes
 }
 
 // agentUnknownFields are the body's fields a request's operation doesn't
@@ -67,13 +82,9 @@ func agentUnknownFields(event *core.RequestEvent) []apiErrorField {
 		return nil
 	}
 	if input.Record != "" {
-		unknown := []apiErrorField{}
-		for _, field := range apiErrorFields(event) {
-			if field.Problem == apiErrorFieldUnknown && !strings.HasPrefix(field.Name, "?") {
-				unknown = append(unknown, field)
-			}
-		}
-		return unknown
+		return apiErrorFieldsOf(event, func(field apiErrorField) bool {
+			return field.Problem == apiErrorFieldUnknown && !strings.HasPrefix(field.Name, "?")
+		})
 	}
 	// One that takes bytes reads them, not JSON fields (native_operation_byte_inputs.go).
 	if _, bytes := nativeOperationByteInputFor(event.Request.Method, strings.TrimPrefix(event.Request.URL.Path, apiRoot)); bytes {

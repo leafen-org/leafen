@@ -3,7 +3,9 @@
    member and guest tables alike), 42px rows each over a line. Its columns
    are 280, 160, 160 and 200 of the 800px the settings give it, each giving
    way by its share where they give less, down to 751 (263, 150, 150, 188),
-   past which it scrolls sideways. */
+   past which it scrolls sideways. A column whose words need more takes it
+   from the others, the person's down to 200: no role's name is cut, nor a
+   count drawn over the next column, in a language of longer words. */
 .scroller {
   max-width: 100%;
   overflow-x: auto;
@@ -14,7 +16,72 @@
 }
 
 .table.members {
+  display: grid;
+  grid-template-columns: minmax(200px, 280fr) repeat(2, minmax(max-content, 160fr)) minmax(max-content, 200fr);
   min-width: 751px;
+}
+
+.members .rows,
+.members .row,
+.members .room {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* A search's empty answer stands under all the columns, its line as wide as
+   the table. */
+.members .emptyRow {
+  grid-column: 1 / -1;
+}
+
+/* The words that size the columns are the rows' own: a column's name wraps
+   in it, and an invitation's address and a search's empty answer, over more
+   than one column, are cut or wrapped in what those leave. */
+.members .headCell,
+.members .invitationCell,
+.members .emptyRow {
+  contain: inline-size;
+}
+
+/* The columns' room (WorkspaceMemberTableRoom): each word as its cell draws
+   it, 20px from the column's start, then its chevron or an invitation's two
+   actions, taking no height. */
+.members .room {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.room > span {
+  display: grid;
+  min-inline-size: 100px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.room > span:first-child {
+  grid-column-start: 2;
+}
+
+.room [data-word] {
+  padding-inline-start: 20px;
+}
+
+.room [data-word]::before {
+  content: attr(data-word);
+}
+
+.room [data-after="chevron"] {
+  padding-inline-end: 24px;
+}
+
+.room > :last-child > [data-after="chevron"] {
+  padding-inline-end: 36px;
+}
+
+.room [data-after="actions"] {
+  padding-inline-end: 80px;
 }
 
 /* Another order or other words are being read: the rows shown are still
@@ -25,7 +92,6 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(250px, 280fr) minmax(125px, 160fr) minmax(125px, 160fr) minmax(155px, 200fr);
   align-items: center;
   min-height: 42px;
   box-shadow: inset 0 -1px 0 var(--border-default);
@@ -158,6 +224,12 @@
   outline: none;
 }
 
+/* A count's cell ends with its button: the next column's own 12px stand
+   between the two. */
+.members .countCell {
+  padding-inline-end: 0;
+}
+
 .roleCell {
   gap: 4px;
   white-space: nowrap;
@@ -194,14 +266,7 @@
 /* An invitation's role with its "링크 복사" and "초대 취소", one line as a
    member's role: the two are 28px icons named in their tips, where their
    words went to a second line even at the column's widest (200px, and
-   "Cancel invitation" alone near fills it); a role too long beside them
-   is cut, the icons kept. */
-.invitationRole {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+   "Cancel invitation" alone near fills it). */
 .invitationAction {
   flex: 0 0 auto;
   display: inline-flex;

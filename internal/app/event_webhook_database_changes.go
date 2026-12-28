@@ -193,6 +193,11 @@ func recordDatabaseSourceContentWebhookEvents(
 // another database: each page moved, and both data sources' rows.
 func recordDatabaseRowsMovedWebhookEvents(app core.App, authority databaseRowPageAuthority, rowIDs []string, actorID string) {
 	input := eventWebhookEventInput{ActorID: actorID, Connection: pageHistoryConnectionOf(app)}
+	left := map[string][]string{}
+	for _, rowID := range rowIDs {
+		left[rowID] = nil
+	}
+	noteFollowedRows(app, authority.DataSourceID, left)
 	recordDatabaseSourceContentWebhookEvents(app, authority.WorkspaceID, authority.DataSourceID, authority.ContainerPageID, rowIDs, input)
 	recordDatabaseRowsWebhookEvents(app, authority.WorkspaceID, rowIDs, input)
 	for _, rowID := range rowIDs {
@@ -243,6 +248,7 @@ func recordDatabaseRowPagesWebhookEvents(app core.App, workspaceID string, chang
 // trash or back from it, and its data source of the row it lost or gained.
 func recordDatabaseRowTrashWebhookEvent(app core.App, authority databaseRowPageAuthority, actorID string, trashed bool) {
 	input := eventWebhookEventInput{ActorID: actorID, Connection: pageHistoryConnectionOf(app)}
+	noteFollowedRows(app, authority.DataSourceID, map[string][]string{authority.RowID: nil})
 	recordDatabaseRowsWebhookEvents(app, authority.WorkspaceID, []string{authority.RowID}, input)
 	kind := eventWebhookPageUndeleted
 	if trashed {

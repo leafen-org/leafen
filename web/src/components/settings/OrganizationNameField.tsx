@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
 import { organizationSettingsActions } from "@/organizationWire.generated";
@@ -28,11 +29,11 @@ export function OrganizationNameField({ name, canRename, disabled, mutate }: {
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const fieldId = useId();
-  const [draft, setDraft] = useState(name);
-  // A name saved here or elsewhere is the field's again.
-  useEffect(() => setDraft(name), [name]);
+  // A name saved here or elsewhere is the field's again, but over what is typed.
+  const [draft, setDraft, given] = useTypedOver(name);
   const unsaved = canRename && draft.trim() !== "" && draft.trim() !== name;
   const save = async () => {
+    given();
     await mutate({ action: organizationSettingsActions.rename, value: draft.trim() });
     return true;
   };

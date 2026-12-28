@@ -46,7 +46,7 @@ function leadChanged() {
   for (const listener of leadListeners) listener();
 }
 
-let keysLead = false, lastKeyAt = 0, lastPointerMove = 0;
+let keysLead = false, lastKeyAt = 0, lastPointerMove = 0, lastWheel = 0;
 // Keys came since the pointer last led, none of them leading.
 let quietKeys = false;
 // The last key was Escape.
@@ -101,6 +101,7 @@ if (typeof document !== "undefined") {
   // makes up when a menu appears under a still pointer, which move it nowhere.
   document.addEventListener("pointermove", (event) => { if (event.movementX || event.movementY) lastPointerMove = performance.now(); },
     { capture: true, passive: true });
+  document.addEventListener("wheel", (event) => { if (!event.ctrlKey) lastWheel = performance.now(); }, { capture: true, passive: true });
 }
 
 /** Whether a key that leads came after the pointer's last press. */
@@ -118,9 +119,9 @@ export function lastPointerMoveAt() {
   return lastPointerMove;
 }
 
-/** Whether the keys lead now: a key that leads came after the pointer's last press and its last move by hand. */
+/** Whether the keys lead now: a key that leads came after the pointer's last press, its last move by hand and its last wheel. */
 export function keysLeadNow() {
-  return keysLead && lastKeyAt > lastPointerMove;
+  return keysLead && lastKeyAt > Math.max(lastPointerMove, lastWheel);
 }
 
 /**

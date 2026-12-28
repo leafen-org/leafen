@@ -12,11 +12,13 @@ import own from "./ListGroupEnd.module.css";
  * group, outlined as a view's "no results" buttons (DatabaseNoResults) and
  * centered.
  */
-export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label, onAdd, onEditFilters, onClearSearch }: {
+export function ListGroupEnd({ measure, index, groupKey, empty, landing, disabled, label, onAdd, onEditFilters, onClearSearch }: {
   measure?: (element: HTMLElement | null) => void;
   index: number;
   groupKey: string;
   empty: boolean;
+  /** A row dragged would land in the empty group: its body is tinted. */
+  landing?: boolean;
   disabled: boolean;
   label: string;
   onAdd?: () => void;
@@ -33,7 +35,7 @@ export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label,
     );
   }
   return (
-    <div ref={measure} data-index={index} className={own.emptyGroup} data-list-group-empty={groupKey}>
+    <div ref={measure} data-index={index} className={own.emptyGroup} data-list-group-empty={groupKey} data-group-drop={landing ? "into" : undefined}>
       {onClearSearch ? (
         <button type="button" className={styles.boardNothingAction} onClick={onClearSearch}>{t("clearSearch")}</button>
       ) : onEditFilters ? (

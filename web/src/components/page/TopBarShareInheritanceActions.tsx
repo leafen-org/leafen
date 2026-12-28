@@ -10,7 +10,7 @@ import { sharePermissionLabel, type ShareRoleChoice } from "./TopBarSharePermiss
 import type { TeamspaceShareGroup } from "./TopBarShareTeamspace";
 import type { WebLinkRole } from "./TopBarShareWebRole";
 import relink from "./TopBarShareRelink.module.css";
-import { shareParentTitle } from "./topBarShareModel";
+import { shareParentTitle, shareTeamspaceName } from "./topBarShareModel";
 import { ownWords } from "@/lib/textDirection";
 
 const ROLE_ORDER: readonly PublicMutationRole[] = ["view", "comment", "edit", "full_access"];
@@ -140,7 +140,7 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
       from: change.fromRole ? sharePermissionLabel(change.fromRole, t) : t("topBar:noAccess"),
     })).concat(unlink.teamspaceChanges.map(change => ({
       name: change.group === "everyone" ? t("topBar:everyoneInWorkspace", { name: stateRef.current?.workspaceName ?? "" })
-        : t(change.group === "owner" ? "topBar:teamspaceGroupOwners" : "topBar:teamspaceGroupMembers", { name: stateRef.current?.teamspace?.name ?? "" }),
+        : t(change.group === "owner" ? "topBar:teamspaceGroupOwners" : "topBar:teamspaceGroupMembers", { name: shareTeamspaceName(stateRef.current?.teamspace?.name ?? "") }),
       from: sharePermissionLabel(change.fromRole, t), to: sharePermissionLabel(change.toRole, t),
     })));
     // Every change is read; the box names the first of them and counts the

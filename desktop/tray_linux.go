@@ -43,8 +43,8 @@ func darkPanelAlways() bool {
 // setMenuBarIcon is a Mac's (tray_darwin.go).
 func setMenuBarIcon([]byte) bool { return false }
 
-// The launcher's icon shows no count on a Linux desktop: the tray's dot says
-// there are unread notifications.
-func keepTaskbarUnread(int) {}
+func iconServices() []application.Service { return nil }
 
-func (*DesktopNotices) showUnreadOnWindows() {}
+// showIconUnread does nothing: the launcher's icon shows no count on a Linux
+// desktop, and the tray's dot says there are unread notifications.
+func (*DesktopNotices) showIconUnread(int) error { return nil }

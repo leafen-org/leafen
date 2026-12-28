@@ -124,7 +124,7 @@ func (session *setupRestoreAgentSession) input(choice string) setupRestoreInput 
 		Target: place.Target, Folder: place.Folder, WebDAVURL: place.WebDAVURL, WebDAVUsername: place.WebDAVUsername,
 		WebDAVPassword: secrets.WebDAVPassword, S3Endpoint: place.S3Endpoint, S3Region: place.S3Region, S3Bucket: place.S3Bucket,
 		S3Prefix: place.S3Prefix, S3AccessKey: secrets.S3AccessKey, S3SecretKey: secrets.S3SecretKey, S3PathStyle: place.S3PathStyle,
-		Code: strings.TrimSpace(secrets.Secret), Password: secrets.Secret, Choice: choice,
+		Code: strings.TrimSpace(secrets.Secret), Password: secrets.Secret, Choice: choice, agent: true,
 	}
 }
 

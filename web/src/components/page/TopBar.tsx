@@ -24,6 +24,7 @@ import {
 import { copyPageLink as writePageLink } from "@/components/editor/pageLinkClipboard";
 import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { pageMoveKey } from "@/lib/productWindows";
+import { PageMoveAllowed } from "./PageMoveAllowed";
 import { pageLinkToCopy } from "@/lib/databasePageLink";
 import type { PagePresenceSnapshot } from "@/lib/pagePresenceView";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
@@ -519,15 +520,18 @@ export function TopBar({
             >
               <DotsHorizontal size="wide" aria-hidden="true" />
             </button>
-            {/* ⌘⇧P moves an inline database opened alone, not the page holding it. */}
-            {moveOpen && databaseAlone && !moveFromRef.current ? <InlineDatabaseMoveDialog alone={databaseAlone}
-              anchor={movePopoverAnchorOf(menuTriggerRef.current)} onClose={() => setMoveOpen(false)} />
-            : moveOpen && page && session && onPageChange ? (
-              <Suspense fallback={null}>
-                <MoveToDialog pageId={page.id} pages={pages ?? [page]} session={session}
-                  anchor={movePopoverAnchorOf(moveFromRef.current ?? menuTriggerRef.current)} anchorGap={moveFromRef.current ? undefined : 0} onClose={() => setMoveOpen(false)}
-                  onMoved={() => setMoveOpen(false)} onPageChange={onPageChange} onStatus={onStatus} />
-              </Suspense>
+            {/* ⌘⇧P moves an inline database opened alone, not the page holding it; where the menu's 옮기기 is dimmed it opens nothing. */}
+            {moveOpen && page && session && onPageChange ? (
+              <PageMoveAllowed page={page} alone={Boolean(databaseAlone)} onKept={() => setMoveOpen(false)}>
+                {databaseAlone && !moveFromRef.current ? <InlineDatabaseMoveDialog alone={databaseAlone}
+                  anchor={movePopoverAnchorOf(menuTriggerRef.current)} onClose={() => setMoveOpen(false)} /> : (
+                  <Suspense fallback={null}>
+                    <MoveToDialog pageId={page.id} pages={pages ?? [page]} session={session}
+                      anchor={movePopoverAnchorOf(moveFromRef.current ?? menuTriggerRef.current)} anchorGap={moveFromRef.current ? undefined : 0} onClose={() => setMoveOpen(false)}
+                      onMoved={() => setMoveOpen(false)} onPageChange={onPageChange} onStatus={onStatus} />
+                  </Suspense>
+                )}
+              </PageMoveAllowed>
             ) : null}
             <TopBarPageMenu
               open={menuOpen}

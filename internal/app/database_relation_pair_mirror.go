@@ -19,6 +19,31 @@ import (
 // plain two-way relations, dependencies and sub-items alike: what the writer
 // may change is asked of the row they edit alone.
 
+// loadDatabasePropertiesAsWritten loads the properties, one the operations
+// write as they write it.
+func loadDatabasePropertiesAsWritten(
+	app core.App, ownerID string, ids []string, operations []graphOperation,
+) (map[string]databaseRelationPairProperty, error) {
+	properties, err := loadDatabaseRelationPairProperties(app, ownerID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, operation := range operations {
+		if operation.Kind != graphOperationKindUpsertProperty || operation.Property == nil {
+			continue
+		}
+		config := map[string]any{}
+		if len(operation.Property.Config) > 0 && json.Unmarshal(operation.Property.Config, &config) != nil {
+			config = map[string]any{}
+		}
+		properties[operation.Property.ID] = databaseRelationPairProperty{
+			ID: operation.Property.ID, DataSourceID: operation.Property.DataSourceID,
+			Type: operation.Property.Type, Config: config,
+		}
+	}
+	return properties, nil
+}
+
 // mirrorSameSourceRelationPairs adds to the operations the other side of
 // each two-way relation they change within one data source.
 func mirrorSameSourceRelationPairs(app core.App, ownerID string, operations []graphOperation) ([]graphOperation, error) {
@@ -36,26 +61,8 @@ func mirrorSameSourceRelationPairs(app core.App, ownerID string, operations []gr
 	if len(propertyIDs) == 0 {
 		return operations, nil
 	}
-	properties, err := loadDatabaseRelationPairProperties(app, ownerID, workspaceExportSortedKeys(propertyIDs))
+	properties, err := loadDatabasePropertiesAsWritten(app, ownerID, workspaceExportSortedKeys(propertyIDs), operations)
 	if err != nil {
-		return nil, err
-	}
-	// A property the change writes is paired as the change writes it.
-	for _, operation := range operations {
-		if operation.Kind != graphOperationKindUpsertProperty || operation.Property == nil {
-			continue
-		}
-		config := map[string]any{}
-		if len(operation.Property.Config) > 0 && json.Unmarshal(operation.Property.Config, &config) != nil {
-			config = map[string]any{}
-		}
-		properties[operation.Property.ID] = databaseRelationPairProperty{
-			ID: operation.Property.ID, DataSourceID: operation.Property.DataSourceID,
-			Type: operation.Property.Type, Config: config,
-		}
-	}
-
-	if err := keepGraphRowRelationLimits(app, ownerID, operations, properties); err != nil {
 		return nil, err
 	}
 	// changes[pair property][row on the other side] holds the rows to add to

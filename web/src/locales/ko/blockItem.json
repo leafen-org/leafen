@@ -253,8 +253,18 @@
     "previewSheetUnreadable": "이 시트는 여기서 보여 줄 수 없습니다.",
     "previewSheetUnreadableWhy": "파일이 손상되었거나 Excel 통합 문서가 아닙니다.",
     "previewNoSlides": "이 프레젠테이션에는 보여 줄 슬라이드가 없습니다.",
+    "previewUnseenHere": "이 시트에는 여기에 표시할 수 없는 것이 있습니다:",
+    "previewUnseenCharts": "일부 차트",
+    "previewUnseenPictures": "일부 그림",
+    "previewUnseenShapes": "일부 도형",
+    "previewUnseenSlicers": "슬라이서",
+    "previewUnseenControls": "단추 같은 양식 컨트롤",
+    "previewUnseenObjects": "일부 개체",
+    "previewUnseenRules": "일부 조건부 서식",
+    "previewChartSeries": "계열",
     "replaceNamed": "{{fileName}} 교체",
     "loadFailed": "파일 불러오기에 실패했습니다.",
+    "onAnotherSite": "이 파일은 {{site}}에 있어 여기서 다운로드하지 못했습니다.",
     "downloadBlocked": "조직에서 파일 다운로드를 막았습니다.",
     "downloadUnavailable": "다운로드 불가",
     "saveCopyToDrive": "Drive에 사본 저장",
@@ -372,6 +382,7 @@
     "failed": "버튼을 실행하지 못했습니다.",
     "refused": "버튼에 실행할 수 없는 동작이 있습니다. 버튼 설정을 확인하세요.",
     "targetMissing": "버튼의 동작이 가리키는 데이터베이스나 페이지가 여기 없습니다. 버튼 편집에서 다시 선택하세요.",
+    "propertyClosed": "볼 수 없거나 바꿀 수 없는 속성을 사용하는 버튼이라 실행하지 않았습니다. 데이터베이스에 전체 허용 권한이 있는 사람에게 그 속성을 사용할 수 있게 해 달라고 하세요.",
     "icon": "버튼 아이콘",
     "undoFailed": "삽입한 블록이 바뀌어서 실행 취소할 수 없습니다."
   },
@@ -385,6 +396,8 @@
     "noAccessBody": "이 보기가 보여 주는 데이터베이스를 열 수 있는 사람만 내용을 볼 수 있습니다.",
     "duplicating": "복제 중…",
     "duplicateFailed": "블록을 복제하지 못했습니다",
+    "cutPutBack": "붙여넣지 못한 항목을 잘라낸 곳에 되돌려 놓았습니다",
+    "cutInTrash": "붙여넣지 못한 항목이 휴지통에 있습니다. 휴지통에서 복원할 수 있습니다",
     "turnFailed": "데이터베이스를 전환하지 못했습니다",
     "copying": "불러오는 중…"
   },
@@ -548,9 +561,9 @@
       },
       "allDay": {
         "0": "당일 (오전 9:00)",
-        "1440": "(오전 9:00) 1일 전",
-        "2880": "(오전 9:00) 2일 전",
-        "10080": "(오전 9:00) 1주 전"
+        "1440": "1일 전 (오전 9:00)",
+        "2880": "2일 전 (오전 9:00)",
+        "10080": "1주 전 (오전 9:00)"
       },
       "day": {
         "0": "당일",

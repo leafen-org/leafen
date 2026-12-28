@@ -39,6 +39,11 @@ const LEFT_OUT = {
     'firstInstall:agentsConnected',
     // The last mail that couldn't be sent, shown while there is one (AdministratorMailFailure.tsx).
     'serverConsole:email.unsent',
+    // A heading over accounts, shown only while there are some to choose for (AdministratorAccountBelongings.tsx).
+    'serverConsole:belongings.held',
+    'serverConsole:belongings.recorded',
+    // The certificate an app's address has, in the app's own window under the address (PlatformAppCertificate.tsx).
+    'serverConsole:apps.platform.certificate.given',
     // One of the passkeys there are, in the window that manages them.
     'workspaceSettingsDialog:passkeyNumbered',
     // The reader's own role in the organization, under its name.
@@ -60,6 +65,10 @@ const LEFT_OUT = {
     'workspaceSettingsDialog:personalAccessTokenExpiryLabel', 'workspaceSettingsDialog:developerTools.mcpTokenName',
     'workspaceSettingsDialog:agents.openPage',
   ],
+  // A box of an app's review, there while the app is being installed; after that its own window has the switch.
+  appReview: ['serverConsole:apps.credentials.enabled'],
+  // A switch in one installed app's own window, opened from its row (PlatformAppEndpoints.tsx and PlatformAppHookAddresses.tsx in PlatformAppNetworkDialog.tsx).
+  appWindow: ['serverConsole:apps.platform.endpointOpenTitle', 'serverConsole:apps.platform.hookAddresses.administrators'],
   // A line saying what a part needs first, beside the way to it: a backup place, under what a restore left.
   needsFirst: ['serverConsole:restore.needsBackup'],
   // The name over the members' own list on a tablet, which the members' tab finds.

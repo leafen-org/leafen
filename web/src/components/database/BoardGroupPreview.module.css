@@ -1,6 +1,7 @@
 /* "표 데이터 미리보기": 800×496 in the window's middle, 12px corners; a 48px head
-   24px in with the group's chip and its 28px tools; a table 24px in of 200px
-   columns (the title 276px) under a 36px head row, its rows 37px apart. */
+   24px in with the group's chip and its 28px tools; a table 24px in, its
+   columns as wide as boardGroupPreviewColumns says, under a 36px head row, its
+   rows 37px apart. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -104,18 +105,18 @@
 }
 
 /* The table starts 24px in, its heads 36px with their property's icon 8px
-   in and the name 8px after it in grey, the title's column 276px with its
-   page's icon before its name in 14px/500. */
+   in and the name 8px after it in grey, the title's page's icon before its
+   name in 14px/500. */
 .table {
   margin-inline-start: 24px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
   font-size: 14px;
 }
 
 .table th,
 .table td {
-  min-width: 200px;
-  max-width: 200px;
   height: 36px;
   padding: 0 8px;
   box-sizing: border-box;
@@ -147,8 +148,11 @@
 .table th[data-title="true"],
 .table td[data-title="true"] {
   position: relative;
-  min-width: 276px;
-  max-width: 276px;
+}
+
+/* The lines between its first table's columns, where that table draws them. */
+.table[data-vertical-lines] td {
+  border-inline-end: 1px solid var(--border-subtle);
 }
 
 .table td {
@@ -180,6 +184,7 @@
 }
 
 .titleIcon {
+  composes: row from "./pageMark.module.css";
   display: inline-flex;
   flex: none;
 }
@@ -259,12 +264,18 @@
 }
 
 /* "⛁ 〈DB〉 열기" in the language's order, its name cut short before the
-   words: the words' space falls away in the row. */
+   words: the row drops the words' space, which a gap stands for. */
 .menuOpen {
   display: flex;
   align-items: center;
   min-width: 0;
   white-space: nowrap;
+}
+
+/* A space of the words beside the database's name (lib/wordsInParts.ts). */
+.menuOpen > [data-spaced] {
+  flex: none;
+  margin-inline-start: 4px;
 }
 
 .menuDatabase {

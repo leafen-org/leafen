@@ -33,6 +33,8 @@ export function sortedSheet(XLSX, ws, c, descending) {
   const placeOf = new Map(order.map((from, to) => [from, to]));
   return {
     ...ws,
+    // Which of the file's rows each is, by which its notes are (light-sheet-more.js).
+    "!order": order,
     "!data": order.map((r) => data[r]),
     "!rows": ws["!rows"] ? order.map((r) => ws["!rows"][r]) : undefined,
     "!merges": merges.map((merge) => ({ s: { ...merge.s, r: placeOf.get(merge.s.r) }, e: { ...merge.e, r: placeOf.get(merge.e.r) } })),

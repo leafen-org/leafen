@@ -209,6 +209,10 @@ property to set, or a formula that can't run — shows ⚠ after its name (a
 database's **Button** property, after its column's name), and pressing it
 opens its settings instead of running.
 
+Copied, pasted or duplicated together with the database or the page its
+actions name, a button works on the copy; copied alone, it goes on working
+on the one it named.
+
 The button's block menu (its ⋮⋮ handle) starts with **Color**,
 **Click effect** and **Edit icon**. **Click effect** › **Confetti** throws a
 burst of paper from the button the moment you press it, before its actions

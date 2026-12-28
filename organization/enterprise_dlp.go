@@ -24,8 +24,14 @@ func getDLPPolicy(event *core.RequestEvent) error {
 	if !ok {
 		return nil
 	}
-	policy, err := loadOrganizationDLPPolicy(event.App, authorization.OrganizationID)
-	if err != nil {
+	policy := leafen.DLPPolicyResponse{}
+	if err := leafen.RunReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) (err error) {
+		policy, err = loadOrganizationDLPPolicy(txApp, authorization.OrganizationID)
+		if err == nil && policy.Enabled && policy.BlockPublicSharing {
+			policy.PublicContentKept, err = leafen.PublicContentKeptByDLP(txApp, authorization.OrganizationID)
+		}
+		return err
+	}); err != nil {
 		return dlpManagementError(event, err, "policy-read")
 	}
 	return event.JSON(http.StatusOK, policy)
@@ -43,7 +49,8 @@ func updateDLPPolicy(event *core.RequestEvent) error {
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
 	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
-		_, err := saveOrganizationDLPPolicy(txApp, authorization, input)
+		change, err := saveOrganizationDLPPolicy(txApp, authorization, input)
+		leafen.SayPublicContentOpened(event, change.PublicContentOpened)
 		return err
 	}); err != nil {
 		return dlpManagementError(event, err, "policy-write")

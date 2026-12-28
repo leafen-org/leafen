@@ -48,6 +48,8 @@
   "logOutNoEmailTitle": "Bu cihazda oturum kapatılsın mı?",
   "logOutNoEmailBody": "Bu hesaba erişmenin tek yolu bu tarayıcı: yeniden oturum açmak için oturumu açık başka bir cihaz veya bir yöneticiden alınacak bir kod gerekir. Önce Ayarlar → Hesap bölümünden bir şifre veya geçiş anahtarı belirleyebilirsiniz.",
   "logOutNoEmailBodyApp": "Bu hesaba erişmenin tek yolu bu uygulama: yeniden oturum açmak için oturumu açık başka bir cihaz veya bir yöneticiden alınacak bir kod gerekir. Önce Ayarlar → Hesap bölümünden bir şifre veya geçiş anahtarı belirleyebilirsiniz.",
+  "logOutNoEmailBodyService": "Bu hesaba tek giriş yolu bu tarayıcı: geri dönmek için oturumu açık başka bir cihaz veya bir yöneticiden alınacak kod gerekir. Önce hesap menüsünden açılan hesap ayarlarınızda bir şifre veya geçiş anahtarı belirleyebilirsiniz.",
+  "logOutNoEmailBodyServiceApp": "Bu hesaba tek giriş yolu bu uygulama: geri dönmek için oturumu açık başka bir cihaz veya bir yöneticiden alınacak kod gerekir. Önce hesap menüsünden açılan hesap ayarlarınızda bir şifre veya geçiş anahtarı belirleyebilirsiniz.",
   "logOutWayBackUnreadBody": "Bu hesabın bu tarayıcı dışında başka bir erişim yolu olup olmadığını denetlemek için sunucuya ulaşılamıyor. Başka yolu yoksa yeniden oturum açmak için oturum açmış başka bir cihaz veya yöneticiden alınan bir kod gerekir.",
   "logOutWayBackUnreadBodyApp": "Bu hesabın bu uygulama dışında başka bir erişim yolu olup olmadığını denetlemek için sunucuya ulaşılamıyor. Başka yolu yoksa yeniden oturum açmak için oturum açmış başka bir cihaz veya yöneticiden alınan bir kod gerekir.",
   "remoteSignOutUnresolved": "Bu cihazda oturumunuz kapatıldı, ancak sunucu oturumu hâlâ açık. Tekrar deneyin veya yöneticinize başvurun.",

@@ -5,6 +5,7 @@ import { openPhoneValueBox } from "./phoneValueBox";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, SidebarChevronDown } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { Page, PropertyType, TextSpan } from "@/lib/types";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { galleryPresentationProperty } from "./galleryViewModel";
@@ -42,7 +43,7 @@ import layoutStyles from "./RowPageLayout.module.css";
 import { listenForRowPropertiesRedone } from "./rowPropertyRedo";
 import { useRowPropertyTabMove } from "./rowPropertyTabMove";
 import { newPropertySource } from "./tableAddPropertyModel";
-import { caretAtEndOfPressedText } from "./tableCellKeys";
+import { valueRoom } from "./rowValueRoom";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
@@ -81,6 +82,7 @@ export function RowPagePropertyList({
   only,
   access,
   visitor,
+  headed,
 }: {
   rowId: string;
   properties: readonly GraphProperty[];
@@ -88,7 +90,7 @@ export function RowPagePropertyList({
   valueRow: Page;
   propertyValueContext: PropertyValueReadContext;
   editableRow?: Page;
-  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[]) => void;
+  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[], typedOn?: TitleValue | null) => void;
   propertyCellEnvironment?: PropertyCellEnvironment;
   propertyEditing?: DatabasePropertyEditing;
   /** Makes a property; the one it answers opens its settings at its name. */
@@ -110,12 +112,16 @@ export function RowPagePropertyList({
   /** The values the reader may not see ("사용 권한 없음") or may not change, by the database's property access rules. */
   access?: { hidden?: readonly string[]; readOnly?: readonly string[] };
   /**
-   * A visitor's published database page: "속성" names the list over it — a
-   * layout's group is named where the layout names it (RowPageLayoutBody) —
-   * and a touch screen, where no pointer brings a value's copy tray, shows
-   * it beside each value.
+   * A visitor's published database page: a touch screen, where no pointer
+   * brings a value's copy tray, shows it beside each value.
    */
   visitor?: boolean;
+  /**
+   * "속성" names the list over it, where it lists any: on a visitor's page
+   * opened whole, and in a peek of a touch screen; a layout's group is named
+   * where the layout names it (RowPageLayoutBody).
+   */
+  headed?: boolean;
 }) {
   const { t } = useTranslation("rowProperties");
   const listRef = useRef<HTMLDListElement>(null);
@@ -250,7 +256,7 @@ export function RowPagePropertyList({
   ) : null;
 
   return (<>
-    {visitor && !layout ? <div className={layoutStyles.groupLabel} data-row-properties-heading>{t("properties")}</div> : null}
+    {headed && listedProperties.length > 0 ? <div className={layoutStyles.groupLabel} data-row-properties-heading>{t("properties")}</div> : null}
     <dl ref={listRef} className={rowPageStyles.rowProperties} aria-label={t("properties")} data-head-room="start"
       data-property-icons={layout && !layout.icons ? "false" : undefined} data-visitor-properties={visitor ? "true" : undefined}
       // Three lines or more shown, the hidden ones it shows not counted, start a phone's or a panel's list 8 lower (DatabaseRowPage.module.css).
@@ -280,6 +286,8 @@ export function RowPagePropertyList({
         const ends = partOf(listedProperties[at + 1]?.section) !== part || at === listedProperties.length - 1;
         const tail = ends ? [(at === listedProperties.length - 1 || layout?.place) && (!hiddenIn.get(part) || expanded.has(part)) ? addRow(part) : null,
           hiddenIn.get(part) ? hiddenToggle(part, hiddenIn.get(part)!) : null] : [];
+        const room = valueRoom(property.type, Boolean(editableRow && propertyCellEnvironment) && !relationSection
+          && !access?.readOnly?.includes(property.id) && !access?.hidden?.includes(property.id));
         return [head, index < 0 ? null : (
         <div className={rowPageStyles.rowProperty} data-row-property-id={property.id} key={property.id}
           data-property-comments={openThreads > 0 || drafting ? "true" : undefined} {...(movable ? reorder.row(property.id) : {})}
@@ -292,7 +300,7 @@ export function RowPagePropertyList({
               ? (rect) => setMenu({ propertyId: property.id, anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } })
               : undefined} />
           {/* A first press into its text leaves the caret at the end, as a table cell's (caretAtEndOfPressedText). */}
-          <dd className={ROW_PROPERTY_VALUE_CELL} data-row-property-value onPointerDown={caretAtEndOfPressedText}
+          <dd data-row-property-value {...room} className={room.className ? `${ROW_PROPERTY_VALUE_CELL} ${room.className}` : ROW_PROPERTY_VALUE_CELL}
             data-property-commented={drafting
               ?? ((comments?.wholeValueProperties ? comments.wholeValueProperties.has(property.id) : openThreads > 0) ? "true" : undefined)}
             {...(property.type === "rollup" && propertyEditing?.writable && editableRow && !access?.hidden?.includes(property.id)
@@ -384,7 +392,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
   valueRow: Page;
   editableRow?: Page;
   propertyValueContext: PropertyValueReadContext;
-  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[]) => void;
+  onRichTextChange?: (property: GraphProperty, value: string, spans?: TextSpan[], typedOn?: TitleValue | null) => void;
   propertyCellEnvironment?: PropertyCellEnvironment;
   /** Its editor opens with the caret in it: the box a pinned or wiki value is written in (ValueEditorBox). */
   autoFocus?: boolean;
@@ -408,7 +416,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
         row={editableRow}
         prop={presentationProperty}
         value={editableRow.properties?.[property.id] ?? value?.value}
-        onInput={(next, spans) => onRichTextChange(property, next, spans)}
+        onInput={(next, spans, typedOn) => onRichTextChange(property, next, spans, typedOn)}
         presentation="rowDetail"
         autoFocus={autoFocus}
       />)

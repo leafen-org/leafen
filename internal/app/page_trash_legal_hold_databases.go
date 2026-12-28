@@ -1,7 +1,9 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 
@@ -10,8 +12,9 @@ import (
 )
 
 // The databases in a workspace's trash that an active legal hold keeps: one
-// whose page is held — the page itself, a custodian whose page it is, the
-// workspace or the whole organization — as the trash's own retention spares
+// whose page is held — the page itself or one above it, a custodian whose page
+// it is, the workspace or the whole organization — or that holds something held,
+// an item a custodian made or a page under one, as the trash's own retention spares
 // it (block_trash.go, database_container_trash.go). The trash's lines say so
 // before the press, and deleting one for good is refused while it lasts
 // (2026-11-15: an inline database's line kept a live delete, and the deletion
@@ -64,8 +67,7 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 	if err != nil || none {
 		return ids, err
 	}
-	type listed struct{ id, pageID string }
-	items := []listed{}
+	items := []listedTrashDatabase{}
 	stored := []struct {
 		BlockID string `db:"block_id"`
 		PageID  string `db:"page_id"`
@@ -84,7 +86,7 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 			return nil, err
 		}
 		for _, row := range stored {
-			items = append(items, listed{row.BlockID, row.PageID})
+			items = append(items, listedTrashDatabase{id: row.BlockID, pageID: row.PageID})
 		}
 		for _, id := range slices.Compact(slices.Sorted(slices.Values(trimmedIDs(asked)))) {
 			containers, err := listTrashedDatabaseContainers(app, workspaceID, id, deletedDatabaseCursor{}, deletedDatabaseListWindow)
@@ -92,7 +94,7 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 				return nil, err
 			}
 			for _, item := range containers {
-				items = append(items, listed{item.RootBlockID, item.PageID})
+				items = append(items, listedTrashDatabase{id: item.RootBlockID, pageID: item.PageID})
 			}
 		}
 	} else {
@@ -102,7 +104,7 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 			return nil, err
 		}
 		for _, row := range stored {
-			items = append(items, listed{row.BlockID, row.PageID})
+			items = append(items, listedTrashDatabase{id: row.BlockID, pageID: row.PageID})
 		}
 		for after := (deletedDatabaseCursor{}); ; {
 			containers, err := listTrashedDatabaseContainers(app, workspaceID, "", after, deletedDatabaseListWindow)
@@ -110,7 +112,7 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 				return nil, err
 			}
 			for _, item := range containers {
-				items = append(items, listed{item.RootBlockID, item.PageID})
+				items = append(items, listedTrashDatabase{id: item.RootBlockID, pageID: item.PageID})
 			}
 			if len(containers) < deletedDatabaseListWindow {
 				break
@@ -128,12 +130,15 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 		if held, err = heldTrashPages(app, workspaceID, pageIDs); err != nil {
 			return nil, err
 		}
+		if items, err = withDatabasesHoldingHeldItems(app, workspaceID, items, held); err != nil {
+			return nil, err
+		}
 	}
 	// Of those, the ones on a page the reader reads, judged together
 	// (owner_listed_pages.go).
 	heldPageIDs := []string{}
 	for _, item := range items {
-		if all || held[item.pageID] {
+		if all || held[item.pageID] || item.itemsHeld {
 			heldPageIDs = append(heldPageIDs, item.pageID)
 		}
 	}
@@ -142,20 +147,54 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string,
 		return nil, err
 	}
 	for _, item := range items {
-		if (all || held[item.pageID]) && reads[item.pageID] {
+		if (all || held[item.pageID] || item.itemsHeld) && reads[item.pageID] {
 			ids = append(ids, item.id)
 		}
 	}
 	return ids, nil
 }
 
+// listedTrashDatabase is a database in the trash by the ID it is listed with,
+// the page holding it, and whether something in it is held.
+type listedTrashDatabase struct {
+	id, pageID string
+	itemsHeld  bool
+}
+
+// withDatabasesHoldingHeldItems marks those a hold keeps by something in them,
+// of the databases whose page none keeps.
+func withDatabasesHoldingHeldItems(
+	app core.App, workspaceID string, items []listedTrashDatabase, held map[string]bool,
+) ([]listedTrashDatabase, error) {
+	if active, err := workspaceLegalHoldActive(app, workspaceID); err != nil || !active {
+		return items, err
+	}
+	for index, item := range items {
+		if held[item.pageID] {
+			continue
+		}
+		database, err := loadHeldDatabase(app, item.id)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if items[index].itemsHeld, err = legalHoldKeepsTrashedDatabase(app, workspaceID, item.pageID, database.Sources); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
+}
+
 // trashedDatabaseLegalHoldSQL is, in SQL, whether an active hold keeps a
 // database in the trash on the page the expression names, in the workspace
-// the other names: every one, or none, as trashDatabaseHoldAll says, else
-// one whose page a hold covers. A deletion for good goes by it, and so do
+// the next names, of the data sources (a JSON array) the last names: every
+// one, or none, as trashDatabaseHoldAll says, else one whose page a hold
+// covers, or an item, a template or something under one. A deletion for good goes by it, and so do
 // its days in the trash ending, in every form the trash keeps a database:
 // one a hold keeps stays in the trash, as a page, a row and a template do.
-func trashedDatabaseLegalHoldSQL(app core.App, pageID, workspaceID string) (string, error) {
+func trashedDatabaseLegalHoldSQL(app core.App, pageID, workspaceID, sources string) (string, error) {
 	all, none, err := trashDatabaseHoldAll(app)
 	switch {
 	case err != nil:
@@ -165,23 +204,26 @@ func trashedDatabaseLegalHoldSQL(app core.App, pageID, workspaceID string) (stri
 	case none:
 		return "0", nil
 	}
-	return legalHoldRetainsPageSQL(pageID, workspaceID), nil
+	return `(` + legalHoldRetainsPageSQL(pageID, workspaceID) + ` OR ` + legalHoldKeepsDatabaseItemsSQL(sources, workspaceID) + `)`, nil
 }
 
 // legalHoldKeepsTrashedDatabase is whether an active hold keeps the database
-// in the trash on this page from deletion for good.
-func legalHoldKeepsTrashedDatabase(app core.App, workspaceID, pageID string) (bool, error) {
-	kept, err := trashedDatabaseLegalHoldSQL(app, "{:pageId}", "{:workspaceId}")
+// in the trash on this page, of the data sources a JSON array names, from
+// deletion for good.
+func legalHoldKeepsTrashedDatabase(app core.App, workspaceID, pageID, sources string) (bool, error) {
+	kept, err := trashedDatabaseLegalHoldSQL(app, "{:pageId}", "{:workspaceId}", "{:sources}")
 	if err != nil {
 		return false, err
 	}
 	var held bool
-	err = app.DB().NewQuery(`SELECT ` + kept).Bind(dbx.Params{"pageId": pageID, "workspaceId": workspaceID}).Row(&held)
+	err = app.DB().NewQuery(`SELECT ` + kept).Bind(dbx.Params{
+		"pageId": pageID, "workspaceId": workspaceID, "sources": sources,
+	}).Row(&held)
 	return held, err
 }
 
 // refuseHeldTrashedDatabase refuses deleting for good a database in the
-// trash whose page an active hold keeps; one not found here is left to the
+// trash an active hold keeps, by its page or something in it; one not found here is left to the
 // deletion's own reading.
 func refuseHeldTrashedDatabase(app core.App, userID, workspaceID, blockID string) error {
 	pageID := ""
@@ -200,7 +242,13 @@ func refuseHeldTrashedDatabase(app core.App, userID, workspaceID, blockID string
 	if pageID == "" {
 		return nil
 	}
-	held, err := legalHoldKeepsTrashedDatabase(app, workspaceID, pageID)
+	sources := "[]"
+	if database, err := loadHeldDatabase(app, blockID); err == nil {
+		sources = database.Sources
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	held, err := legalHoldKeepsTrashedDatabase(app, workspaceID, pageID, sources)
 	if err != nil {
 		return err
 	}

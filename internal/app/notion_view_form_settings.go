@@ -122,7 +122,7 @@ func nextNotionViewFormAudience(current string, settings notionViewFormSettingsI
 // view config, where the web form editor reads them
 // (notion_view_form_anonymous.go).
 func withNotionViewFormAudience(
-	app core.App, dataSourceID string, config json.RawMessage, audience string, settings notionViewFormSettingsInput,
+	app core.App, principalID, dataSourceID string, config json.RawMessage, audience string, settings notionViewFormSettingsInput,
 ) (json.RawMessage, error) {
 	values := map[string]any{}
 	if err := json.Unmarshal(config, &values); err != nil {
@@ -132,7 +132,7 @@ func withNotionViewFormAudience(
 	if settings.access != nil {
 		values["leafenFormSubmitterAccess"] = *settings.access
 	}
-	if err := withNotionViewFormAnonymous(app, dataSourceID, values, settings.anonymous); err != nil {
+	if err := withNotionViewFormAnonymous(app, principalID, dataSourceID, values, settings.anonymous); err != nil {
 		return nil, err
 	}
 	return json.Marshal(values)

@@ -18,17 +18,18 @@ onmessage = ({ data }) => void read(data).catch((error) => postMessage({ kind: "
 async function read({ bytes, region, at }) {
   importScripts(new URL("vendor/xlsx-0.20.3/xlsx.full.min.js", at).href);
   const { XLSX } = globalThis;
-  const [{ markFormats, partText }, { readBook, sheetParts }] = await Promise.all([import(new URL("light-looks.js", at).href), import(new URL("light-sheet-book.js", at).href)]);
+  const [{ markFormats, partText }, { readBook, sheetParts }, { partBytes, tailOf }] = await Promise.all(["light-looks.js", "light-sheet-book.js", "light-sheet-parts.js"].map((name) => import(new URL(name, at).href)));
   const book = readBook(XLSX, bytes, false);
   if (!book) return postMessage({ kind: "unreadable" });
   const parts = sheetParts(book);
-  // Of the file's parts, those the page reads of a book: the small ones, and the head of each sheet's.
+  // Of the file's parts, those the page reads of a book: the small ones, what stands over the sheets, and of each sheet's
+  // its head and what comes after its cells.
   const sheets = new Set(parts.values());
   const files = {};
   for (const [path, file] of Object.entries(book.files ?? {})) {
     if (!file.content) continue;
-    if (sheets.has(path)) files[path] = { content: new TextEncoder().encode(partText(book, path, 4096)) };
-    else if (/\.rels$|styles|workbook\.xml$/iu.test(path) || path === String(book.Directory?.style ?? "").replace(/^\//u, "")) files[path] = { content: Uint8Array.from(file.content) };
+    if (sheets.has(path)) files[path] = { content: new TextEncoder().encode(partText(book, path, 8192)), tail: tailOf(partBytes(book, path)) };
+    else if (/\.rels$|styles|workbook\.xml$|^xl\/(?:drawings|charts|diagrams|media|theme|comments|threadedComments|persons)/iu.test(path) || path === String(book.Directory?.style ?? "").replace(/^\//u, "")) files[path] = { content: Uint8Array.from(file.content) };
   }
   const { SheetNames, Workbook, Styles, Themes, SSF, Directory } = book;
   const bare = Object.fromEntries(Object.entries(book.Sheets).map(([name, sheet]) => [name, { ...sheet, ...(sheet["!data"] ? { "!data": [] } : {}) }]));

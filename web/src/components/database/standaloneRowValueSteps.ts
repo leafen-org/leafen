@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { DatabaseRowPageSnapshot, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { rowTitleCaretAtEnd } from "@/lib/inlineDatabaseRequests";
-import { sameCell, valueStepRecorder } from "@/lib/valueSteps";
+import { givenBack, sameCell, valueStepRecorder } from "@/lib/valueSteps";
 import type { Session } from "@/types";
 import { dropNativeEditorCommand, nativeEditorCommandIsLatest, recordCommittedNativeEditorCommand } from "../editor/nativeEditorUndoOwner";
 
@@ -49,7 +49,7 @@ export function useRowPageValueSteps(input: {
           latest.current.changedSince();
           continue;
         }
-        const value = (forward ? change.after : change.before) ?? { type: change.type, value: null };
+        const value = givenBack((forward ? change.after : change.before) ?? { type: change.type, value: null });
         const saving = change.write(value);
         // A title taken back or made again takes the caret to its end.
         if (change.type === "title") requestAnimationFrame(() => rowTitleCaretAtEnd(rowId));

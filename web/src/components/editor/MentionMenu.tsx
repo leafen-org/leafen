@@ -48,8 +48,10 @@ import type { TypedMentionDate } from "./mentionTypedDate";
 import { usePagePathsAbove, usePathsAboveShown } from "@/lib/usePagePathsAbove";
 import { inlineSign } from "@/lib/readingDirection";
 import { useEdgeFade } from "@/lib/edgeFade";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { phoneListPlace, placePhoneListPanel } from "./mentionPhonePanel";
+import { nameHoldsSearch } from "@/lib/pageSearchRank";
+import { menuWindowHeight } from "@/lib/softKeyboard";
 import { typedRemindPrefix } from "./mentionDateWords";
 import panelStyles from "./MentionPhonePanel.module.css";
 import { useMenuLineHandlesAway } from "./menuLineHandles";
@@ -241,7 +243,7 @@ export function MentionMenu({
       mode, only, newPages, invite: offersInvite, guest, query, snapshot,
       searchedPeople: peopleNow, answeredPeople: peopleAnsweredFor(searchedPeople, q),
       searchedRows: searchedRows.key === q ? searchedRows.rows : [],
-      visited, pageId, typedDate,
+      visited, pageId, reminders: !comment && !automation, typedDate,
     });
     // Its Tuesday is written "다음주" there, apart from an automation's "다음 주" (2026-10-25).
     if (comment && !q && !automation) return [...automationDateSuggestions().map((item) => item.id === "automation-next-tuesday"
@@ -295,6 +297,13 @@ export function MentionMenu({
   const pick = (item: MentionItem | MorePagesRow, how: MentionPick) => {
     if (item.kind === "more_pages") showAllPages(); else onPick(item, how);
   };
+  // Enter waits for the pages, rows and people still looked up where the first row is a page of only some of the words
+  // typed, or one that makes something; "+" makes its page at once (useEnterOnceFound).
+  const makes = (item: MentionItem | MorePagesRow) => item.kind === "sub_page" || item.kind === "add_page" || item.kind === "invite";
+  const finding = {
+    going: !automation?.alone && (peoplePending || Boolean(snapshot.searchRowPages) && (!only || only === "page") && searchedRows.key !== q),
+    answers: (item: MentionItem | MorePagesRow) => item.kind === "page" ? nameHoldsSearch(item.label, query) : newPageFirst || !makes(item),
+  };
   // A page's mention marks a guest or a restricted member beside their name
   // and, where the page can be shared from it, someone it doesn't open to (mentionInvite.ts).
   const offeredPeople = useMemo(() => mode === "mention"
@@ -310,7 +319,7 @@ export function MentionMenu({
   useMenuLineHandlesAway(touchScreen() ? ownerBlockId : undefined);
   const pickerState = useCaretPicker({ items: shown, query, id: menuId, ownerBlockId, onOwnerMismatch: onClose,
     label: blockItemText(mode === "page_link" ? "pageLink.linkToPage" : "mention.label"), keep: mode === "page_link" ? "place" : { groupOf: mentionGroupLabel },
-    listRef, keyOf: item => item.id, textOf: item => item.label, onPick: (item) => pick(item, { mentionOnly: false }), onClose, lightFirst: only !== "date" });
+    listRef, keyOf: item => item.id, textOf: item => item.label, onPick: (item) => pick(item, { mentionOnly: false }), onClose, lightFirst: only !== "date", finding });
   // After the picker's own choice of the first row as the list changes.
   useLayoutEffect(() => {
     const key = chooseAfterMore.current;
@@ -322,7 +331,16 @@ export function MentionMenu({
   const focusedRow = focusedKey === null ? null : pickerState.state.collection.getItem(focusedKey)?.value ?? null;
   const focusedItem = focusedRow?.kind === "more_pages" ? null : focusedRow;
   // ⇧↵ in a to-do picks the row as a mention alone; elsewhere it is the line's.
+  // Backspace right after the "@" or "[[" typed closes the menu alone, as Escape does, in whatever field: what was
+  // typed stays, and the next one takes it. With a word typed it takes the word's last letter, the menu open. An "@"
+  // the slash menu put in (`only`) goes with the menu.
   const onCaretKeyDown = (event: KeyboardEvent) => {
+    if (!only && !query && event.key === "Backspace" && !event.defaultPrevented && !imeComposing(event) && !touchScreen()
+      && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault(); event.stopPropagation();
+      onClose();
+      return;
+    }
     if (task && fieldEnter(event) && event.shiftKey && !event.defaultPrevented && focusedRow) {
       event.preventDefault(); event.stopPropagation();
       pick(focusedRow, { mentionOnly: true });
@@ -363,7 +381,7 @@ export function MentionMenu({
   // the page's own words' a panel over the keyboard (mentionPhonePanel.ts).
   const menuPlace = usePopoverPlacement(menuRef, anchor ? (size, viewport) => panel ? placePhoneListPanel(size, viewport) : placeAround(
     popoverRectAt({ top: anchor.top, bottom: anchor.bottom, left: anchor.left - (mode === "page_link" ? 10 : 22) * inlineSign(menuRef.current) }), size, viewport,
-    phone ? phoneListPlace() : { gap: 12, cap: window.innerHeight * 0.4, lineSide: window.innerHeight * 0.4, marginY: 0 },
+    phone ? phoneListPlace() : { gap: 12, cap: menuWindowHeight() * 0.4, lineSide: menuWindowHeight() * 0.4, marginY: 0 },
   ) : null, [anchor, mode, phone, panel], undefined, { kind: "caret-menu", onEscape: onClose, onOutsidePress: panel ? () => { stopTapAtLayer(); onClose(); } : onClose,
     onCaretKeyDown, inside: panel ? noneInside : pickerState.inside });
   const menuStyle = useMemo<React.CSSProperties | undefined>(() => anchor ? {
@@ -463,9 +481,9 @@ export function MentionMenu({
                       ? <SharePersonMark guest={marks.badges.get(item.userId) === "guest"} restricted={marks.badges.get(item.userId) === "restricted"} /> : null}
                     {item.kind === "automation" && item.opens ? <ChevronRight size="small" className={styles.mentionOpens} aria-hidden="true" /> : null}
                     {(item.kind === "date" && (item.dateReminder !== undefined || item.dashed) || item.kind === "template") && item.description
-                      ? <span className={`${styles.mentionHint} ${panel?.hint ?? ""}`} {...descriptionProps}>— {item.description}</span> : null}
+                      ? <RowHint words={item.description} phone={panel?.hint} describes={descriptionProps} /> : null}
                     {item.kind === "person" && item.distinction
-                      ? <span className={`${styles.mentionHint} ${panel?.hint ?? ""}`} {...descriptionProps}>— {item.distinction}</span> : null}
+                      ? <RowHint words={item.distinction} phone={panel?.hint} describes={descriptionProps} /> : null}
                     {/* On the chosen row alone. */}
                     {item.kind === "person" && active && reach.get(item.userId) ? (
                       <span className={styles.mentionReach} role="img"
@@ -486,6 +504,12 @@ export function MentionMenu({
     </>
   );
   return typeof document === "undefined" ? picker : createPortal(picker, document.body);
+}
+
+/** What a row says beside its name, after a dash fainter than its words. */
+function RowHint({ words, phone = "", describes }: { words: string; phone?: string; describes: React.HTMLAttributes<HTMLElement> }) {
+  return <span className={`${styles.mentionHint} ${phone}`} {...describes}>
+    <span className={styles.mentionHintDash}>—</span><span className={styles.mentionHintWords}>{words}</span></span>;
 }
 
 /** A new page's row with the words typed in it at 500. */

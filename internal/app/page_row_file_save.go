@@ -46,7 +46,7 @@ func pageRowFile(event *core.RequestEvent, requirement permissionRequirement) (p
 	if err != nil {
 		return "", rowFileTarget{}, false, false, pageRowFileRefused(event, user.Id, rowID, err)
 	}
-	target, err = rowFileIn(event.App, row, strings.TrimSpace(event.Request.PathValue("propertyId")),
+	target, err = rowFileIn(event.App, user.Id, row, strings.TrimSpace(event.Request.PathValue("propertyId")),
 		strings.TrimSpace(event.Request.PathValue("fileId")))
 	var missing rowFileMissing
 	if errors.As(err, &missing) && !missing.NoProperty {
@@ -145,7 +145,7 @@ func pageRowFilePut(event *core.RequestEvent, personID string, target rowFileTar
 		if err != nil {
 			return rowFileTarget{}, err
 		}
-		return rowFileIn(txApp, row, target.PropertyID, fileID)
+		return rowFileIn(txApp, personID, row, target.PropertyID, fileID)
 	}
 	return putRowFile(event.Request.Context(), event.App, personID, target, put)
 }
@@ -219,8 +219,13 @@ func copyPageRowFileRoute(event *core.RequestEvent) error {
 		return err
 	}
 	namePageFileService(event, personID, input.Service)
+	earlier, err := pageFilesAskedBefore(event.App, personID, target.Row.WorkspaceID, input.Earlier)
+	if err != nil {
+		return err
+	}
 	copied, err := pageRowFilePut(event, personID, target, rowFilePut{
-		Record: record, AsCopy: true, Name: strings.TrimSpace(input.Name), Numbered: strings.TrimSpace(input.NumberedName),
+		Record: record, AsCopy: true, Name: strings.TrimSpace(input.Name), Numbered: strings.TrimSpace(input.NumberedName), Earlier: earlier,
+		Reaches:    pageFileCopyReaches(event, func(fileID string) string { return appOpenedRowFileEntry(target.PropertyID, fileID) }),
 		MutationID: "file-copy:" + security.RandomString(20),
 	})
 	if answered, answer := answerPageWrite(event, personID, target.Row.RowID, err, true, "page-row-file-copy"); answered {

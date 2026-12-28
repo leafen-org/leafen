@@ -206,7 +206,7 @@ func insertStructuralID(doc *crdt.Doc, blockID, parentID string, afterID *string
 	return nil
 }
 
-func applyStructuralGraphMutation(
+func writeStructuralGraphMutation(
 	app core.App,
 	doc *crdt.Doc,
 	owner, workspaceID, pageID string,

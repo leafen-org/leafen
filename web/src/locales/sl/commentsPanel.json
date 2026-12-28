@@ -110,6 +110,9 @@
     "replyKeptInPageField": "Ta razprava je bila medtem izbrisana drugje, zato je bil odgovor, ki ste ga pisali, premaknjen v polje »Dodaj komentar« na strani.",
     "resolvedMeanwhile": "Ta razprava je bila medtem že rešena drugje.",
     "reopenedMeanwhile": "Ta razprava je bila medtem že znova odprta drugje.",
+    "changedMeanwhile": "Ta komentar je bil medtem spremenjen drugje, zato ostane takšen, kot je.",
+    "deletedStays": "Izbrisanega komentarja ni mogoče obnoviti.",
+    "settlingStays": "Stran ali ta razprava se je medtem spremenila, zato tega ni bilo mogoče razveljaviti. Stran je nespremenjena.",
     "failed": "Razprave ni bilo mogoče spremeniti. Poskusite znova.",
     "suggestFailed": "Predloga ni bilo mogoče oddati. Poskusite znova.",
     "loadFailed": "Komentarjev ni bilo mogoče naložiti. Poskusite znova."

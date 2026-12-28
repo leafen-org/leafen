@@ -11,6 +11,7 @@ package main
 char *leafenTextMenuSpelling(const char *context, long at, long length);
 void leafenTextMenuLearn(const char *word);
 void leafenTextMenuLookUp(void *window, const char *word, double x, double y, double size);
+void leafenEditInPage(void *window, const char *command);
 */
 import "C"
 
@@ -80,7 +81,9 @@ func (*TextMenu) Edit(ctx context.Context, action string) error {
 	}
 	application.InvokeSync(func() {
 		if native := window.NativeWindow(); native != nil {
-			editInFront(native, command)
+			name := C.CString(command)
+			defer C.free(unsafe.Pointer(name))
+			C.leafenEditInPage(native, name)
 		}
 	})
 	return nil

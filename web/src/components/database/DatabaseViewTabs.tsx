@@ -24,7 +24,8 @@ import { databaseLinksSource } from "@/lib/nativeDataSourceManagement";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { useProductToast } from "@/lib/productToast";
 import { useRouter } from "@/lib/router";
-import { confirmAction } from "../ConfirmActionDialog";
+import { askViewDeletion, viewDeletable } from "./databaseViewDeletion";
+import { useDataSourceTrash } from "./databaseSourceSteps";
 import { useDatabaseFullPageLink, useDatabaseOwnPage, useDatabasePageTitleNamesSource } from "./databaseFullPageLink";
 import {
   placeAround, popoverBackdropStyle, popoverPlacementStyle, type PopoverRect, popoverRectOf, usePopoverPlacement,
@@ -42,7 +43,7 @@ import { WIKI_HOME_VIEW_ID } from "@/lib/wikiHome";
 import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { sidebarViewDimmed, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
-import { copyViewBeside, DatabaseDataSourcesContext, sourceGoesBeside, surfaceDataSourceName, viewSourceSwitchable } from "./databaseDataSourcesContext";
+import { copyViewBeside, DatabaseDataSourcesContext, sourceGoesBeside, surfaceDataSourceName, viewSourceNamed, viewSourceSwitchable } from "./databaseDataSourcesContext";
 import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
 import type { DatabaseViewOperationContext, DatabaseViewOperations, DatabaseViewSnapshot } from "./DatabaseView";
 import styles from "./databaseSheet";
@@ -87,7 +88,7 @@ export function DatabaseViewTabs({
   panelId: string;
   onNewViewSettings?(trigger: HTMLElement): void;
   /** Opens the active view's settings, as a duplicated view's open. */
-  onViewSettings?(trigger: HTMLElement): void;
+  onViewSettings?(trigger: HTMLElement, screen?: "database"): void;
   onCopyViewLink?(viewId: string): void;
   /** The one view's tools sit beside the database's title instead of its tab. */
   titleRow?: boolean;
@@ -101,7 +102,7 @@ export function DatabaseViewTabs({
   const atViewLimit = viewLimitRefusal(snapshot.views.length);
   const creating = useCreatingView(), sprintTabName = useSprintTabName();
   const tabName = (view: GraphView) => sprintTabName(view, viewTabName(view, creating, labels.newView));
-  const dataSources = useContext(DatabaseDataSourcesContext);
+  const dataSources = useContext(DatabaseDataSourcesContext), sendSourceToTrash = useDataSourceTrash(dataSources);
   const newViewSettings = useRef<string | null>(null);
   const newSettingsCallback = useRef(onNewViewSettings); newSettingsCallback.current = onNewViewSettings;
   const { notify } = useProductToast();
@@ -292,18 +293,12 @@ export function DatabaseViewTabs({
     if (nameFirst) focusOpenedField(nameField, { select: true, from: 2, frames: 30 });
     window.requestAnimationFrame(() => {
       if (!rootRef.current) return;
-      onViewSettings?.(rootRef.current);
+      onViewSettings?.(rootRef.current, database ? "database" : undefined);
       const keepName = (tries: number, held: number) => {
         const name = nameField(), active = document.activeElement; if (name && (!active || active === document.body || rootRef.current?.contains(active))) name.focus();
         if (tries > 0 && held < 6) window.requestAnimationFrame(() => keepName(tries - 1, name ? held + 1 : held));
       };
       if (nameFirst) keepName(30, 0);
-      // The settings mount a few frames later; their "데이터베이스" row opens its screen.
-      const openDatabase = (tries: number) => {
-        const row = document.querySelector<HTMLButtonElement>('[data-view-setting="database"]');
-        if (row) row.click(); else if (tries > 0) window.requestAnimationFrame(() => openDatabase(tries - 1));
-      };
-      if (database) openDatabase(20);
     });
   }
 
@@ -334,14 +329,12 @@ export function DatabaseViewTabs({
 
   // A view asks before it goes, and says it went. Its menu stays open under the question: kept when it is
   // cancelled, and a views list stays open when its view is gone, a phone's too, its "보기 옵션" going back to it.
-  // A dashboard goes without asking.
+  // What it asks, a source's last view its source too: askViewDeletion.
   async function deleteView(view: GraphView) {
     // A view that took no name of its own, its layout's, goes unnamed.
     const name = viewOwnName(view).trim();
-    const asked = view.type === "form"
-      ? { message: labels.deleteFormViewConfirm(viewDisplayName(view)), detail: labels.deleteFormViewDetail, confirmLabel: labels.deleteFormView, headline: true }
-      : { message: labels.deleteViewConfirm, confirmLabel: labels.removeView };
-    if (view.type !== "dashboard" && !await confirmAction({ ...asked, danger: true })) return;
+    const goes = await askViewDeletion(snapshot.views, view, dataSources);
+    if (!goes) return;
     // Its tab's menu leaves the focus on the page, not on the tab going (the tab list would hand it to the
     // one beside it, ringed by the next menu closed by a key).
     goneTabRef.current = tabRefs.current.get(view.id) ?? null;
@@ -349,6 +342,12 @@ export function DatabaseViewTabs({
     // next letter typed goes nowhere.
     if (listActions?.viewId === view.id) setListActions(null);
     else setMenu(current => current?.kind === "overflow" ? current : mobile && current?.kind === "view" ? { kind: "overflow", anchor: current.anchor } : null);
+    // Its source gone too, its tab goes with it (useDataSourceTrash).
+    if (goes === "source") {
+      const source = dataSources?.own.find(({ id }) => id === view.dataSourceId);
+      if (source) await sendSourceToTrash(source.id, surfaceDataSourceName(dataSources, source));
+      return;
+    }
     const deleted = await run(`view:delete:${view.id}`, async (owner) => { await operations.deleteView(view, owner); return true; });
     if (deleted) notify(labels.viewDeleted(name), "success");
   }
@@ -377,8 +376,7 @@ export function DatabaseViewTabs({
   function tabActions(view: GraphView): DatabaseViewAction[] {
     const inline = snapshot.placement === "inline" && !ownPage, titleHidden = view.config.showDataSourceTitle === false;
     const linked = dataSources?.linked.find(({ dataSourceId }) => dataSourceId === view.dataSourceId);
-    const source = view.dataSourceId === snapshot.dataSource.id ? snapshot.dataSource.title
-      : dataSources?.own.find(({ id }) => id === view.dataSourceId)?.title ?? linked?.title;
+    const source = viewSourceNamed(dataSources, view, snapshot.dataSource);
     const linkedBeside = linked ? sourceGoesBeside(dataSources, "linked") : null;
     // A dashboard's opens alone from its toolbar's "⤢" only.
     const opens = linked ? linked.href : inline && view.type !== "dashboard" ? fullPageHref : null;
@@ -398,7 +396,6 @@ export function DatabaseViewTabs({
           void run(`view:title:${view.id}`, (owner) => operations.updateViews([{ ...view, config: { ...view.config, showDataSourceTitle: titleHidden ? undefined : false } }], owner, true));
         } }] : []),
     ];
-    const others = snapshot.views.filter(({ dataSourceId }) => dataSourceId === view.dataSourceId).length > 1;
     // As in its settings (viewSourceSwitchable).
     const switchable = viewSourceSwitchable(dataSources, view.dataSourceId, structureLocked || viewsReadOnly);
     const actions: DatabaseViewAction[] = [
@@ -409,13 +406,13 @@ export function DatabaseViewTabs({
       // A dashboard draws from its widgets' sources, naming none of its own.
       ...(view.type === "dashboard" ? [] :
         [{ line: "source" as const, id: "database", label: labels.database,
-          meta: surfaceDataSourceName(dataSources, { id: view.dataSourceId, title: source }), metaLinked: Boolean(linked),
+          meta: source?.name, metaLinked: Boolean(linked),
           icon: <DataPathIcon size="regular" />,
         next: switchable, disabled: !switchable, act: () => openSettings(view, false, true) }]),
       ...shared,
       { line: "duplicate", id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, act: () => void duplicateView(view),
         ...(linkedBeside ? { note: linkedBeside.words, disabled: !linkedBeside.room } : { disabled: Boolean(atViewLimit), reason: atViewLimit }) },
-      ...(others ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void deleteView(view) }] : []),
+      ...(viewDeletable(snapshot.views, view) ? [{ line: "delete" as const, id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void deleteView(view) }] : []),
     ];
     // A wiki's view keeps its name, settings, link, copy and deleting: no tabs to show, no other database.
     return wiki ? actions.filter(({ id }) => WIKI_VIEW_ACTIONS.has(id)) : actions;
@@ -499,7 +496,8 @@ export function DatabaseViewTabs({
           event.preventDefault(); event.stopPropagation();
           void moveView(view, arrowAlongRow(event.key, event.currentTarget) === "ArrowLeft" ? -1 : 1);
         }}>
-        <NativeDatabaseViewTab view={view} state={tabsState} panelId={panelId} active={active} display={tabDisplay} movable={!viewsReadOnly}
+        <NativeDatabaseViewTab view={view} source={viewSourceNamed(dataSources, view, snapshot.dataSource)} state={tabsState}
+          panelId={panelId} active={active} display={tabDisplay} movable={!viewsReadOnly}
           menuOpen={menu?.kind === "view" && menu.viewId === view.id}
           onOpenMenu={!viewsReadOnly || (snapshot.readOnly && readerActions(view).length > 0)
             ? (element) => openMenu("view", element, view.id) : undefined}
@@ -634,7 +632,8 @@ export function DatabaseViewTabs({
         onKeyDown={undefined}>
         {visible.map(tab)}
         {projected.collapsed ? (
-          <DatabaseViewPicker view={snapshot.activeView} name={tabName(snapshot.activeView)} phone={mobile} wiki={Boolean(wiki)} open={menu?.kind === "overflow"}
+          <DatabaseViewPicker view={snapshot.activeView} source={viewSourceNamed(dataSources, snapshot.activeView, snapshot.dataSource)}
+            name={tabName(snapshot.activeView)} phone={mobile} wiki={Boolean(wiki)} open={menu?.kind === "overflow"}
             onOpen={(event) => { if (menu?.kind !== "overflow" && wiki?.onTrigger?.()) return; openMenu("overflow", event.currentTarget); }} />
         ) : overflow.length > 0 && (
           <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap>

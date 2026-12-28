@@ -15,7 +15,9 @@ import (
 // somebody added in Leafen right after that one stays after the new block.
 // A block a run made keeps its place, wherever the source moved it. A wiki's
 // Home blocks are read after its database (notion_import_wiki.go), so in an
-// import too they go by the source's places, before the database's block.
+// import too they go by the source's places, before the database's block; so
+// does the line left where Notion didn't give something, found once the rest
+// is read (notion_import_not_given_search.go).
 
 // notionImportBlockPlaceWindow is how many of a block's earlier siblings in
 // the source one read looks at.
@@ -32,19 +34,29 @@ func placeNotionImportBlock(
 	parentID, blockID string,
 	mappings *notionApplyMappings,
 ) (*string, error) {
-	if _, wikiHome := notionImportWikiHome(source.ParentSourceID); payload.MigrationID == "" && !wikiHome {
+	if _, wikiHome := notionImportWikiHome(source.ParentSourceID); payload.MigrationID == "" && !wikiHome &&
+		!notionImportNotGivenLine(source.SourceID) {
 		return notionAppendAfter(batch, parentID)
 	}
-	order, err := structuralOrder(batch.doc, parentID)
-	if err != nil || len(order) == 0 {
+	children, err := structuralOrder(batch.doc, parentID)
+	if err != nil || len(children) == 0 {
 		return nil, err
 	}
-	standing := make(map[string]struct{}, len(order))
-	for _, id := range order {
+	standing := make(map[string]struct{}, len(children))
+	for _, id := range children {
 		standing[id] = struct{}{}
 	}
-	// A parent's children follow it in the staged sources, in their order.
-	cursor := source.Sequence
+	// A parent's children follow it in the staged sources, in their order. The
+	// line left where Notion didn't give something comes after them all, and
+	// goes by its place among them instead.
+	line := notionImportNotGivenLine(source.SourceID)
+	before, order := "[[sibling]].[[position]] < {:position}", "[[sibling]].[[sequence]] DESC"
+	if line {
+		before = `([[sibling]].[[position]] < {:position} OR [[sibling]].[[position]] = {:position}
+			AND substr([[sibling]].[[source_id]], -length({:line})) = {:line})`
+		order = "[[sibling]].[[position]] DESC, [[sibling]].[[sequence]] DESC"
+	}
+	cursor, passed := source.Sequence, 0
 	for {
 		earlier := []struct {
 			Sequence int64  `db:"sequence"`
@@ -68,12 +80,13 @@ func placeNotionImportBlock(
 				), 0)
 				AND [[sibling]].[[parent_source_id]] = {:parentSourceId}
 				AND [[sibling]].[[parent_kind]] = {:parentKind}
-				AND [[sibling]].[[position]] < {:position}
-			ORDER BY [[sibling]].[[sequence]] DESC
-			LIMIT {:limit}
+				AND ` + before + `
+			ORDER BY ` + order + `
+			LIMIT {:limit} OFFSET {:passed}
 		`).Bind(dbx.Params{
 			"jobId": job.ID, "cursor": cursor, "parentSourceId": source.ParentSourceID,
 			"parentKind": source.ParentKind, "position": source.Position, "limit": notionImportBlockPlaceWindow,
+			"line": notionImportNotGivenSuffix, "passed": passed,
 		}).All(&earlier); err != nil {
 			return nil, err
 		}
@@ -96,6 +109,10 @@ func placeNotionImportBlock(
 		}
 		if len(earlier) < notionImportBlockPlaceWindow {
 			break
+		}
+		if line {
+			passed += len(earlier)
+			continue
 		}
 		cursor = earlier[len(earlier)-1].Sequence
 	}

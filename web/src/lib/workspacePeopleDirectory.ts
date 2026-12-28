@@ -33,14 +33,21 @@ type WorkspacePeopleResponse = {
   peopleName?: string;
 };
 
+/** Whom of the addresses just invited an account was shared with instead, by the address. */
+export type InvitedAccounts = ReadonlyMap<string, { userId: string; displayName: string }>;
+
 /**
  * Whom a person value names for each address just invited to the workspace:
  * the account that proved it, or the one invited, named by the address until
  * an account proves it — so an invite puts the person into the cell at
- * once. The directory learns them.
+ * once. An address given to an account the server found at it (`accounts`)
+ * names that account, proven or not. The directory learns them.
  */
-export async function invitedPeopleValues(session: Session, workspaceId: string, emails: readonly string[], signal?: AbortSignal) {
-  const people: WorkspacePeopleResponse["people"] = [];
+export async function invitedPeopleValues(
+  session: Session, workspaceId: string, invited: readonly string[], accounts: InvitedAccounts, signal?: AbortSignal,
+) {
+  const emails = invited.filter((email) => !accounts.has(email));
+  const people: PersonDirectoryEntry[] = [];
   // However many were invited at once, every one is named (an invite of 21
   // or more was refused whole, and none without an account went in).
   for (let start = 0; start < emails.length; start += PEOPLE_INVITEES_PER_ASK) {
@@ -50,6 +57,7 @@ export async function invitedPeopleValues(session: Session, workspaceId: string,
     );
     people.push(...response.people);
   }
+  people.push(...accounts.values());
   addLookedUpPeople(directoryPeopleCount() + people.length, people);
   return people.map((person) => person.userId);
 }
@@ -81,6 +89,13 @@ export function workspacePeopleListed() {
   return peopleListed;
 }
 
+// The first is told of whoever it names, no one too: that it came is read as well.
+function setPeopleListed(people: PersonDirectoryEntry[]) {
+  const first = !peopleListed;
+  peopleListed = true;
+  setWorkspaceDirectoryPeople(people.length, people, first);
+}
+
 /**
  * Fills the people directory with the open workspace's people — names,
  * pictures and suspensions — when the workspace opens and when the app comes
@@ -97,13 +112,14 @@ export function useWorkspacePeopleDirectory(session: Session | null, workspaceId
     const lookups = new AbortController();
     setPeopleLookup((ids) => {
       for (let start = 0; start < ids.length; start += WORKSPACE_PEOPLE_LOOKUP_LIMIT) {
+        const asked = ids.slice(start, start + WORKSPACE_PEOPLE_LOOKUP_LIMIT);
         request<{ people: WorkspacePeopleResponse["people"] }>(
           `/workspaces/${encodeURIComponent(workspaceId)}/people/lookup`,
-          { method: "POST", body: JSON.stringify({ userIds: ids.slice(start, start + WORKSPACE_PEOPLE_LOOKUP_LIMIT) }), signal: lookups.signal },
+          { method: "POST", body: JSON.stringify({ userIds: asked }), signal: lookups.signal },
           session,
         ).then((response) => {
           // The directory holds the workspace's people and those looked up.
-          if (!lookups.signal.aborted) addLookedUpPeople(directoryPeopleCount() + response.people.length, response.people);
+          if (!lookups.signal.aborted) addLookedUpPeople(directoryPeopleCount() + response.people.length, response.people, asked);
         }).catch(() => undefined);
       }
     });
@@ -112,8 +128,7 @@ export function useWorkspacePeopleDirectory(session: Session | null, workspaceId
     // member's reads its list again: a name or a picture changed while it
     // was away shows, and one invited may have an account by then.
     if (guest) {
-      peopleListed = true;
-      setWorkspaceDirectoryPeople(0, []);
+      setPeopleListed([]);
       setPeopleProfileSettings(null, null);
       const stopReturn = onWindowReturn(askAgainForPeopleShown);
       return () => {
@@ -134,8 +149,7 @@ export function useWorkspacePeopleDirectory(session: Session | null, workspaceId
             userId: person.userId, displayName: person.displayName, avatar: person.avatar, suspended: person.suspended,
             joinedAt: person.joinedAt,
           }));
-          peopleListed = true;
-          setWorkspaceDirectoryPeople(people.length, people);
+          setPeopleListed(people);
           setPeopleProfileSettings(workspaceId, response.profiles);
           if (response.peopleName !== undefined) rememberPeopleDatabaseName(workspaceId, response.peopleName);
         })

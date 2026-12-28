@@ -394,6 +394,12 @@ div.pageStarterMenu {
 :global(.ProseMirror-hideselection) .editable {
   --text-selection: transparent;
 }
+/* The caret is its words' color wherever text is written. An iPhone draws it
+   by the field that has the focus, the whole editor, not by the line it is in
+   (EditorText.module.css): in the system's blue where the field names none. */
+:global(.ProseMirror) {
+  caret-color: var(--text-default);
+}
 :global(.ProseMirror-hideselection) {
   caret-color: transparent;
 }
@@ -527,6 +533,12 @@ div.pageStarterMenu {
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
   > * > * > :global(.react-renderer[data-last-block]) > * > .blockGroup {
   margin-bottom: 1px;
+}
+/* On a phone that line is 28 for every block under it (EditorText), so what
+   doesn't carry the run on goes no further up. */
+:global([data-phone="true"]) .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
+  > * > * > :global(.react-renderer[data-first-block]) > * > .blockGroup:not([data-run]) {
+  margin-top: 0;
 }
 /* A synced block is no line: its own blocks stand at its top and foot under
    a line too (its text 0px into it in a
@@ -668,6 +680,13 @@ div.pageStarterMenu {
   z-index: 1;
   display: flex;
   align-items: flex-start;
+}
+/* A column's block with marks past its end, and what holds it, stands over
+   the blocks of the columns beside it, whose handles reach where the marks
+   stand; between two such, the one whose marks reach over the other
+   (columnMarks.ts, ColumnListContent's --columns-past). */
+.blockRow[data-holds-marks] {
+  z-index: calc(2 + var(--columns-past, 0));
 }
 /* A row holding an open picker, menu or card rises over the rows after it,
    which the picker hangs over: any open dialog, menu or list inside it, as
@@ -879,11 +898,11 @@ div.pageStarterMenu {
   content: "";
   pointer-events: none;
 }
-/* A table's ends 2px over its last row, not over the 27px room under it
-   (EditorDatabaseBlocks): over an empty table it ends 2px over its third
+/* A table's ends 2px over its last row, not over the room under it
+   (--table-foot, EditorDatabaseBlocks): over an empty table it ends 2px over its third
    filler row, over one with rows 2px over its "+ 새 페이지". */
 .blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="table"]::after {
-  inset-block-end: 29px;
+  inset-block-end: calc(var(--table-foot) + 2px);
 }
 /* A view held to the toolbar's end keeps to its own box, 2px inside it: its
    list from 2px into the text to 2px short of the toolbar's end. */
@@ -1075,6 +1094,14 @@ div.pageStarterMenu {
   inset-inline-start: calc(100% + var(--block-marks-past, 0px));
   display: flex;
   gap: 4px;
+}
+/* The gap before a next column has room for one mark's width: a block's
+   comments and reactions stand one under the other there, not over that
+   column's words. */
+.column[data-column-past] .blockMarks:not(:global(:is([data-phone="true"], [data-stack-columns="true"])) *) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
 }
 .blockCommentPill {
   position: relative;
@@ -1281,6 +1308,16 @@ div.pageStarterMenu {
      the whole page out again — a page of 30,000 lines some 42 ms at CPU ×2
      at the first key after a move, and as the pointer brought it back. */
   isolation: isolate;
+}
+/* Where another column's marks stand in the gap before a block, its ⋮⋮ alone
+   stands between them and its words (columnMarks.ts): the marks are 39px of
+   the 58px there. */
+.blockGroup > .blockRow[data-type][data-handles-aside] > .gutter {
+  --handles-out: 19px;
+  padding-inline-start: 0;
+}
+.blockGroup > .blockRow[data-type][data-handles-aside] > .gutter > .gutterBtn:not([aria-haspopup="menu"]) {
+  display: none;
 }
 /* The bridge from the handles to their block, which keeps them shown while
    the pointer crosses: it stops where the block's row starts, its handles'
@@ -1689,6 +1726,14 @@ div.pageStarterMenu {
 .blockRow > :is(.gutter, .blockCommentAdd)[data-pointer-still="closed"]:not([data-menu-open="true"]) {
   opacity: 0 !important;
 }
+/* So does the page rolled under a still pointer, by the wheel or by a key:
+   neither the line that went nor the one now there shows them, or takes a
+   press on them, until the pointer moves. The keys' focus in a row keeps its
+   own. */
+.blockRow > :is(.gutter, .blockCommentAdd)[data-page-rolled]:not([data-menu-open="true"], [data-keys-within], :focus-visible) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 
 /* ── Editable text base ────────────────────────────────────── */
 .editable {
@@ -1724,26 +1769,43 @@ div.pageStarterMenu {
   line-height: 22px;
   min-height: 28px;
 }
+/* A formula in a touch screen's line is as tall as what it draws, not as
+   KaTeX's own line of 1.2 times its 1.21em letters: that is 23px and over, so
+   "x²" made its 22px line 2 to 3px taller. A fraction or a matrix still makes
+   the room it needs, by the struts in it. What stands stacked in it (its
+   scripts, a fraction's halves, a matrix's rows) keeps KaTeX's line, which
+   Safari places them by. */
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.editable, .simpleTableCell, .caption) [data-equation] :global(.katex) {
+  line-height: 0.9;
+}
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.editable, .simpleTableCell, .caption) [data-equation] :global(.katex .vlist-t) {
+  line-height: 1.2;
+}
 /* A list item's text stands at the top of its 30px line, 1px nearer it than
    a text block's box would put it, its marker's line reaching 2px under a
    single line (its text box 2px under its 28px row's top, the row 6px into
    the block or 1px in a run; text block to first item 38px, item to item
    30,
-   item to text block 40, a 7-line to-do 170 to the next text block). */
+   item to text block 40, a 7-line to-do 170 to the next text block). Those
+   30px are the item's, not its text's: its own blocks start 28px after its
+   last line, of one line or several, 2px nearer than the next item would
+   (at 402px, iOS Safari and Android Chrome alike). */
+:global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
+  > .blockBody {
+  min-height: 30px;
+}
 :global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
   > .blockBody > * > * > :global(.node-nativeText) .editable {
   padding-block: 3px;
   line-height: 22px;
-  min-height: 30px;
+  min-height: 28px;
 }
-/* Its blocks start 2px nearer its line than the next item would: 28px from
-   line to line, not 30 (at 402px, iOS Safari and Android Chrome alike). */
-:global([data-phone="true"]) .blockRow:is([data-type="bulleted_list_item"], [data-type="numbered_list_item"], [data-type="to_do"], [data-type="toggle"])
-  > .blockBody > * > * > :global(.node-nativeChildren) > .children {
-  margin-top: -2px;
-}
+/* A tablet's large quote keeps the page's own line, its letters being 1.2
+   times the text's: on 22px they would all but touch. */
 :global([data-phone="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
-  > .blockBody > * > * > :global(.node-nativeText) .editable {
+  > .blockBody > * > * > :global(.node-nativeText) .editable,
+:global([data-touch="true"]) .blockRow:is([data-type="quote"], [data-type="callout"])
+  > .blockBody > * > * > :global(.node-nativeText) .editable:not(.quote[data-size="large"] .editable) {
   line-height: 22px;
 }
 /* A text line's hint only under the caret, a page's only line too. */
@@ -1842,6 +1904,10 @@ div.pageStarterMenu {
   line-height: 24px;
   text-align: start;
   cursor: pointer;
+}
+/* A phone's toggle line is 28px, its item keeping the other 2 (above). */
+:global([data-phone="true"]) .toggleEmptyHint:not([data-heading="true"]) {
+  margin-block-start: 0;
 }
 .toggleEmptyHint[data-heading="true"] {
   color: var(--text-tertiary);
@@ -1991,9 +2057,9 @@ div.pageStarterMenu {
 }
 /* The marks grow and shrink with the text in a 24px column, in small text
    too: 18px and 15px of a 16px page. */
-/* The dot is one size in every page font and sits at its first line's
-   middle (serif and mono as the default's). Drawn in the UI
-   font, it keeps the default's dot; its top follows the line's height. */
+/* A mark is one size in every page font and sits at its first line's middle
+   (serif and mono as the default's); its top follows the line's height. In a
+   touch screen's rows, whose lines are lower, the dot is the UI font's. */
 .bulletDot {
   flex: 0 0 auto;
   width: 24px;
@@ -2003,6 +2069,20 @@ div.pageStarterMenu {
   line-height: 1;
   padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 2px);
   color: var(--block-color, var(--text-default));
+}
+/* A ring and a square, which the UI font has none of, are Arial's, at one and
+   a half times the text: as large as the dot, and one line's weight on every
+   device, whose own faces draw them thin, small or as an emoji. */
+.bulletDot[data-bullet-mark] {
+  font-family: Arial, var(--font-ui);
+  font-size: 1.5em;
+  padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3px);
+}
+/* On a computer the dot is Arial's with them, the three of one weight. */
+.bulletDot:not(:global(:is([data-phone="true"], [data-touch="true"])) *) {
+  font-family: Arial, var(--font-ui);
+  font-size: 1.5em;
+  padding-top: calc((var(--page-font-size, 16px) * var(--page-line-height, 1.5) - 1em) / 2 + 3.5px);
 }
 /* A numbered marker is its text's size and font on its text's line height,
    in the middle of its column (in the default, serif, mono and small-text
@@ -2063,6 +2143,10 @@ div.pageStarterMenu {
 .todo > input[type="checkbox"]:checked {
   background: var(--accent-blue-ground) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
   border-color: var(--accent-blue-ground);
+}
+/* Held by its page's lock, a press on it is its block's (heldControlPress.ts). */
+.todo > input[type="checkbox"]:disabled[data-held-by-lock] {
+  pointer-events: none;
 }
 .todo > input[type="checkbox"]:focus-visible {
   outline: none;
@@ -2659,20 +2743,40 @@ div.pageStarterMenu {
 .codeOption[data-active="true"] {
   color: var(--text-default);
 }
+/* Where the page can't be changed, a tool that does nothing is faint and the
+   language its name alone. Held by the page's lock, a press on one is the
+   block's (heldControlPress.ts). */
+.codeToolbar .codeLanguageButton:disabled,
+.codeToolbar .codeOption:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.codeToolbar[data-held-by-lock] .codeLanguageButton:disabled,
+.codeToolbar[data-held-by-lock] .codeOption:disabled {
+  pointer-events: none;
+}
+.codeToolbar .codeLanguageButton:disabled svg {
+  display: none;
+}
+/* The box's room stands around what scrolls, not in it: 22px each side that
+   a long line never comes into, and 24px under its bar, so the bar is 30px
+   over the box's foot. The 36px over the code and the 12 between its last
+   line and the bar are the code's own. Where a press in the room goes:
+   codeBoxPress.ts. */
 .codeBody {
   position: relative;
   display: flex;
   align-items: stretch;
+  padding: 0 22px 24px;
 }
 .codeStack {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The text field fills the whole box, its room around the code included, so a
-   click anywhere in the box puts the caret on the line beside it (a click
-   right of the text chose the block while the caret went in too, and the
-   next Backspace took the whole block). */
+/* The text field fills what scrolls, so a click beside a short line puts the
+   caret on it (a click right of the text chose the block while the caret went
+   in too, and the next Backspace took the whole block). */
 .code {
   width: 100%;
   min-height: 48px;
@@ -2691,7 +2795,7 @@ div.pageStarterMenu {
   min-height: 48px;
   font-family: var(--font-mono);
   white-space: inherit;
-  padding: 36px 22px;
+  padding: 36px 0 12px;
 }
 /* The editor's own `code` holding the text takes the block's font, not the browser's. */
 .code .editable code {
@@ -2724,8 +2828,8 @@ div.pageStarterMenu {
   text-decoration: none;
   cursor: text;
 }
-/* On a phone its lines are 22px: 94 in a 110 block. */
-:global([data-phone="true"]) :is(.code, .codeHighlighted) {
+/* On a touch screen its lines are 22px too, a phone's and a tablet's: 94 in a 110 block. */
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.code, .codeHighlighted) {
   line-height: 22px;
 }
 /* A touch screen has no pointer to bring the bar, so a tablet keeps it, its
@@ -2734,6 +2838,31 @@ div.pageStarterMenu {
 :global([data-touch="true"]) .codeToolbar {
   opacity: 1;
   pointer-events: auto;
+}
+/* Its language is a touch screen's 15px, its chevron 16px tall (9.88 across,
+   a computer's 10px box draws 6.2). */
+:global([data-touch="true"]) .codeToolbar .codeLanguageButton {
+  font-size: 15px;
+  line-height: 20px;
+}
+:global([data-touch="true"]) .codeToolbar .codeLanguageButton svg {
+  width: 9.88px;
+  height: 16px;
+}
+/* A tablet's tools are drawn at 18px in the same 24px buttons, their lines
+   with them: the wrap's arrow 13.57 by 18, the copy's two squares 14.9 across
+   in a small mark's line, as they are by themselves (CopySmallIcon). */
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar .codeOption svg {
+  width: 18px;
+  height: 18px;
+}
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar [data-code-wrap] svg {
+  width: 13.57px;
+}
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar [data-code-copy] svg {
+  width: 18.54px;
+  height: 18.54px;
+  stroke-width: 1.58;
 }
 /* A touch phone has no pointer to bring the bar, so a phone keeps it (iOS
    and Android alike): the desktop's pill where the desktop puts it, 4px in from the box's
@@ -2748,10 +2877,6 @@ div.pageStarterMenu {
 }
 :global([data-phone="true"]) .codeToolbar :is([data-code-copy], [data-code-wrap], [data-mermaid-expand], [data-mermaid-download]) {
   display: none;
-}
-:global([data-phone="true"]) .codeToolbar .codeLanguageButton {
-  font-size: 15px;
-  line-height: 20px;
 }
 /* Soft-wrap toggle: wrap long lines instead of horizontal scroll. */
 .codeBlock[data-wrap="true"] .code,
@@ -2786,7 +2911,7 @@ div.pageStarterMenu {
   width: 100%;
   min-height: 48px;
   margin: 0;
-  padding: 36px 22px;
+  padding: 36px 0 12px;
   font-family: var(--font-mono);
   font-size: var(--code-block-font-size);
   line-height: var(--page-line-height, 1.5);
@@ -2885,9 +3010,8 @@ div.equationEmpty {
   padding: 0 22px 24px;
   overflow-x: auto;
 }
-.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .code .editable,
-.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .codeHighlighted {
-  padding-bottom: 12px;
+.codeBlock:has(.mermaidPreview > :not(.mermaidError)) .codeBody {
+  padding-bottom: 0;
 }
 /* A node's words fill at least the 120px they wrap at, so "Start" sits in a
    180×54 box; Mermaid measures them so while drawing. */
@@ -2991,6 +3115,17 @@ div.equationEmpty {
 }
 .imageBlock[data-sized="true"] .imageFrame img {
   width: 100%;
+}
+/* One put in a wider one's place keeps to its own size at that place's start
+   (replacedPictureSize), its "ALT" and its link's shade at its own end. */
+.imageBlock[data-within-own] .imageFrame img {
+  width: auto;
+}
+.imageBlock[data-within-own] .imageLinkCover {
+  inset-inline-end: max(0px, 100% - var(--picture-own, 100%));
+}
+.imageBlock[data-within-own] .imageAltBadge {
+  inset-inline-end: calc(max(0px, 100% - var(--picture-own, 100%)) + 4px);
 }
 .imageBlock[data-align="right"]:not([data-sized="true"]) .imageFrame {
   margin-inline-end: 2px;
@@ -3861,7 +3996,6 @@ iframe.videoPlayer {
   line-height: normal;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  -webkit-font-smoothing: auto;
 }
 /* Another file's embed is its row at the frame's top (its mark 3.5px in and
    6px down). */
@@ -4066,8 +4200,11 @@ iframe.videoPlayer {
    address under the cut. The card is those boxes and its line: 202 high with
    a picture and 102 without on an iPhone, 201.5 and 101.5 on a Galaxy A90,
    whose 1px line is drawn 0.76 high. */
+/* In one column that never wraps: a column that may wrap is as wide as its
+   longest line, and an address, which breaks nowhere, drew the picture and
+   the words out past the card. */
 :global([data-touch="true"]) .bookmarkCard[data-picture] {
-  flex-direction: column;
+  flex-flow: column nowrap;
 }
 :global([data-touch="true"]) .bookmarkPicture {
   height: 100px;
@@ -4305,7 +4442,9 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   border-radius: 0;
   background: rgb(226, 226, 226);
 }
-.pdfBlock[data-file-source="managed"]:not([data-upload-box="column"]) .pdfFrame {
+/* Sized, one uploaded is its block less 8px each side as every framed block is (steppedFrameWidth), so it stands 2px in
+   its figure like a linked one: dragged in 126px, 704 goes to 416. */
+.pdfBlock[data-file-source="managed"]:not([data-upload-box="column"], [data-sized]) .pdfFrame {
   margin: 0 8px;
 }
 /* An uploaded PDF in the middle of its column keeps a 708px box as an
@@ -4623,9 +4762,27 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   line-height: 1;
   text-align: initial;
   transform-origin: 0 0;
+  /* pdf.js sizes the layer in whole steps of these (setLayerDimensions); without them its size is no length at all and
+     the layer is 0 by 0, no word of the page to be pressed. */
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
   --min-font-size: 1;
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
+  /* A press on a page's own room lets go of the words chosen on it, and one there may start choosing some. */
+  -webkit-user-select: text;
+  user-select: text;
+  isolation: isolate;
+}
+/* A page its file turns: its words turned with the drawing. */
+.pdfTextLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.pdfTextLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.pdfTextLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
 }
 .pdfTextLayer :is(span, br) {
   position: absolute;
@@ -4633,10 +4790,10 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   white-space: pre;
   cursor: text;
   transform-origin: 0% 0%;
-  user-select: text;
 }
 .pdfTextLayer > :not(:global(.markedContent)),
 .pdfTextLayer :global(.markedContent) span:not(:global(.markedContent)) {
+  z-index: 1;
   --font-height: 0;
   --scale-x: 1;
   --rotate: 0deg;
@@ -4760,6 +4917,32 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 }
 .syncedContent {
   padding: 0;
+}
+/* One with nothing in it says so on a line of its own, where a text line in
+   it would stand and as tall (40px, a touch screen's 38), in the faint text
+   color. */
+.syncedEmpty {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  margin-block: 5px;
+  padding: 3px 2px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: text;
+}
+.syncedEmpty:hover {
+  background: var(--bg-hover);
+}
+:global(:is([data-phone="true"], [data-touch="true"])) .syncedEmpty {
+  min-height: 28px;
+  line-height: 22px;
 }
 .syncedMissing {
   min-height: 28px;
@@ -5148,9 +5331,28 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   width: calc(100% + 46px);
   margin-inline-end: -46px;
 }
+/* On a phone it runs 16px past the text, 8px short of the screen's edge. */
 :global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableScroller {
-  width: 100%;
-  margin-inline-end: 0;
+  width: calc(100% + 16px);
+  margin-inline-end: -16px;
+}
+/* A table cut inside the page (useSimpleTableCut) fades over its box's last
+   16px, so it shows there is more of it: one in another block, on a phone or
+   on a row's page. Any other top one goes on to the page's edge (below).
+   Nothing follows the scroll: scrolled to its end, a table stands clear of
+   the fade (--simple-table-end-clear). With keys on it, it has its ring,
+   which stands round its box, instead. As a layer that scrolls it costs a
+   long table's page nothing to scroll; without, one frame in six came late
+   at 700 rows. */
+.blockGroup:not([data-depth="0"])[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible),
+:global(:is([data-phone="true"], [data-row-page="true"])) .blockGroup[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible) {
+  mask-image: linear-gradient(calc(270deg * var(--inline-sign, 1)), transparent 0, #000 16px);
+  will-change: scroll-position;
+}
+/* That layer would lie over the end of the block's handles, where its box
+   starts beside them. */
+.blockRow[data-type="table"] > .gutter {
+  z-index: 1;
 }
 /* One whose columns don't fit scrolls across the page, its first column
    where it was (usePageWideSimpleTable). */
@@ -5173,14 +5375,30 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   /* 24px of it after and under the table hold the "+" bars (padding 8px 24px
      24px 0, the line under it 32px from the table's edge in both). */
   --simple-table-add-room: 24px;
+  /* What one that is cut keeps past that to scroll out of its box's fade:
+     nothing, that room being wider than the fade is. */
+  --simple-table-end-clear: 0px;
   padding-inline-end: calc(var(--simple-table-add-room) + 1px);
   padding-bottom: calc(var(--simple-table-add-room) + 1px);
+}
+.simpleTableScroller[data-cut] .simpleTableCanvas {
+  padding-inline-end: calc(var(--simple-table-add-room) + 1px + var(--simple-table-end-clear));
 }
 /* A touch screen has no "+" bars and no room for them, on a phone or a
    tablet (the next line's middle 27.5pt under the table's edge, where it
    was 51.3). */
 :global([data-touch="true"]) .simpleTableCanvas {
   --simple-table-add-room: 0px;
+}
+/* So there its end keeps the fade's own width, and a phone's top table the
+   24px a table that fits leaves before its box's end (8px of them in the
+   text), the 1px over it among them: both end at one place, and one that
+   fits doesn't scroll. */
+:global([data-touch="true"]) :is(.blockGroup:not([data-depth="0"])[data-block-type="table"], :global([data-row-page="true"]) .blockGroup[data-block-type="table"]) .simpleTableCanvas {
+  --simple-table-end-clear: 15px;
+}
+:global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableCanvas {
+  --simple-table-end-clear: 23px;
 }
 :global([data-touch="true"]) .simpleTableAdd {
   display: none;
@@ -5497,8 +5715,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
    color — #1c13011c light, #ffffeb1a dark — fading in over 200ms under the
    pointer and staying, unchanged, while dragged. It stands beside the column,
    placed by the gap's flex container (NativeTiptap .columns) for its height
-   and by its own place in flow for its side, the column's 6px room and the
-   gap before it. Drawn without a stacking level, the handles of the
+   and by its own place in flow for its side, the gap before the column. Drawn without a stacking level, the handles of the
    column's blocks, later in the page, stand over it. */
 .columnResize {
   position: absolute;
@@ -5506,7 +5723,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   bottom: -12px;
   box-sizing: border-box;
   width: 46px;
-  margin-inline-start: -52px;
+  margin-inline-start: -46px;
   padding: 0;
   cursor: col-resize;
   opacity: 0;
@@ -5635,13 +5852,6 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 :global([data-phone="true"]) .gutter[data-menu-open] > .gutterBtn {
   display: none;
 }
-/* A phone stacks the columns; a narrow desktop window keeps them side by
-   side, at 560px too. */
-:global([data-phone="true"]) .column {
-  width: 100%;
-  flex-grow: 0 !important;
-  flex-basis: auto !important;
-}
 /* Resizing is meaningless in the stacked single-column layout, a phone's
    or a narrow side peek's (NativeTiptap). */
 :global(:is([data-phone="true"], [data-stack-columns="true"])) .columnResize {
@@ -5677,6 +5887,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   padding-inline: 2px 0;
   border: 0;
   background: transparent;
+  --table-foot: 27px; /* under a table's last line, below */
 }
 .inlineDatabase[data-contained="true"] [data-placement="inline"] {
   padding: 0;
@@ -5690,7 +5901,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
    its bar, a form 96px under its "+", a dashboard 30px under its frame, a
    chart or a map nothing under its picture (each view's own CSS). */
 .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="table"]) :global([data-table-scroll]) {
-  padding-bottom: 27px;
+  padding-bottom: var(--table-foot);
 }
 .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="board"]) :global([data-board-scroll]) {
   padding-bottom: 31px;
@@ -5702,9 +5913,10 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
    drawn over the view, doesn't take: there a table ends 12px under its last
    line and a board 16px under its columns (on a 402pt iPhone and an 834pt
    iPad — the rows' and the columns' own 12 and 16, none under them as at
-   1440). */
-:global([data-touch="true"]) .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="table"]) :global([data-table-scroll]) {
-  padding-bottom: 12px;
+   1440). A table does so too on a computer whose scrollbars are laid over
+   the page, a Mac's as it comes (lib/scrollbarRoom). */
+:global(:is([data-touch="true"], [data-overlay-scrollbars="true"])) .inlineDatabase[data-contained="true"] {
+  --table-foot: 12px;
 }
 :global([data-touch="true"]) .inlineDatabase[data-contained="true"]:not(:global([data-database-page="true"]) *) > section > :global([data-view-type="board"]) :global([data-board-scroll]) {
   padding-bottom: 16px;
@@ -5768,12 +5980,19 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 /* Under another block its head (title or tabs, and toolbar) ends 36px short
    of where its view does (at 1440px, one and two blocks in: a table on
    517.5–1201.5 and 547.5–1195.5 under a head ending at 1165.5 and 1159.5,
-   its toolbar 8px further in, its title cut that much sooner); a column's
-   keeps its own. */
-.blockGroup[data-block-type="inline_database"]:not([data-depth="0"], .column *) > .blockRow
+   its toolbar 8px further in, its title cut that much sooner), a column's
+   as a list's and a callout's; right in a toggle 12px short, as in the page's
+   own text (its toolbar's last button 20 from the block's end, 44 in the others). */
+.blockGroup[data-block-type="toggle"] {
+  --nested-database-head-end: 12px;
+}
+.blockGroup[data-block-type="toggle"] .blockGroup:not([data-block-type="toggle"], [data-block-type="inline_database"]) {
+  --nested-database-head-end: initial;
+}
+.blockGroup[data-block-type="inline_database"]:not([data-depth="0"]) > .blockRow
   .inlineDatabase[data-contained="true"]:not(:global(:is([data-database-page="true"], [data-phone="true"])) *)
   :global([data-database-chrome]) {
-  margin-inline-end: 36px;
+  margin-inline-end: var(--nested-database-head-end, 36px);
 }
 .inlineDatabaseHeader {
   position: relative;
@@ -6601,6 +6820,20 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .slashFooter:hover .slashFooterRow {
   background: var(--bg-hover);
 }
+/* With no row to list it is the menu's one row, 4px in all round with no line
+   over it, and the chosen one. */
+.slash[data-empty="true"] .slashList {
+  padding: 0;
+}
+.slash[data-empty="true"] .slashFooter {
+  padding: 4px;
+}
+.slash[data-empty="true"] .slashFooter::before {
+  content: none;
+}
+.slash[data-empty="true"] .slashFooterRow {
+  background: var(--bg-hover);
+}
 .slashFooter kbd {
   color: var(--text-tertiary);
   font-family: inherit;
@@ -6851,9 +7084,10 @@ a.inlineDatabaseTitle[data-read-only-name] {
   line-height: var(--menu-row-line-height);
   text-align: start;
 }
-/* A row's name keeps to its one line. */
+/* A row's name keeps to its one line, on a phone's panel in its words' 16px (MentionPhonePanel.module.css). */
 .mentionItem .slashName {
   min-width: 0;
+  font-size: var(--mention-name-size, 14px);
   overflow: hidden;
   font-weight: 400;
   white-space: nowrap;
@@ -6903,13 +7137,23 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .mentionLine:has(.mentionReach) {
   flex: 1 1 auto;
 }
+/* Beside a row's name, a dash 6px from the name and from its words, the
+   words in the secondary gray and the dash fainter. */
 .mentionHint {
-  overflow: hidden;
-  color: var(--text-disabled);
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.mentionHintDash {
+  color: var(--text-disabled);
+}
+.mentionHintWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mentionItem[data-active="true"],
 .mentionItem:hover,
@@ -7172,17 +7416,21 @@ a.inlineDatabaseTitle[data-read-only-name] {
 /* Turn into and color open beside the block menu: a 205px list with 4px
    inside, 28px rows 1px apart, a 20px
    type icon or a 26px swatch before 14px names, and a check at the block's
-   own type. The row the pointer or the keys reach is marked. */
-.blockSubmenu {
-  z-index: 1002;
+   own type. The row the pointer or the keys reach is marked. Its rows scroll
+   in the 4px inside it, fading at the ends (EdgeFadeRows). */
+.blockSubmenu,
+.blockSubmenuRows {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+.blockSubmenu {
+  z-index: 1002;
   /* 220 wide, or as its rows need. */
   width: max-content;
   min-width: 220px;
   max-width: calc(100vw - 2 * var(--popover-edge));
-  padding: 4px;
+  padding: 0;
 }
 /* The main menu's search finds the turn choices as they are listed there
    (rows 28 high, a 20px icon, 14px words). */
@@ -7229,9 +7477,20 @@ a.inlineDatabaseTitle[data-read-only-name] {
    22.25 under the row before, the first row 9.648 under them). A later
    group's name: 4 + 6 + 6 + 6 under the row
    before, less the list's 1px. */
-.blockSubmenu .colorList + .menuLabel,
-.blockSubmenu .colorItem + .menuLabel {
+.blockSubmenu :is(.colorList, .colorItem) + .menuLabel,
+.blockSubmenu .colorGroup + .colorGroup > .menuLabel {
   margin-top: 21px;
+}
+/* A 1px line parts each group of colors from the one before, 9 under that
+   one's last row, in the room between them. */
+.blockSubmenu .colorList + .menuLabel::before,
+.blockSubmenu .colorGroup + .colorGroup > .menuLabel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  height: 1px;
+  margin-top: -12px;
+  background: var(--menu-divider);
 }
 /* The main menu's search finds the colors as rows of the color submenu
    (28 high, a 26px swatch, the name 42 in). */
@@ -7239,9 +7498,13 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .blockMenu[data-block-menu-panel="main"] .colorItem {
   grid-template-columns: 26px 1fr;
 }
-/* The color last used ends in its keys (⌘⇧H). */
-.blockSubmenu .colorItem[data-block-color-recent="true"] {
+/* The color last used ends in its keys (⌘⇧H), the block's own color in a
+   check. */
+.blockSubmenu .colorItem:is([data-block-color-recent="true"], :has(> .colorCheck)) {
   grid-template-columns: 26px 1fr auto;
+}
+.blockSubmenu .colorItem .colorCheck {
+  color: var(--text-default);
 }
 .blockSubmenu .colorSwatch,
 .blockMenu[data-block-menu-panel="main"] .colorItem .colorSwatch {
@@ -7258,6 +7521,10 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .blockMenu[data-block-menu-panel="main"] .colorItem .colorSwatch[data-color="default_background"] {
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-default) 11%, transparent);
+}
+/* The block's own color is ringed 2px in that color's strong border. */
+.blockSubmenu .colorSwatch[data-chosen="true"] {
+  box-shadow: inset 0 0 0 2px var(--chosen-ring, var(--text-default));
 }
 .menuHint {
   margin-inline-start: auto;
@@ -7371,9 +7638,6 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .colorItem:focus-visible {
   outline: none;
 }
-.colorItem[aria-checked="true"] {
-  font-weight: 500;
-}
 .colorSwatch {
   display: inline-flex;
   align-items: center;
@@ -7409,6 +7673,25 @@ a.inlineDatabaseTitle[data-read-only-name] {
 .colorSwatch[data-color="purple_background"] { background: var(--c-bg-purple); }
 .colorSwatch[data-color="pink_background"] { background: var(--c-bg-pink); }
 .colorSwatch[data-color="red_background"] { background: var(--c-bg-red); }
+/* A color's strong border, which rings the block's or the words' own. */
+.colorSwatch:is([data-color="gray"], [data-color="gray_background"]) { --chosen-ring: #d4d3cf; }
+.colorSwatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #e0cdc0; }
+.colorSwatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #eaccb2; }
+.colorSwatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #e8d497; }
+.colorSwatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #bed9c9; }
+.colorSwatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #b6d4f3; }
+.colorSwatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #dbc8e8; }
+.colorSwatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #eac4d5; }
+.colorSwatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #f0c5be; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="gray"], [data-color="gray_background"], [data-color="default_background"]) { --chosen-ring: #5f5e59; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="brown"], [data-color="brown_background"]) { --chosen-ring: #6d5340; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="orange"], [data-color="orange_background"]) { --chosen-ring: #88522f; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="yellow"], [data-color="yellow_background"]) { --chosen-ring: #836426; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="green"], [data-color="green_background"]) { --chosen-ring: #37674c; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="blue"], [data-color="blue_background"]) { --chosen-ring: #355f8b; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="purple"], [data-color="purple_background"]) { --chosen-ring: #674d7b; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="pink"], [data-color="pink_background"]) { --chosen-ring: #7b4760; }
+:global([data-theme="dark"]) .colorSwatch:is([data-color="red"], [data-color="red_background"]) { --chosen-ring: #924943; }
 .colorCheck {
   display: inline-flex;
   align-items: center;
@@ -7634,6 +7917,7 @@ a.inlineDatabaseTitle[data-read-only-name] {
 :is(.editable, .richMarks) [data-equation-editing="true"] [data-equation]:not([data-equation-empty="true"]) {
   display: inline-flex;
   align-items: center;
+  min-height: 1lh;
   vertical-align: top;
   padding: 0 4px;
   margin-inline: -4px;
@@ -8048,10 +8332,14 @@ label.linkEditLabel {
 /* ── A link window's words ─────────────────────────────────── */
 /* The words a link window is open on (nativeTiptapLinkTarget): a gray
    ground, light #2a1c0012 and dark #ffffeb1a, 2.5px over and under the
-   words, and a link among them in full, its fade and underline gone. */
+   words, and a link among them in full, its fade and underline gone. Over
+   and under them it is drawn, not padded: the words' own box, which the
+   selection toolbar and the window are placed by, stays as it was. The
+   ground is an image, whose edges meet the drawn ones at any zoom (a plain
+   color's snap to whole pixels and leave a line where the two overlap). */
 :is(.editable, .richMarks) [data-link-target] {
-  background: var(--action-mark-gray-bg);
-  padding-block: 2.5px;
+  background: linear-gradient(var(--action-mark-gray-bg), var(--action-mark-gray-bg));
+  box-shadow: 0 -2.5px var(--action-mark-gray-bg), 0 2.5px var(--action-mark-gray-bg);
 }
 :is(.editable, .richMarks) a:has(> [data-link-target]) {
   opacity: 1;
@@ -8390,10 +8678,10 @@ label.linkEditLabel {
 }
 .tbTurnMenu {
   position: fixed;
+  display: flex;
+  flex-direction: column;
   width: 220px;
   max-height: 70vh;
-  overflow-y: auto;
-  padding: 4px;
   background: var(--bg-elevated);
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-menu);

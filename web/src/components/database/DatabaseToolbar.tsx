@@ -41,7 +41,7 @@ import {
   type DatabaseToolbarOperations,
   type DatabaseToolbarSnapshot,
 } from "./useDatabaseToolbarController";
-import { advancedFilterCount, appliedFilterItems, type DatabaseToolbarCommands, type DatabaseToolbarMenu } from "./databaseToolbarModel";
+import { advancedFilterCount, appliedFilterItems, type DatabaseToolbarCommands, type DatabaseToolbarMenu, type ViewSettingsStartScreen } from "./databaseToolbarModel";
 import { useTemplateDisplayName } from "./untitledRowName";
 import { keptPageTemplate, newPageTemplate, VIEW_DEFAULT_TEMPLATE, viewDefaultTemplate, withViewDefaultTemplate } from "./viewDefaultTemplate";
 import { viewDisplayName } from "./databaseViewShared";
@@ -72,6 +72,7 @@ const TOOLBAR_MINIMIZED = "database-toolbar-minimized";
 
 export function DatabaseToolbar({
   widget,
+  layoutKept,
   automation,
   dataSources,
   operations,
@@ -94,6 +95,8 @@ export function DatabaseToolbar({
 }: {
   /** A widget's tools in its head: a dashboard's (DatabaseDashboardWidgets) in "view" or "edit" mode, Home's "내 작업" ("home"). */
   widget?: "view" | "edit" | "home";
+  /** Its view is a dashboard holding widgets, which keeps its layout. */
+  layoutKept?: boolean;
   automation?: AutomationSurface | null;
   dataSources: readonly GraphDataSource[];
   operations: DatabaseToolbarOperations;
@@ -200,7 +203,8 @@ export function DatabaseToolbar({
   const docksRef = useRef<((menu: DatabaseToolbarMenu) => boolean) | null>(null);
   const controller = useDatabaseToolbarController(snapshot, operations, docksRef);
   const toggleMenu = controller.toggleMenu;
-  useTemplateAddress(useMemo(() => snapshot.templates.map((template) => template.id), [snapshot.templates]), editingTemplateId,
+  // Who may only read the database makes no page of its templates: an address naming one opens none.
+  useTemplateAddress(useMemo(() => snapshot.writable ? snapshot.templates.map((template) => template.id) : [], [snapshot.templates, snapshot.writable]), editingTemplateId,
     (templateId) => { setEditingMade(false); setEditingTemplateId(templateId); });
   const completedStarter = useRef<{ viewId: string; context: string; settings: false | "new" | "picked" } | null>(null);
   useEffect(() => {
@@ -218,7 +222,7 @@ export function DatabaseToolbar({
   }, [snapshot.activeView, snapshot.contextIdentity, toggleMenu]);
 
   // A cell's "속성 편집" opens the view settings at that property, from the settings button; a card's menu at the layout or properties.
-  const [propertyStart, setPropertyStart] = useState<{ id?: string; screen?: "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean; request: number } | null>(null);
+  const [propertyStart, setPropertyStart] = useState<{ id?: string; screen?: ViewSettingsStartScreen; choosePagesIn?: boolean; request: number } | null>(null);
   const viewSettingsOpen = controller.openMenu === "view";
   // A new view turned to another database's source goes on to that source's views, kept here so a redraw of the panel keeps it.
   const [sourceViews, setSourceViews] = useState<{ viewId: string; candidate: DatabaseContainerSource } | null>(null);
@@ -232,16 +236,23 @@ export function DatabaseToolbar({
   const showTabFilters = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!commandsRef) return;
-    const openSettingsAt = (start: { id?: string; screen?: "layout" | "properties" | "editProperties" | "subitems" | "group" | "subGroup" | "filter"; choosePagesIn?: boolean }) => {
+    const startAt = (start: { id?: string; screen?: ViewSettingsStartScreen; choosePagesIn?: boolean }) =>
+      setPropertyStart((current) => ({ ...start, request: (current?.request ?? 0) + 1 }));
+    const openSettingsAt = (start: Parameters<typeof startAt>[0]) => {
       const trigger = toolbarRef.current?.querySelector<HTMLElement>("[data-database-settings-trigger]");
       if (!trigger) return;
-      setPropertyStart((current) => ({ ...start, request: (current?.request ?? 0) + 1 }));
+      startAt(start);
       // Opened for a property, a column or a cell, not by its button: closed, it leaves the focus on the page.
       if (!viewSettingsOpen) toggleMenu("view", trigger, "pointer", undefined, true);
       if (start.id) revealColumnBesidePanel(trigger, start.id, () => controller.menuRef.current);
     };
     commandsRef.current = {
-      openMenu: (menu, trigger) => toggleMenu(menu, trigger, "pointer"), openPropertySettings: (propertyId) => openSettingsAt({ id: propertyId }),
+      openMenu: (menu, trigger) => toggleMenu(menu, trigger, "pointer"),
+      openViewSettingsBeside: (trigger, screen) => {
+        startAt({ screen });
+        if (!viewSettingsOpen) toggleMenu("view", trigger, "pointer");
+      },
+      openPropertySettings: (propertyId) => openSettingsAt({ id: propertyId }),
       keepUnderSettings: () => { if (phone) controller.keepBeneath(); }, closeSearch: () => setSearchOpen(false),
       openViewSettings: (screen, choosePagesIn) => screen === "filter" && showTabFilters.current ? showTabFilters.current()
         : openSettingsAt({ screen, choosePagesIn }),
@@ -327,8 +338,9 @@ export function DatabaseToolbar({
   const toggleToolbarMenu: typeof controller.toggleMenu = (menu, trigger, modality) => {
     if (menu === "view" && (blockId && closeShownDatabaseStartPanel(blockId) || closeSettingsPlaceWindow(toolbarRef.current))) return;
     if (!phone && (menu === "filter" && (quickFilterCount > 0 || advancedFilterCount(snapshot.activeView.config) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
-      if (menu === "sort" && !filterBar.shown) filterBar.editSorts(trigger);
-      controller.closeMenu(false); filterBar.toggle();
+      controller.closeMenu(false);
+      // Opened by its sorts the bar stays for this visit to the view alone, as one a sort just picked opens; by the filter button, across visits.
+      if (menu === "sort" && !filterBar.shown) filterBar.editSorts(trigger); else filterBar.toggle();
       return;
     }
     controller.toggleMenu(menu, trigger, modality);
@@ -463,14 +475,15 @@ export function DatabaseToolbar({
         data-toolbar-menu-input-modality={controller.inputModality}
         tabIndex={-1}
       >
-        <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows} cramped={cramped}
+        {/* Who may only read the database sees neither the sprint's progress nor what completes it. */}
+        {snapshot.writable && <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows} cramped={cramped}
           properties={snapshot.properties} statusPropertyId={snapshot.taskConfiguration.tasks?.statusPropertyId}
           onSettings={() => {
             const trigger = toolbarRef.current?.querySelector<HTMLElement>("[data-database-settings-trigger]");
             if (!trigger) return;
             setPropertyStart((current) => ({ screen: "sprints", request: (current?.request ?? 0) + 1 }));
             if (!viewSettingsOpen) toggleMenu("view", trigger, "pointer");
-          }} />
+          }} />}
         <DatabaseToolbarControls filterCount={advancedFilterCount(snapshot.activeView.config) + quickFilterCount + (subitemFilter ? 1 : 0) +
           (tabFiltered ? 1 : 0)}
           filtersApplied={appliedFilterItems(snapshot.activeView.config).length > 0 || Boolean(subitemFilter) || tabFiltered}
@@ -534,7 +547,6 @@ export function DatabaseToolbar({
         onCreateProperty={onCreateProperty}
         onUpdateView={(view) => structureWritable ? void controller.actions.updateView(view) : onOwnQueryChange?.(view)}
         onTurnIntoDashboard={structureWritable && operations.turnIntoDashboard ? () => void controller.actions.turnIntoDashboard(snapshot.activeView) : undefined}
-        onLeaveDashboard={structureWritable && operations.leaveDashboard ? (next) => void controller.actions.leaveDashboard(snapshot.activeView, next) : undefined}
         searchRelationDatabases={searchRelationDatabases} deletedProperties={deletedProperties}
         pagesById={snapshot.templatePropertyCells.environment?.snapshot.pagesById}
         propertiesByDataSourceId={snapshot.templatePropertyCells.environment?.snapshot.propertiesByDataSourceId}
@@ -549,6 +561,7 @@ export function DatabaseToolbar({
           locked: (snapshot.writable && structureLocked) || readerSettings,
           sourceLocked: (snapshot.writable && sourceLocked) || readerSettings,
           reader: readerSettings,
+          layoutKept,
           shownCount: viewShownPropertyCount(snapshot.activeView, snapshot.properties),
           // A relation tab's filter first, named as its pill names it; its filter sheet counts what the list names.
           filterNames,

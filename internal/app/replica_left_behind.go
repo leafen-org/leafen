@@ -1,14 +1,11 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io/fs"
-	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -167,36 +164,6 @@ func readReplicaLeftList(store scheduledBackupStore, key *scheduledBackupKey, pa
 	return true, err
 }
 
-func writeReplicaLeftList(store scheduledBackupStore, key *scheduledBackupKey, path string, files []replicaLeftFile) error {
-	if files == nil {
-		files = []replicaLeftFile{}
-	}
-	raw, err := json.Marshal(replicaLeftList{Format: replicaLeftFormat, Version: replicaLeftVersion, Files: files})
-	if err != nil {
-		return err
-	}
-	if key != nil {
-		sealed := bytes.Buffer{}
-		if err := key.seal(&sealed, bytes.NewReader(raw)); err != nil {
-			return err
-		}
-		raw = sealed.Bytes()
-	}
-	if err := store.MakeDir(replicaLeftFolder()); err != nil {
-		return err
-	}
-	return store.Replace(path, raw)
-}
-
-// replicaLeftTotal is how many files a list still has, and their bytes.
-func replicaLeftTotal(files []replicaLeftFile) replicaFilesLeft {
-	left := replicaFilesLeft{}
-	for _, file := range files {
-		left.add(file.Path, file.Bytes)
-	}
-	return left
-}
-
 // replicaLeftPathTaken is whether a path is one a server leaves behind: a
 // file of the large-file folder, whole. The secrets and settings beside it
 // are each server's own from the takeover on.
@@ -206,26 +173,37 @@ func replicaLeftPathTaken(path string) bool {
 }
 
 // filesLeftBehind is what this server's data folder holds that the replica
-// lacked when it was last this server's to write, in the order they go.
-func filesLeftBehind(ctx context.Context, app core.App) ([]replicaFile, error) {
+// lacked when it was last this server's to write, in the order they go; its
+// caller drops it.
+func filesLeftBehind(ctx context.Context, app core.App) (*replicaLeftFiles, error) {
 	sent, err := openReplicaFilesSent(app)
 	if err != nil {
 		return nil, err
 	}
-	sync, ranked := &replicaFileSync{app: app, sent: sent}, []replicaFileRanked{}
+	sync, ranked, gathering := &replicaFileSync{app: app, sent: sent}, recordsInOrder[replicaFileRanked]{}, error(nil)
+	defer ranked.drop()
 	if err := sync.walk(ctx, func(file replicaFile) {
-		if replicaLeftPathTaken(file.path) {
-			ranked = append(ranked, sync.sending.ranked(file))
+		if gathering == nil && replicaLeftPathTaken(file.path) {
+			gathering = ranked.gather(sync.sending.ranked(file), replicaLeftHeld, app.DataDir(), "replica-left-order")
 		}
-	}); err != nil {
+	}); err != nil || gathering != nil {
+		return nil, errors.Join(err, gathering)
+	}
+	read, err := ranked.readInOrder()
+	if err != nil {
 		return nil, err
 	}
-	slices.SortFunc(ranked, replicaFileRanked.compare)
-	left := make([]replicaFile, len(ranked))
-	for at, file := range ranked {
-		left[at] = file.replicaFile
+	files := &replicaLeftFiles{dataDir: app.DataDir()}
+	for {
+		file, more := read.first()
+		if !more {
+			return files, nil
+		}
+		if err := errors.Join(files.add(replicaLeftFile{Path: file.path, Bytes: file.bytes}), read.pass()); err != nil {
+			files.drop()
+			return nil, err
+		}
 	}
-	return left, nil
 }
 
 // toldBuiltinAppFiles tells the files that are the built-in apps', which the

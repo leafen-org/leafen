@@ -22,7 +22,8 @@
     "wiki": "En side, som dette gæsteinvitationslink giver adgang til, er ved at blive konverteret til eller fra en wiki, så du kan ikke komme ind lige nu. Linket blev ikke brugt: Åbn det igen, når det er færdigt.",
     "other": "En side, som dette gæsteinvitationslink giver adgang til, er optaget af en anden ændring, så du kan ikke komme ind lige nu. Linket blev ikke brugt: Åbn det igen, når det er færdigt.",
     "movingBack": "Blokke, der blev flyttet mellem en side, som dette gæsteinvitationslink giver adgang til, og en anden side, sidder fast på vej tilbage, så du kan ikke komme ind lige nu. Linket blev ikke brugt. Serveren prøver igen hvert 5. minut, så åbn linket igen senere. Hvis det bliver ved, så sig det til den person, der sendte det.",
-    "workspaceMovingBack": "En side, som dette gæsteinvitationslink giver adgang til, sidder fast på vej tilbage fra et andet arbejdsområde, så du kan ikke komme ind lige nu. Linket blev ikke brugt. Serveren prøver igen hvert 5. minut, så åbn linket igen senere. Hvis det bliver ved, så sig det til den person, der sendte det."
+    "workspaceMovingBack": "En side, som dette gæsteinvitationslink giver adgang til, sidder fast på vej tilbage fra et andet arbejdsområde, så du kan ikke komme ind lige nu. Linket blev ikke brugt. Serveren prøver igen hvert 5. minut, så åbn linket igen senere. Hvis det bliver ved, så sig det til den person, der sendte det.",
+    "databaseMovingBack": "En database, der blev flyttet mellem en side, som dette gæsteinvitationslink deler, og en anden side, sidder fast på vej tilbage, så du kan ikke komme ind lige nu. Linket er ikke brugt op. Serveren prøver igen hvert 5. minut, så åbn linket igen senere. Hvis det ikke ændrer sig, så sig det til den person, der sendte det."
   },
   "nameInvitationUsed": "Denne invitation er allerede blevet brugt. Bed den person, der inviterede dig, om en ny.",
   "nameInvitationWithdrawn": "Denne invitation er blevet trukket tilbage. Bed den person, der inviterede dig, om en ny.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Du er inviteret",
   "invitationLeadBy": "{{inviter}} har bedt dig om at deltage i {{place}}.",
   "invitationLeadPageBy": "{{inviter}} inviterede dig til siden {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} har delt {{place}} med dig i {{service}}.",
   "invitationLeadTo": "En invitation fra {{place}}.",
   "invitationBody": "Vælg et navn, så er du med.",
   "invitationBodyAsks": "Vælg et navn, og bed derefter om at deltage i dette arbejdsområde.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Serveren har en offentlig adresse, så din telefon også kan åbne den.",
   "signedInLink": {
     "invitationTitle": "Denne invitation opretter en ny konto",
+    "invitationOverTitle": "Denne invitation kan ikke bruges",
     "guestLinkTitle": "Dette er et gæsteinvitationslink",
     "guestLinkNotTaken": "{{account}} kunne ikke bruge dette gæsteinvitationslink. Åbn det igen, og hvis det stadig ikke virker, så sig det til den person, der sendte det.",
     "invitationBodyFor": "Det er invitationen til {{invited}} om at oprette en konto og være med. Denne browser er logget ind som {{account}}, så den blev ikke brugt her. Åbn den på den inviteredes enhed eller i en anden browser eller et privat vindue.",

@@ -146,6 +146,9 @@ func applyDatabaseTemplatePageWrite(
 		Kind: "updateTemplate", TemplateID: &templateID, ExpectedRevision: &template.AuthorityRevision,
 	}
 	if len(values) > 0 {
+		if err := refuseClosedTemplatePresets(app, actorID, current.Container.DataSource, values); err != nil {
+			return err
+		}
 		properties, spans := map[string]json.RawMessage{}, map[string]json.RawMessage{}
 		if json.Unmarshal([]byte(template.Properties), &properties) != nil ||
 			template.PropertySpans != "" && json.Unmarshal([]byte(template.PropertySpans), &spans) != nil {

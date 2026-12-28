@@ -7,20 +7,8 @@ import { glideDocStartWithPeekRoom } from "./docStartGlide";
 import { takesPeekRoom } from "../shell/usePeekRoom";
 import { tellPageRoom } from "./pageRoom";
 import { holdsPageHead } from "@/lib/pointerHover";
+import { scrollbarRoom } from "@/lib/scrollbarRoom";
 import styles from "./pageColumn.module.css";
-
-let standingScrollbar: number | null = null;
-
-/** How wide a scrollbar stands in this browser: none where scrollbars lie over the page. */
-function standingScrollbarWidth() {
-  if (standingScrollbar !== null) return standingScrollbar;
-  const probe = document.createElement("div");
-  probe.style.cssText = "position:absolute;top:-9999px;inset-inline-start:0;width:100px;height:100px;overflow:scroll;visibility:hidden";
-  document.body.appendChild(probe);
-  standingScrollbar = Math.max(0, probe.offsetWidth - probe.clientWidth);
-  probe.remove();
-  return standingScrollbar;
-}
 
 /**
  * A page document's column of blocks, a page's, a database page's or a
@@ -49,7 +37,7 @@ export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true)
     function measure(write: (change: () => void) => void = holdStyleWrite) {
       if (!element || !page) return;
       const width = page.clientWidth;
-      const room = Math.max(0, standingScrollbarWidth() - scrollbarWidth(page));
+      const room = Math.max(0, scrollbarRoom() - scrollbarWidth(page));
       // The room the page gives a side peek beside it (AppShell), so what
       // keeps the page's own width behind it can (PageView.module.css).
       const main = page.closest<HTMLElement>("[data-app-main]");

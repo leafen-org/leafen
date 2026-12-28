@@ -60,19 +60,23 @@
 .board:global([data-sticky-heads]) .boardColHead[data-sticky-head] {
   margin-inline: -8px;
   padding-inline: 8px;
-  border-radius: 10px 10px 0 0;
-  background: linear-gradient(var(--board-col-wash, transparent), var(--board-col-wash, transparent)), var(--table-surface, var(--bg-app));
+  --sticky-head-over: 8px;
+  --sticky-head-strip: calc(100% + 10px);
 }
-/* The ground over it, and the part of a pixel a slid head can leave (over an
-   unslid one, out of the board's box). */
-.board:global([data-sticky-heads]) .boardColHead[data-sticky-head]::before {
+/* The wash over that ground, which is one box behind it and the 8px over it
+   (DatabaseStickyHeads; over an unslid head, out of the board's box). */
+.board:global([data-sticky-heads]) .boardColHead[data-sticky-head]::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  bottom: 100%;
-  height: 9px;
-  background: var(--table-surface, var(--bg-app));
+  z-index: -1;
+  inset: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--board-col-wash, transparent);
   pointer-events: none;
+}
+/* Over sub-groups it is a box of its own, no cards right under it. */
+.board:global([data-sticky-heads]) .boardCol[data-board-part="head"] > .boardColHead[data-sticky-head]::after {
+  border-radius: 10px;
 }
 .boardColHead[draggable="true"] {
   cursor: grab;

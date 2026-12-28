@@ -97,14 +97,7 @@ func (sight myTaskSight) seen(rowID string, values map[string]any, raw map[strin
 	if sight.reader == nil {
 		return values, true, nil
 	}
-	row := &databasePropertyAccessRow{ID: rowID, People: func(propertyID string) []string { return peopleInValue(raw[propertyID]) }}
-	hidden := func(propertyID string) (bool, error) {
-		if propertyID == "" || !sight.reader.restricted(sight.dataSourceID, propertyID) {
-			return false, nil
-		}
-		level, err := sight.reader.level(sight.dataSourceID, propertyID, row)
-		return !propertyAccessShowsValues(level), err
-	}
+	hidden := func(propertyID string) (bool, error) { return sight.hides(rowID, propertyID, raw) }
 	if gone, err := hidden(sight.roles.AssigneePropertyID); err != nil || gone {
 		return nil, false, err
 	}
@@ -117,6 +110,17 @@ func (sight myTaskSight) seen(rowID string, values map[string]any, raw map[strin
 		}
 	}
 	return visible, true, nil
+}
+
+// hides is whether the rules hide a task's value from the person.
+func (sight myTaskSight) hides(rowID, propertyID string, raw map[string][]byte) (bool, error) {
+	if sight.reader == nil || propertyID == "" || !sight.reader.restricted(sight.dataSourceID, propertyID) {
+		return false, nil
+	}
+	level, err := sight.reader.level(sight.dataSourceID, propertyID, &databasePropertyAccessRow{
+		ID: rowID, People: func(propertyID string) []string { return peopleInValue(raw[propertyID]) },
+	})
+	return !propertyAccessShowsValues(level), err
 }
 
 // doneAndDue are whether a task the person sees is done and its due date.
@@ -171,6 +175,11 @@ func myTasksOfRows(ctx context.Context, app core.App, principalID, owner string,
 	if err != nil {
 		return nil, err
 	}
+	// Its page's icon while it has none of its own: an empty document, or a lined one once its body holds anything.
+	contents, err := pageContentsByID(app, rowIDs)
+	if err != nil {
+		return nil, err
+	}
 	roles := sight.roles
 	tasks := make([]databaseMyTaskWire, 0, len(rows))
 	for _, row := range rows {
@@ -186,10 +195,17 @@ func myTasksOfRows(ctx context.Context, app core.App, principalID, owner string,
 			DatabaseTitle: database.Title, Icon: row.Icon, IconType: row.IconType,
 			DatabaseIcon: database.Icon, DatabaseIconType: database.IconType, TitlePropertyID: sight.titleID, DueDatePropertyID: roles.DueDatePropertyID,
 			UntitledName: untitled, Created: row.Created, CreatedBy: row.CreatedBy, Updated: row.Updated, LastEditedBy: row.LastEditedBy,
+			HasContent: contents[row.ID],
 		}
 		task.Assignees = peopleInValue(rawByRow[row.ID][roles.AssigneePropertyID])
 		task.Title, _ = values[sight.titleID].(string)
 		task.StatusName, task.StatusColor, task.StatusGroup, task.Done, task.Due = sight.doneAndDue(values)
+		// One whose status they may not see is in no group, not even To-do: it may be done.
+		if task.StatusHidden, err = sight.hides(row.ID, roles.StatusPropertyID, rawByRow[row.ID]); err != nil {
+			return nil, err
+		} else if task.StatusHidden {
+			task.StatusGroup = ""
+		}
 		if task.Due != nil {
 			task.DueStart, task.DueEnd = task.Due.Start, task.Due.End
 		}

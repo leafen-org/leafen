@@ -137,6 +137,7 @@
     "partial": {
       "length": "Alleen het begin is doorzoekbaar — de rest is te lang om te doorzoeken",
       "size": "Inhoud is niet doorzoekbaar — het bestand is groter dan 64 MB",
+      "letters": "Sommige woorden zijn niet doorzoekbaar — hun lettertype geeft niet aan welke letters het zijn",
       "unread": "Inhoud is niet doorzoekbaar — het bestand kon niet worden gelezen"
     },
     "table": "Documenten",

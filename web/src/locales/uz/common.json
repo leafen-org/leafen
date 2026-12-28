@@ -165,6 +165,8 @@
     "retry": "Qayta urinish",
     "openLink": "Plagin Leafen’dan tashqaridagi {{host}} saytini ochmoqchi. Ochilsinmi?",
     "openLinkAction": "Ochish",
+    "openSignIn": "Plagin hisobni ulash uchun kirish oynasini ochmoqchi. Ochilsinmi?",
+    "openTab": "Plagin sahifani yangi varaqda ochmoqchi. Ochilsinmi?",
     "by": "{{developer}} tomonidan",
     "openWorkspace": "Plagin ish maydonini ochish",
     "more": "Ko‘proq",

@@ -36,14 +36,15 @@ import (
 func forwardServedInPlace(request *http.Request) bool {
 	request = requestAtPagesDoorRoot(request)
 	path := request.URL.Path
-	return programServedInPlace(path) || mcpAgentRequestPath(path) || keyProgramRequest(request) || path == ownIconPath
+	return programServedInPlace(request) || mcpAgentRequestPath(path) || keyProgramRequest(request) || path == ownIconPath
 }
 
 // keyProgramRequest says whether a request is a program's with a key of its
 // own (2026-11-22): any call to the Notion-compatible API, which only
 // integrations make (its OAuth tokens look like a sign-in's, so its path
-// tells), and a call to Leafen's API with a key handed to a program — a
-// person's or an agent's key, an app's OAuth token, an app's delegation.
+// tells), and a call to Leafen's API or a service's with a key handed to a
+// program — a person's or an agent's key, an app's OAuth token, an app's
+// delegation.
 // Such a program keeps the address beside its key and loses the key on a
 // redirect to another origin (Node's fetch, Python's requests, Go and curl
 // all drop Authorization there). What a key is decides, not an Origin: a
@@ -56,7 +57,9 @@ func keyProgramRequest(request *http.Request) bool {
 		return true
 	}
 	if path != apiRoot && !strings.HasPrefix(path, apiRoot+"/") {
-		return false
+		if _, service := serviceOfRoute(path); !service {
+			return false
+		}
 	}
 	token := bearerToken(request)
 	return strings.HasPrefix(token, userKeyPrefix) || strings.HasPrefix(token, mcpOAuthAccessPrefix) ||

@@ -327,6 +327,13 @@
 .menuSelectOption.plainOption.plainTicked { grid-template-columns: minmax(0, 1fr) 16px; gap: 8px; }
 .menuSelectOption.plainTicked > svg { width: 16px; height: 16px; }
 
+/* A plain choice with a sentence under its name (a filter's "그리고" · "또는"): 45px, the two together in its middle,
+   the sentence whole on its line, the list as wide as the longest. */
+.plainMenu:has(.plainOption[data-described="true"]) { min-width: max-content; }
+.menuSelectOption.plainOption[data-described="true"] { height: 45px; }
+.plainOption > .menuSelectLabel[data-described="true"] { gap: 0; padding: 0; line-height: 20px; white-space: nowrap; }
+.plainOption .menuSelectDescription { color: var(--text-secondary); line-height: 16px; }
+
 /* A sentence in the list runs on to more lines, broken between words, in
    the list's own width (after the lists' own rows, whose padding it
    overrides). */

@@ -12,7 +12,7 @@ import { formatFileSize } from "@/components/database/files";
 import { selfUpdateText, tooNewText } from "@/components/admin/selfUpdateWords";
 import { serverServiceLine } from "@/components/serverAdmin/serverServices";
 import { displayDate, displayDateTime } from "@/lib/displayDate";
-import { isPagesService, waitsForNeeded, type ManagedApps } from "./managedAppsModel";
+import { bringsNeeded, isPagesService, type ManagedApps } from "./managedAppsModel";
 import css from "./ManageApps.module.css";
 import { listed } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
@@ -26,7 +26,7 @@ const KEPT: Readonly<Record<string, "manageApps.keptMessenger" | "manageApps.kep
  * "앱 관리" › "설치됨": one line an app, its one thing to do at its end, as a
  * NAS's package center lists them — first the apps with a newer version, then
  * the services Leafen makes and the apps installed here, and under a heading
- * of their own those turned off, drawn pale, to turn on again. A line of an
+ * of their own those off, drawn pale, to turn on. A line of an
  * installed app opens what it is and may do (`onAbout`). A service's line
  * says how many people use it and what it stores; turned off, what it keeps.
  */
@@ -112,18 +112,15 @@ export function ManagedAppsList({ managed, list, groups, inviteLinksBlocked, bus
         <section aria-labelledby="managed-apps-off">
           <h3 id="managed-apps-off" className={css.heading}>{t("manageApps.turnedOff")}</h3>
           <ul className={css.list} data-managed-apps-off="">
-            {managed.off.map((service) => {
-              const waits = waitsForNeeded(service, services);
-              return (
-                <Line key={service.id} id={service.id} name={nameOf(service)} icon={iconOf(service)} off
-                  facts={[t("manageApps.off"), ...(KEPT[service.id] ? [t(KEPT[service.id])] : [])]}>
-                  {list?.setByEnvironment ? <span className={css.word} data-managed-by-settings="">{t("manageApps.bySettings")}</span>
-                    : waits ? <span className={css.word} data-managed-needs={service.needs}>{t("manageApps.needsDrive")}</span>
-                      : <button type="button" className={css.primary} disabled={busy} onClick={() => onTurnOn(service)} data-managed-on={service.id}
-                        aria-label={t("serverConsole:services.switch.onTitle", { name: nameOf(service) })}>{t("manageApps.turnOn")}</button>}
-                </Line>
-              );
-            })}
+            {managed.off.map((service) => (
+              <Line key={service.id} id={service.id} name={nameOf(service)} icon={iconOf(service)} off
+                facts={[t(service.neverOn ? "manageApps.neverOn" : "manageApps.off"), !service.neverOn && KEPT[service.id] ? t(KEPT[service.id]) : "",
+                  !list?.setByEnvironment && bringsNeeded(service, services) ? t("manageApps.withDrive") : ""]}>
+                {list?.setByEnvironment ? <span className={css.word} data-managed-by-settings="">{t("manageApps.bySettings")}</span>
+                  : <button type="button" className={css.primary} disabled={busy || service.turning} onClick={() => onTurnOn(service)} data-managed-on={service.id}
+                    aria-label={t("serverConsole:services.switch.onTitle", { name: nameOf(service) })}>{t(service.turning ? "start.on.turning" : "manageApps.turnOn")}</button>}
+              </Line>
+            ))}
           </ul>
         </section>
       ) : null}

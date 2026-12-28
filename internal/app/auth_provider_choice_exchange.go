@@ -57,7 +57,7 @@ func authProviderExchangeAskOf(event *core.RequestEvent, input authProviderSignI
 			return ask, true, apiErrorFrom(event, http.StatusInternalServerError, errorCodeAuthProviderAccountFailed, "Couldn't prepare the Leafen account.", err)
 		}
 		if waiting {
-			ask.Asked = askServiceInvitations(event.Request.Context(), event.App, "", choice.Email)
+			ask.Asked = askNewcomerInvitations(event.Request.Context(), event.App, "", choice.Email)
 		}
 	default:
 		return ask, true, recordRejectedAuthAttempt(
@@ -97,7 +97,7 @@ func authProviderChoiceFor(
 	if err != nil {
 		return nil, err
 	}
-	err = authorizeProviderNewcomer(app, connection, claims, onDomain, asked)
+	_, err = authorizeProviderNewcomer(app, connection, claims, onDomain, asked)
 	if err != nil && !errors.Is(err, errSignupRestricted) && !errors.Is(err, errInvitationServiceAway) {
 		return nil, err
 	}

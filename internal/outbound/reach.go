@@ -142,7 +142,7 @@ func Unreachable(address netip.Addr) string {
 	case placeNoMachine:
 		return "an address no single machine answers"
 	case placeLoopback:
-		return "this server's own machine (loopback)"
+		return unreachableSelf
 	case placeMetadata:
 		return "a cloud's metadata address"
 	case placeLinkLocal:
@@ -163,10 +163,13 @@ func UnreachableHost(host string) string {
 		return Unreachable(address)
 	}
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") || host == "localhost.localdomain" {
-		return "this server's own machine (loopback)"
+		return unreachableSelf
 	}
 	return ""
 }
+
+// unreachableSelf is what an address is that only this machine answers to.
+const unreachableSelf = "this server's own machine (loopback)"
 
 // UnreachableError is a refused destination with what it is.
 type UnreachableError struct{ Reason string }
@@ -213,17 +216,23 @@ func isOwnPort(address netip.Addr, port string) bool {
 	if own == 0 || port != strconv.Itoa(int(own)) {
 		return false
 	}
+	here, err := onThisMachine(address)
+	return here || err != nil
+}
+
+// onThisMachine reports an address of this machine's own on a network.
+func onThisMachine(address netip.Addr) (bool, error) {
 	interfaces, err := net.InterfaceAddrs()
 	if err != nil {
-		return true
+		return false, err
 	}
 	written, leads := address.Unmap().WithZone(""), judged(address)
 	for _, local := range interfaces {
 		if prefix, err := netip.ParsePrefix(local.String()); err == nil {
 			if at := prefix.Addr().Unmap(); at == written || at == leads {
-				return true
+				return true, nil
 			}
 		}
 	}
-	return false
+	return false, nil
 }

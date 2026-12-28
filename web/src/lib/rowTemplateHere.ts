@@ -37,7 +37,7 @@ export { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
 // which the server copies after the rest (database_row_page_sub_page_copies.go),
 // more than one read's window, not read yet — goes the server's way, as before.
 
-/** A template's body as read ahead: its blocks, and its words in a document of their own. */
+/** A template's body as read ahead: its blocks, none where it holds nothing, and its words in a document of their own. */
 type TemplateBody = { templateId: string; blocks: GraphBlock[]; words: Y.Doc; at: number };
 
 type Held = {
@@ -74,7 +74,7 @@ function copiedHere(block: GraphBlock) {
 function templateBody(templateId: string, read: GraphReadResponse): TemplateBody | null {
   if (read.hasMore || read.nextCursor) return null;
   const { blocks } = materializeContentGraph(read.items);
-  if (!blocks.length || !blocks.every(copiedHere)) return null;
+  if (!blocks.every(copiedHere)) return null;
   const words = new Y.Doc();
   if (read.words) Y.applyUpdate(words, base64Bytes(read.words));
   return { templateId, blocks, words, at: Date.now() };
@@ -94,12 +94,7 @@ export function readRowTemplateAhead(session: Session, templateId: string, templ
   }
   const entry: Held = { reading: true, at: Date.now(), body: kept?.body ?? null, template: template ?? kept?.template };
   held.set(key, entry);
-  if (template?.hasContent === false) {
-    entry.reading = false;
-    entry.body = null;
-    return;
-  }
-  // One let go meanwhile (dropRowTemplateAhead) takes nothing from it.
+  // One the toolbar names as empty is read too, as it may have been written since. One let go meanwhile (dropRowTemplateAhead) takes nothing from it.
   void api.contentGraph(session, templateId, null, { rows: false, words: true }).then((read) => {
     entry.body = templateBody(templateId, read);
     entry.ownDatabases = materializeContentGraph(read.items).blocks.some(ownDatabase);
@@ -236,7 +231,7 @@ function resolvedValue(type: string, value: unknown, use: TemplateUse): unknown 
 const STORED_TEXT_KEYS = ["text", "plainText", "rich", "notionRichTextSpans"];
 const TEXT_BLOCK_TYPES = new Set<string>(graphTextBlockTypes);
 
-/** A row's copy of a template's body: its blocks under new IDs, parents first, and their words as one update. */
+/** A row's copy of a template's body: its blocks under new IDs, parents first, and their words as one update; one empty line of a template that holds nothing. */
 export type RowTemplateCopy = { templateId: string; blocks: GraphBlock[]; words: Uint8Array };
 
 /**
@@ -298,6 +293,8 @@ export function rowTemplateCopy(session: Session, templateId: string): RowTempla
     }
   };
   visit("");
+  // As the server gives such a row (databaseTemplateEmptyLine): made here, the line is there to be typed on at once.
+  if (!body.blocks.length) blocks.push({ id: newId(), parentId: null, afterId: null, position: "p0000000000", type: "paragraph", content: {} });
   if (!readable || !blocks.length) return null;
   const words = Y.encodeStateAsUpdate(document);
   document.destroy();

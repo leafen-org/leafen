@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ruang kerja ini dikelola oleh aplikasi. Halaman ini terlihat oleh orang yang dapat menggunakan aplikasi, dan pemilik organisasi atau admin IT memilih mereka.",
   "noAccessOpenApp": "Buka plugin",
   "noAccessOpenPlatform": "Buka aplikasi",
+  "noAccessUnproven": "<name>{{account}}</name> belum dikonfirmasi sebagai milik Anda, jadi undangan ke alamat itu tidak membuka halaman bagi Anda. Masuklah lewat tautan undangan yang diberikan kepada Anda, atau minta orang yang membagikan halaman ini untuk membagikannya kepada Anda dengan nama Anda.",
   "noAccessAccount": "Masuk sebagai <name>{{account}}</name>",
   "noAccessAddAccount": "Tambahkan akun lain",
   "requestAccess": "Minta akses",

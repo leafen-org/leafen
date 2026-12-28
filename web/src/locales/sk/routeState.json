@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Tento pracovný priestor spravuje aplikácia. Túto stránku vidia ľudia, ktorí môžu aplikáciu používať, a vyberá ich vlastník organizácie alebo IT správca.",
   "noAccessOpenApp": "Otvoriť plugin",
   "noAccessOpenPlatform": "Otvoriť aplikáciu",
+  "noAccessUnproven": "Zatiaľ nie je potvrdené, že adresa <name>{{account}}</name> patrí vám, preto vám pozvánka na túto adresu stránky neotvorí. Vstúpte cez pozývací odkaz, ktorý ste dostali, alebo požiadajte toho, kto stránku zdieľal, aby ju s vami zdieľal menovite.",
   "noAccessAccount": "Ste prihlásení ako <name>{{account}}</name>",
   "noAccessAddAccount": "Pridať ďalší účet",
   "requestAccess": "Požiadať o prístup",

@@ -69,7 +69,7 @@ func newNativeDatabaseAutomationDeliveryProvider() *nativeDatabaseAutomationDeli
 	}
 	return &nativeDatabaseAutomationDeliveryProvider{
 		client: &http.Client{
-			Transport:     transport,
+			Transport:     givenAddresses(transport),
 			Timeout:       databaseAutomationDeliveryRequestTimeout,
 			CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
 		},

@@ -62,6 +62,8 @@
   max-width: 800px;
 }
 .timelineBar[data-narrow="true"] .timelineBarTitle {
+  flex-shrink: 0;
+  max-width: 400px;
   white-space: nowrap;
 }
 /* A bar the shown days' start cuts, its shown part too short for its title:
@@ -75,6 +77,8 @@
   max-width: 800px;
 }
 .timelineBar[data-title-out="true"] .timelineBarTitle {
+  flex-shrink: 0;
+  max-width: var(--timeline-title-most, 400px);
   white-space: nowrap;
 }
 /* A bar with its sub-items' toggle: at least 43px, the 24px toggle at its
@@ -90,7 +94,8 @@
   overflow: visible;
 }
 .timelineBar[data-subitem-toggle="true"] .timelineBarTitle {
-  max-width: none;
+  flex-shrink: 0;
+  max-width: var(--timeline-title-most, var(--timeline-name-room, 400px));
 }
 
 /* Empty-state inside the lanes area when no bars fall in the visible window */
@@ -152,6 +157,12 @@
   --timeline-bleed: calc((100vw - 100cqw) / 2);
   max-width: none;
   margin-inline: calc(-1 * var(--timeline-bleed));
+}
+/* In a page's text its box starts 8px before the words and ends with them, which leaves it 6px nearer the screen's
+   start than its end. */
+:global([data-phone="true"]) .timeline[data-page-wide="boxed"]:not(:global([data-database-page="true"]) *) .timelineScroll {
+  --timeline-bleed: calc((100vw - 100cqw) / 2 - 3px);
+  margin-inline-end: calc(-1 * var(--timeline-bleed) - 6px);
 }
 
 :global([data-phone="true"]) .timelineTablePane {

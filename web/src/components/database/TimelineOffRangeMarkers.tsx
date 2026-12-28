@@ -5,6 +5,7 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import type { TimelineRenderedRow } from "./TimelineRows";
 import type { TimelineAwayLane } from "./timelineLaneProjection";
 import { timelineTableCover } from "./timelineShownEdge";
+import { TIMELINE_NAME_MOST } from "./timelineBarFit";
 import { useChooseCard } from "./cardSelection";
 import { BROUGHT_IN, inlineSpan, useTimelineBringing, type BringSide } from "./useTimelineBringing";
 import styles from "./databaseSheet";
@@ -36,7 +37,7 @@ const TITLE_PULLED_FROM = 50;
  * beside it (.timelineBarLabel), a narrower one's staying at its own start. Where the bar's
  * shown part is too short for its title, the title runs on past the bar's end, 5px after it
  * once that end comes nearer the edge than the pulled-out title, so it slides under the table
- * with the bar. On a phone every title stays at its bar's own start, the arrow over it.
+ * with the bar; a long name to 400px, or as far as the shown part goes where that is more. On a phone every title stays at its bar's own start, the arrow over it.
  * Pressing the arrow brings the bar 200px in from that edge, one near the window's end
  * followed as the window is drawn again (useTimelineBringing), one past the window by
  * drawing the window again around it (onBringAway), and chooses it alone, the focus left
@@ -75,19 +76,22 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
       const view = scroller.getBoundingClientRect(), rtl = readsRightToLeft(scroller), cover = timelineTableCover(scroller);
       const shownEnd = scroller.clientWidth, pinned = cover + TITLE_PULLED_IN, phone = scroller.closest('[data-phone="true"]') !== null;
       const next: Mark[] = [];
-      const titlesOut: [HTMLElement, number | null][] = [];
+      const titlesOut: [bar: HTMLElement, at: number | null, most?: number][] = [];
       for (const item of items) {
         const bar = barElements.current.get(item.row.id);
         if (!bar) continue;
         const span = inlineSpan(view, scroller.clientWidth, bar.getBoundingClientRect(), rtl), spanEnd = span.start + span.length;
         const titleWidth = bar.querySelector<HTMLElement>(`.${styles.timelineBarLabel!.split(" ")[0]}`)?.scrollWidth ?? 0;
+        // Its whole name's, however much of it shows now.
+        const name = bar.querySelector<HTMLElement>(`.${styles.timelineBarTitle!.split(" ")[0]}`), beside = titleWidth - (name?.clientWidth ?? 0);
+        const whole = beside + (name?.scrollWidth ?? 0), most = Math.max(TIMELINE_NAME_MOST, Math.floor(spanEnd - BAR_PADDING - pinned - beside));
         // Pulled out past the start but too long for the bar's shown part: past its end, at most where it is pulled to;
         // a bar under 50px keeps it at its own start (BAR_PADDING in), where the sticky title would have pinned it.
         const pulled = !phone && span.start + BAR_PADDING < pinned, kept = span.length < TITLE_PULLED_FROM;
-        const out = pulled && !kept && spanEnd - BAR_PADDING < pinned + titleWidth ? Math.min(pinned, spanEnd + TITLE_AFTER_END) : null;
-        titlesOut.push([bar, out !== null ? out - span.start : pulled && kept ? BAR_PADDING : null]);
+        const out = pulled && !kept && spanEnd - BAR_PADDING < pinned + whole ? Math.min(pinned, spanEnd + TITLE_AFTER_END) : null;
+        titlesOut.push(out !== null ? [bar, out - span.start, most] : [bar, pulled && kept ? BAR_PADDING : null]);
         // A short bar's title runs on past its end (.timelineBar[data-narrow]); while that shows, it is not past.
-        const reach = out === null ? span.start + Math.max(span.length, bar.scrollWidth) : out + titleWidth;
+        const reach = out === null ? span.start + Math.max(span.length, bar.scrollWidth) : out + Math.min(whole, beside + most);
         if (span.start >= shownEnd) next.push({ item, side: "end", whole: true });
         else if (reach <= cover) next.push({ item, side: "start", whole: true });
         else {
@@ -96,7 +100,9 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
         }
       }
       holdStyleWrite(() => {
-        for (const [bar, at] of titlesOut) {
+        for (const [bar, at, most = TIMELINE_NAME_MOST] of titlesOut) {
+          if (most > TIMELINE_NAME_MOST) bar.style.setProperty("--timeline-title-most", `${most}px`);
+          else bar.style.removeProperty("--timeline-title-most");
           if (at === null) {
             delete bar.dataset.titleOut;
             bar.style.removeProperty("--timeline-title-out");

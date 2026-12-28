@@ -119,7 +119,7 @@ export function useMyTaskActions({ session, workspaceId, read, openHref, onSourc
     <div className={styles.empty} data-my-tasks-empty="matches">
       <TaskPileIcon size="empty" className={styles.emptyArt} aria-hidden="true" />
       <p>{t("noMatchingTasks")}</p>
-      {addRow ? <button type="button" className={styles.emptyLink} onClick={addRow} data-my-tasks-empty-new><Plus size="small" aria-hidden="true" /> {t("newTask")}</button> : null}
+      {addRow ? <button type="button" className={styles.emptyLink} onClick={addRow} data-my-tasks-empty-new data-types-next=""><Plus size="small" aria-hidden="true" /> {t("newTask")}</button> : null}
     </div>
   );
   const dialogs = <>

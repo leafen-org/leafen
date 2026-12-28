@@ -28,6 +28,7 @@
   "phone": {
     "previousDay": "Přejít na předchozí den",
     "nextDay": "Přejít na další den",
+    "noItems": "Žádné položky",
     "newItem": "Nová položka"
   }
 }

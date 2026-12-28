@@ -10,6 +10,7 @@
   "editProperty": "Edit properti",
   "verified": "Terverifikasi",
   "verifiedUntil": "Hingga {{date}}",
+  "verificationExpiredAgo": "Kedaluwarsa {{ago}}",
   "verifiedForTip": "Diverifikasi oleh <name>{{name}}</name>, berlaku dari {{start}} hingga {{end}} ({{time}})",
   "verifiedOnTip": "Diverifikasi oleh <name>{{name}}</name> pada {{date}}",
   "verificationFilterVerified": "Terverifikasi",

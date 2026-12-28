@@ -14,6 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/app/documentpreview"
 	"leafen.org/leafen/internal/appframe"
+	"leafen.org/leafen/internal/filetext"
 )
 
 // Leafen's own preview of a Word, Excel, PowerPoint or PDF file: pressing
@@ -29,7 +30,7 @@ import (
 const documentPreviewPath = "/document-preview/"
 
 // documentPreviewEditorFiles is where the drive serves its editors' package
-// files (internal/drive engine.go): a Word file's or a deck's text is drawn
+// files (leafen-drive/drive engine.go): a Word file's or a deck's text is drawn
 // in the office's editors' faces, read from there (light-fonts.js), as the
 // office's reading draws it. They are the same public files for everyone, at
 // an address the framing page reads for its person.
@@ -86,8 +87,13 @@ var documentPreviewPDFJS = sync.OnceValue(func() string {
 const documentPreviewPDFWords = "builtinapps/document-viewer/ui/"
 
 // documentPreviewFile reads one of the preview's files: its own, pdf.js at
-// pdfjs/, or pdf.js's words at pdfjs-words/ (only l10n/ and pdf.js's translations).
+// pdfjs/, pdf.js's words at pdfjs-words/ (only l10n/ and pdf.js's translations),
+// or at pdf-letters/ the letters of the fonts that name them by number alone,
+// which an import reads a PDF's words with (web/src/lib/pdfLetters.ts).
 func documentPreviewFile(name string) ([]byte, error) {
+	if rest, ok := strings.CutPrefix(name, "documentpreview/pdf-letters/"); ok {
+		return filetext.PDFLetters(strings.TrimSuffix(rest, ".txt"))
+	}
 	if rest, ok := strings.CutPrefix(name, "documentpreview/pdfjs/"); ok {
 		if documentPreviewPDFJS() == "" {
 			return nil, fs.ErrNotExist

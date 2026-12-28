@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "directory-members",
   "readers": [
-    { "goDir": "internal/drive", "goPackage": "drive", "methods": ["members.list"] }
+    { "goDir": "leafen-drive/drive", "goPackage": "drive", "methods": ["members.list"] }
   ],
   "methods": [
     { "goName": "membersList", "tsName": "list", "name": "members.list", "http": { "method": "GET", "path": "/drive/admin/directory/v1/groups/{groupKey}/members" }, "answer": "Members" },

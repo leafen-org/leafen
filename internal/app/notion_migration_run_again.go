@@ -175,6 +175,9 @@ type notionMigrationTally struct {
 	// those a template's body held before as a page's body counts its own
 	// (notionMigrationTally.countTemplateBodiesAgain).
 	made []int64
+	// What it counted as made or changed, for where it is
+	// (notion_migration_touched.go).
+	touched []notionMigrationTallied
 }
 
 // count counts a source as the report's line of what moved does
@@ -188,8 +191,16 @@ func (tally *notionMigrationTally) count(source storedNotionSource, made, change
 	case changed:
 		counts = &tally.Changed
 	}
-	if counts.countKind(notionImportCountedKind(source.Kind, source.SourceID, source.ParentKind, source.Text), 1) && made {
+	if !counts.countKind(notionImportCountedKind(source.Kind, source.SourceID, source.ParentKind, source.Text), 1) {
+		return
+	}
+	if made {
 		tally.made = append(tally.made, source.Sequence)
+	}
+	if made || changed {
+		tally.touched = append(tally.touched, notionMigrationTallied{
+			sourceID: source.SourceID, kind: notionSourceMappingKind(source.Kind), made: made,
+		})
 	}
 }
 

@@ -331,7 +331,7 @@
   text-align: start;
 }
 
-.item:hover:not(:disabled), .panel .item[aria-expanded="true"], /* a row whose menu is open stays lit */
+.item:hover:not(:disabled, [aria-disabled="true"]), .panel .item[aria-expanded="true"], /* a row whose menu is open stays lit */
 .item:focus-visible:not(:disabled) {
   background: var(--bg-hover);
   outline: none;
@@ -339,7 +339,7 @@
 
 /* A row it can't open is a disabled menu row: the whole row at 40%, its words and mark in their own colours,
    "데이터베이스"'s source in the text's. */
-.item:disabled { cursor: default; opacity: 0.4; }
+.item:is(:disabled, [aria-disabled="true"]) { cursor: default; opacity: 0.4; }
 
 .item[data-view-setting="database"]:disabled .itemMeta {
   color: var(--text-default);
@@ -501,7 +501,7 @@
   background: var(--bg-app);
 }
 
-.phoneList .item:active:not(:disabled) {
+.phoneList .item:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-hover);
 }
 

@@ -1,16 +1,11 @@
 import { useEffect } from "react";
 import type { CommentService } from "@/lib/commentService";
 import { commentLinkTarget } from "@/lib/commentLinkTargets";
-import { motionSafeScrollBehavior } from "@/lib/motion";
 import { pageHref } from "@/lib/navigation";
 import { openedInApp } from "@/lib/router";
-import { requestEditorBlockSelection } from "@/components/editor/editorCommands";
-import { commentBlockElement } from "./commentBlockElement";
 import { openComments } from "./commentPanelEvents";
 import { noteGoneDiscussionLink } from "./GoneDiscussionCard";
-import { unfoldAround, whenBlockDrawn } from "./foldedDiscussions";
-import { openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
-import { viewsWaiting } from "@/components/editor/NativeEditorContent";
+import { revealDiscussion, unfoldDiscussionBlock } from "./discussionPlace";
 import { replaceShownAddress } from "@/lib/screenLeaveAsks";
 import { serverUrl } from "@/lib/serverOrigin";
 import { askPageNotifyMenu, PAGE_NOTIFICATIONS_LINK } from "./pageNotifyMenuAsk";
@@ -24,7 +19,6 @@ import { askPageNotifyMenu, PAGE_NOTIFICATIONS_LINK } from "./pageNotifyMenuAsk"
 // opens nothing.
 
 const COMMENT_LINK = /^#comment-(.+)$/u;
-const BLOCK_WAIT_MS = 3_000;
 // What a copied link says of itself (?source=copy_link).
 const COPIED = "copy_link";
 
@@ -65,10 +59,11 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
   useEffect(() => {
     if (!service) return;
     let cancelled = false;
-    let blockTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopReveal: (() => void) | undefined;
     const comments = () => service.getSnapshot(pageId).comments;
 
     async function open(inApp: boolean) {
+      stopReveal?.();
       // The page's notification settings: its discussions, their bell's menu open (pageNotifyMenuAsk.ts).
       if (window.location.hash === PAGE_NOTIFICATIONS_LINK) {
         replaceShownAddress(`${window.location.pathname}${window.location.search}`);
@@ -107,7 +102,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
         if (!goneBlockId) return;
         noteGoneDiscussionLink(linkedId);
         openComments({ pageId, blockId: goneBlockId, activeCommentId: linkedId, quiet: true });
-        revealBlock(goneBlockId, Date.now(), true, false);
+        stopReveal = revealDiscussion({ blockId: goneBlockId }, { choose: true });
         return;
       }
       const root = comment.parentId ? comments().find((item) => item.id === comment.parentId) ?? comment : comment;
@@ -122,15 +117,10 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
       // One a closed toggle hides opens once the toggles around it are open and
       // its words drawn. Before, its card opened
       // unseen in the margin, the toggle left shut.
-      // A block drawn only later is unfolded as it is found (revealBlock).
-      // A block a closed toggle's lines hold isn't drawn: its toggles are the page's editor's (foldedBlocks.ts).
-      const folded = root.blockId ? commentBlockElement(root.blockId) : null;
-      const unfolded = Boolean(root.blockId && (folded ? unfoldAround(folded) : openTogglesAroundBlock(root.blockId)));
-      if (root.blockId && unfolded) {
-        const blockId = root.blockId;
-        await new Promise((drawn) => whenBlockDrawn(blockId, drawn));
-        if (cancelled) return;
-      }
+      // A block drawn only later is unfolded as it is found (revealDiscussion).
+      const unfolding = root.blockId ? unfoldDiscussionBlock(root.blockId) : false, unfolded = Boolean(unfolding);
+      if (unfolding) await unfolding;
+      if (cancelled) return;
       // A block's discussion opened at a copied link, or at any address the
       // page was loaded with, chooses its block, its card open with no field
       // given the caret, what is typed going nowhere; gone to in the app — a
@@ -139,30 +129,13 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
       // room beside it opens its card under the block with the caret in the
       // reply field, the block not chosen.
       const chosen = copied || atLoad;
+      // A resolved one has no card beside the text: its card opens under its block at any width.
       const beside = openComments({ pageId, blockId: root.blockId || null, activeCommentId: comment.id, quiet: true,
-        ...(root.blockId ? { linkedThreadId: root.id, ...(chosen ? { chosen } : {}) } : {}) });
+        ...(root.blockId ? { ...(root.resolved ? {} : { linkedThreadId: root.id }), ...(chosen ? { chosen } : {}) } : {}) });
       // Opened at its address — a notice's, a copied link — the thread is read:
       // a page's own at once, a block's when its window closes (useCommentsPanelController).
       if (root.unread && !root.blockId) void service.setThreadState(pageId, root, { unread: false }).catch(() => {});
-      if (root.blockId) revealBlock(root.blockId, Date.now(), chosen || beside, unfolded);
-    }
-
-    // The block may render after the discussion opens; one drawn then inside
-    // closed toggles has them pressed open, once (`unfolded`: pressed again
-    // before they are drawn open, they would close). A discussion deleted
-    // whole leaves its block chosen (`choose`), and so does one
-    // opened as above.
-    function revealBlock(blockId: string, since: number, choose: boolean, unfolded: boolean) {
-      const block = commentBlockElement(blockId);
-      if (block?.getClientRects().length) {
-        block.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: "center", inline: "nearest" });
-        // A table row's discussion scrolls to its row's cells; the row is no block to choose.
-        if (choose && !block.hasAttribute("data-table-cell")) requestEditorBlockSelection(blockId, false, block);
-        return;
-      }
-      if (!unfolded) unfolded = block ? unfoldAround(block) > 0 : openTogglesAroundBlock(blockId);
-      // A long toggle's lines are drawn a part a frame as it opens.
-      if (!cancelled && (Date.now() - since < BLOCK_WAIT_MS || viewsWaiting())) blockTimer = setTimeout(() => revealBlock(blockId, since, choose, unfolded), 100);
+      if (root.blockId) stopReveal = revealDiscussion({ blockId: root.blockId, threadId: root.id }, { choose: chosen || beside, unfolded });
     }
 
     const onHashChange = () => void open(true);
@@ -170,7 +143,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
     window.addEventListener("hashchange", onHashChange);
     return () => {
       cancelled = true;
-      if (blockTimer) clearTimeout(blockTimer);
+      stopReveal?.();
       window.removeEventListener("hashchange", onHashChange);
     };
   }, [pageId, service]);

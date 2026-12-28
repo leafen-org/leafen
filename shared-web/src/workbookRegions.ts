@@ -1,6 +1,6 @@
 // The regions the spreadsheet's engine reads and writes numbers, dates and
 // times in, by their tags: the one list of them in the screens, which its
-// build is held against (catalog-apps/office-editor/build-craft.mjs), so that
+// build is held against (leafen-office/office-editor/build-craft.mjs), so that
 // one it learns or loses is one here too. A workbook is given no locale the
 // engine would read as another: what is typed in one it doesn't know would go
 // in as something else with nothing said — 1.5 as the first of May where the

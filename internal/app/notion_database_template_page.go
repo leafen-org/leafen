@@ -135,10 +135,19 @@ func notionDatabaseTemplatePageObject(
 			UpdatedAt: record.GetDateTime("updated").Time().UnixMilli(),
 		},
 	}
+	// As a page of the database shows them (notion_property_access.go).
+	access, err := newNotionRowPropertyAccess(app, identity.PrincipalID, authorization.Authority, stored)
+	if err != nil {
+		return nil, err
+	}
+	gone, _, err := access.redact(stored, nil)
+	if err != nil {
+		return nil, err
+	}
 	fileIssuer := newNotionBlockFileCapabilityIssuer(request, identity)
 	projected := make([]notionDatabaseRowPageProjectedProperty, 0, len(stored))
 	for _, property := range stored {
-		if !notionDatabaseRowPagePropertyVisible(property.Type) {
+		if gone[property.ID] || !notionDatabaseRowPagePropertyVisible(property.Type) {
 			continue
 		}
 		result, err := projectNotionDatabaseRowPageProperty(app, authorization, property, nil, true, fileIssuer)

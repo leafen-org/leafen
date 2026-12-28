@@ -25,6 +25,7 @@
     "pickDate": "Sanani tanlang",
     "untilAction": "Shu kungacha tasdiqlash",
     "verified": "Tasdiqlangan",
+    "expired": "Tasdiqlanganlik muddati tugadi",
     "someone": "kimdir",
     "verifiedUntil": "{{date}} gacha",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> tomonidan muddatsiz tasdiqlangan",

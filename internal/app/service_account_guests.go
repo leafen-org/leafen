@@ -2,12 +2,16 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 
 	"leafen.org/leafen/internal/account"
+	"leafen.org/leafen/internal/datafiles"
 )
 
 // Who of the server's accounts is a guest of it, from outside the company it
@@ -18,11 +22,19 @@ import (
 // says its part (account.Standings); whoever knows them a member anywhere
 // makes them one of the company.
 //
-// A member is who the license counts a seat for (workspaceMemberSQL), but
-// for a workspace of one's own: the first sign-in starts one for whoever has
-// none, so someone whose invitation made their account — to a page, or a
-// service's own — isn't a member by having started it, only by what another
-// let them into.
+// Being let into a workspace makes someone one of the company only by the
+// company's own word (service_account_letting_in.go): whoever has an account
+// may start a workspace and bring others into it, someone from outside too,
+// whose workspace says of no one that they are the company's. A workspace of
+// one's own doesn't either, for whom an invitation made an account — to a
+// page, or a service's own: the first sign-in starts one for whoever has
+// none.
+//
+// Someone in nothing goes by how their account came to be
+// (account_belongings.go): one the company made or let sign up stays the
+// company's when a page is shared with them, which makes them no more than
+// its organization's guest. A service's administrators making them a guest
+// there is a word on them all the same, and stands.
 
 // workspaceMemberSQL is true of an account, the expression, that owns or is
 // a member of a workspace of the documents: one the license counts a seat
@@ -33,19 +45,12 @@ func workspaceMemberSQL(user string) string {
 			AND ([[owned]].[[workspace_owner]] = ` + user + ` OR ([[owned]].[[workspace_owner]] = '' AND [[owned]].[[owner]] = ` + user + `))))`
 }
 
-// madeMemberSQL is true of an account that another made a member: of a
-// workspace it didn't start, as its owner too, or of an organization it
-// doesn't own, in any part but a guest's.
-func madeMemberSQL(user string) string {
-	return `(EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[given]]
-			JOIN {{leafen_workspaces}} [[given_workspace]] ON [[given_workspace]].[[id]] = [[given]].[[workspace_id]]
-			WHERE [[given]].[[user_id]] = ` + user + ` AND [[given_workspace]].[[owner]] <> ` + user + `)
-		OR EXISTS (SELECT 1 FROM {{leafen_workspaces}} [[handed]] WHERE [[handed]].[[workspace_owner]] = ` + user + `
-			AND [[handed]].[[owner]] <> ` + user + ` AND [[handed]].[[deletion_job_id]] = '')
-		OR EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[standing]]
-			JOIN {{leafen_organizations}} [[standing_in]] ON [[standing_in]].[[id]] = [[standing]].[[organization]]
-			WHERE [[standing]].[[user]] = ` + user + ` AND [[standing]].[[status]] = '` + organizationMemberStatusActive + `'
-				AND [[standing]].[[role]] <> '` + organizationRoleGuest + `' AND [[standing_in]].[[owner]] <> ` + user + `))`
+// ownWorkspaceSQL is true of an account that is in a workspace it started,
+// as its owner or, once it passed on, a member of it.
+func ownWorkspaceSQL(user string) string {
+	return `EXISTS (SELECT 1 FROM {{leafen_workspaces}} [[started]] WHERE [[started]].[[owner]] = ` + user + ` AND [[started]].[[app_install_id]] = ''
+		AND ([[started]].[[workspace_owner]] IN ('', ` + user + `) AND [[started]].[[deletion_job_id]] = ''
+			OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[still_in]] WHERE [[still_in]].[[workspace_id]] = [[started]].[[id]] AND [[still_in]].[[user_id]] = ` + user + `)))`
 }
 
 // companyAddressSQL is true of an account that holds an address proven
@@ -56,17 +61,26 @@ func companyAddressSQL(user string) string {
 		AND lower(substr([[company_address]].[[email]], instr([[company_address]].[[email]], '@') + 1)) IN (` + serverVerifiedDomainsSQL() + `))`
 }
 
-// accountBelonging is what the documents know of where an account belongs.
+// accountBelonging is what the documents know of where an account belongs,
+// but for who let it in where (service_account_letting_in.go).
 type accountBelonging struct {
-	// Member is a workspace's owner or member, whoever made it one.
-	Member bool `db:"member"`
-	// MadeMember is a member by another's word.
-	MadeMember bool `db:"made_member"`
+	ID string `db:"id"`
+	// Administrator is the server's.
+	Administrator bool `db:"administrator"`
+	// OwnWorkspace is in a workspace it started.
+	OwnWorkspace bool `db:"own_workspace"`
 	// OrganizationGuest is in an organization as its guest, as whoever a page
 	// was shared with is, from then on.
 	OrganizationGuest bool `db:"organization_guest"`
 	// CompanyAddress holds a proven address of the company's.
 	CompanyAddress bool `db:"company_address"`
+	// Belongs is whether the account came as the company's own
+	// (accountOfCompany) or from outside (accountFromOutside), "" where
+	// nothing is kept of it (account_belongings.go).
+	Belongs string `db:"belongs"`
+	// AsBefore is one an update held (accountBelongsHeld), chosen for since
+	// or not: kept as the company's, it is, whatever a service says, as it was.
+	AsBefore bool `db:"as_before"`
 	// JoinKind is the kind of invitation that made the account, "" for none,
 	// and JoinService the service whose own it was (account_joins.go).
 	JoinKind    string `db:"join_kind"`
@@ -76,26 +90,34 @@ type accountBelonging struct {
 // accountBelongingColumns reads an accountBelonging of the account the
 // expression names.
 func accountBelongingColumns(user string) string {
-	return workspaceMemberSQL(user) + ` AS [[member]], ` + madeMemberSQL(user) + ` AS [[made_member]],
-		EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[guest_of]] WHERE [[guest_of]].[[user]] = ` + user + `
-			AND [[guest_of]].[[role]] = '` + organizationRoleGuest + `') AS [[organization_guest]],
-		` + companyAddressSQL(user) + ` AS [[company_address]],
+	return user + ` AS [[id]], EXISTS (SELECT 1 FROM {{leafen_administrators}} [[admin]] WHERE [[admin]].[[user_id]] = ` + user + `) AS [[administrator]],
+		` + ownWorkspaceSQL(user) + ` AS [[own_workspace]], ` + organizationGuestSQL(user) + ` AS [[organization_guest]],
+		` + companyAddressSQL(user) + ` AS [[company_address]], ` + accountBelongsSQL(user) + ` AS [[belongs]],
+		EXISTS (SELECT 1 FROM {{` + accountBelongingsTable + `}} [[held_belonging]] WHERE [[held_belonging]].[[user_id]] = ` + user + ` AND [[held_belonging]].[[held]] = 1) AS [[as_before]],
 		COALESCE((SELECT [[came]].[[kind]] FROM {{leafen_account_joins}} [[came]] WHERE [[came]].[[user_id]] = ` + user + `), '') AS [[join_kind]],
 		COALESCE((SELECT [[came]].[[service]] FROM {{leafen_account_joins}} [[came]] WHERE [[came]].[[user_id]] = ` + user + `), '') AS [[join_service]]`
 }
 
+// invitedToService is whether a service's own invitation made the account.
+func (belonging accountBelonging) invitedToService() bool {
+	return belonging.JoinKind == accountJoinServiceEmail || belonging.JoinKind == accountJoinServiceLink
+}
+
 // guest is the one place it is decided who is a guest of the server, from
-// where the documents and the services have them.
-func (belonging accountBelonging) guest(administrator bool, said serviceStandings, userID string) bool {
-	if administrator || belonging.CompanyAddress || belonging.MadeMember || said.members[userID] {
+// where the documents and the services have them, letIn being whether the
+// company let them into something (accountsLetIn).
+func (belonging accountBelonging) guest(letIn bool, said serviceStandings) bool {
+	if belonging.Administrator || belonging.CompanyAddress || letIn || said.members[belonging.ID] {
 		return false
 	}
-	toPage := belonging.JoinKind == accountJoinPageEmail || belonging.JoinKind == accountJoinPageLink
-	toService := belonging.JoinKind == accountJoinServiceEmail || belonging.JoinKind == accountJoinServiceLink
-	if belonging.Member && !toPage && !toService {
+	outside, toService := belonging.Belongs == accountFromOutside, belonging.invitedToService()
+	if belonging.OwnWorkspace && !outside && !toService {
 		return false
 	}
-	return toPage || belonging.OrganizationGuest || said.guests[userID] || toService && said.silent[belonging.JoinService]
+	if belonging.Belongs == accountOfCompany && (belonging.AsBefore || !said.guests[belonging.ID]) {
+		return false
+	}
+	return outside || belonging.OrganizationGuest || said.guests[belonging.ID] || toService && said.silent[belonging.JoinService]
 }
 
 // serviceStandings is what the services said of some accounts: who is a
@@ -137,18 +159,82 @@ func askServiceStandings(ctx context.Context, app core.App, userIDs []string) se
 			}
 		}
 	}
+	// An administrator who said someone is from outside knew them for a member
+	// who came by themselves: that word stands while a service can't say so again.
+	chosen := chosenOutside(ctx, app, said.members)
+	came, known := cameAlone(ctx, app, chosen)
+	for _, id := range chosen {
+		if came[id] || !known {
+			delete(said.members, id)
+		}
+	}
 	return said
+}
+
+// chosenOutside are those of the services' members an administrator chose for
+// as from outside (chooseAccountBelongings): none, or a few.
+func chosenOutside(ctx context.Context, app core.App, members map[string]bool) []string {
+	chosen := []string{}
+	if len(members) == 0 {
+		return chosen
+	}
+	// dropped read: unread, they stand as the services say, as before the choice
+	encoded, err := json.Marshal(slices.Sorted(maps.Keys(members)))
+	if err == nil {
+		err = app.DB().NewQuery(`SELECT [[user_id]] FROM {{` + accountBelongingsTable + `}} WHERE [[belongs]] = '` + accountFromOutside + `'
+			AND [[why]] = '` + accountBelongsChosen + `' AND [[user_id]] IN (SELECT [[value]] FROM json_each({:ids}))`).
+			WithContext(ctx).Bind(dbx.Params{"ids": string(encoded)}).Column(&chosen)
+	}
+	if err != nil {
+		app.Logger().Warn("leafen: whom an administrator said is from outside couldn't be read", "error", err)
+	}
+	return chosen
+}
+
+// cameAlone says which of some of the services' members no service's own
+// people let in (account.Standings' Alone): not one a service that says so
+// says it isn't. known is false, and none is said, while a service can't say.
+func cameAlone(ctx context.Context, app core.App, ids []string) (alone map[string]bool, known bool) {
+	alone = map[string]bool{}
+	if len(ids) == 0 {
+		return alone, true
+	}
+	members := map[string]int{}
+	for _, service := range servicesOn() {
+		if service.Standings.Of == nil {
+			continue
+		}
+		stand, err := answerInTime(ctx, func(ctx context.Context) (map[string]account.Standing, error) { return service.Standings.Of(ctx, ids) })
+		came := map[string]bool{}
+		if err == nil && service.Standings.Alone != nil {
+			came, err = answerInTime(ctx, func(ctx context.Context) (map[string]bool, error) { return service.Standings.Alone(ctx, ids) })
+		}
+		noteSilentStanding(ctx, app, service.Name, err)
+		if err != nil {
+			return map[string]bool{}, false
+		}
+		for id, standing := range stand {
+			if standing != account.StandsAsMember {
+				continue
+			}
+			members[id]++
+			alone[id] = came[id] && (alone[id] || members[id] == 1)
+		}
+	}
+	maps.DeleteFunc(alone, func(_ string, only bool) bool { return !only })
+	return alone, true
 }
 
 // noteSilentStanding records that a service couldn't say how accounts stand
 // in it, once until it says again: it is asked at each read of the accounts.
+// One under maintenance can't, which the server said as it started, with why.
 func noteSilentStanding(ctx context.Context, app core.App, service string, err error) {
 	key := "leafen.silentStanding." + service
 	if err == nil {
 		app.Store().Remove(key)
 		return
 	}
-	if ctx.Err() != nil || app.Store().Has(key) {
+	if ctx.Err() != nil || app.Store().Has(key) || datafiles.Maintenance(service) != nil {
 		return
 	}
 	app.Store().Set(key, true)
@@ -159,7 +245,7 @@ func noteSilentStanding(ctx context.Context, app core.App, service string, err e
 // stand in it, and as one stops or starts saying.
 func serviceStandingsVersion(ctx context.Context) string {
 	versions := []string{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Standings.Of == nil || service.Standings.Version == nil {
 			continue
 		}

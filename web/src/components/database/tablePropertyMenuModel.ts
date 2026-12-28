@@ -9,7 +9,6 @@ import { tableConfigWithSwitchOff } from "./tableLargeCounts";
 export { tableConfigAfterLargeCounts, tableLargeCountsSwitch } from "./tableLargeCounts";
 
 type ViewConfigLike = Readonly<Record<string, unknown>>;
-type Sort = { propertyId: string; direction: "asc" | "desc" };
 
 function strings(value: unknown): string[] | undefined {
   return Array.isArray(value) ? value.map(String) : undefined;
@@ -117,10 +116,9 @@ export function tableConfigAfterAdd(config: ViewConfigLike, properties: readonly
     : { ...next, propertyOrder, hiddenProperties: hidden.filter((id) => id !== propertyId) };
 }
 
-/** Sorts by the column first, keeping the view's other sorts after it. */
+/** Sorts by the column alone, whatever the view was sorted by: a second sort is added in the view's sorts. */
 export function tableConfigAfterSort(config: ViewConfigLike, propertyId: string, direction: "asc" | "desc") {
-  const sorts = (Array.isArray(config.sorts) ? config.sorts as Sort[] : []).filter((sort) => sort.propertyId !== propertyId);
-  return { ...config, sorts: [{ propertyId, direction }, ...sorts] };
+  return { ...config, sorts: [{ propertyId, direction }] };
 }
 
 /**

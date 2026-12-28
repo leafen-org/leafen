@@ -43,8 +43,13 @@ func appWindowFlag(appWindow bool) int {
 // Chrome"): the app's window by its system and the app's name ("macOS ·
 // Leafen app"), else the browser and its system (userAgentSummary).
 func signInDevice(userAgent string, appWindow bool) string {
+	return signInDeviceIn(userAgent, appWindow, "")
+}
+
+// signInDeviceIn is signInDevice for words a person reads in the language.
+func signInDeviceIn(userAgent string, appWindow bool, language string) string {
 	if appWindow {
-		return strings.Trim(userAgentSystem(userAgent)+" · "+leafenAppDeviceName.in(""), " ·")
+		return strings.Trim(userAgentSystem(userAgent)+" · "+saysLeafenApp.in(language), " ·")
 	}
 	return userAgentSummary(userAgent)
 }

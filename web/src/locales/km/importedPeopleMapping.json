@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "តម្លៃ {{count}}",
   "usageMentions_other": "ការលើកឡើង {{count}}",
-  "usageRecords": "នៅលើទំព័រ មតិយោបល់ ឬប្រតិកម្មរបស់អ្នកនោះ",
+  "usageRecords": "បានបង្កើតទំព័រ បានបញ្ចេញមតិយោបល់ ឬបានធ្វើប្រតិកម្ម",
   "place": "ក្នុង “{{title}}”",
   "apply": "អនុវត្តការផ្គូផ្គង",
   "applying": "កំពុងអនុវត្ត…",

@@ -35,6 +35,7 @@ import { PageLayoutTabDraftContext } from "./pageLayoutTabEnvironment";
 import { newId } from "@/lib/ids";
 import type { PageLayoutTabNames } from "./PageLayoutTabOptions";
 import { relationIsTwoWay } from "@/lib/relationPairConfig";
+import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
 import { shownDatabasePageTab, showDatabasePageTab } from "@/lib/databasePageTab";
 import {
   addPropertyModule, canMoveModule, dropModule, moduleLocation, moveModule, moveModuleTo, pageLayoutAddCandidates, pageLayoutCardedProperties, pageLayoutId, pinProperty, removeModule,
@@ -210,7 +211,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   // the property group, the page's discussion hidden; a property's card leaves the layout after asking whether it leaves the database
   // too. A choice closes the menu, no card chosen after.
   async function removeProperty(moduleId: string, propertyId: string) {
-    const deletable = Boolean(editing?.writable && editing.onDeleteProperty);
+    const deletable = Boolean(editing?.writable && editing.onDeleteProperty && !deletedWithVerification(propertyId, editing.properties));
     const choice = await confirmChoice({
       message: t("removeConfirm"), confirmLabel: t("remove"), danger: true,
       choices: [

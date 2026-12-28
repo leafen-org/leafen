@@ -119,6 +119,10 @@ func appRunComments(app core.App, userID, encoded string, from int) ([]appRunCom
 		if _, err := authorizePageBody(app, userID, row.PageID, permissionWorkspaceRead); err != nil {
 			continue
 		}
+		// Nor one on a value they no longer see (comment_closed_values.go).
+		if refuseClosedComment(app, userID, effect.CommentID) != nil {
+			continue
+		}
 		comments = append(comments, appRunCommentWire{PageID: row.PageID, CommentID: effect.CommentID, PageTitle: rowTitleAsRead(app, userID, row.PageID, row.Title),
 			Text: appRunCommentText(readerCloser(app, userID), row.Body), Revision: row.Revision, Deletable: row.Author == userID})
 	}

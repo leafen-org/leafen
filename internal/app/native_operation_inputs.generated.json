@@ -48,6 +48,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -60,6 +64,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -214,6 +222,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   },
@@ -227,6 +239,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -1353,6 +1369,10 @@
     {
      "name": "together",
      "type": "bool"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ]
   }
@@ -2324,6 +2344,29 @@
   },
   "answer": "none"
  },
+ "chooseAdministratorAccountBelongings": {
+  "record": "AdministratorAccountBelongingInput",
+  "records": {
+   "AdministratorAccountBelongingInput": [
+    {
+     "name": "userIds",
+     "type": "string[]",
+     "required": true
+    },
+    {
+     "name": "belongs",
+     "type": "string",
+     "values": [
+      "company",
+      "outside",
+      "undecided"
+     ],
+     "closed": true
+    }
+   ]
+  },
+  "answer": "AdministratorAccountBelongings"
+ },
  "chooseLeftPersonPagesRoute": {
   "record": "leftPersonPagesInput",
   "records": {
@@ -2882,6 +2925,10 @@
      "type": "string"
     },
     {
+     "name": "earlier",
+     "type": "string[]"
+    },
+    {
      "name": "service",
      "type": "string"
     }
@@ -2907,6 +2954,10 @@
      "type": "string"
     },
     {
+     "name": "earlier",
+     "type": "string[]"
+    },
+    {
      "name": "service",
      "type": "string"
     }
@@ -2915,6 +2966,15 @@
   "answer": "pageFileVersion"
  },
  "copyProductFileToDrive": {
+  "record": "FileDriveCopyInput",
+  "records": {
+   "FileDriveCopyInput": [
+    {
+     "name": "requestId",
+     "type": "string"
+    }
+   ]
+  },
   "answer": "FileDriveCopy"
  },
  "createAccountDeviceCode": {
@@ -3251,6 +3311,10 @@
     {
      "name": "value",
      "type": "any"
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationAction": [
@@ -3446,6 +3510,10 @@
       "none"
      ],
      "closed": true
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationBlockTemplate": [
@@ -5554,6 +5622,7 @@
      "name": "action",
      "type": "string",
      "values": [
+      "cards",
       "check",
       "discussions",
       "searchSite",
@@ -5561,6 +5630,35 @@
      ],
      "required": true,
      "closed": true
+    }
+   ],
+   "PublicContentCardsRequest": [
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "cards"
+     ]
+    },
+    {
+     "name": "sourceKind",
+     "type": "string"
+    },
+    {
+     "name": "token",
+     "type": "string"
+    },
+    {
+     "name": "siteSlug",
+     "type": "string"
+    },
+    {
+     "name": "pageIds",
+     "type": "string[]"
+    },
+    {
+     "name": "body",
+     "type": "string"
     }
    ],
    "PublicContentCheckRequest": [
@@ -5679,6 +5777,7 @@
    ]
   },
   "actions": {
+   "cards": "PublicContentCardsRequest",
    "check": "PublicContentCheckRequest",
    "discussions": "PublicContentDiscussionsRequest",
    "searchSite": "PublicContentSearchRequest",
@@ -5729,6 +5828,17 @@
     "type": "string"
    }
   ]
+ },
+ "driveCopyRequested": {
+  "record": "FileDriveCopyInput",
+  "records": {
+   "FileDriveCopyInput": [
+    {
+     "name": "requestId",
+     "type": "string"
+    }
+   ]
+  }
  },
  "dropBackupProtection": {
   "answer": "AdministratorScheduledBackupResult"
@@ -6008,6 +6118,32 @@
      "requiredKeys": [
       "includeFiles"
      ]
+    },
+    {
+     "name": "views",
+     "type": "WorkspaceExportViews"
+    }
+   ],
+   "WorkspaceExportOwnView": [
+    {
+     "name": "sorts",
+     "type": "any"
+    },
+    {
+     "name": "advanced",
+     "type": "any"
+    },
+    {
+     "name": "quick",
+     "type": "any"
+    },
+    {
+     "name": "quickOrder",
+     "type": "any"
+    },
+    {
+     "name": "search",
+     "type": "string"
     }
    ],
    "WorkspaceExportScope": [
@@ -6025,6 +6161,16 @@
     {
      "name": "targetId",
      "type": "string"
+    }
+   ],
+   "WorkspaceExportViews": [
+    {
+     "name": "chosen",
+     "type": "map of string"
+    },
+    {
+     "name": "own",
+     "type": "map of WorkspaceExportOwnView"
     }
    ]
   },
@@ -6383,6 +6529,10 @@
     {
      "name": "details",
      "type": "string"
+    },
+    {
+     "name": "leftOut",
+     "type": "WorkspaceImportBatchLeftOut[]"
     }
    ],
    "WorkspaceImportBatchDocumentsInput": [
@@ -6390,6 +6540,36 @@
      "name": "documents",
      "type": "WorkspaceImportBatchDocumentInput[]",
      "required": true
+    }
+   ],
+   "WorkspaceImportBatchLeftOut": [
+    {
+     "name": "what",
+     "type": "string",
+     "values": [
+      "absentFiles",
+      "brokenLinks",
+      "charts",
+      "comments",
+      "drawings",
+      "footnoteMarks",
+      "footnotes",
+      "formValues",
+      "headers",
+      "media",
+      "pdfParts",
+      "refusedFiles",
+      "textBoxes"
+     ],
+     "closed": true
+    },
+    {
+     "name": "count",
+     "type": "int"
+    },
+    {
+     "name": "names",
+     "type": "string[]"
     }
    ]
   },
@@ -7648,6 +7828,14 @@
      "type": "bool"
     },
     {
+     "name": "carried",
+     "type": "bool"
+    },
+    {
+     "name": "besideCopyJobIds",
+     "type": "string[]"
+    },
+    {
      "name": "expectedAuthorityRevision",
      "type": "int"
     }
@@ -8001,6 +8189,15 @@
    }
   ]
  },
+ "listCompanyGroupCandidatesRoute": {
+  "query": [
+   {
+    "name": "query",
+    "type": "string"
+   }
+  ],
+  "answer": "CompanyGroupCandidates"
+ },
  "listCompanyGroupChangesRoute": {
   "query": [
    {
@@ -8097,6 +8294,14 @@
     "values": [
      "1"
     ]
+   },
+   {
+    "name": "unread",
+    "type": "string"
+   },
+   {
+    "name": "wait",
+    "type": "string"
    },
    {
     "name": "workspaceId",
@@ -10868,10 +11073,6 @@
     {
      "name": "show",
      "type": "string[]"
-    },
-    {
-     "name": "setAside",
-     "type": "string"
     }
    ]
   }
@@ -11633,6 +11834,10 @@
     {
      "name": "value",
      "type": "any"
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationAction": [
@@ -11828,6 +12033,10 @@
       "none"
      ],
      "closed": true
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationBlockTemplate": [
@@ -13280,6 +13489,10 @@
     {
      "name": "relatedProperty",
      "type": "string"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ],
    "GraphDateCommandRestore": [
@@ -13683,6 +13896,10 @@
      "type": "string"
     },
     {
+     "name": "madeAt",
+     "type": "string"
+    },
+    {
      "name": "createdBy",
      "type": "string"
     },
@@ -13810,6 +14027,10 @@
     {
      "name": "spans",
      "type": "GraphTextSpan[]"
+    },
+    {
+     "name": "restored",
+     "type": "bool"
     }
    ],
    "GraphRowValuesTurn": [
@@ -14096,6 +14317,10 @@
     {
      "name": "timelineDependency",
      "type": "GraphTimelineDependency"
+    },
+    {
+     "name": "usesClosedProperty",
+     "type": "bool"
     }
    ],
    "GraphViewUpdate": [
@@ -14511,8 +14736,13 @@
      "type": "string",
      "values": [
       "accept",
-      "reject"
+      "reject",
+      "undo"
      ]
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "expectedRevision",
@@ -14615,6 +14845,10 @@
     {
      "name": "together",
      "type": "bool"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ]
   },
@@ -14635,6 +14869,10 @@
     },
     {
      "name": "together",
+     "type": "bool"
+    },
+    {
+     "name": "undone",
      "type": "bool"
     }
    ]
@@ -14731,6 +14969,10 @@
     },
     {
      "name": "together",
+     "type": "bool"
+    },
+    {
+     "name": "undone",
      "type": "bool"
     }
    ]
@@ -15307,6 +15549,28 @@
     {
      "name": "password",
      "type": "string"
+    }
+   ]
+  }
+ },
+ "postAdminAccountsBelongings": {
+  "record": "AdministratorAccountBelongingInput",
+  "records": {
+   "AdministratorAccountBelongingInput": [
+    {
+     "name": "userIds",
+     "type": "string[]",
+     "required": true
+    },
+    {
+     "name": "belongs",
+     "type": "string",
+     "values": [
+      "company",
+      "outside",
+      "undecided"
+     ],
+     "closed": true
     }
    ]
   }
@@ -17280,6 +17544,10 @@
     {
      "name": "spans",
      "type": "GraphTextSpan[]"
+    },
+    {
+     "name": "restored",
+     "type": "bool"
     }
    ],
    "GraphTextSpan": [
@@ -17580,8 +17848,13 @@
      "type": "string",
      "values": [
       "accept",
-      "reject"
+      "reject",
+      "undo"
      ]
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "expectedRevision",
@@ -17599,6 +17872,17 @@
     {
      "name": "ids",
      "type": "string[]"
+    }
+   ]
+  }
+ },
+ "postFilesDriveCopy": {
+  "record": "FileDriveCopyInput",
+  "records": {
+   "FileDriveCopyInput": [
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -18706,6 +18990,17 @@
    ]
   }
  },
+ "postOpenedTabs": {
+  "record": "openedTabAddress",
+  "records": {
+   "openedTabAddress": [
+    {
+     "name": "address",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "postOrganizationsAuditExports": {
   "record": "OrganizationAuditExportCreateInput",
   "records": {
@@ -19460,6 +19755,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -19480,6 +19779,10 @@
     {
      "name": "numberedName",
      "type": "string"
+    },
+    {
+     "name": "earlier",
+     "type": "string[]"
     },
     {
      "name": "service",
@@ -19533,6 +19836,10 @@
     },
     {
      "name": "followingBlockIds",
+     "type": "string[]"
+    },
+    {
+     "name": "carriedBlockIds",
      "type": "string[]"
     },
     {
@@ -19637,6 +19944,10 @@
      "name": "destinationPageId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   },
@@ -19793,6 +20104,10 @@
     {
      "name": "relatedProperty",
      "type": "string"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ],
    "GraphDateCommandRestore": [
@@ -20196,6 +20511,10 @@
      "type": "string"
     },
     {
+     "name": "madeAt",
+     "type": "string"
+    },
+    {
      "name": "createdBy",
      "type": "string"
     },
@@ -20323,6 +20642,10 @@
     {
      "name": "spans",
      "type": "GraphTextSpan[]"
+    },
+    {
+     "name": "restored",
+     "type": "bool"
     }
    ],
    "GraphRowValuesTurn": [
@@ -20609,6 +20932,10 @@
     {
      "name": "timelineDependency",
      "type": "GraphTimelineDependency"
+    },
+    {
+     "name": "usesClosedProperty",
+     "type": "bool"
     }
    ],
    "GraphViewUpdate": [
@@ -20637,6 +20964,174 @@
     {
      "name": "variesByPerson",
      "type": "bool"
+    }
+   ]
+  }
+ },
+ "postPagesCopiedSteps": {
+  "record": "CopiedStepsInput",
+  "records": {
+   "CopiedStepsBody": [
+    {
+     "name": "content",
+     "type": "map of any"
+    },
+    {
+     "name": "spans",
+     "type": "GraphTextSpan[]"
+    }
+   ],
+   "CopiedStepsInput": [
+    {
+     "name": "jobIds",
+     "type": "string[]",
+     "required": true
+    },
+    {
+     "name": "contents",
+     "type": "map of any[]"
+    },
+    {
+     "name": "bodies",
+     "type": "CopiedStepsBody[]"
+    }
+   ],
+   "GraphTextSpan": [
+    {
+     "name": "text",
+     "type": "string"
+    },
+    {
+     "name": "bold",
+     "type": "bool"
+    },
+    {
+     "name": "italic",
+     "type": "bool"
+    },
+    {
+     "name": "underline",
+     "type": "bool"
+    },
+    {
+     "name": "strikethrough",
+     "type": "bool"
+    },
+    {
+     "name": "code",
+     "type": "bool"
+    },
+    {
+     "name": "color",
+     "type": "string"
+    },
+    {
+     "name": "background",
+     "type": "string"
+    },
+    {
+     "name": "link",
+     "type": "string"
+    },
+    {
+     "name": "commentId",
+     "type": "string"
+    },
+    {
+     "name": "mention",
+     "type": "string"
+    },
+    {
+     "name": "pageId",
+     "type": "string"
+    },
+    {
+     "name": "blockId",
+     "type": "string"
+    },
+    {
+     "name": "databaseId",
+     "type": "string"
+    },
+    {
+     "name": "customEmojiId",
+     "type": "string"
+    },
+    {
+     "name": "date",
+     "type": "string"
+    },
+    {
+     "name": "dateStartUnset",
+     "type": "bool"
+    },
+    {
+     "name": "dateEnd",
+     "type": "string"
+    },
+    {
+     "name": "dateTimeZone",
+     "type": "string"
+    },
+    {
+     "name": "dateReminder",
+     "type": "string"
+    },
+    {
+     "name": "dateFormat",
+     "type": "string"
+    },
+    {
+     "name": "dateTimeFormat",
+     "type": "string"
+    },
+    {
+     "name": "userId",
+     "type": "string"
+    },
+    {
+     "name": "iconUrl",
+     "type": "string"
+    },
+    {
+     "name": "provider",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "type": "string"
+    },
+    {
+     "name": "imageUrl",
+     "type": "string"
+    },
+    {
+     "name": "equation",
+     "type": "string"
+    },
+    {
+     "name": "emptyPiece",
+     "type": "string"
+    },
+    {
+     "name": "template",
+     "type": "string"
+    },
+    {
+     "name": "suggestion",
+     "type": "string"
+    },
+    {
+     "name": "suggestionId",
+     "type": "string"
+    },
+    {
+     "name": "suggestionBefore",
+     "type": "string"
+    },
+    {
+     "name": "suggestionAlso",
+     "type": "string"
     }
    ]
   }
@@ -20863,6 +21358,10 @@
     {
      "name": "together",
      "type": "bool"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ]
   }
@@ -20882,6 +21381,10 @@
     },
     {
      "name": "together",
+     "type": "bool"
+    },
+    {
+     "name": "undone",
      "type": "bool"
     }
    ]
@@ -20903,6 +21406,10 @@
     },
     {
      "name": "together",
+     "type": "bool"
+    },
+    {
+     "name": "undone",
      "type": "bool"
     }
    ]
@@ -21121,6 +21628,10 @@
     {
      "name": "spans",
      "type": "GraphTextSpan[]"
+    },
+    {
+     "name": "restored",
+     "type": "bool"
     }
    ],
    "GraphTextSpan": [
@@ -21341,6 +21852,10 @@
     {
      "name": "together",
      "type": "bool"
+    },
+    {
+     "name": "undone",
+     "type": "bool"
     }
    ]
   }
@@ -21499,6 +22014,10 @@
     {
      "name": "value",
      "type": "any"
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationAction": [
@@ -21694,6 +22213,10 @@
       "none"
      ],
      "closed": true
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationBlockTemplate": [
@@ -22412,6 +22935,14 @@
      "type": "bool"
     },
     {
+     "name": "carried",
+     "type": "bool"
+    },
+    {
+     "name": "besideCopyJobIds",
+     "type": "string[]"
+    },
+    {
      "name": "expectedAuthorityRevision",
      "type": "int"
     }
@@ -22682,6 +23213,10 @@
     {
      "name": "numberedName",
      "type": "string"
+    },
+    {
+     "name": "earlier",
+     "type": "string[]"
     },
     {
      "name": "service",
@@ -23032,8 +23567,13 @@
      "type": "string",
      "values": [
       "accept",
-      "reject"
+      "reject",
+      "undo"
      ]
+    },
+    {
+     "name": "undoes",
+     "type": "string"
     },
     {
      "name": "expectedRevision",
@@ -23462,6 +24002,7 @@
      "name": "action",
      "type": "string",
      "values": [
+      "cards",
       "check",
       "discussions",
       "searchSite",
@@ -23469,6 +24010,35 @@
      ],
      "required": true,
      "closed": true
+    }
+   ],
+   "PublicContentCardsRequest": [
+    {
+     "name": "action",
+     "type": "string",
+     "values": [
+      "cards"
+     ]
+    },
+    {
+     "name": "sourceKind",
+     "type": "string"
+    },
+    {
+     "name": "token",
+     "type": "string"
+    },
+    {
+     "name": "siteSlug",
+     "type": "string"
+    },
+    {
+     "name": "pageIds",
+     "type": "string[]"
+    },
+    {
+     "name": "body",
+     "type": "string"
     }
    ],
    "PublicContentCheckRequest": [
@@ -23587,6 +24157,7 @@
    ]
   },
   "actions": {
+   "cards": "PublicContentCardsRequest",
    "check": "PublicContentCheckRequest",
    "discussions": "PublicContentDiscussionsRequest",
    "searchSite": "PublicContentSearchRequest",
@@ -23638,6 +24209,32 @@
     {
      "name": "edits",
      "type": "int"
+    },
+    {
+     "name": "servicesCounted",
+     "type": "bool"
+    },
+    {
+     "name": "services",
+     "type": "AdministratorServerMoveServiceCount[]"
+    }
+   ],
+   "AdministratorServerMoveServiceCount": [
+    {
+     "name": "service",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string"
+    },
+    {
+     "name": "count",
+     "type": "int"
+    },
+    {
+     "name": "unread",
+     "type": "bool"
     }
    ],
    "serverMoveFinishInput": [
@@ -25102,6 +25699,32 @@
      "requiredKeys": [
       "includeFiles"
      ]
+    },
+    {
+     "name": "views",
+     "type": "WorkspaceExportViews"
+    }
+   ],
+   "WorkspaceExportOwnView": [
+    {
+     "name": "sorts",
+     "type": "any"
+    },
+    {
+     "name": "advanced",
+     "type": "any"
+    },
+    {
+     "name": "quick",
+     "type": "any"
+    },
+    {
+     "name": "quickOrder",
+     "type": "any"
+    },
+    {
+     "name": "search",
+     "type": "string"
     }
    ],
    "WorkspaceExportScope": [
@@ -25119,6 +25742,16 @@
     {
      "name": "targetId",
      "type": "string"
+    }
+   ],
+   "WorkspaceExportViews": [
+    {
+     "name": "chosen",
+     "type": "map of string"
+    },
+    {
+     "name": "own",
+     "type": "map of WorkspaceExportOwnView"
     }
    ]
   }
@@ -25471,6 +26104,10 @@
     {
      "name": "details",
      "type": "string"
+    },
+    {
+     "name": "leftOut",
+     "type": "WorkspaceImportBatchLeftOut[]"
     }
    ],
    "WorkspaceImportBatchDocumentsInput": [
@@ -25478,6 +26115,36 @@
      "name": "documents",
      "type": "WorkspaceImportBatchDocumentInput[]",
      "required": true
+    }
+   ],
+   "WorkspaceImportBatchLeftOut": [
+    {
+     "name": "what",
+     "type": "string",
+     "values": [
+      "absentFiles",
+      "brokenLinks",
+      "charts",
+      "comments",
+      "drawings",
+      "footnoteMarks",
+      "footnotes",
+      "formValues",
+      "headers",
+      "media",
+      "pdfParts",
+      "refusedFiles",
+      "textBoxes"
+     ],
+     "closed": true
+    },
+    {
+     "name": "count",
+     "type": "int"
+    },
+    {
+     "name": "names",
+     "type": "string[]"
     }
    ]
   }
@@ -29697,6 +30364,9 @@
    }
   ]
  },
+ "readAdministratorAccountBelongings": {
+  "answer": "AdministratorAccountBelongings"
+ },
  "readAdministratorAccountCleanup": {
   "query": [
    {
@@ -29898,6 +30568,175 @@
   ],
   "answer": "contentGraphFileBlocksResponse"
  },
+ "readCopiedSteps": {
+  "record": "CopiedStepsInput",
+  "records": {
+   "CopiedStepsBody": [
+    {
+     "name": "content",
+     "type": "map of any"
+    },
+    {
+     "name": "spans",
+     "type": "GraphTextSpan[]"
+    }
+   ],
+   "CopiedStepsInput": [
+    {
+     "name": "jobIds",
+     "type": "string[]",
+     "required": true
+    },
+    {
+     "name": "contents",
+     "type": "map of any[]"
+    },
+    {
+     "name": "bodies",
+     "type": "CopiedStepsBody[]"
+    }
+   ],
+   "GraphTextSpan": [
+    {
+     "name": "text",
+     "type": "string"
+    },
+    {
+     "name": "bold",
+     "type": "bool"
+    },
+    {
+     "name": "italic",
+     "type": "bool"
+    },
+    {
+     "name": "underline",
+     "type": "bool"
+    },
+    {
+     "name": "strikethrough",
+     "type": "bool"
+    },
+    {
+     "name": "code",
+     "type": "bool"
+    },
+    {
+     "name": "color",
+     "type": "string"
+    },
+    {
+     "name": "background",
+     "type": "string"
+    },
+    {
+     "name": "link",
+     "type": "string"
+    },
+    {
+     "name": "commentId",
+     "type": "string"
+    },
+    {
+     "name": "mention",
+     "type": "string"
+    },
+    {
+     "name": "pageId",
+     "type": "string"
+    },
+    {
+     "name": "blockId",
+     "type": "string"
+    },
+    {
+     "name": "databaseId",
+     "type": "string"
+    },
+    {
+     "name": "customEmojiId",
+     "type": "string"
+    },
+    {
+     "name": "date",
+     "type": "string"
+    },
+    {
+     "name": "dateStartUnset",
+     "type": "bool"
+    },
+    {
+     "name": "dateEnd",
+     "type": "string"
+    },
+    {
+     "name": "dateTimeZone",
+     "type": "string"
+    },
+    {
+     "name": "dateReminder",
+     "type": "string"
+    },
+    {
+     "name": "dateFormat",
+     "type": "string"
+    },
+    {
+     "name": "dateTimeFormat",
+     "type": "string"
+    },
+    {
+     "name": "userId",
+     "type": "string"
+    },
+    {
+     "name": "iconUrl",
+     "type": "string"
+    },
+    {
+     "name": "provider",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "type": "string"
+    },
+    {
+     "name": "imageUrl",
+     "type": "string"
+    },
+    {
+     "name": "equation",
+     "type": "string"
+    },
+    {
+     "name": "emptyPiece",
+     "type": "string"
+    },
+    {
+     "name": "template",
+     "type": "string"
+    },
+    {
+     "name": "suggestion",
+     "type": "string"
+    },
+    {
+     "name": "suggestionId",
+     "type": "string"
+    },
+    {
+     "name": "suggestionBefore",
+     "type": "string"
+    },
+    {
+     "name": "suggestionAlso",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "CopiedStepsResponse"
+ },
  "readDataEpochChange": {
   "answer": "dataEpochChangeResponse"
  },
@@ -29948,6 +30787,13 @@
    {
     "name": "limit",
     "type": "string"
+   },
+   {
+    "name": "match",
+    "type": "string",
+    "values": [
+     "name"
+    ]
    },
    {
     "name": "q",
@@ -31114,6 +31960,9 @@
  "readServerReset": {
   "answer": "AdministratorServerResetState"
  },
+ "readServerTunnelRoute": {
+  "answer": "serverTunnelStatus"
+ },
  "readSetupAgentStart": {
   "record": "setupAgentStartInput",
   "records": {
@@ -31756,6 +32605,10 @@
     {
      "name": "where",
      "type": "string"
+    },
+    {
+     "name": "off",
+     "type": "bool"
     }
    ],
    "AuthError": [
@@ -33077,10 +33930,6 @@
     {
      "name": "show",
      "type": "string[]"
-    },
-    {
-     "name": "setAside",
-     "type": "string"
     }
    ]
   },
@@ -34129,6 +34978,18 @@
    ]
   }
  },
+ "sendOpenedTab": {
+  "record": "openedTabAddress",
+  "records": {
+   "openedTabAddress": [
+    {
+     "name": "address",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "openedTabSent"
+ },
  "sendReauthMail": {
   "record": "AccountReauthMailInput",
   "records": {
@@ -34332,6 +35193,14 @@
    },
    {
     "name": "w",
+    "type": "string"
+   }
+  ]
+ },
+ "serveLiveLineTry": {
+  "query": [
+   {
+    "name": "at",
     "type": "string"
    }
   ]
@@ -36864,6 +37733,32 @@
     {
      "name": "edits",
      "type": "int"
+    },
+    {
+     "name": "servicesCounted",
+     "type": "bool"
+    },
+    {
+     "name": "services",
+     "type": "AdministratorServerMoveServiceCount[]"
+    }
+   ],
+   "AdministratorServerMoveServiceCount": [
+    {
+     "name": "service",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string"
+    },
+    {
+     "name": "count",
+     "type": "int"
+    },
+    {
+     "name": "unread",
+     "type": "bool"
     }
    ],
    "serverMoveFinishInput": [
@@ -37959,6 +38854,10 @@
      "type": "string[]"
     },
     {
+     "name": "carriedBlockIds",
+     "type": "string[]"
+    },
+    {
      "name": "dataSourceId",
      "type": "string"
     },
@@ -38040,6 +38939,14 @@
     {
      "name": "toPrivatePages",
      "type": "bool"
+    },
+    {
+     "name": "carried",
+     "type": "bool"
+    },
+    {
+     "name": "besideCopyJobIds",
+     "type": "string[]"
     },
     {
      "name": "expectedAuthorityRevision",
@@ -39122,6 +40029,10 @@
     {
      "name": "value",
      "type": "any"
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationAction": [
@@ -39317,6 +40228,10 @@
       "none"
      ],
      "closed": true
+    },
+    {
+     "name": "closed",
+     "type": "bool"
     }
    ],
    "interactiveAutomationBlockTemplate": [
@@ -41998,6 +42913,37 @@
   }
  },
  "waitUndoHold": {},
+ "withPublicSiteFieldsSent": {
+  "record": "publicSiteFieldsSent",
+  "records": {
+   "publicSiteFieldsSent": [
+    {
+     "name": "title",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "type": "string"
+    },
+    {
+     "name": "navigationPageIds",
+     "type": "string[]"
+    },
+    {
+     "name": "previewImageFileId",
+     "type": "string"
+    },
+    {
+     "name": "faviconFileId",
+     "type": "string"
+    },
+    {
+     "name": "googleAnalyticsId",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "workspaceMoveIn.access": {
   "answer": "workspaceMoveAccessFile"
  },

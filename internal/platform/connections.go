@@ -2,7 +2,6 @@ package platform
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,8 +20,8 @@ import (
 // server — it names {{setting:KEY}}, which opens once the administrator set
 // it in Server admin › Apps. A credential — a mail account's user name and
 // password — a person types into a window Leafen draws outside the app's
-// screen, once the administrator lets people give the app theirs; Leafen
-// seals it, fills {{credential:KEY.FIELD}} where the worker writes it to an
+// screen, while the administrator lets people give the app theirs
+// (people_give.go); Leafen seals it, fills {{credential:KEY.FIELD}} where the worker writes it to an
 // entry that names it in a run for that person, and masks its secret fields
 // in what comes back. The app never sees one.
 
@@ -34,8 +33,8 @@ const (
 )
 
 var (
-	errCredentialsOff     = errors.New("the administrator hasn't let people give this app credentials")
-	errCredentialNotGiven = errors.New("the person hasn't given this credential")
+	errCredentialsOff     = outbound.Named(reasonNotApproved, errors.New("the administrator hasn't let people give this app credentials"))
+	errCredentialNotGiven = outbound.Named(reasonNotSet, errors.New("the person hasn't given this credential"))
 )
 
 // socketEntry is a TCP or TLS address the worker opens through Leafen; a
@@ -51,7 +50,8 @@ type socketEntry struct {
 }
 
 // settingPart is an address the administrator sets: a host and port a socket
-// names, or a site's a relay entry does (settingAddress, settingURL).
+// names, or a site's a relay entry does (settingAddress, settingURL); or a
+// list of them the worker calls by their numbers (settingAddresses).
 type settingPart struct {
 	Key  string            `json:"key"`
 	Type string            `json:"type"`
@@ -59,6 +59,9 @@ type settingPart struct {
 	Help map[string]string `json:"help,omitempty"`
 	// DefaultPort is the port an address without one uses.
 	DefaultPort int `json:"defaultPort,omitzero"`
+	// Allow is what the administrator may let the app do at each address of a
+	// list: outbound.Mays, or some of them.
+	Allow []string `json:"allow,omitempty"`
 }
 
 // credentialPart is what an app asks each person to give it, field by
@@ -70,6 +73,9 @@ type credentialPart struct {
 	// Owner is ownerApp for one the administrator gives, once for the app.
 	Owner  string            `json:"owner,omitempty"`
 	Fields []credentialField `json:"fields"`
+	// account is which of a person's accounts of it one is for, by the name the
+	// app gave it (several_accounts.go).
+	account string
 }
 
 // credentialField is one of the values a credential is given by.
@@ -165,7 +171,7 @@ func (service *Service) socketEntries(ctx context.Context, app *installed) []out
 			entry.Setting = key
 			setting := app.manifest.setting(key)
 			if host, port, err := outbound.ParseSettingAddress(values[key], setting.DefaultPort); err == nil {
-				entry.Host, entry.Port = host, port
+				entry.Host, entry.Port, entry.Trust = host, port, app.manifest.trusted(key, values)
 			} else {
 				entry.Host, entry.Port, entry.Unset = "", 0, true
 			}
@@ -182,6 +188,26 @@ func (manifest Manifest) setting(key string) settingPart {
 		}
 	}
 	return settingPart{}
+}
+
+// goesTo says an address the manifest writes is the one the administrator sets by a name.
+func goesTo(address, setting string) bool {
+	key, named := outbound.SettingName(address)
+	return named && key == setting
+}
+
+// reaches says a call or a socket of the app's goes to an address the administrator sets.
+func (manifest Manifest) reaches(setting string) bool {
+	network := partOf(manifest.Network)
+	return slices.ContainsFunc(network.Relay, func(entry relayEntry) bool { return goesTo(entry.URL, setting) }) ||
+		slices.ContainsFunc(network.Sockets, func(entry socketEntry) bool { return goesTo(entry.Host, setting) })
+}
+
+// carries says a call or a socket of the app's carries a credential.
+func (manifest Manifest) carries(credential string) bool {
+	network := partOf(manifest.Network)
+	return slices.ContainsFunc(network.Relay, func(entry relayEntry) bool { return slices.Contains(entry.Credentials, credential) }) ||
+		slices.ContainsFunc(network.Sockets, func(entry socketEntry) bool { return slices.Contains(entry.Credentials, credential) })
 }
 
 // given are the credentials it asks each person for, those of the app's own left out.
@@ -204,7 +230,8 @@ func (manifest Manifest) credential(key string) (credentialPart, bool) {
 	return credentialPart{}, false
 }
 
-// settingValues are the addresses the administrator set for an app.
+// settingValues are the addresses the administrator set for an app, by their
+// key, each with the certificate given for it after (certificateAt).
 func (service *Service) settingValues(ctx context.Context, appID string) (map[string]string, error) {
 	rows, err := service.db.QueryContext(ctx, `SELECT key, value FROM app_settings WHERE app_id = ?`, appID)
 	if err != nil {
@@ -224,11 +251,7 @@ func (service *Service) settingValues(ctx context.Context, appID string) (map[st
 
 // credentialsOn says the administrator lets people give the app their credentials.
 func (service *Service) credentialsOn(ctx context.Context, appID string) (bool, error) {
-	on := false
-	err := service.db.QueryRowContext(ctx, `SELECT enabled FROM app_credential_policy WHERE app_id = ?`, appID).Scan(&on)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
+	on, _, err := service.credentialsSaid(ctx, appID)
 	return on, err
 }
 
@@ -241,22 +264,24 @@ func (service *Service) credentials(app *installed, person account.Identity) *ou
 	return &outbound.Credentials{
 		Open: func(key string) (map[string]string, error) {
 			ctx := context.Background()
-			credential, declared := app.manifest.credential(key)
+			credential, declared := app.manifest.credentialNamed(key)
 			if !declared {
 				return nil, fmt.Errorf("%w: the app doesn't declare the %s credential", outbound.ErrCredentialRefused, key)
 			}
 			whose := person.UserID
 			if credential.Owner == ownerApp {
 				whose = noOne
-			} else if on, err := service.credentialsOn(ctx, app.manifest.ID); err != nil || !on {
-				return nil, errors.Join(errCredentialsOff, err)
+			} else if on, err := service.credentialsOn(ctx, app.manifest.ID); err != nil {
+				return nil, outbound.Named(reasonFailed, errors.New("whether people may give the app credentials couldn't be read"))
+			} else if !on {
+				return nil, errCredentialsOff
 			} else if whose == "" {
 				return nil, fmt.Errorf("%w: only a run for a person carries their credentials", outbound.ErrCredentialRefused)
 			}
 			values, err := service.credentialKept(ctx, app.manifest.ID, whose, key)
 			switch {
 			case errors.Is(err, errCredentialNotGiven) && whose == noOne:
-				return nil, fmt.Errorf("the administrator hasn't given the app's %q yet (Server admin › Apps › the app's outside connections)", credential.Name["en"])
+				return nil, outbound.Named(reasonNotSet, fmt.Errorf("the administrator hasn't given the app's %q yet (Server admin › Apps › the app's outside connections)", credential.Name["en"]))
 			case err != nil:
 				return nil, err
 			}
@@ -291,7 +316,7 @@ func (service *Service) sockets(ctx context.Context, run performance, filler *ou
 	app, person, held := run.app, run.person, run.heldAsGuests()
 	opened := &outbound.Sockets{Entries: service.socketEntries(ctx, app), Credentials: filler,
 		SettingName: func(key string) string { return app.manifest.setting(key).Name["en"] },
-		Owner:       outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx),
+		Owner:       outsideOwner(app.manifest.ID), Closed: service.waysOut(ctx), Logins: app.whole.loginsKept(),
 		Record: func(record outbound.SocketRecord) {
 			service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, outbound.Record{Method: "SOCKET", Host: record.Address,
 				Outcome: socketOutcome(record.Outcome), RequestBytes: int(record.Sent), ResponseBytes: int(record.Received), Took: time.Since(record.Opened)})
@@ -309,6 +334,14 @@ func (service *Service) sockets(ctx context.Context, run performance, filler *ou
 			if no := app.keptShut("network.sockets"); no != nil {
 				return nil, no
 			}
+			// One open already went where its person was told.
+			if name == "leafen_socket_open" {
+				if err := service.goesOut(ctx, run); err != nil {
+					return nil, err
+				}
+			}
+			ctx, done := appengine.Waiting(ctx)
+			defer done()
 			return opened.Call(ctx, name, payload)
 		}
 	}
@@ -332,6 +365,17 @@ type settingView struct {
 	Help        string `json:"help,omitempty"`
 	Value       string `json:"value"`
 	DefaultPort int    `json:"defaultPort"`
+	// Idle says only parts the administrator keeps shut go there: nothing waits for it now.
+	Idle bool `json:"idle,omitempty"`
+	// Certified says a certificate may be given for it, being reached by TLS,
+	// and Certificate is the one given (certificates.go).
+	Certified   bool             `json:"certified,omitempty"`
+	Certificate *certificateView `json:"certificate,omitempty"`
+	// Allow is what may be let at each address of a list ("addresses"), Lines
+	// are those in it, and Most how many it holds (addresses.go).
+	Allow []string   `json:"allow,omitempty"`
+	Lines []lineView `json:"lines,omitempty"`
+	Most  int        `json:"most,omitempty"`
 }
 
 // credentialsView is whether people may give an app their credentials, and how many have.
@@ -347,9 +391,14 @@ func (service *Service) connectionsOf(ctx context.Context, app *installed, langu
 	settings := []settingView{}
 	for _, setting := range app.manifest.Settings {
 		view := settingView{Key: setting.Key, Name: nameIn(setting.Name, language), Help: nameIn(setting.Help, language),
-			Value: values[setting.Key], DefaultPort: setting.DefaultPort}
-		if setting.Type == settingURL {
+			Value: values[setting.Key], DefaultPort: setting.DefaultPort, Idle: app.whole.reaches(setting.Key) && !app.manifest.reaches(setting.Key),
+			Certified: values[setting.Key] != "" && app.manifest.meetsByTLS(setting, values[setting.Key]), Certificate: app.manifest.certificateOf(setting, values)}
+		switch setting.Type {
+		case settingURL:
 			view.Type = settingURL
+		case settingAddresses:
+			view = settingView{Type: settingAddresses, Key: view.Key, Name: view.Name, Help: view.Help, Idle: view.Idle,
+				Allow: listLine{Allow: outbound.Mays}.may(setting), Lines: app.manifest.linesViewed(setting, values), Most: listMost}
 		}
 		settings = append(settings, view)
 	}

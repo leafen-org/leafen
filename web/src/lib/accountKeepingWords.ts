@@ -1,12 +1,16 @@
 import type { AccountDeletionBlocker, AccountDeletionKeeping } from "@/authWire.generated";
 import { i18next } from "@/i18n";
 import { errorField } from "@/lib/errorField";
+import { joinSentences } from "@/lib/sentenceGap";
 
 // An account a service beside the pages keeps from being deleted, in the
 // words of whoever deletes it: the service by name, why — a seat the person
 // holds there, items they own there, or a hold that names them — and where
 // the service hands those items on, as the server says it in the deletion's
 // preview and in the refusal's body (internal/app/service_account_deletion.go).
+// One an administrator turned off is said to be off, for what keeps the
+// account is handed on once it is on; one that couldn't say what it keeps
+// is said so.
 
 /**
  * The service as the screens name it: its own name in the person's language
@@ -24,17 +28,22 @@ export function previewKeeping(preview: { blocker: AccountDeletionBlocker; block
 /** Why a service keeps the person's own account, as their deletion window says it. */
 export function ownKeptAccountWords(keeping: AccountDeletionKeeping) {
   const service = keepingServiceName(keeping);
+  // A hold is said alike whether its service is on or off: the organization that keeps it sees to it.
   if (keeping.blocker === "service_legal_hold") return i18next.t("workspaceSettingsDialog:accountDeletionServiceLegalHold", { service });
-  if (keeping.count) return i18next.t("workspaceSettingsDialog:accountDeletionServiceItems", { service, count: keeping.count });
-  return i18next.t("workspaceSettingsDialog:accountDeletionServiceOwnership", { service });
+  if (keeping.blocker === "service_unread") return i18next.t("workspaceSettingsDialog:accountDeletionServiceUnread", { service });
+  const kept = keeping.count ? i18next.t("workspaceSettingsDialog:accountDeletionServiceItems", { service, count: keeping.count })
+    : i18next.t("workspaceSettingsDialog:accountDeletionServiceOwnership", { service });
+  return keeping.off ? joinSentences([kept, i18next.t("workspaceSettingsDialog:accountDeletionServiceOff", { service })]) : kept;
 }
 
 /** Why a service keeps someone else's account, as an administrator reads it: the server's or their organization's. */
 export function keptAccountWords(keeping: AccountDeletionKeeping) {
   const service = keepingServiceName(keeping);
-  if (keeping.blocker === "service_legal_hold") return i18next.t("serverConsole:users.deleteKeptLegalHold", { service });
-  if (keeping.count) return i18next.t("serverConsole:users.deleteKeptItems", { service, count: keeping.count });
-  return i18next.t("serverConsole:users.deleteKeptByService", { service });
+  if (keeping.blocker === "service_unread") return i18next.t(keeping.off ? "serverConsole:users.deleteKeptUnreadOff" : "serverConsole:users.deleteKeptUnread", { service });
+  const kept = keeping.blocker === "service_legal_hold" ? i18next.t("serverConsole:users.deleteKeptLegalHold", { service })
+    : keeping.count ? i18next.t("serverConsole:users.deleteKeptItems", { service, count: keeping.count })
+      : i18next.t("serverConsole:users.deleteKeptByService", { service });
+  return keeping.off ? joinSentences([kept, i18next.t("serverConsole:users.deleteKeptOff", { service })]) : kept;
 }
 
 /** Where the service hands on what keeps the account: an address of this server's own, "" for none. */

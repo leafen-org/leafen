@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 	"time"
 )
 
@@ -78,14 +79,14 @@ func (runner *replicationRunner) noteStandby(session *standbySession, stored sto
 				keepStandbyPrimaryOriginBehind(runner.app, stored.StandbyPrimaryOrigin, session.primary.Origin)
 			}
 		}
-		status.PrimaryVersion, status.PrimaryWaiting = session.primary.Version, session.primary.Waiting
+		status.PrimaryVersion, status.PrimaryWaiting, status.PrimaryUntold = session.primary.Version, session.primary.Waiting, session.primaryUntold()
 		status.SeenPrimary = session.primary.Holder != ""
 		status.PrimaryStill = session.watch.still(time.Now())
 		status.Followed, status.FollowedAt = session.followed, session.followedAt
 		status.DirectCheck = session.direct
 		status.Coming = session.receiving.coming.left(time.Now())
 		status.ComingDatabases = nil
-		for _, name := range session.expected.coming {
+		for _, name := range append(slices.Clone(session.expected.coming), session.databasesBehind()...) {
 			status.ComingDatabases = append(status.ComingDatabases, replicaDatabaseService(name))
 		}
 		if session.lacks != nil {

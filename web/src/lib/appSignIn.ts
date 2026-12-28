@@ -109,6 +109,8 @@ export async function pkcePair(): Promise<{ verifier: string; challenge: string 
 }
 
 let current: { bridge: SignInBridge; id: string } | null = null;
+// Which sign-in was asked for last: one asked twice before its browser opened opens it once.
+let asked = 0;
 
 /**
  * Signs in through a server's sign-in address in the system's browser,
@@ -123,10 +125,16 @@ export async function signInThroughApp(
   signal?: AbortSignal,
 ): Promise<{ code: string; verifier: string } | null> {
   if (signal?.aborted) return null;
+  asked += 1;
+  const mine = asked;
   const signIn = await signInBridge();
   if (current) await current.bridge.cancel(current.id);
   const { verifier, challenge } = await pkcePair();
   const begun = await signIn.begin();
+  if (mine !== asked) {
+    void signIn.cancel(begun.id).catch(() => undefined);
+    return null;
+  }
   current = { bridge: signIn, id: begun.id };
   const cancel = () => { void signIn.cancel(begun.id).catch(() => undefined); };
   signal?.addEventListener("abort", cancel, { once: true });

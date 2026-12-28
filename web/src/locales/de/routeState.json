@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Dieser Workspace wird von einer App verwaltet. Wer die App nutzen darf, sieht diese Seite; darüber entscheiden Besitzer/-in oder IT-Admin der Organisation.",
   "noAccessOpenApp": "Plugin öffnen",
   "noAccessOpenPlatform": "App öffnen",
+  "noAccessUnproven": "<name>{{account}}</name> ist noch nicht als deine Adresse bestätigt, daher öffnet eine Einladung an diese Adresse keine Seiten für dich. Komm über den Einladungslink herein, den du erhalten hast, oder bitte die Person, die die Seite geteilt hat, sie namentlich mit dir zu teilen.",
   "noAccessAccount": "Angemeldet als <name>{{account}}</name>",
   "noAccessAddAccount": "Weiteres Konto hinzufügen",
   "requestAccess": "Zugriff anfordern",

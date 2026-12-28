@@ -1,3 +1,5 @@
+import type { LiveConnections } from "@/lib/addressLive";
+
 /** The outside address's state on the server (GET /admin/tunnel), as the address step reads it. */
 export type TunnelStatus = {
   mode: string;
@@ -14,6 +16,8 @@ export type TunnelStatus = {
   address?: string;
   /** What the server found at the address: its own, or its own Cloudflare tunnel's once it connects. */
   addressCheck?: { resolves?: string[]; names?: string[]; notAfter?: number; trusted: boolean; problem?: string };
+  /** How live connections go there, through a proxy that may stop WebSockets. */
+  liveConnections?: LiveConnections;
   /** Where a tunnel's route sends requests on this server. */
   door?: string;
   /** The address the start settings give (LEAFEN_PUBLIC_URL), which links use. */

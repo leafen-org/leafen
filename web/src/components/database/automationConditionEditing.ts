@@ -57,7 +57,7 @@ export function withConditionValue(trigger: AutomationTriggerDraft, id: string |
 }
 
 /**
- * Whether "다음 경우에 사용:" reads "〈모든|하나라도 ⌄〉 조건 발생 시": while a condition names
+ * Whether "다음 경우에 사용:" reads "조건이 〈모두|하나라도 ⌄〉 맞으면": while a condition names
  * a property, whether or not it names what the edit leaves, for the chip
  * picks how the named properties' conditions join; a page added and any
  * property's edit name none, alone or together.
@@ -67,7 +67,7 @@ export function triggerSaysMode(trigger: AutomationTriggerDraft) {
 }
 
 /**
- * The words before and after the mode chip: "〈chip〉 조건 발생 시", "When
+ * The words before and after the mode chip: "조건이 〈chip〉 맞으면", "When
  * 〈chip〉 triggers occur"; words without the
  * chip's place go after it.
  */

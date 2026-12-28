@@ -51,7 +51,7 @@ func (places workspaceActivityPlaces) read(ctx context.Context, app core.App, ac
 	if err != nil {
 		return nil, err
 	}
-	if teamspace, err := places.teamspace(app, page.GetString("teamspace_id")); err != nil {
+	if teamspace, err := places.teamspace(app, actor, page); err != nil {
 		return nil, err
 	} else if teamspace != nil {
 		pieces = append([]pagePathPieceWire{*teamspace}, pieces...)
@@ -76,9 +76,11 @@ func (places workspaceActivityPlaces) read(ctx context.Context, app core.App, ac
 	return place, nil
 }
 
-// teamspace is the piece naming a page's teamspace, nil for a page in none
-// or a teamspace gone; one turn reads each teamspace once.
-func (places workspaceActivityPlaces) teamspace(app core.App, teamspaceID string) (*pagePathPieceWire, error) {
+// teamspace is the piece naming a page's teamspace, nil for a page in none,
+// a teamspace gone or one the reader isn't told of (teamspaceNamedTo); one
+// turn reads each teamspace once.
+func (places workspaceActivityPlaces) teamspace(app core.App, readerID string, page *core.Record) (*pagePathPieceWire, error) {
+	teamspaceID := page.GetString("teamspace_id")
 	if teamspaceID == "" {
 		return nil, nil
 	}
@@ -98,6 +100,12 @@ func (places workspaceActivityPlaces) teamspace(app core.App, teamspaceID string
 	}
 	if err != nil {
 		return nil, err
+	}
+	if named, err := teamspaceNamedTo(app, readerID, page.GetString("workspace"), teamspaceID); err != nil {
+		return nil, err
+	} else if !named {
+		places[key] = nil
+		return nil, nil
 	}
 	places[key] = []workspaceActivityPlace{{Kind: workspaceActivityPlaceTeamspace, ID: teamspaceID, Title: name}}
 	return &pagePathPieceWire{Kind: workspaceActivityPlaceTeamspace, ID: teamspaceID, Title: name}, nil

@@ -36,7 +36,7 @@ var graphBlockFillKeys = map[string]map[string]bool{
 // already on the page what the editor read for them: each operation a
 // block's upsert in its place, changing no content key but those its type
 // reads, with no text, title or page change beside it.
-func graphChangeOnlyFillsBlocks(app core.App, pageID string, input graphMutationInput, words, typing []byte, lifted map[string]struct{}) (bool, error) {
+func graphChangeOnlyFillsBlocks(app core.App, pageID string, input graphMutationInput, words, typing []byte, lifted map[string]graphLiftedText) (bool, error) {
 	if len(input.Operations) == 0 || len(words) > 0 || len(typing) > 0 || len(lifted) > 0 || input.PageTitle != nil ||
 		len(input.TextUpdates) > 0 || input.PageKind != nil || input.ReplacesPage != nil || len(input.RowTemplates) > 0 || len(input.InTurn) > 0 {
 		return false, nil

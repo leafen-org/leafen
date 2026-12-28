@@ -49,10 +49,12 @@ type replicationSession struct {
 	movedErr       error
 	// beatPaused is the last beat's answer: paired, and cut off from both
 	// the place and the standby. handoverPaused is handing over to the
-	// standby that asked since handingOver.
+	// standby that asked since handingOver, with handoverNonce
+	// (replica_session_handover.go).
 	beatPaused     atomic.Bool
 	handoverPaused atomic.Bool
 	handingOver    time.Time
+	handoverNonce  string
 	askedAt        time.Time
 	// handedOver is a ready answer written: from then on the server takes
 	// no changes until the standby's ownership reaches it.
@@ -73,12 +75,14 @@ type replicationSession struct {
 	// compareAgain has the replica compared with its place anew (verifyPlace).
 	compareAgain chan struct{}
 	// databaseBehindSince is since when the databases' change waiting
-	// longest waits, and waiting what of each waits (noteDatabaseBehind); a turn
+	// longest waits, and waiting what of each waits, as last looked at at
+	// databasesLooked (replica_behind.go); a turn
 	// reads them while the screen is told of its waiting
 	// (replica_place_silent.go).
 	behindMu            sync.Mutex
 	databaseBehindSince time.Time
 	waiting             map[*litestream.DB]replicaWaiting
+	databasesLooked     time.Time
 	// wentOnce are the databases that were in the replica whole once.
 	wentOnce map[string]bool
 	// contents is what the replica says it is to hold (replica_contents.go).
@@ -221,6 +225,7 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	session.client = &replicaStoreClient{store: store, root: scheduledBackupStoreJoin(replicaRoot(), replicaDatabaseName),
 		key: key, spool: leafenTempDir(dataDir), guard: session.guard, mayGo: files.mayGo, kept: holder.Aside.kept(dataDatabaseFile, time.Now())}
 	session.database = litestream.NewDB(filepath.Join(dataDir, dataDatabaseFile))
+	session.database.DiskFree = replicaDiskFree
 	replica := litestream.NewReplicaWithClient(session.database, session.client)
 	session.database.Replica = replica
 	// The store gives each file the server's log and the close's wait (replica_store.go).
@@ -232,7 +237,7 @@ func (runner *replicationRunner) startSession(ctx context.Context, stored stored
 	}
 	session.wentOnce = map[string]bool{}
 	if said != nil && said.Holder == holder.Holder {
-		session.contents.Files = said.Files
+		session.contents.Files, session.contents.Behind = said.Files, said.Behind
 		for _, name := range said.Went {
 			session.wentOnce[name] = true
 		}
@@ -316,10 +321,10 @@ func (session *replicationSession) beatOnce(ctx context.Context, now time.Time) 
 	session.runner.notePause(session)
 }
 
-// resetReplica clears a place's replica and what this server kept of one,
-// so the next start sends everything.
+// resetReplica clears a place's replica, with what it said it held, and what
+// this server kept of one, so the next start sends everything.
 func resetReplica(app core.App, store scheduledBackupStore) error {
-	for _, part := range []string{replicaDatabaseName, replicaFilesName, replicaServicesName} {
+	for _, part := range []string{replicaContentsName, replicaDatabaseName, replicaFilesName, replicaServicesName} {
 		if err := store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), part)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
@@ -398,80 +403,6 @@ func (session *replicationSession) tick(ctx context.Context) error {
 	}
 	// A standby is answered whatever keeps a file from going.
 	return errors.Join(session.files.sending.state(time.Now()).err, session.handOverIfAsked(ctx, time.Now()))
-}
-
-// handOverIfAsked answers a standby that asks to take over while this
-// server still answers: no more changes, everything sent, and up to which
-// transaction the replica holds them, of the documents' database and of
-// each service's file.
-func (session *replicationSession) handOverIfAsked(ctx context.Context, now time.Time) error {
-	if session.handingOver.IsZero() && now.Sub(session.askedAt) < replicaBeatEvery {
-		return nil
-	}
-	session.askedAt = now
-	asked := replicaHandover{}
-	present, err := readReplicaJSON(session.store, replicaHandoverName, &asked)
-	if err != nil {
-		return err
-	}
-	standby, _, _ := session.runner.lease.snapshot(now)
-	switch {
-	case session.handedOver && now.Sub(session.handingOver) <= 2*replicaHandoverWait:
-		// Handed over: the standby takes the replica; this server waits for
-		// its owner read to say so, taking nothing meanwhile.
-		session.handoverPaused.Store(true)
-		return nil
-	case !present || standby == nil || asked.Holder != standby.Holder:
-		session.handingOver, session.handedOver = time.Time{}, false
-		session.handoverPaused.Store(false)
-		return nil
-	}
-	if session.handingOver.IsZero() {
-		session.handingOver = now
-		session.runner.app.Logger().Warn("replica: the standby asks to take over; taking no more changes")
-	}
-	if now.Sub(session.handingOver) > 2*replicaHandoverWait {
-		// The standby that asked never took over: go on, and leave no
-		// answer behind for a later asking.
-		session.handingOver, session.handedOver = time.Time{}, false
-		session.handoverPaused.Store(false)
-		_ = session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaHandoverName))
-		_ = session.store.RemoveAll(scheduledBackupStoreJoin(replicaRoot(), replicaHandoverReadyName))
-		return nil
-	}
-	session.handoverPaused.Store(true)
-	// Requests that began before the pause finish first; then the
-	// database's last changes and the files go out at once, and only once
-	// every file of then is there is the answer ready, but built-in apps',
-	// which the standby puts back itself: until then each turn looks again.
-	paused := session.handingOver.Add(time.Second)
-	if now.Before(paused) {
-		return nil
-	}
-	if err := errors.Join(session.database.SyncAndWait(ctx), session.syncServices(ctx)); err != nil {
-		return err
-	}
-	if session.files.sending.state(now).handedAt.Before(paused) {
-		session.files.sending.lookSoon()
-		return nil
-	}
-	if session.behind() {
-		return nil
-	}
-	position, err := session.database.Pos()
-	if err != nil {
-		return err
-	}
-	services, err := session.servicePositions()
-	if err != nil {
-		return err
-	}
-	if err := writeReplicaJSON(session.store, replicaHandoverReadyName, replicaHandoverReady{Holder: session.holder, TXID: uint64(position.TXID),
-		Services: services, Nonce: asked.Nonce}); err != nil {
-		return err
-	}
-	session.handedOver = true
-	return nil
 }
 
 // notePaired keeps, in this server's mark, whether a standby follows it.

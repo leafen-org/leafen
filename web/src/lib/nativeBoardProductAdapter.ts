@@ -14,6 +14,7 @@ import {
   type GraphView,
 } from "@/contentGraph";
 import { newId } from "@/lib/ids";
+import { recordPropertiesEdited, type RecordProperties } from "@/lib/propertyEditSteps";
 import type { BoardOption } from "@/components/database/boardViewModel";
 import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAuthority";
 import { rowMoveStep, saveRowMove, stepRowMove, type RowMoveStep } from "@/lib/nativeRowMoveSteps";
@@ -79,6 +80,8 @@ type AdapterOptions = {
   recordMove?(step: RowMoveStep): void;
   /** A card made, which joins the page's ⌘Z history as a table's row does (the table's stepRows takes it back). */
   recordRows?: RecordRows;
+  /** A group's options changed, which joins it as they do from the property's own settings (the table's stepProperties takes them back). */
+  recordProperties?: RecordProperties;
 };
 
 // An empty value is written as null, which clears it; left out, the server
@@ -107,6 +110,7 @@ export function createNativeBoardProductAdapter({
   editedBy,
   recordMove,
   recordRows,
+  recordProperties,
 }: AdapterOptions): NativeBoardProductAdapter {
   async function persist(operations: GraphOperation[]) {
     return persistGraphOperationRuns(graph, pageId, operations, persistGraphOperations);
@@ -168,7 +172,13 @@ export function createNativeBoardProductAdapter({
     // the board's request stale, so the options were saved but never shown
     // and the next group written from the shown list dropped them.
     const operations: GraphOperation[] = [{ kind: "upsertProperty", property: next }, ...(view ? [{ kind: "upsertView" as const, view }] : [])];
-    if (!await saveShownAtOnce(graph, pageId, operations, persist, isCurrent, () => setGraph((current) => ({
+    const save = async (writes: GraphOperation[]) => {
+      const withdraw = recordPropertiesEdited(recordProperties, graph, [next]);
+      const saved = await persist(writes);
+      if (!saved) withdraw?.();
+      return saved;
+    };
+    if (!await saveShownAtOnce(graph, pageId, operations, save, isCurrent, () => setGraph((current) => ({
       ...current,
       properties: current.properties.map((candidate) => candidate.id === propertyId ? next : candidate),
       views: view ? current.views.map((candidate) => candidate.id === view.id ? view : candidate) : current.views,

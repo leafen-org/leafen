@@ -216,6 +216,8 @@ var workspaceImportHeldText = map[string]map[string]string{
 			"사라진 내용은 없고, 서버가 5분마다 다시 시도합니다. 하루 넘게 그대로면 서버 관리자가 서버 관리 → 백업의 ‘되돌리다 멈춘 이동’에서 풀 수 있습니다. 풀린 뒤 다시 가져오세요.",
 		pageBusyWorkspaceMovingBack: "가져올 곳의 페이지는 지금 읽기만 할 수 있어 가져오지 못했습니다. 다른 워크스페이스로 옮기던 것을 되돌리다 멈췄기 때문입니다. " +
 			"사라진 내용은 없고, 서버가 5분마다 다시 시도합니다. 하루 넘게 그대로면 서버 관리자가 서버 관리 → 백업의 ‘되돌리다 멈춘 이동’에서 풀 수 있습니다. 풀린 뒤 다시 가져오세요.",
+		pageBusyDatabaseMovingBack: "가져올 곳의 페이지에서 다른 페이지로 옮기던 데이터베이스를 되돌리다 멈춰 있어 가져오지 못했습니다. " +
+			"사라진 내용은 없고, 서버가 5분마다 다시 시도합니다. 하루 넘게 그대로면 서버 관리자가 서버 관리 → 백업의 ‘되돌리다 멈춘 이동’에서 풀 수 있습니다. 풀린 뒤 다시 가져오세요.",
 		"": "가져올 곳의 페이지에서 다른 작업이 끝나지 않아 가져오지 못했습니다. 끝난 뒤 다시 가져오세요.",
 	},
 	workspaceImportLocaleEnglish: {
@@ -228,6 +230,8 @@ var workspaceImportHeldText = map[string]map[string]string{
 		pageBusyMovingBack: "The page this goes into can only be read for now, so it wasn’t imported: blocks moved between it and another page are stuck being moved back. " +
 			"Nothing on it is lost, and the server tries again every 5 minutes. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups → Moves stuck going back. Import it again once that’s done.",
 		pageBusyWorkspaceMovingBack: "The page this goes into can only be read for now, so it wasn’t imported: it is stuck being moved back from another workspace. " +
+			"Nothing on it is lost, and the server tries again every 5 minutes. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups → Moves stuck going back. Import it again once that’s done.",
+		pageBusyDatabaseMovingBack: "A database moved between the page this goes into and another is stuck being moved back, so this wasn’t imported. " +
 			"Nothing on it is lost, and the server tries again every 5 minutes. If it stays stuck for about a day, a server administrator can free it in Server admin → Backups → Moves stuck going back. Import it again once that’s done.",
 		"": "Another change to the page this goes into is still under way, so it wasn’t imported. Import it again once that’s done.",
 	},

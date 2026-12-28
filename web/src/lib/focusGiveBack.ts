@@ -1,18 +1,20 @@
-import { layersOpened } from "./overlayLayer";
+import { focusOpener, layersOpened } from "./overlayLayer";
 import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { focusAsByKeys } from "./lastPress";
 
 /**
- * The focus given back as a window, menu or question closes, by the seventeen
+ * The focus given back as a window, menu or question closes, by the twenty-one
  * closings that give it themselves rather than through their layer
  * (overlayLayer's restoreFocus): the inbox's phone sheet, a comment's card,
  * the move picker, a reply's "delete?" question, a database's filter pill and
  * advanced filter window, a property's type-change card, the "+" line menu,
  * a phone's drawer, the sign-out question, a files cell's add window, the
- * reaction picker, ⌘N's menu, a picture's alt text window, a table cell's
+ * reaction picker, ⌘N's menu, a picture's alt text window, a table's "+" and
+ * a row page's "+ 속성 추가" put away, a column menu's icon window, a table cell's
  * editor left by Tab (to the cell beside), a template's "기본으로 설정"
- * question answered (to its row's "⋯") and an account's password removed (to
- * the row's other button, its own gone with the password).
+ * question answered (to its row's "⋯"), an account's password removed (to
+ * the row's other button, its own gone with the password) and the question of
+ * who one is as a service's workspace is handed on (to the button it asked by).
  *
  * Each site keeps where the focus goes and when it may — judged site by site
  * (the comment beside each call) — and passes
@@ -65,6 +67,22 @@ export function giveFocusBack(back: FocusGiveBack): () => void {
     if (ring) { focusAsByKeys(place, options); return; }
     if (ring === false) options.focusVisible = false;
     place.focus(options);
+  });
+  return () => window.cancelAnimationFrame(frame);
+}
+
+/**
+ * focusOpener once the closing is painted, by the same rules: not where
+ * another window or menu opened meanwhile, which has the focus now
+ * (2026-11-25: a row's menu closed by Escape gave its title cell the focus
+ * after a right press at once had opened the next menu, and that menu's
+ * Escape went to the cell, the menu staying open), nor where the person moved
+ * it on since, nor where `when` says no then. Returns what cancels it.
+ */
+export function focusOpenerAfterPaint(control: Place, options?: FocusOptions, when?: () => boolean): () => void {
+  const opened = layersOpened(), asked = giveBackAsked();
+  const frame = window.requestAnimationFrame(() => {
+    if (layersOpened() === opened && when?.() !== false && !focusMovedSince(asked, control)) focusOpener(control, options);
   });
   return () => window.cancelAnimationFrame(frame);
 }

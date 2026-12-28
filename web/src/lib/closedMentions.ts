@@ -28,6 +28,11 @@ export function isClosedMentionText(text: string | undefined) {
   return allMarks(text, CLOSED_MENTION_MARK) || allMarks(text, MISSING_MENTION_MARK);
 }
 
+/** Whether a name is the closed mark alone: a page, a database or a teamspace the reader may not open, named in its place. */
+export function isClosedName(name: string | undefined) {
+  return name === CLOSED_MENTION_MARK;
+}
+
 /** Whether a mention's words are the marks of one nothing answers to. */
 export function isMissingMentionText(text: string | undefined) {
   return allMarks(text, MISSING_MENTION_MARK);

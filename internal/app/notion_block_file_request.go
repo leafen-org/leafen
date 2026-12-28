@@ -59,6 +59,16 @@ func normalizeNotionExternalMediaMutation(
 		if update && !notionMediaUpdateTaken(blockType, url) {
 			return "", nil, nil, notionMediaUpdateRefused(blockType, url)
 		}
+		if stringNotionBlockValue(current["url"]) != url {
+			size := notionBlockSizeOf(current).givenAnotherPicture(blockType, current)
+			if blockType == graphBlockTypeImage && size.sized() && graphPictureLeavesWidth(current) {
+				current["withinOwnSize"] = false
+			}
+			size.into(current)
+			// Its pixels were the last one's: a screen reads the new one's as it draws it.
+			delete(current, "pixelWidth")
+			delete(current, "pixelHeight")
+		}
 		clearNotionManagedFileContent(current)
 		delete(current, "name")
 		current["url"] = url

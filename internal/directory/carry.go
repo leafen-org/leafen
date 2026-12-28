@@ -12,7 +12,7 @@ import (
 
 // Carried is an organization as a service kept it in tables of its own,
 // before the family shared this one: the drive's, which hands it over once
-// (internal/drive/store).
+// (leafen-drive/drive/store).
 type Carried = store.Contents
 
 // CarriedUnit and CarriedSetting are its units and the settings set on them.

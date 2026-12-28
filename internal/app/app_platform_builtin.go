@@ -28,7 +28,7 @@ import (
 // installs one like any other, on a closed network too, and a newer
 // executable's version shows as an update. None is installed at first: the
 // office's editors, which Word, Excel, PowerPoint and Hangul files open in,
-// are the office's own and no app (internal/drive engine_packages.go).
+// are the office's own and no app (leafen-drive/drive engine_packages.go).
 
 //go:embed builtinapps
 var builtinAppFiles embed.FS

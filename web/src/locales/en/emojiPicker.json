@@ -102,6 +102,8 @@
       "hint": "Everyone in the workspace can use the emoji you add",
       "upload": "Upload an image",
       "name": "Emoji name",
+      "nameForm": "Capitals and symbols can’t be used, except - and _.",
+      "nameTaken": "Another emoji already uses this name.",
       "namePlaceholder": "happy-little-leaf",
       "cancel": "Cancel",
       "save": "Save",

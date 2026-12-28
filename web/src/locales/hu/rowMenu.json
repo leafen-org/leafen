@@ -66,6 +66,10 @@
     "exportsOff": "Az exportálást a szervezet vagy az oldal csapattere kikapcsolta.",
     "move": "Az oldal áthelyezéséhez teljes hozzáférés szükséges.",
     "moveAbove": "Az oldal áthelyezéséhez szerkesztési hozzáférés kell a felette lévő oldalhoz.",
+    "moveTeamspace": "Az oldal áthelyezéséhez szerkesztési hozzáférés kell a csapatteréhez.",
+    "moveSome": "Ezek közül néhánynak az áthelyezéséhez magasabb szintű hozzáférés kell: {{names}}",
+    "moveSomeMore_one": "Ezek közül néhánynak az áthelyezéséhez magasabb szintű hozzáférés kell: {{names}} és még {{count}}",
+    "moveSomeMore_other": "Ezek közül néhánynak az áthelyezéséhez magasabb szintű hozzáférés kell: {{names}} és még {{count}}",
     "trash": "Az oldal kukába helyezéséhez szerkesztési hozzáférés kell a felette lévő oldalhoz."
   },
   "customize": {

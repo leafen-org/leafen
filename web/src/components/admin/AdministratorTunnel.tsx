@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
+import { addressBrokenIn } from "@/components/remoteAccess/addressStepStatus";
 import { tunnelChangeMessage } from "@/components/remoteAccess/remoteAddressPrompt";
 import { tunnelFailureLine, tunnelHeld } from "@/components/remoteAccess/tunnelFailureLine";
 import { TunnelFailureDetails } from "@/components/remoteAccess/TunnelFailureDetails";
@@ -20,6 +21,8 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { serverComputerContext } from "@/lib/serverComputer";
 import { ReadFailed } from "../ReadFailed";
 import { QuickAddressNote } from "../remoteAccess/QuickAddressNote";
+import { AddressLiveNote } from "../remoteAccess/AddressLiveNote";
+import type { LiveConnections } from "@/lib/addressLive";
 import { AddressCertificateChoice, AddressCertificateState, addressCertificateOf, type AddressCertificate, type AddressCertificateStatus } from "./AdministratorTunnelCertificate";
 import { listed } from "@/lib/sentenceGap";
 
@@ -65,6 +68,8 @@ type TunnelStatus = AddressCertificateStatus & {
   /** Your own address: the port the server takes HTTPS on itself, and what it found there. */
   addressTlsPort?: number;
   addressCheck?: { names?: string[]; notAfter?: number; trusted: boolean; problem?: string };
+  /** How live connections go at the server's address, through a proxy that may stop WebSockets. */
+  liveConnections?: LiveConnections;
   /** Off: the outside addresses the server was opened at all the same, through a proxy or forward in front of it. */
   reachedFrom?: { origin: string; lastAt: string }[];
   /** The hosting platform the server knows it runs on, which serves it from outside while Leafen's own way is off. */
@@ -255,6 +260,11 @@ export function AdministratorTunnel({ session }: { session: Session }) {
     if (next === "off" && status && status.mode !== "off") void apply("off");
   }
 
+  // Read behind the screen: one that fails says nothing, the next is soon.
+  const readAgain = useCallback(() => {
+    if (!shown.current.busy) void request<TunnelStatus>("/admin/tunnel", { method: "GET" }, session).then((next) => { if (!shown.current.busy) setStatus(next); }, () => undefined);
+  }, [session]);
+  const given = status?.mode === "address" || status?.mode === "token";
   const localOnly = Boolean(status?.localOnly);
   const openedFrom = status?.reachedFrom?.[0]?.origin;
   // On a platform it knows, "off" is the platform's own address: the
@@ -352,6 +362,8 @@ export function AdministratorTunnel({ session }: { session: Session }) {
               date: status.addressCheck.notAfter ? displayDateTime(status.addressCheck.notAfter) : "" })}
         </p>
       ) : null}
+      <AddressLiveNote known={status?.liveConnections} ready={!given || Boolean(status?.addressCheck && !addressBrokenIn(status))}
+        className={styles.organizationMeta} onRead={readAgain} />
       {mode === "token" ? (
         <div className={styles.settingRows}>
           <SettingField title={t("tunnel.tokenField")}>

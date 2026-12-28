@@ -2,6 +2,8 @@ import { api } from "@/api";
 import { addLookedUpPeople, directoryPeopleCount } from "@/lib/peopleDirectory";
 import { setWorkspaceWorkdayCalendar } from "@/components/database/formulaWorkdays";
 import { withItsPictures } from "@/lib/outsidePictures";
+import type { PublicCardsRead } from "@/lib/publicCardPageContent";
+import { createPublicContentFollowing, type PublicContentFollowing, type PublicContentFollowSource } from "@/lib/publicContentFollow";
 import { takePublicFirstRead } from "@/lib/publicFirstRead";
 import {
   publicContentActions,
@@ -36,8 +38,25 @@ async function withItsPeople(read: Promise<PublicContentSnapshotResult>) {
   return snapshot;
 }
 
-export function createSharedPageContentService(token: string) {
+/** The changes of a source's pages as they are made, with the people and pictures they name known as a read's are. */
+function followingOf(source: PublicContentFollowSource): PublicContentFollowing {
+  const following = createPublicContentFollowing(source);
   return {
+    ...following,
+    follow: (pageId, marks, hear) => following.follow(pageId, marks, (change) => {
+      if (!change.read) hear(change);
+      else void withItsPeople(Promise.resolve(change.read)).then((read) => hear({ ...change, read }));
+    }),
+  };
+}
+
+export function createSharedPageContentService(token: string) {
+  const cards: PublicCardsRead = (pageIds, body) => withItsPictures(api.publicContentCards({
+    action: publicContentActions.cards, sourceKind: publicContentSourceKinds.share, token, pageIds, body,
+  }));
+  return {
+    cards,
+    ...followingOf({ sourceKind: publicContentSourceKinds.share, token }),
     check: (pageId: string, options: RequestOptions = {}) => (
       api.checkPublicContent({ action: publicContentActions.check, sourceKind: publicContentSourceKinds.share, token, pageId }, options)
     ),
@@ -63,6 +82,7 @@ export function createSharedPageContentService(token: string) {
 /** A view link's pages; secret is what it opens with, when made with one. */
 export function createViewLinkContentService(token: string, secret = "") {
   return {
+    ...followingOf({ sourceKind: publicContentSourceKinds.view, token, ...(secret ? { secret } : {}) }),
     check: (pageId: string, options: RequestOptions = {}) => (
       api.checkPublicContent({ action: publicContentActions.check, sourceKind: publicContentSourceKinds.view, token, pageId },
         { ...options, viewSecret: secret })
@@ -80,7 +100,12 @@ export function createViewLinkContentService(token: string, secret = "") {
 
 export function createPublicSiteContentService(siteSlug?: string) {
   const siteRoute = siteSlug ? { siteSlug } : {};
+  const cards: PublicCardsRead = (pageIds, body) => withItsPictures(api.publicContentCards({
+    action: publicContentActions.cards, sourceKind: publicContentSourceKinds.site, ...siteRoute, pageIds, body,
+  }));
   return {
+    cards,
+    ...followingOf({ sourceKind: publicContentSourceKinds.site, ...siteRoute }),
     check: (pageId: string, options: RequestOptions = {}) => (
       api.checkPublicContent({ action: publicContentActions.check, sourceKind: publicContentSourceKinds.site, ...siteRoute, pageId }, options)
     ),

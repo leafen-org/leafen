@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"errors"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -10,7 +11,10 @@ import (
 )
 
 // An event that goes with a mail, for its reader's calendar: a file Leafen
-// writes from what it is given (RFC 5545), so nothing else is in it.
+// writes from what it is given (RFC 5545), so nothing else is in it. With
+// someone who organizes it, it is an invitation (RFC 5546, RFC 6047): the
+// reader's calendar asks them to accept or decline, and tells the organizer by
+// mail of its own. Without, it is a date they may add.
 
 // MailEvent is an event for a calendar.
 type MailEvent struct {
@@ -24,6 +28,13 @@ type MailEvent struct {
 	Start, End string
 	// Cancelled takes it off the calendar.
 	Cancelled bool
+	// Asked is when it was asked for: a calendar goes by the latest asked for,
+	// whichever mail came last.
+	Asked time.Time
+	// Organizer is the person who invites its reader, as they read and answer
+	// them. With no address there is none, and it is a date from Name at the
+	// address the mail itself comes from.
+	Organizer Sender
 }
 
 var errMailEventTimes = errors.New("an event's start and end are both days (2026-12-24) or both times with their zone (2026-12-24T10:00:00+09:00), the end after the start")
@@ -68,34 +79,118 @@ func (event MailEvent) Check() error {
 	return err
 }
 
-// File is the event as a file that goes with a mail, as things stand at now.
-func (event MailEvent) File(now time.Time) (MailFile, error) {
+// Invites says whether the event, in a mail to an address, asks its reader to
+// accept: someone organizes it, and it isn't the reader themself.
+func (event MailEvent) Invites(to string) bool {
+	return event.Organizer.Address != "" && !strings.EqualFold(event.Organizer.Address, to)
+}
+
+// parts are what a mail from a server's address to a reader's carries the
+// event as: a file, and for an invitation the same beside the mail's words,
+// where a mail program that keeps a calendar looks for one. The file says no
+// method then, so it isn't taken for a second invitation.
+func (event MailEvent) parts(from Sender, to string) (beside *MailFile, file MailFile, err error) {
 	start, end, err := event.times()
 	if err != nil {
-		return MailFile{}, err
+		return nil, MailFile{}, err
 	}
+	invites := event.Invites(to)
 	method, status := "PUBLISH", "CONFIRMED"
-	if event.Cancelled {
+	switch {
+	case event.Cancelled:
 		method, status = "CANCEL", "CANCELLED"
+	case invites:
+		method = "REQUEST"
 	}
 	lines := []string{
 		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Leafen//Leafen//EN", "METHOD:" + method, "BEGIN:VEVENT",
 		"UID:" + calendarText(event.UID),
-		"DTSTAMP:" + now.UTC().Format("20060102T150405Z"),
-		// A later one takes the place of the one before.
-		"SEQUENCE:" + strconv.FormatInt(max(now.Unix()-calendarSequenceFrom, 0), 10),
+		"DTSTAMP:" + event.Asked.UTC().Format("20060102T150405Z"),
+		"SEQUENCE:" + strconv.FormatInt(event.revision(), 10),
 		"DTSTART" + start, "DTEND" + end,
 		"SUMMARY:" + calendarText(event.Title),
 	}
 	if event.Place != "" {
 		lines = append(lines, "LOCATION:"+calendarText(event.Place))
 	}
+	lines = append(lines, event.people(from, to)...)
 	lines = append(lines, "STATUS:"+status, "END:VEVENT", "END:VCALENDAR")
 	var out strings.Builder
 	for _, line := range lines {
 		out.WriteString(foldedCalendarLine(line))
 	}
-	return MailFile{Name: "event.ics", Type: "text/calendar; charset=UTF-8; method=" + method, Data: []byte(out.String())}, nil
+	file = MailFile{Name: "event.ics", Type: "text/calendar; charset=UTF-8; method=" + method, Data: []byte(out.String())}
+	if invites {
+		beside = &MailFile{Type: file.Type, Data: file.Data}
+		file.Type = "text/calendar; charset=UTF-8"
+	}
+	return beside, file, nil
+}
+
+// people are the event's organizer and, in an invitation, its one attendee,
+// the reader: no one else's address is in it.
+func (event MailEvent) people(from Sender, to string) []string {
+	by, behalf := event.Organizer, ""
+	if by.Address == "" {
+		by.Address = from.Address
+	} else if from.Address != "" && !strings.EqualFold(from.Address, by.Address) {
+		// Sent for them by the server: answers still go to the organizer.
+		behalf = `;SENT-BY="` + calendarAddress(from.Address) + `"`
+	}
+	if by.Address == "" {
+		return nil
+	}
+	named := ""
+	if name := calendarQuoted(by.Name); name != "" {
+		named = `;CN="` + name + `"`
+	}
+	lines := []string{"ORGANIZER" + named + behalf + ":" + calendarAddress(by.Address)}
+	switch {
+	case !event.Invites(to):
+	case event.Cancelled:
+		lines = append(lines, "ATTENDEE:"+calendarAddress(to))
+	default:
+		lines = append(lines, "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:"+calendarAddress(to))
+	}
+	return lines
+}
+
+// calendarQuoted is a name as a calendar's quoted value has it: no mark ends
+// it, and it is on one line.
+func calendarQuoted(name string) string {
+	return strings.TrimSpace(strings.Map(func(letter rune) rune {
+		switch {
+		case letter == '"':
+			return '\''
+		case unicode.IsControl(letter):
+			return ' '
+		}
+		return letter
+	}, strings.ToValidUTF8(name, "")))
+}
+
+// calendarAddress is a mail address as a calendar names a person (RFC 6068):
+// what would mean something else there is written by its number.
+func calendarAddress(address string) string {
+	escaped := func(part string) string {
+		return strings.NewReplacer("&", "%26", "=", "%3D", "@", "%40", ":", "%3A").Replace(url.PathEscape(part))
+	}
+	at := strings.LastIndexByte(address, '@')
+	if at < 0 {
+		return "mailto:" + escaped(address)
+	}
+	return "mailto:" + escaped(address[:at]) + "@" + escaped(address[at+1:])
+}
+
+// revision is the event's number, by which a later one takes the place of the
+// one before: two a second, so what is cancelled in the second it was made is
+// cancelled (RFC 5546 2.1.4).
+func (event MailEvent) revision() int64 {
+	number := 2 * max(event.Asked.Unix()-calendarSequenceFrom, 0)
+	if event.Cancelled {
+		number++
+	}
+	return number
 }
 
 // calendarSequenceFrom is what an event's numbers count from: 2026 began.

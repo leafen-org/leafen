@@ -102,6 +102,8 @@
       "hint": "Magagamit ng lahat sa workspace ang idaragdag mong emoji",
       "upload": "Mag-upload ng larawan",
       "name": "Pangalan ng emoji",
+      "nameForm": "Hindi puwedeng gumamit ng malaking titik at simbolo, maliban sa - at _.",
+      "nameTaken": "May ibang emoji na gumagamit ng pangalang ito.",
       "namePlaceholder": "masayang-munting-dahon",
       "cancel": "Kanselahin",
       "save": "I-save",

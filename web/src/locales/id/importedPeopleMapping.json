@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}} nilai",
   "usageMentions_other": "{{count}} sebutan",
-  "usageRecords": "di halaman, komentar, atau reaksi buatannya",
+  "usageRecords": "Membuat halaman, komentar, atau reaksi",
   "place": "di “{{title}}”",
   "apply": "Terapkan pemetaan",
   "applying": "Menerapkan…",

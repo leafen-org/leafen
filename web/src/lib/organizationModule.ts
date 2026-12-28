@@ -89,8 +89,6 @@ export type OrganizationEnterprisePanelProps = {
 /** The server management page's single sign-on section (ServerSSOSection). */
 export type ServerSSOSectionProps = {
   session: Session;
-  /** The part asked for (domains, saml, scim), brought into sight. */
-  part?: string;
   /** Opens a connection's managed people on the page. */
   onOpenManagedPeople?(connectionId: string): void;
 };

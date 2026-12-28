@@ -70,6 +70,9 @@ type blockMovePlacement struct {
 	// Roots are the blocks a move of several takes, in the order they land
 	// (block_move_roots.go).
 	Roots []string `json:"roots,omitempty"`
+	// Carried are those of a copy's that stand inside another block where they
+	// go, whose copies keep their names (block_copy_roots_names.go).
+	Carried []string `json:"carried,omitempty"`
 	// Before is, for each of them leaving a link where it stood, the block
 	// before it there as it was taken, "" for none (blockMoveDepartureSpot).
 	Before map[string]string `json:"before,omitempty"`

@@ -3,6 +3,8 @@ import "@/lib/packagedPageFrames";
 import "@/lib/fetchDeadlineInstall";
 // Tab named as Tab in every engine (shared-web tabKeyNamed.ts).
 import "../../shared-web/src/tabKeyNamed";
+// An input method's Escape leaves a search field its words (shared-web searchWordsKept.ts).
+import "../../shared-web/src/searchWordsKept";
 // What is typed goes where it is written, never into a frame that takes the focus (shared-web typingKept.ts).
 import "../../shared-web/src/typingKept";
 import { StrictMode, type ReactNode } from "react";
@@ -41,12 +43,12 @@ import { watchPointerMoves } from "@/lib/pointerHover";
 import { watchTypingFade } from "@/lib/typingFade";
 import { startEachInputFresh } from "@/lib/inputUpdateCount";
 import { watchFocusThroughWaits } from "@/lib/focusThroughWaits";
+import { watchPressesThatTypeNext } from "@/lib/heldFromPress";
 import { watchPressesBehindHeldTyping } from "@/lib/pressBehindHeldTyping";
-import { tellHomeGround } from "@/lib/windowTab";
+import { tellHomeGround, tellHomeServer } from "@/lib/windowTab";
 import { watchSwitchTurns } from "@/lib/switchTurns";
 import { scrollWindowScreensByKeys } from "@/lib/windowScreenKeys";
 import { watchWebKitPressFocus } from "@/lib/webkitPressFocus";
-import { followDesktopMenuKeys } from "@/lib/desktopMenuKeys";
 import { settleViewportKeys } from "@/lib/iosViewport";
 import { watchSoftKeyboard } from "@/lib/softKeyboard";
 import { watchKeyboardDownEndsEditing } from "@/lib/keyboardDownEndsEditing";
@@ -58,10 +60,12 @@ import { appWindowAccount, rememberAppWindowAccount } from "@/lib/appWindowAccou
 import { absorbRemoteSignOutAddress, checkRemoteSignOutRequest, signOutAhead, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
 import { openHandedAccount } from "@/lib/serverAccounts";
 import { forwardOldPageAddress } from "@/lib/router";
+import { startQuickSearchAtPlace } from "@/lib/quickSearchPlace";
 import { isQuickSearchWindow, markQuickSearchWindow, quickSearchWithoutSearch } from "@/lib/quickSearchWindow";
 import { applyContrast, followContrastChanges, getContrastPref } from "@/lib/contrast";
 import { applyTheme, followThemeChanges, getThemePref } from "@/lib/theme";
 import { markScreenKind } from "@/lib/screenKind";
+import { markScrollbarRoom } from "@/lib/scrollbarRoom";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import { startPublicEntry } from "@/components/publicEntryScreens";
 import App, { preloadSignedIn } from "./App";
@@ -70,6 +74,7 @@ import "./app/globals.css";
 import "./app/dateDays.css";
 import "./app/sidePanels.css";
 import "./app/darkTip.css";
+import "./app/linkBox.css";
 import "./app/olderInk.css";
 import "./app/buttonPress.css";
 import "./app/numberFields.css";
@@ -88,6 +93,7 @@ import "./styles.css";
 import "./app/print.css";
 
 markQuickSearchWindow();
+startQuickSearchAtPlace();
 // The device values a tab brought from the server's earlier address, before anything is drawn.
 takeCarriedDeviceValues();
 applyTheme(getThemePref());
@@ -96,13 +102,17 @@ applyContrast(getContrastPref());
 followContrastChanges();
 // The body says from the start whether this is a touch screen and a phone.
 markScreenKind();
+// And whether its scrollbars lie over what they scroll.
+markScrollbarRoom();
 startLocalBundleFreshnessWatch();
 // Letters that come fast all reach their fields.
 startEachInputFresh();
 // A press waits behind the words typed before it, still on their way to their place.
 watchPressesBehindHeldTyping();
+watchPressesThatTypeNext();
 // Home goes on into this page where it is the window's own, under the row of tabs.
 tellHomeGround();
+tellHomeServer();
 
 const rootElement = document.getElementById("root");
 
@@ -312,7 +322,6 @@ watchFocusThroughWaits();
 watchSwitchTurns();
 scrollWindowScreensByKeys();
 watchWebKitPressFocus();
-followDesktopMenuKeys();
 settleViewportKeys();
 watchSoftKeyboard();
 watchKeyboardDownEndsEditing();

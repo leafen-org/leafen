@@ -92,7 +92,7 @@ func (renderer *workspaceExportRenderer) coverHref(cover string) string {
 	if cover == "" {
 		return ""
 	}
-	if href := renderer.fileHref(cover, graphBlockTypeImage); href != "" {
+	if href := renderer.pictureHref(cover, renderer.folder, false); href != "" {
 		return href
 	}
 	if name, draw, drawn := workspaceExportDrawnCover(cover); drawn {

@@ -96,6 +96,10 @@ type appSchemaWriter struct {
 // and constraints.
 var appSchemaNames = map[reflect.Type]string{reflect.TypeOf(outbound.Provider{}): "OAuth"}
 
+// appSchemaElsewhere are the fields of those types a page plugin's manifest
+// doesn't take (appNetworkProblems): the apps' own manifest has them.
+var appSchemaElsewhere = map[string]bool{"OAuth.client": true}
+
 func appSchemaName(kind reflect.Type) string {
 	if name, own := appSchemaNames[kind]; own {
 		return name
@@ -142,9 +146,9 @@ func (writer *appSchemaWriter) object(kind reflect.Type) {
 	properties, required := map[string]any{}, []string{}
 	for index := 0; index < kind.NumField(); index++ {
 		field := kind.Field(index)
-		jsonName, optional := appJSONField(field)
+		jsonName, optional := appSchemaField(name, field)
 		if jsonName == "-" {
-			// What Leafen keeps beside the manifest, never written in it.
+			// What Leafen keeps beside the manifest, never written in it, and what is another's.
 			continue
 		}
 		path := name + "." + jsonName
@@ -158,6 +162,16 @@ func (writer *appSchemaWriter) object(kind reflect.Type) {
 		definition["required"] = required
 	}
 	writer.defs[name] = definition
+}
+
+// appSchemaField is a field of one of the manifest's structures as it is
+// written there, "-" for one that isn't.
+func appSchemaField(of string, field reflect.StructField) (string, bool) {
+	name, optional := appJSONField(field)
+	if appSchemaElsewhere[of+"."+name] {
+		return "-", false
+	}
+	return name, optional
 }
 
 func appJSONField(field reflect.StructField) (string, bool) {
@@ -238,7 +252,7 @@ func (writer *appSchemaWriter) typescript() []byte {
 		}
 		for index := 0; index < kind.NumField(); index++ {
 			field := kind.Field(index)
-			jsonName, _ := appJSONField(field)
+			jsonName, _ := appSchemaField(name, field)
 			if jsonName == "-" {
 				continue
 			}

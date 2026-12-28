@@ -26,6 +26,7 @@ import { resolveAuthenticatedProductRoute } from "./authenticatedProductRouteMod
 import { PageNoAccess, PageNotFound, PageProblemPending } from "./PageNoAccess";
 import { useLeavingPage } from "./useLeavingPage";
 import { rowPageTakenAway } from "@/lib/keptRowPage";
+import { pageBecameRow } from "@/lib/pageBecomingRow";
 import { databaseAloneOn } from "@/lib/pagesOutsideList";
 import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 import { PAGES_PLACES, rootPagesPath } from "@/lib/pagesAddressSpace.mjs";
@@ -312,8 +313,10 @@ export function AuthenticatedProductRoute({
       ? <PageProblem pageId={pageId} placeWord={placeWord} account={account ?? ""} onAddAccount={onAddAccount} onRequestAccess={onRequestAccess}
         onKnown={onPageProblem} onReadList={onReadPageList} onReadPage={onReadPage} listCurrent={pageListCurrent?.(pageId)} />
       : <RouteProblem kind="not-found" />;
-    // A page open here and taken away is no row shared on its own to try first, nor one whose database the address opens alone.
-    content = sharedRowView && !(pageId && (pageListCurrent?.(pageId) || databaseAloneOn(pageId))) ? sharedRowView(problem) : problem;
+    // A page open here and taken away is no row shared on its own to try first, nor one whose database the address opens
+    // alone, which may be all they have of it: read first (PageProblem's onReadPage), it opens as a row once it is one.
+    const databaseAlone = pageId && databaseAloneOn(pageId) && !pageBecameRow(pageId);
+    content = sharedRowView && !(pageId && (pageListCurrent?.(pageId) || databaseAlone)) ? sharedRowView(problem) : problem;
   }
   else content = <RouteProblem kind="invalid" />;
 

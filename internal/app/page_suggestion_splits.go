@@ -276,7 +276,7 @@ func (p *pocketBaseYgoPersistence) resolveSplitSuggestion(
 	authorization := commentAuthorization{}
 	row, body := storedComment{}, suggestionThreadBody{}
 	anchorID, splitID, joining, splitThere := "", "", false, false
-	join := suggestionSplitJoin{}
+	join, past := suggestionSplitJoin{}, &suggestionPast{}
 	hooks := contentGraphMutationHooks{
 		AllowBlockUpdateBeforeDelete: true,
 		Authorize: func(txApp core.App) (pageAuthorization, error) {
@@ -310,6 +310,7 @@ func (p *pocketBaseYgoPersistence) resolveSplitSuggestion(
 			if anchorID == "" {
 				return next, errNoSuggestedBlocks
 			}
+			past = &suggestionPast{Accepted: accept}
 			// Accepted, or with the block after the break gone, the block
 			// before it stays where it is, as it is; rejected, the two join.
 			if _, splitThere = metadata[splitID]; !accept && splitThere {
@@ -319,14 +320,19 @@ func (p *pocketBaseYgoPersistence) resolveSplitSuggestion(
 					return next, err
 				}
 				next.Operations = append(next.Operations, operations...)
-				return next, nil
+				past.Joined = &suggestionPastJoin{FirstID: anchorID, SecondID: splitID, KeptID: join.kept}
+				return next, past.keep(txApp, pageID, doc, metadata, operations, anchorID, splitID)
 			}
 			anchor, err := suggestionSplitJoinBlock(anchorID, metadata[anchorID].ParentID, nil, metadata[anchorID])
 			if err != nil {
 				return next, err
 			}
 			next.Operations = append(next.Operations, graphOperation{Kind: graphOperationKindUpsertBlock, Block: anchor})
-			return next, nil
+			settled := []string{anchorID}
+			if splitThere {
+				settled = append(settled, splitID)
+			}
+			return next, past.keep(txApp, pageID, doc, metadata, next.Operations, settled...)
 		},
 		// The block that goes gives its text back before it goes, so its
 		// removal has no text left to clear; the suggestion's text goes with
@@ -352,8 +358,11 @@ func (p *pocketBaseYgoPersistence) resolveSplitSuggestion(
 			if err := setStructuralBlockSplit(txApp, doc, page.Workspace.OwnerID, pageID, marked, mark, markBlock); err != nil {
 				return err
 			}
-			var err error
-			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, accept)
+			err := past.settled(doc)
+			if err != nil {
+				return err
+			}
+			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, past)
 			return err
 		},
 	}

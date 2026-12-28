@@ -246,7 +246,7 @@ export function SlashMenu({
     wrap: "throughNone", beside: (def) => Boolean(def.pageIn) });
   // Escape or a press outside closes it, but while "페이지 위치:" has the keys.
   const slashRef = useRef<HTMLDivElement>(null);
-  const { atCaret, place, fixedStyle } = useSlashMenuPlace(slashRef, stripped ? undefined : anchor, { phone, templateMode,
+  const { atCaret, place, fixedStyle, footless, nameless } = useSlashMenuPlace(slashRef, stripped ? undefined : anchor, { phone, templateMode,
     dismiss: () => { if (!pageInShown.current) onClose(); }, keys: pickerState });
   // Its rows fade at the edges they scroll on past.
   useEdgeFade(listRef, listedItems);
@@ -332,6 +332,7 @@ export function SlashMenu({
         data-slash-owner-block-id={ownerBlockId}
         data-moved-by={pickerState.moved ?? undefined}
         data-filtered={query ? "true" : undefined}
+        data-empty={!templateMode && visibleItems.length === 0 ? "true" : undefined}
         data-template-slash-menu={templateMode ? "true" : undefined}
         data-phone-insert={phone ? "" : undefined}
         onMouseDown={(e) => e.preventDefault()}
@@ -348,7 +349,7 @@ export function SlashMenu({
         >
           {list}
         </div>
-        {templateMode || phone ? null : (
+        {templateMode || phone || (footless && visibleItems.length > 0) ? null : (
           <button type="button" className={styles.slashFooter} tabIndex={-1} aria-hidden="true" data-slash-close
             onClick={() => onClose()}>
             <span className={styles.slashFooterRow}>
@@ -361,7 +362,7 @@ export function SlashMenu({
     </>
   );
 
-  // Empty, the menu shows only its close row; the finding is said aloud
+  // Empty, the menu shows only its close row, chosen as Enter then closes it; the finding is said aloud
   // (the template menu, without that row, still shows it).
   if (visibleItems.length === 0) {
     const menu = frame(
@@ -400,7 +401,7 @@ export function SlashMenu({
             aria-label={section.label ? undefined : t("slashMenu:blockCommands")}
           >
             {section.label ? (
-              <div id={sectionId} className={styles.slashLabel} data-phone-insert-label={phone ? "" : undefined}>
+              <div id={sectionId} className={nameless ? styles.srOnly : styles.slashLabel} data-phone-insert-label={phone ? "" : undefined}>
                 {section.label}
               </div>
             ) : null}

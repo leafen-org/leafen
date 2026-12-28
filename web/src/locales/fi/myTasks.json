@@ -8,7 +8,7 @@
   "taskSources": "Tehtävälähteet",
   "newPersonalTaskDatabase": "Uusi yksityinen tehtävätietokanta",
   "missingTasks": "Etkö näe tehtäviäsi?",
-  "missingTasksHelp": "Vain tehtävätietokannat voivat olla lähteinä. Valitse tietokannan kohdasta Näkymän asetukset Rakenne ja lähde › Muunna › ”Muunna tehtävätietokannaksi” ja aseta itsesi tehtävän vastuuhenkilöksi.",
+  "missingTasksHelp": "Vain tehtävätietokannat voivat olla lähteinä. Valitse tietokannan kohdasta Näkymän asetukset Rakenne ja lähde → Muunna → ”Muunna tehtävätietokannaksi” ja aseta itsesi tehtävän vastuuhenkilöksi.",
   "dueDate": "Eräpäivä",
   "status": "Tila",
   "group": {

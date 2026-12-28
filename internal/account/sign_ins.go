@@ -82,7 +82,10 @@ type SignIn struct {
 	// Count how many there were.
 	First, Last time.Time
 	Count       int
-	Client      Client
+	// Used, in Checks.SignInDays alone, is when a sign-in from the device was
+	// last used, on the line of the day that was; zero on any other's.
+	Used   time.Time
+	Client Client
 	// Device names the device as the server's screens do ("macOS ·
 	// Chrome", "macOS · Leafen app"), "" for one its user agent doesn't say.
 	Device string
@@ -91,6 +94,14 @@ type SignIn struct {
 	// country of IP, "" where it has none known. All three are "" for a
 	// key's request.
 	UserAgent, IP, Country string
+}
+
+// Latest is the last there is of the device on the line: a sign-in, or a use.
+func (one SignIn) Latest() time.Time {
+	if one.Used.After(one.Last) {
+		return one.Used
+	}
+	return one.Last
 }
 
 // Session is a sign-in that keeps its person signed in now: a browser's,

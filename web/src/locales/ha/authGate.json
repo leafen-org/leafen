@@ -22,7 +22,8 @@
     "wiki": "Ana canza shafin da wannan hanyar haɗin gayyatar baƙo ke rabawa zuwa wiki ko daga wiki, don haka ba za ku iya shiga yanzu ba. Ba a yi amfani da hanyar ba: ku sake buɗe ta idan an gama.",
     "other": "Shafin da wannan hanyar haɗin gayyatar baƙo ke rabawa yana cikin wani canji, don haka ba za ku iya shiga yanzu ba. Ba a yi amfani da hanyar ba: ku sake buɗe ta idan an gama.",
     "movingBack": "Tubalan da aka matsar tsakanin wani shafi da wannan hanyar haɗin gayyatar baƙo ke rabawa da wani shafi dabam sun makale a hanyar komawa, don haka ba za ku iya shiga yanzu ba. Ba a yi amfani da hanyar haɗin ba. Sabar tana sake gwadawa duk bayan minti 5, don haka ku sake buɗe ta daga baya; idan ta ci gaba da haka, ku gaya wa wanda ya aiko ta.",
-    "workspaceMovingBack": "Wani shafi da wannan hanyar haɗin gayyatar baƙo ke rabawa ya makale a hanyar komawa daga wani wurin aiki, don haka ba za ku iya shiga yanzu ba. Ba a yi amfani da hanyar haɗin ba. Sabar tana sake gwadawa duk bayan minti 5, don haka ku sake buɗe ta daga baya; idan ta ci gaba da haka, ku gaya wa wanda ya aiko ta."
+    "workspaceMovingBack": "Wani shafi da wannan hanyar haɗin gayyatar baƙo ke rabawa ya makale a hanyar komawa daga wani wurin aiki, don haka ba za ku iya shiga yanzu ba. Ba a yi amfani da hanyar haɗin ba. Sabar tana sake gwadawa duk bayan minti 5, don haka ku sake buɗe ta daga baya; idan ta ci gaba da haka, ku gaya wa wanda ya aiko ta.",
+    "databaseMovingBack": "Rumbun bayanai da aka matsar tsakanin shafin da wannan hanyar haɗin gayyatar baƙo ke rabawa da wani shafi ya makale a hanyar komawa, don haka ba za ku iya shiga a yanzu ba. Ba a yi amfani da hanyar haɗin ba. Sabar tana sake gwadawa duk bayan minti 5, don haka ku sake buɗe ta daga baya; idan ya ci gaba a haka, ku sanar da mutumin da ya aiko muku."
   },
   "nameInvitationUsed": "An riga an yi amfani da wannan gayyata. Ku nemi sabuwar gayyata daga wanda ya gayyace ku.",
   "nameInvitationWithdrawn": "An janye wannan gayyata. Ku nemi sabuwar gayyata daga wanda ya gayyace ku.",
@@ -315,6 +316,7 @@
   "invitationTitle": "An gayyace ku",
   "invitationLeadBy": "{{inviter}} na neman ku shiga {{place}}.",
   "invitationLeadPageBy": "An gayyace ku zuwa shafin {{place}} daga {{inviter}}.",
+  "invitationLeadSharedBy": "An raba {{place}} da ku a cikin {{service}} ta hannun {{inviter}}.",
   "invitationLeadTo": "Gayyata daga {{place}}.",
   "invitationBody": "Ku zaɓi suna, shi ke nan kun shiga.",
   "invitationBodyAsks": "Ku zaɓi suna, sannan ku nemi shiga wannan wurin aiki.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Sabar tana da adireshin jama'a, don haka wayarku ma za ta iya buɗe ta.",
   "signedInLink": {
     "invitationTitle": "Wannan gayyata tana ƙirƙirar sabon asusu",
+    "invitationOverTitle": "Ba a iya amfani da wannan gayyatar ba",
     "guestLinkTitle": "Wannan hanyar haɗin gayyatar baƙo ce",
     "guestLinkNotTaken": "Ba a iya amfani da wannan hanyar haɗin gayyatar baƙo da {{account}} ba. Ku sake buɗe ta, kuma idan har yanzu ba ta aiki, ku gaya wa wanda ya aiko ta.",
     "invitationBodyFor": "Gayyata ce da aka aika wa {{invited}} don ƙirƙirar asusu da shiga. An riga an shiga wannan burauzar da {{account}}, don haka ba a yi amfani da ita a nan ba. Ku buɗe ta a na'urar wanda aka gayyata, ko a wata burauza ko a tagar sirri.",

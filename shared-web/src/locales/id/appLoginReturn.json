@@ -1,0 +1,18 @@
+{
+  "title": "Hubungkan ke server ini?",
+  "body": "Server ini akan dapat menggunakan akun yang baru saja Anda gunakan untuk masuk.",
+  "help": "Hubungkan hanya jika Anda yang memulai login ini di server itu, dalam aplikasi Leafen di komputer ini. Jika bukan, pilih Batalkan. Leafen tidak akan bertanya tentang server ini lagi di komputer ini.",
+  "connect": "Hubungkan",
+  "cancel": "Batalkan",
+  "doneTitle": "Anda dapat kembali ke Leafen",
+  "doneBody": "{account} terhubung ke {app}.",
+  "doneUnnamed": "Akun Anda terhubung ke {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Kembali ke Leafen untuk memilih akun",
+  "heldBody": "Anda masuk sebagai {account}, tetapi {app} terhubung ke akun lain. Pilih di Leafen akun mana yang digunakannya.",
+  "heldUnnamed": "Anda masuk ke akun yang berbeda dari akun yang terhubung ke {app}. Pilih di Leafen akun mana yang digunakannya.",
+  "failedTitle": "Tidak terhubung",
+  "failedBody": "Kembali ke Leafen untuk melihat alasannya.",
+  "canceledTitle": "Dibatalkan",
+  "canceledBody": "Tidak ada hal baru yang dihubungkan. Anda dapat menutup halaman ini."
+}

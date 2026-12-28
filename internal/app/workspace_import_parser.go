@@ -45,6 +45,8 @@ type workspaceImportStagedItem struct {
 	Operation    *graphOperation `json:"operation,omitempty"`
 	// PropertyDeletedAt keeps an imported property in Deleted properties.
 	PropertyDeletedAt *string `json:"propertyDeletedAt,omitempty"`
+	// PropertyUndone keeps it there unlisted, its making undone.
+	PropertyUndone bool `json:"propertyUndone,omitempty"`
 	// WikiSource names the Owner and Verification properties of an imported
 	// data source that was a wiki's.
 	WikiSource *workspaceImportStagedWikiSource `json:"wikiSource,omitempty"`

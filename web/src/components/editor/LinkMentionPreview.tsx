@@ -45,10 +45,9 @@ export function LinkMentionPreview() {
       && Boolean(cardRef.current?.contains(target) || menuRef.current?.contains(target));
     const hide = () => { window.clearTimeout(showTimer); window.clearTimeout(hideTimer); setShown(null); setMenu(null); };
     function over(event: MouseEvent) {
-      // A tap brings no card: a touch screen has no pointer to rest (mouseBringsTips).
-      if (!mouseBringsTips()) return;
       if (inside(event.target)) { window.clearTimeout(hideTimer); return; }
-      const mention = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>(MENTION) : null;
+      // Neither a tap nor a drag brings a card (mouseBringsTips).
+      const mention = mouseBringsTips(event) && event.target instanceof Element ? event.target.closest<HTMLAnchorElement>(MENTION) : null;
       if (!mention) {
         window.clearTimeout(showTimer);
         if (live.current.shown && !live.current.menu) {

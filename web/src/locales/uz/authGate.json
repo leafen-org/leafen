@@ -22,7 +22,8 @@
     "wiki": "Bu mehmon taklif havolasi ulashadigan sahifa vikiga aylantirilmoqda yoki vikidan qaytarilmoqda, shuning uchun hozir kira olmaysiz. Havola ishlatilmadi: bu tugagach, uni yana oching.",
     "other": "Bu mehmon taklif havolasi ulashadigan sahifada boshqa o‘zgarish ketmoqda, shuning uchun hozir kira olmaysiz. Havola ishlatilmadi: bu tugagach, uni yana oching.",
     "movingBack": "Bu mehmon taklif havolasi ulashgan sahifa bilan boshqa sahifa o‘rtasida ko‘chirilgan bloklar orqaga qaytishda qotib qolgan, shuning uchun hozircha kira olmaysiz. Havola ishlatilmadi. Server har 5 daqiqada qayta urinadi, uni keyinroq yana oching; shunday qolaversa, uni yuborgan odamga ayting.",
-    "workspaceMovingBack": "Bu mehmon taklif havolasi ulashgan sahifa boshqa ish maydonidan qaytishda qotib qolgan, shuning uchun hozircha kira olmaysiz. Havola ishlatilmadi. Server har 5 daqiqada qayta urinadi, uni keyinroq yana oching; shunday qolaversa, uni yuborgan odamga ayting."
+    "workspaceMovingBack": "Bu mehmon taklif havolasi ulashgan sahifa boshqa ish maydonidan qaytishda qotib qolgan, shuning uchun hozircha kira olmaysiz. Havola ishlatilmadi. Server har 5 daqiqada qayta urinadi, uni keyinroq yana oching; shunday qolaversa, uni yuborgan odamga ayting.",
+    "databaseMovingBack": "Bu mehmon taklif havolasi ulashadigan sahifa bilan boshqa sahifa o‘rtasida ko‘chirilgan ma’lumotlar bazasi orqaga qaytishda qotib qolgan, shuning uchun hozir kira olmaysiz. Havola ishlatilmadi. Server har 5 daqiqada qayta urinadi, shuning uchun havolani keyinroq yana oching; shunday qolaversa, uni yuborgan odamga ayting."
   },
   "nameInvitationUsed": "Bu taklif allaqachon ishlatilgan. Sizni taklif qilgan odamdan yangisini so‘rang.",
   "nameInvitationWithdrawn": "Bu taklif bekor qilingan. Sizni taklif qilgan odamdan yangisini so‘rang.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Sizga taklif bor",
   "invitationLeadBy": "{{inviter}} sizni {{place}}ga qo‘shilishga taklif qildi.",
   "invitationLeadPageBy": "{{inviter}} sizni {{place}} sahifasiga taklif qildi.",
+  "invitationLeadSharedBy": "{{inviter}} {{service}} ichida sizga {{place}} ulashdi.",
   "invitationLeadTo": "{{place}}dan kelgan taklif.",
   "invitationBody": "Ism tanlang — tayyor.",
   "invitationBodyAsks": "Ism tanlang, so‘ng bu ish maydoniga qo‘shilishni so‘rang.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Serverning ochiq manzili bor, shuning uchun telefoningiz ham uni ocha oladi.",
   "signedInLink": {
     "invitationTitle": "Bu taklif yangi hisob yaratadi",
+    "invitationOverTitle": "Bu taklifdan foydalanib bo‘lmaydi",
     "guestLinkTitle": "Bu mehmon taklif havolasi",
     "guestLinkNotTaken": "{{account}} bu mehmon taklif havolasini qabul qila olmadi. Uni qayta oching; agar hali ham ishlamasa, yuborgan odamga xabar bering.",
     "invitationBodyFor": "Bu — {{invited}} uchun yuborilgan hisob yaratish va qo‘shilish taklifi. Bu brauzerda {{account}} sifatida tizimga kirilgan, shuning uchun taklif bu yerda ishlatilmadi. Uni taklif qilingan odamning qurilmasida, boshqa brauzerda yoki maxfiy oynada oching.",

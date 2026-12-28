@@ -4,6 +4,7 @@ import { isGuestMFARequired } from "@/lib/guestMFARequired";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { StandaloneRowPageScreen as StandaloneRowPage } from "../database/standaloneRowPageScreen";
 import type { Page, Session } from "@/types";
+import { PageMoveAllowed } from "../page/PageMoveAllowed";
 import { GuestMFARequired } from "./GuestMFARequired";
 import { WikiPageMenu, type WikiPageMenuActions } from "./WikiPageMenu";
 
@@ -13,7 +14,7 @@ const MoveToDialog = lazyScreen(() => import("../MoveToDialog").then(({ MoveToDi
  * A page of a wiki is its wiki database's page: it opens with the wiki's
  * properties and its body, as a database page does, and its "⋯" is the
  * page menu (WikiPageMenu);
- * Cmd/Ctrl+Shift+P opens its "옮기기". Its "업데이트와
+ * Cmd/Ctrl+Shift+P opens its "옮기기", where that isn't dimmed. Its "업데이트와
  * 애널리틱스" docks the updates beside it, the same panel its bar's edit time
  * opens. Its graph and
  * room are its database page's body's, the page's one room (lib/pageDrawnAsRow.ts).
@@ -36,10 +37,12 @@ export function WikiPageView({ page, pages, session, organizationId, favorite, o
             canEdit={canEdit} suggesting={suggesting} style={style} onOpenUpdatesPanel={openUpdates} onClose={close} />
         )}
         pageMove={onPageChange ? (anchor, close) => (
-          <Suspense fallback={null}>
-            <MoveToDialog pageId={page.id} pages={pages} session={session} anchor={anchor} anchorGap={0}
-              onClose={close} onPageChange={onPageChange} onStatus={menu.onStatus} />
-          </Suspense>
+          <PageMoveAllowed page={page} onKept={close}>
+            <Suspense fallback={null}>
+              <MoveToDialog pageId={page.id} pages={pages} session={session} anchor={anchor} anchorGap={0}
+                onClose={close} onPageChange={onPageChange} onStatus={menu.onStatus} />
+            </Suspense>
+          </PageMoveAllowed>
         ) : undefined} />
     </Suspense>
   );

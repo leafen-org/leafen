@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Ezt a beszélgetést időközben máshol törölték, ezért az éppen írt válaszodat átvittük az oldal „Megjegyzés hozzáadása” mezőjébe.",
     "resolvedMeanwhile": "Ezt a beszélgetést időközben máshol már lezárták.",
     "reopenedMeanwhile": "Ezt a beszélgetést időközben máshol már újranyitották.",
+    "changedMeanwhile": "Ezt a megjegyzést időközben máshol módosították, ezért úgy marad, ahogy van.",
+    "deletedStays": "A törölt megjegyzés nem állítható vissza.",
+    "settlingStays": "Az oldal vagy ez a beszélgetés időközben megváltozott, ezért ezt nem sikerült visszavonni. Az oldal nem változott.",
     "failed": "Nem sikerült módosítani a beszélgetést. Próbáld újra.",
     "suggestFailed": "Nem sikerült elküldeni a javaslatot. Próbáld újra.",
     "loadFailed": "Nem sikerült betölteni a megjegyzéseket. Próbáld újra."

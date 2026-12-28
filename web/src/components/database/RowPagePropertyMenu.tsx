@@ -22,6 +22,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { confirmPropertyDeletion } from "./confirmPropertyDeletion";
 import { inlineDatabasePlaceholderTitle } from "../editor/databaseTitles";
 import { plainTitleOf } from "@/lib/closedMentions";
+import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
 
 type Panel = "main" | "rename" | "edit" | "new" | "rollupForm";
 
@@ -249,7 +250,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
     ...(editing && !fixed && !pinned && canDuplicateProperty(shown) ? [action("duplicate", t("rowProperties:duplicateProperty"), <Copy size="regular" />, duplicate,
       { disabled: !editing.writable })] : []),
     ...(editing && !fixed && editing.onDeleteProperty ? [action("delete", t("rowProperties:deleteProperty"), <Trash size="regular" />, remove,
-      { danger: true, disabled: !editing.writable })] : []),
+      { danger: true, disabled: !editing.writable || deletedWithVerification(property.id, editing.properties) })] : []),
     // The database's page layout builder.
     ...(editing?.writable && onCustomizeLayout ? [action("layout", t("rowProperties:customizeLayout"), <PageLayoutIcon size="regular" />, () => {
       onClose();

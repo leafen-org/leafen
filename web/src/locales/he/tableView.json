@@ -10,6 +10,7 @@
   "editProperty": "עריכת המאפיין",
   "verified": "מאומת",
   "verifiedUntil": "עד {{date}}",
+  "verificationExpiredAgo": "פג תוקף {{ago}}",
   "verifiedForTip": "אומת על ידי <name>{{name}}</name>, בתוקף מ-{{start}} עד {{end}} ({{time}})",
   "verifiedOnTip": "אומת על ידי <name>{{name}}</name> בתאריך {{date}}",
   "verificationFilterVerified": "מאומת",

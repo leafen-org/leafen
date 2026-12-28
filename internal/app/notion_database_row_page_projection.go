@@ -38,6 +38,9 @@ type storedNotionDatabaseRowPageProperty struct {
 	// (notionViewFormulaResult), which an empty result reads as; "" where
 	// unknown.
 	FormulaResult string `db:"-"`
+	// Closed is a value the reader may not see: it reads as none, never as
+	// the default its property reads as while a row sets none.
+	Closed bool `db:"-"`
 }
 
 type notionDatabaseRowPageProjectedProperty struct {
@@ -345,7 +348,7 @@ func projectNotionDatabaseRowPageProperty(
 		peopleIDs := peopleInValue([]byte(stored.Value.String))
 		// A person that defaults to the creator reads as the row's creator
 		// while it names no one, as Notion's API returns it.
-		if len(peopleIDs) == 0 && authorization.Authority.CreatedBy != "" &&
+		if len(peopleIDs) == 0 && !stored.Closed && authorization.Authority.CreatedBy != "" &&
 			databasePersonDefaultsToCreator(stored.Type, stored.Config) {
 			peopleIDs = []string{authorization.Authority.CreatedBy}
 		}

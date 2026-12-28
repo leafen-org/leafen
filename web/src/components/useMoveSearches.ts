@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { offeredFor, type FoundFor } from "../../../shared-web/src/foundFor";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import type { RelationDatabaseOption } from "@/lib/relationPropertyCreationModel";
 import { pageSearchRank } from "@/lib/pageSearchRank";
@@ -44,7 +45,7 @@ export function useMoveSearches({
 }) {
   const [remotePagesById, setRemotePagesById] = useState<Record<string, Page>>({});
   const [titleSearchState, setTitleSearchState] = useState<MoveTitleSearchState | null>(null);
-  const [databases, setDatabases] = useState<MoveDatabaseResult[]>([]);
+  const [found, setFound] = useState<FoundFor<MoveDatabaseResult> | null>(null);
   // Twenty answers shown, twenty more at each "더 불러오기" (moveSearchWindow.tsx).
   const { shown, loadMore, remoteLimit } = useMoveSearchWindow(query);
 
@@ -87,7 +88,7 @@ export function useMoveSearches({
   useEffect(() => {
     const trimmedQuery = query.trim();
     if (!enabled || !trimmedQuery || !databaseWorkspaceId) {
-      setDatabases([]);
+      setFound(null);
       return;
     }
     const controller = new AbortController();
@@ -99,12 +100,12 @@ export function useMoveSearches({
           // Folded as search folds (foldSearchText): "ＬＩＮＥ" finds "LINE", "اسعار" "أسعار".
           const folded = foldSearchText(trimmedQuery);
           const rank = (name?: string) => name ? pageSearchRank(foldSearchText(name), folded) : Number.POSITIVE_INFINITY;
-          setDatabases(found.flatMap(({ id, title, pageId, containerId, mark, sourceTitles, databaseTitle }) => {
+          setFound({ words: trimmedQuery, all: found.flatMap(({ id, title, pageId, containerId, mark, sourceTitles, databaseTitle }) => {
             const score = Math.min(rank(title), rank(databaseTitle));
             return score < Number.POSITIVE_INFINITY ? [{ id, title, pageId, containerId, mark, sourceTitles, databaseTitle, score }] : [];
-          }));
+          }) });
         },
-        () => { if (!controller.signal.aborted) setDatabases([]); },
+        () => { if (!controller.signal.aborted) setFound({ words: trimmedQuery, all: [] }); },
       );
     }, MOVE_SEARCH_DEBOUNCE_MS);
     return () => {
@@ -113,8 +114,13 @@ export function useMoveSearches({
     };
   }, [databaseWorkspaceId, enabled, query, session]);
 
+  // Those found for the words before stay while they say the words typed now: Enter moves the page to the first.
+  const databases = useMemo(() => offeredFor(found, query, ({ title, databaseTitle }) => [title, databaseTitle]) ?? [], [found, query]);
   const titleSearchComplete = titleSearchState?.complete === true
     && titleSearchState.queryKey === foldNfcText(query.trim())
     && titleSearchState.workspaceId === workspaceId;
-  return { remotePagesById, titleSearchComplete, databases, shown, loadMore };
+  // Whether the words typed are still looked up, among the pages or the databases: Enter waits (useEnterOnceFound).
+  const searching = enabled && Boolean(query.trim()) && Boolean(workspaceId && titleSearchState?.queryKey !== foldNfcText(query.trim())
+    || databaseWorkspaceId && found?.words !== query.trim());
+  return { remotePagesById, titleSearchComplete, searching, databases, shown, loadMore };
 }

@@ -8,7 +8,7 @@
   "taskSources": "Feladatforrások",
   "newPersonalTaskDatabase": "Új privát feladat-adatbázis",
   "missingTasks": "Nem látod a feladataidat?",
-  "missingTasksHelp": "Csak feladat-adatbázisok lehetnek források. Egy adatbázis Nézet beállításai között válaszd a Szerkezet és forrás › Átalakítás › „Feladat-adatbázissá alakítás” lehetőséget, majd jelöld ki magadat a feladat felelősének.",
+  "missingTasksHelp": "Csak feladat-adatbázisok lehetnek források. Egy adatbázis Nézet beállításai között válaszd a Szerkezet és forrás → Átalakítás → „Feladat-adatbázissá alakítás” lehetőséget, majd jelöld ki magadat a feladat felelősének.",
   "dueDate": "Határidő",
   "status": "Állapot",
   "group": {

@@ -91,7 +91,7 @@ func personStepNext(view personStepView) string {
 	case personStepDone:
 		return "Done: Leafen ran " + view.Operation + " as the person with what only they gave. Check its result as usual."
 	case personStepCanceled:
-		return "Canceled, or replaced by a newer step for the same operation."
+		return "Canceled, or a newer step for the same thing took its place: GET /person-steps lists what waits."
 	case personStepExpired:
 		return "Nobody finished it in time. Send the call again with secretsFromPerson to make a new step."
 	}

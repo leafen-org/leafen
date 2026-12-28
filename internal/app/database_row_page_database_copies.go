@@ -149,12 +149,17 @@ func rowPageDatabasesCopying(app core.App, pageID string) (bool, error) {
 
 // pageHoldForMember is what holds a page its reader is shown: an operation
 // under way when they can't edit it — one replacing its content told to whom
-// it keeps from editing alone (pageReplacingFor) — and its databases being
-// copied into it when they can, which it waits for.
+// it keeps from editing alone (pageReplacingFor) — and when they can, its
+// databases being copied into it, which it waits for, or one of them stuck
+// being moved back, which alone takes no changes.
 func pageHoldForMember(app core.App, principalID, pageID string, canEdit bool) string {
 	if canEdit {
 		// dropped read: a notice on the page only; unread, the page shows no hold
 		if copying, err := rowPageDatabasesCopying(app, pageID); err != nil || !copying {
+			// dropped read: a notice too; its changes are asked for themselves
+			if held, err := databaseHeldOnPage(app, pageID); err == nil && held {
+				return pageBusyDatabaseMovingBack
+			}
 			return ""
 		}
 	}
@@ -250,6 +255,9 @@ func (r *durableJobRunner) beginRowPageDatabaseCopy(job storedJob, payload rowPa
 	}
 	admission, err := admitDatabaseTemplateCopy(app, payload.ActorID, fromPageID, fromBlockID, input)
 	if err != nil {
+		if waits, waitErr := copyWaitsOutHold(app, job.ID, err, fromPageID, job.PageID); waitErr != nil || waits {
+			return waitErr
+		}
 		held := errors.Is(err, errBlockMoveConflict)
 		if !held && isPermissionDenied(err) {
 			// Held by an operation under way (its page's copy), not out of reach.
@@ -273,6 +281,27 @@ func (r *durableJobRunner) beginRowPageDatabaseCopy(job storedJob, payload rowPa
 	payload.MoveJobID, payload.Waits = admission.Job.ID, 0
 	payload.Copies[database.SourceBlockID] = admission.Job.TargetRootBlockID
 	return saveRowPageDatabaseCopyJob(app, job, payload, 0, false)
+}
+
+// copyWaitsOutHold puts the job off, none of its waits counted, where its next
+// copy was refused (refused) because an operation holds the page it reads, or
+// a move stuck on its way back the one it writes, which lasts for hours; one
+// over in a moment there takes the copy's own shorter waits. It says whether
+// it did. Passed over, as one out of reach is, a copy stood without its
+// databases for good, and no one was told.
+func copyWaitsOutHold(app core.App, jobID string, refused error, fromPageID, toPageID string) (bool, error) {
+	var failure *pageDuplicationFailure
+	if !isPermissionDenied(refused) && !errors.As(refused, &failure) && refusedAsHeld(refused) == "" {
+		return false, nil
+	}
+	if waits, err := waitsOutPageHold(app, jobID, fromPageID); err != nil || waits {
+		return waits, err
+	}
+	busy, err := pageHeldForNow(app, toPageID)
+	if err != nil || !pageHoldLeavesReading(busy) {
+		return false, err
+	}
+	return true, putOffJob(app, jobID, heldJobWait(busy))
 }
 
 // rowPageDatabaseCopyDone says whether a database's copy has ended, with

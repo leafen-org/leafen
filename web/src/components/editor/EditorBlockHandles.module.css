@@ -35,6 +35,16 @@
      at the first key after a move, and as the pointer brought it back. */
   isolation: isolate;
 }
+/* Where another column's marks stand in the gap before a block, its ⋮⋮ alone
+   stands between them and its words (columnMarks.ts): the marks are 39px of
+   the 58px there. */
+.blockGroup > .blockRow[data-type][data-handles-aside] > .gutter {
+  --handles-out: 19px;
+  padding-inline-start: 0;
+}
+.blockGroup > .blockRow[data-type][data-handles-aside] > .gutter > .gutterBtn:not([aria-haspopup="menu"]) {
+  display: none;
+}
 /* The bridge from the handles to their block, which keeps them shown while
    the pointer crosses: it stops where the block's row starts, its handles'
    way out less their own width (16px; 21px in a synced block's lines). What
@@ -441,4 +451,12 @@
    they carry): above every rule that shows them but an open menu's own. */
 .blockRow > :is(.gutter, .blockCommentAdd)[data-pointer-still="closed"]:not([data-menu-open="true"]) {
   opacity: 0 !important;
+}
+/* So does the page rolled under a still pointer, by the wheel or by a key:
+   neither the line that went nor the one now there shows them, or takes a
+   press on them, until the pointer moves. The keys' focus in a row keeps its
+   own. */
+.blockRow > :is(.gutter, .blockCommentAdd)[data-page-rolled]:not([data-menu-open="true"], [data-keys-within], :focus-visible) {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

@@ -93,7 +93,7 @@ func dateMentionReminderDue(date, timeZone, reminder string) (time.Time, bool) {
 		anchor = parsed
 	}
 	// A timed date's reminders a day or more ahead, and its "on its day",
-	// ring at 9:00 on their day ("(오전 9:00) 1일 전" of a 16:00 date too); the
+	// ring at 9:00 on their day ("1일 전 (오전 9:00)" of a 16:00 date too); the
 	// web keeps the same rule
 	// (dateReminders.ts).
 	if dateMentionHasTime(date) && (minutes >= 1440 || onItsDay) {

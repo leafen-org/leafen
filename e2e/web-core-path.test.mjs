@@ -140,10 +140,10 @@ describe('the web core path', () => {
     context.setDefaultTimeout(seen)
     second = await context.newPage()
     await second.goto(invite)
+    // An invitation asks its language first, then goes straight in with the name.
+    await second.getByRole('button', { name: 'Continue', exact: true }).click()
     await second.locator('#invitation-display-name').fill(secondName)
     await second.getByRole('button', { name: 'Join', exact: true }).click()
-    // A new account says its language once.
-    await second.getByRole('button', { name: 'Continue', exact: true }).click()
     await second.locator('[data-native-editor-content]', { hasText: pageText }).waitFor()
     assert.equal(second.url().split('#')[0], pageAddress, 'the invite link opens the page shared')
     assert.equal(await second.locator('[data-page-title-editor]').innerText(), pageTitle)

@@ -22,7 +22,8 @@
     "wiki": "Halaman yang dibagikan tautan undangan tamu ini sedang diubah menjadi wiki atau dikembalikan dari wiki, sehingga Anda tidak dapat masuk untuk saat ini. Tautan belum digunakan: buka lagi setelah prosesnya selesai.",
     "other": "Halaman yang dibagikan tautan undangan tamu ini sedang menjalani perubahan lain, sehingga Anda tidak dapat masuk untuk saat ini. Tautan belum digunakan: buka lagi setelah prosesnya selesai.",
     "movingBack": "Blok yang dipindahkan antara halaman yang dibagikan tautan undangan tamu ini dan halaman lain macet saat dikembalikan, sehingga Anda tidak dapat masuk untuk saat ini. Tautan belum digunakan. Server mencoba lagi setiap 5 menit, jadi buka lagi tautan ini nanti; jika tetap begitu, beri tahu orang yang mengirimnya.",
-    "workspaceMovingBack": "Halaman yang dibagikan tautan undangan tamu ini macet saat dikembalikan dari ruang kerja lain, sehingga Anda tidak dapat masuk untuk saat ini. Tautan belum digunakan. Server mencoba lagi setiap 5 menit, jadi buka lagi tautan ini nanti; jika tetap begitu, beri tahu orang yang mengirimnya."
+    "workspaceMovingBack": "Halaman yang dibagikan tautan undangan tamu ini macet saat dikembalikan dari ruang kerja lain, sehingga Anda tidak dapat masuk untuk saat ini. Tautan belum digunakan. Server mencoba lagi setiap 5 menit, jadi buka lagi tautan ini nanti; jika tetap begitu, beri tahu orang yang mengirimnya.",
+    "databaseMovingBack": "Database yang dipindahkan antara halaman yang dibagikan tautan undangan tamu ini dan halaman lain macet saat dikembalikan, jadi Anda belum dapat masuk saat ini. Tautan ini belum terpakai. Server mencoba lagi setiap 5 menit, jadi buka lagi nanti; jika tetap begitu, beri tahu orang yang mengirimkannya."
   },
   "nameInvitationUsed": "Undangan ini sudah digunakan. Minta undangan baru kepada orang yang mengundang Anda.",
   "nameInvitationWithdrawn": "Undangan ini ditarik kembali. Minta undangan baru kepada orang yang mengundang Anda.",
@@ -305,6 +306,7 @@
   "invitationTitle": "Anda diundang",
   "invitationLeadBy": "{{inviter}} mengundang Anda bergabung dengan {{place}}.",
   "invitationLeadPageBy": "{{inviter}} mengundang Anda ke halaman {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} membagikan {{place}} kepada Anda di {{service}}.",
   "invitationLeadTo": "Undangan dari {{place}}.",
   "invitationBody": "Pilih nama dan Anda langsung masuk.",
   "invitationBodyAsks": "Pilih nama, lalu ajukan permintaan bergabung ke ruang kerja ini.",
@@ -379,6 +381,7 @@
   "phoneDeviceBody": "Server ini memiliki alamat publik, sehingga ponsel Anda juga dapat membukanya.",
   "signedInLink": {
     "invitationTitle": "Undangan ini membuat akun baru",
+    "invitationOverTitle": "Undangan ini tidak dapat digunakan",
     "guestLinkTitle": "Ini tautan undangan tamu",
     "guestLinkNotTaken": "{{account}} tidak dapat menerima tautan undangan tamu ini. Buka tautan ini lagi, dan jika masih tidak berhasil, beri tahu orang yang mengirimkannya.",
     "invitationBodyFor": "Ini undangan bagi {{invited}} untuk membuat akun dan bergabung. Browser ini sudah masuk sebagai {{account}}, jadi undangan ini tidak digunakan di sini. Buka di perangkat orang yang diundang, atau di browser lain atau jendela privat.",

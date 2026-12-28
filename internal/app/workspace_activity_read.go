@@ -171,7 +171,7 @@ func readWorkspaceActivityTurn(ctx context.Context, app core.App, user *core.Rec
 	if err != nil {
 		return response, err
 	}
-	targets, err := loadWorkspaceActivityTargets(app, rows)
+	targets, err := loadWorkspaceActivityTargets(app, user.Id, rows)
 	if err != nil {
 		return response, err
 	}

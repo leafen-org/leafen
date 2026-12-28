@@ -85,11 +85,11 @@
   content: "";
   pointer-events: none;
 }
-/* A table's ends 2px over its last row, not over the 27px room under it
-   (EditorDatabaseBlocks): over an empty table it ends 2px over its third
+/* A table's ends 2px over its last row, not over the room under it
+   (--table-foot, EditorDatabaseBlocks): over an empty table it ends 2px over its third
    filler row, over one with rows 2px over its "+ 새 페이지". */
 .blockGroup[data-block-type="inline_database"][data-selected="true"] [data-database-view] > [data-view-type="table"]::after {
-  inset-block-end: 29px;
+  inset-block-end: calc(var(--table-foot) + 2px);
 }
 /* A view held to the toolbar's end keeps to its own box, 2px inside it: its
    list from 2px into the text to 2px short of the toolbar's end. */

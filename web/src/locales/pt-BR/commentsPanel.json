@@ -108,6 +108,9 @@
     "replyKeptInPageField": "Esta discussão foi excluída em outro lugar enquanto isso, então a resposta que você estava escrevendo foi movida para o campo “Adicione um comentário” da página.",
     "resolvedMeanwhile": "Esta discussão já foi resolvida em outro lugar enquanto isso.",
     "reopenedMeanwhile": "Esta discussão já foi reaberta em outro lugar enquanto isso.",
+    "changedMeanwhile": "Este comentário foi alterado em outro lugar nesse meio-tempo, então permanece como está.",
+    "deletedStays": "Um comentário excluído não pode ser restaurado.",
+    "settlingStays": "A página ou esta discussão mudou nesse meio-tempo, então não foi possível desfazer. A página está inalterada.",
     "failed": "Não foi possível alterar a discussão. Tente novamente.",
     "suggestFailed": "Não foi possível enviar a sugestão. Tente novamente.",
     "loadFailed": "Não foi possível carregar os comentários. Tente novamente."

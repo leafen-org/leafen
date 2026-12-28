@@ -14,13 +14,13 @@ import access from "./TopBarShareAccess.module.css";
 import shareStyles from "./TopBarShare.module.css";
 import { ShareErrorLine } from "./ShareErrorLine";
 
-/** The tab for someone without full access. */
-export function TopBarSharePublishNeedsAccess() {
+/** The tab for someone without full access, or for its owner while the page is held (`held`, what holds it). */
+export function TopBarSharePublishNeedsAccess({ held }: { held: string }) {
   const { t } = useTranslation("topBar");
   return <div className={access.publishNeedsAccess} data-share-publish-needs-access>
     <GlobeIcon size="regular" aria-hidden="true" />
-    <p>{t("publishNeedsAccess")}</p>
-    <p>{t("publishNeedsAccessDetail")}</p>
+    <p>{held || t("publishNeedsAccess")}</p>
+    {held ? null : <p>{t("publishNeedsAccessDetail")}</p>}
   </div>;
 }
 

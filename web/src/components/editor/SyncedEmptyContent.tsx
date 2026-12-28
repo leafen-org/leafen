@@ -19,7 +19,7 @@ export function SyncedEmptyContent({ adapter, originalId, at, drawsOriginal = fa
   // A button's insert box left with no block says what its empty line says (NativeAutomationBlockDraft), not a synced block's words.
   const box = insertBoxRoot(adapter.graph.blocks.find((block) => block.id === originalId));
   // Not the page's words: out of the editable area, so not spell-checked, as an empty toggle's hint.
-  return <button type="button" contentEditable={false} className={box ? boxStyles.empty : styles.toggleEmptyChild} disabled={adapter.readOnly} data-editor-empty-content data-empty-hint
+  return <button type="button" contentEditable={false} className={box ? boxStyles.empty : styles.syncedEmpty} disabled={adapter.readOnly} data-editor-empty-content data-empty-hint
     data-insert-box-empty={box || undefined}
     onClick={() => focusMadeLine(() => editorBlockChildren(adapter.graph, originalId)[0] ?? adapter.insertChild(originalId), at, drawsOriginal)}>
     {box ? i18next.t("databaseView:blockDraftHint") : blockItemText(adapter.readOnly ? "synced.empty" : "synced.addContent")}

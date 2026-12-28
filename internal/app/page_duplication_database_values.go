@@ -201,8 +201,12 @@ func loadPageDuplicationDatabaseViews(
 	}
 	hasMore := trimPageDuplicationWindow(&rows)
 	configs := make([]json.RawMessage, len(rows))
+	settings := copySettingsSight(app, job)
 	for index := range rows {
 		if configs[index], err = databaseCopyViewConfigWithoutDeleted(app, json.RawMessage(rows[index].Config)); err != nil {
+			return nil, state.CopyCursor, false, err
+		}
+		if configs[index], _, err = settings.copiedViewConfig(rows[index].DataSourceID, configs[index]); err != nil {
 			return nil, state.CopyCursor, false, err
 		}
 		// A copy into another workspace, or of a site, has no property it left out.
@@ -266,8 +270,11 @@ func loadPageDuplicationDatabaseProperties(
 	hasMore := trimPageDuplicationWindow(&rows)
 	configs := make([]json.RawMessage, len(rows))
 	types := make([]string, len(rows))
+	settings := copySettingsSight(app, job)
 	for index := range rows {
-		configs[index] = json.RawMessage(rows[index].Config)
+		if configs[index], err = settings.copiedPropertyConfig(rows[index].DataSourceID, rows[index].Type, json.RawMessage(rows[index].Config)); err != nil {
+			return nil, state.CopyCursor, false, err
+		}
 		types[index] = rows[index].Type
 	}
 	if err := pageDuplicationRelationsOneWayOutside(app, job.ID, types, configs); err != nil {

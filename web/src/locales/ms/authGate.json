@@ -22,7 +22,8 @@
     "wiki": "Halaman yang dikongsi oleh pautan jemputan tetamu ini sedang ditukar kepada atau daripada wiki, jadi anda tidak boleh masuk buat masa ini. Pautan itu tidak digunakan: buka semula selepas selesai.",
     "other": "Halaman yang dikongsi oleh pautan jemputan tetamu ini sedang sibuk dengan perubahan lain, jadi anda tidak boleh masuk buat masa ini. Pautan itu tidak digunakan: buka semula selepas selesai.",
     "movingBack": "Blok yang dipindahkan antara halaman yang dikongsi melalui pautan jemputan tetamu ini dengan halaman lain tersekat semasa dikembalikan, jadi anda tidak dapat masuk buat masa ini. Pautan ini belum digunakan. Pelayan mencuba lagi setiap 5 minit, jadi buka semula pautan ini nanti; jika keadaan ini berterusan, beritahu orang yang menghantarnya.",
-    "workspaceMovingBack": "Halaman yang dikongsi melalui pautan jemputan tetamu ini tersekat semasa dikembalikan dari ruang kerja lain, jadi anda tidak dapat masuk buat masa ini. Pautan ini belum digunakan. Pelayan mencuba lagi setiap 5 minit, jadi buka semula pautan ini nanti; jika keadaan ini berterusan, beritahu orang yang menghantarnya."
+    "workspaceMovingBack": "Halaman yang dikongsi melalui pautan jemputan tetamu ini tersekat semasa dikembalikan dari ruang kerja lain, jadi anda tidak dapat masuk buat masa ini. Pautan ini belum digunakan. Pelayan mencuba lagi setiap 5 minit, jadi buka semula pautan ini nanti; jika keadaan ini berterusan, beritahu orang yang menghantarnya.",
+    "databaseMovingBack": "Pangkalan data yang dipindahkan antara halaman yang dikongsi oleh pautan jemputan tetamu ini dengan halaman lain tersekat semasa dikembalikan, jadi anda tidak dapat masuk buat masa ini. Pautan ini belum digunakan. Pelayan mencuba lagi setiap 5 minit, jadi buka semula pautan ini kemudian; jika keadaan masih sama, beritahu orang yang menghantarnya."
   },
   "nameInvitationUsed": "Jemputan ini telah digunakan. Minta jemputan baharu daripada orang yang menjemput anda.",
   "nameInvitationWithdrawn": "Jemputan ini telah ditarik balik. Minta jemputan baharu daripada orang yang menjemput anda.",
@@ -305,6 +306,7 @@
   "invitationTitle": "Anda dijemput",
   "invitationLeadBy": "{{inviter}} meminta anda menyertai {{place}}.",
   "invitationLeadPageBy": "{{inviter}} menjemput anda ke halaman {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} berkongsi {{place}} dengan anda di {{service}}.",
   "invitationLeadTo": "Jemputan daripada {{place}}.",
   "invitationBody": "Pilih nama dan anda boleh masuk.",
   "invitationBodyAsks": "Pilih nama, kemudian minta untuk menyertai ruang kerja ini.",
@@ -379,6 +381,7 @@
   "phoneDeviceBody": "Pelayan ini mempunyai alamat awam, jadi telefon anda juga boleh membukanya.",
   "signedInLink": {
     "invitationTitle": "Jemputan ini mencipta akaun baharu",
+    "invitationOverTitle": "Jemputan ini tidak boleh digunakan",
     "guestLinkTitle": "Ini ialah pautan jemputan tetamu",
     "guestLinkNotTaken": "{{account}} tidak dapat menerima pautan jemputan tetamu ini. Buka pautan ini sekali lagi, dan jika masih tidak berfungsi, beritahu orang yang menghantarnya.",
     "invitationBodyFor": "Ini jemputan untuk {{invited}} bagi mencipta akaun dan menyertai. Pelayar ini log masuk sebagai {{account}}, jadi jemputan ini tidak digunakan di sini. Buka pautan ini pada peranti orang yang dijemput, atau dalam pelayar lain atau tetingkap peribadi.",

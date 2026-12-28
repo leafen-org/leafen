@@ -294,7 +294,7 @@ func planNotionDataSourceSchema(
 	names := map[string]struct{}{}
 	titles := 0
 	for index, requestKey := range keys {
-		key := strings.TrimSpace(requestKey)
+		key := writtenPropertyName(requestKey)
 		if key == "" && !notionDataSourceTitleRequest(properties[requestKey]) || string(properties[requestKey]) == "null" {
 			return nil, notionDatabaseRowPageRequestInvalid("database property %q configuration is invalid", requestKey)
 		}
@@ -328,10 +328,11 @@ func planNotionDataSourceSchema(
 	if titles != 1 {
 		return nil, notionDatabaseRowPageRequestInvalid("a data source requires exactly one title property")
 	}
-	if err := resolveNotionRollupRequests(app, authorization, dataSourceID, operations, nil); err != nil {
+	writer := notionFormulaAPIWriter(app, authorization.Identity)
+	if err := resolveNotionRollupRequests(app, authorization, dataSourceID, operations, nil, writer); err != nil {
 		return nil, err
 	}
-	if err := checkNewNotionSourceFormulaTypes(operations, order, ids, dataSourceID, notionFormulaRelatedLoader(app)); err != nil {
+	if err := checkNewNotionSourceFormulaTypes(operations, order, ids, dataSourceID, writer); err != nil {
 		return nil, err
 	}
 	// A new source's properties have no IDs a reference could name yet.

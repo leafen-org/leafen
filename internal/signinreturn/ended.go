@@ -88,6 +88,9 @@ type Told struct {
 	Icon                   string
 	// Status is what the page is answered with, 0 for one that went as its person meant.
 	Status int
+	// Next is an address of the server's the browser goes on to at once, at
+	// another name of it: the form this answers may be sent on to its own alone.
+	Next string
 }
 
 // Tell answers a browser with how its login went.
@@ -99,7 +102,7 @@ func Tell(response http.ResponseWriter, request *http.Request, told Told) {
 		response.WriteHeader(told.Status)
 	}
 	_ = endedPage.Execute(response, map[string]any{"Language": spoken.Language, "Way": spoken.Way, "Icon": told.Icon, "Title": spoken.Says(told.Title),
-		"Body": cutAt(spoken.Says(told.Body), map[string]string{"service": told.Service, "account": told.Account}), "Code": told.Code})
+		"Body": cutAt(spoken.Says(told.Body), map[string]string{"service": told.Service, "account": told.Account}), "Code": told.Code, "Next": told.Next})
 }
 
 var endedPage = template.Must(template.New("ended").Parse(`<!doctype html>
@@ -109,7 +112,8 @@ var endedPage = template.Must(template.New("ended").Parse(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} | Leafen</title>
 <link rel="icon" type="image/png" sizes="32x32" href="{{.Icon}}">
-<style>
+{{if .Next}}<meta http-equiv="refresh" content="0;url={{.Next}}">
+{{end}}<style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#1d1c1d;font:15px/1.46668 Lato,"Noto Sans KR",-apple-system,"Segoe UI",sans-serif}
 main{max-width:440px;padding:32px;text-align:center;overflow-wrap:anywhere}
 main:lang(ko){word-break:keep-all}

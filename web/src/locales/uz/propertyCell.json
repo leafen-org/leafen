@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Fayl yoki rasm qo‘shish",
   "buttonExecutionFailed": "Tugmani ishga tushirib bo‘lmadi",
+  "buttonExecutionPropertyClosed": "Bu tugma siz ko‘ra olmaydigan yoki o‘zgartira olmaydigan xususiyatdan foydalanadi, shuning uchun u ishlamadi. Ma’lumotlar bazasiga to‘liq ruxsati bor odamdan xususiyatni sizga ochishni so‘rang.",
   "buttonExecutionRefused": "Bu tugma xususiyatida bajarib bo‘lmaydigan amal bor. Uni Xususiyatni tahrirlash bo‘limida tekshiring.",
   "buttonExecutionTargetMissing": "Bu tugma xususiyati amali ko‘rsatayotgan ma’lumotlar bazasi yoki sahifa bu yerda yo‘q. Uni Xususiyatni tahrirlash bo‘limida qayta tanlang.",
   "calendarWeekdays": {

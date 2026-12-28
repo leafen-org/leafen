@@ -12,7 +12,7 @@ import (
 // Word, Excel and PowerPoint's engines, and Hangul Documents, with Hangul's
 // — which Leafen installed at first and an administrator could install,
 // remove or keep from an organization. They are the office's own now,
-// carried by it and never installed (internal/drive engine_packages.go), so
+// carried by it and never installed (leafen-drive/drive engine_packages.go), so
 // on a server that had either the office takes the install's place, once:
 // its line of the server's apps goes, with what the server kept of the app
 // as an app — who it was given to, who agreed to it, its usage — and the

@@ -165,6 +165,9 @@ func loadDatabaseRowPageWindowInTransactionFor(
 	if err != nil {
 		return databaseRowPageSnapshot{}, err
 	}
+	if err := markDatabaseRowPageProperties(app, authority.DataSourceID, properties); err != nil {
+		return databaseRowPageSnapshot{}, err
+	}
 	role, err := databaseRowPageAccessRole(app, principalID, authority)
 	if err != nil {
 		return databaseRowPageSnapshot{}, err

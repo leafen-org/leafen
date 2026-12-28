@@ -43,6 +43,13 @@
   inherits: false;
   initial-value: 0px;
 }
+/* How wide a reader's lines run in a table across the page, which has no
+   "+ ⋯" to hold them out (usePageWideTable). */
+@property --table-lines {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 /* The first column starts at the document edge. Only editable row controls
    occupy the margin; every track, rule and frozen cell shares this width.
    It holds them whole, "+" too, as the row shows "+ ⋮⋮ ☐" from 86px before
@@ -119,7 +126,7 @@
    would be counted off where its sticking cells stick. Its least (below) holds
    here too, scrolling sideways in the page's width. */
 :global([data-page-scroll]) .db[data-placement="inline"] .tableScroll[data-page-wide="true"] > .table {
-  min-width: max(calc(100% - var(--table-scroll-pad)), calc(var(--table-least) + var(--table-gutter-width)));
+  min-width: max(calc(100% - var(--table-scroll-pad)), calc(max(var(--table-least), var(--table-lines)) + var(--table-gutter-width)));
   margin-inline-start: var(--table-scroll-pad);
 }
 /* A database's own page leaves 8px less after "+ ⋯" than before its first
@@ -127,6 +134,13 @@
    much each side (146 and 146). */
 :global([data-database-page="true"]) .db[data-placement="inline"] .tableScroll[data-page-wide="true"] {
   padding-inline-end: calc(var(--page-wide-offset) - 8px);
+}
+/* A phone's rows end 30px short of the screen, inline (26px before its first column) and on a database's own page (32px). */
+:global([data-phone="true"] [data-page-scroll]) .db[data-placement="inline"] .tableScroll[data-page-wide="true"] {
+  padding-inline-end: calc(var(--page-wide-offset) + 4px);
+}
+:global([data-phone="true"] [data-database-page="true"]) .db[data-placement="inline"] .tableScroll[data-page-wide="true"] {
+  padding-inline-end: calc(var(--page-wide-offset) - 2px);
 }
 /* Its row controls no wider than the margin, so on a phone the first column
    still starts where the text does (26px at 375px); that margin as a side peek's room settles (usePageWideTable). */
@@ -205,22 +219,16 @@
 /* The rows go under it as it stays at the page's top (useStickyViewHeads),
    on the ground it stands on from its first column only
    (DatabaseTableHeadGround.module.css). */
-.tableHead::before,
 .tableHead::after {
   content: "";
   position: absolute;
   inset-inline-start: var(--table-gutter-width);
   inset-inline-end: 0;
+  bottom: 0;
   z-index: 6;
   height: 1px;
   background: var(--table-grid-border);
   pointer-events: none;
-}
-.tableHead::before {
-  display: none;
-}
-.tableHead::after {
-  bottom: 0;
 }
 /* The row controls' margin slides with a table scrolled sideways until its
    rows' boxes reach the edge, where they stay. Only the boxes' strip is
@@ -341,10 +349,16 @@
   text-align: start;
   cursor: pointer;
 }
-.headCell[draggable="true"] .headCellBtn {
+/* It is dragged by any of it, the open hand over its icon's own 16px alone:
+   a press on its name or the room around it opens its menu. */
+.headCell[draggable="true"] .headGlyph {
   cursor: grab;
 }
-.headCell[draggable="true"] .headCellBtn:active {
+.headCell[draggable="true"] .headGlyphIcon {
+  pointer-events: none;
+}
+.headCell[draggable="true"] .headCellBtn:active,
+.headCell[draggable="true"] .headCellBtn:active .headGlyph {
   cursor: grabbing;
 }
 /* Under the pointer or with its menu open only its background shows, its

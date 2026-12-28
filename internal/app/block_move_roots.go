@@ -37,7 +37,10 @@ func normalizeBlockMoveFollowing(input *blockMoveInput) bool {
 		}
 		input.FollowingBlockIDs[index] = id
 	}
-	return true
+	for index, id := range input.CarriedBlockIDs {
+		input.CarriedBlockIDs[index] = nativeIDWithDashes(strings.TrimSpace(id))
+	}
+	return len(input.CarriedBlockIDs) <= 1+len(input.FollowingBlockIDs)
 }
 
 // blockMoveRootsOf is where the blocks a move takes stand on the page they
@@ -150,6 +153,9 @@ func blockMoveRequestParts(input blockMoveInput) []string {
 	}
 	if len(input.FollowingBlockIDs) > 0 {
 		parts = append(parts, "following\x01"+strings.Join(input.FollowingBlockIDs, "\x01"))
+	}
+	if len(input.CarriedBlockIDs) > 0 {
+		parts = append(parts, "carried\x01"+strings.Join(input.CarriedBlockIDs, "\x01"))
 	}
 	if input.DataSourceID != "" {
 		parts = append(parts, "rows\x01"+input.DataSourceID+"\x01"+input.CheckedPropertyID)

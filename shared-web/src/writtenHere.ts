@@ -15,6 +15,8 @@
 // the disk, while the change goes on and is on the disk once the disk answers.
 
 import { changesWent } from "./changesLetGo";
+import { cutOff, freesStores } from "./storesFreed";
+import { takeInLeft } from "./writtenAsLeft";
 import { takeOffLetGo } from "./writtenLetGo";
 
 export const DATABASE = "leafen-written-here";
@@ -24,6 +26,7 @@ export const STORE = "written";
 export const writtenNames = [
   "leafen-messenger-offline-drafts", "leafen-messenger-unanswered-sends", "leafen-messenger-begun-uploads",
   "leafen-office-entered-cells", "leafen-office-unsent-saves", "leafen-office-unsent-copies", "leafen-office-typed-ahead",
+  "leafen-office-cells-left-out",
 ] as const;
 export type WrittenName = (typeof writtenNames)[number];
 
@@ -33,13 +36,13 @@ export type Written<T> = Record<string, T>;
 const keyOf = (name: WrittenName, userId: string) => `${name}:${userId}`;
 
 /**
- * The writing whose entries each hold a file's bytes — an editor's save, a copy waiting to be made —, kept an entry a
- * key (`<name>:<account>:<entry>`): a change to one reads and writes that one alone, not every other file the account
- * keeps here, and a change of the small writing beside them waits for no more. What an earlier version kept of them
- * as one value is taken into its entries by the next change, and read beside them till then.
+ * The writing whose entries each hold a file's bytes — an editor's save, a copy waiting to be made —, or are put on the
+ * device as their page goes (writtenAtOnce.ts), kept an entry a key (`<name>:<account>:<entry>`): a change to one reads
+ * and writes that one alone, and a change of the small writing beside them waits for no more. What an earlier version
+ * kept of them as one value is taken into its entries by the next change, and read beside them till then.
  */
-const byEntry: ReadonlySet<WrittenName> = new Set<WrittenName>(["leafen-office-unsent-saves", "leafen-office-unsent-copies"]);
-const entryKey = (name: WrittenName, userId: string, entry: string) => `${keyOf(name, userId)}:${entry}`;
+const byEntry: ReadonlySet<WrittenName> = new Set<WrittenName>(["leafen-office-entered-cells", "leafen-office-unsent-saves", "leafen-office-unsent-copies", "leafen-office-typed-ahead"]);
+export const entryKey = (name: WrittenName, userId: string, entry: string) => `${keyOf(name, userId)}:${entry}`;
 const entriesOfKey = (name: WrittenName, userId: string) => IDBKeyRange.bound(`${keyOf(name, userId)}:`, `${keyOf(name, userId)};`, false, true);
 
 let database: Promise<IDBDatabase | null> | null = null;
@@ -97,7 +100,7 @@ function within<T>(answer: Promise<T>, otherwise: T): Promise<T> {
 }
 
 /** The database, opened once a page; null where this browser keeps nothing (then nothing is kept, as before). */
-function open(): Promise<IDBDatabase | null> {
+export function open(): Promise<IDBDatabase | null> {
   database ??= new Promise<IDBDatabase | null>((opened) => {
     const resolve = (made: IDBDatabase | null) => {
       opening = false;
@@ -117,7 +120,7 @@ function open(): Promise<IDBDatabase | null> {
       if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
     };
     request.onsuccess = () => {
-      const made = request.result;
+      const made = freesStores(request.result);
       // Another tab's newer version, or the browser closing it: opened again when next needed.
       made.onversionchange = () => {
         made.close();
@@ -203,7 +206,8 @@ function carry(name: WrittenName, userId: string): Promise<void> {
     })();
     carried.set(key, done);
   }
-  return done;
+  // What a page put beside the writing as it was left (writtenAsLeft.ts) is, each time.
+  return byEntry.has(name) ? done.then(() => takeInLeft(key, entriesOfKey(name, userId), open, STORE)) : done;
 }
 
 /** What an account keeps here of a service, entry by entry; none where nothing could be read, nor read in time. */
@@ -220,7 +224,7 @@ export function readWrittenEntry<T>(name: WrittenName, userId: string, entry: st
 /** The names of the entries an account keeps here of a service, none of them read; none where they couldn't be read in time. */
 export async function writtenEntries(name: WrittenName, userId: string): Promise<string[]> {
   if (!byEntry.has(name)) return Object.keys(await readWritten(name, userId));
-  return within(entryNames(name, userId), []);
+  return within(carry(name, userId).then(() => entryNames(name, userId)), []);
 }
 
 async function entryNames(name: WrittenName, userId: string): Promise<string[]> {
@@ -229,14 +233,14 @@ async function entryNames(name: WrittenName, userId: string): Promise<string[]> 
   const under = `${keyOf(name, userId)}:`;
   return new Promise((resolve) => {
     try {
-      const store = db.transaction(STORE, "readonly").objectStore(STORE);
+      const reading = db.transaction(STORE, "readonly"), store = reading.objectStore(STORE);
       const keys = store.getAllKeys(entriesOfKey(name, userId));
       const before = store.get(keyOf(name, userId));
       before.onsuccess = () => {
         const own = keys.result.map((key) => String(key).slice(under.length));
         resolve([...new Set([...own, ...Object.keys(entriesOf(before.result))])]);
       };
-      keys.onerror = before.onerror = () => resolve([]);
+      reading.onabort = () => resolve(cutOff(reading) ? entryNames(name, userId) : []);
     } catch {
       resolve([]);
     }
@@ -250,7 +254,7 @@ async function readEntries<T>(name: WrittenName, userId: string, entries: string
   const under = `${keyOf(name, userId)}:`;
   return new Promise((resolve) => {
     try {
-      const store = db.transaction(STORE, "readonly").objectStore(STORE);
+      const reading = db.transaction(STORE, "readonly"), store = reading.objectStore(STORE);
       const own = entries ? entries.map((entry) => store.get(entryKey(name, userId, entry))) : [store.getAll(entriesOfKey(name, userId))];
       const keys = entries ? null : store.getAllKeys(entriesOfKey(name, userId));
       const before = store.get(keyOf(name, userId));
@@ -269,7 +273,7 @@ async function readEntries<T>(name: WrittenName, userId: string, entries: string
         }
         resolve(found);
       };
-      before.onerror = () => resolve({});
+      reading.onabort = () => resolve(cutOff(reading) ? readEntries(name, userId, entries) : {});
     } catch {
       resolve({});
     }
@@ -281,9 +285,9 @@ async function read<T>(key: string): Promise<Written<T>> {
   if (!db) return {};
   return new Promise((resolve) => {
     try {
-      const reading = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
+      const transaction = db.transaction(STORE, "readonly"), reading = transaction.objectStore(STORE).get(key);
       reading.onsuccess = () => resolve(entriesOf<T>(reading.result));
-      reading.onerror = () => resolve({});
+      transaction.onabort = () => resolve(cutOff(transaction) ? read(key) : {});
     } catch {
       resolve({});
     }
@@ -330,8 +334,7 @@ async function changeEntries<T>(name: WrittenName, userId: string, entries: stri
       const transaction = db.transaction(STORE, "readwrite", { durability: "strict" });
       const store = transaction.objectStore(STORE);
       transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => resolve(false);
-      transaction.onabort = () => resolve(false);
+      transaction.onabort = () => resolve(cutOff(transaction) && changeEntries(name, userId, entries, changing));
       // The entries asked for, changed: each written where it is given anew, and gone where it is taken away.
       const change = () => {
         const own = entries ? entries.map((entry) => store.get(entryKey(name, userId, entry))) : [store.getAll(entriesOfKey(name, userId))];
@@ -346,6 +349,7 @@ async function changeEntries<T>(name: WrittenName, userId: string, entries: stri
           changing(changed);
           for (const entry of Object.keys(read)) if (!(entry in changed)) store.delete(entryKey(name, userId, entry));
           for (const [entry, value] of Object.entries(changed)) if (value !== read[entry]) store.put(value, entryKey(name, userId, entry));
+          transaction.commit?.();
         };
         const last = keys ?? own.at(-1);
         if (last) last.onsuccess = made;
@@ -443,10 +447,11 @@ async function write(key: string, changes: Change[]): Promise<boolean> {
         for (const changing of changes) changing(entries);
         if (Object.keys(entries).length) store.put(entries, key);
         else store.delete(key);
+        // Said to be all, it is written though the page goes before it hears so.
+        transaction.commit?.();
       };
       transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => resolve(false);
-      transaction.onabort = () => resolve(false);
+      transaction.onabort = () => resolve(cutOff(transaction) && write(key, changes));
     } catch {
       resolve(false);
     }
@@ -458,7 +463,7 @@ async function write(key: string, changes: Change[]): Promise<boolean> {
  * rejects where they couldn't be read within the wait: what waits is unknown then, never none.
  */
 export async function writtenWaiting(userId: string): Promise<{ name: WrittenName; waiting: number }[]> {
-  const names = (name: WrittenName) => (byEntry.has(name) ? entryNames(name, userId) : carry(name, userId).then(() => read(keyOf(name, userId))).then(Object.keys));
+  const names = (name: WrittenName) => carry(name, userId).then(() => (byEntry.has(name) ? entryNames(name, userId) : read(keyOf(name, userId)).then(Object.keys)));
   const all = await Promise.all(writtenNames.map((name) => within<string[] | null>(names(name), null)));
   if (all.includes(null)) throw new Error("What waits on this device to be sent couldn't be read in time.");
   return writtenNames.map((name, at) => ({ name, waiting: all[at]?.length ?? 0 }));
@@ -466,7 +471,7 @@ export async function writtenWaiting(userId: string): Promise<{ name: WrittenNam
 
 /** Forgets all an account's writing kept here, of every service: whether it has gone, or not yet within the wait. */
 export async function forgetWritten(userId: string): Promise<boolean> {
-  const gone = await Promise.all(writtenNames.map((name) => (byEntry.has(name) ? within(forgetEntries(name, userId), false) : changeWritten(name, userId, (entries) => {
+  const gone = await Promise.all(writtenNames.map((name) => (byEntry.has(name) ? within(carry(name, userId).then(() => forgetEntries(name, userId)), false) : changeWritten(name, userId, (entries) => {
     for (const entry of Object.keys(entries)) delete entries[entry];
   }))));
   const all = typeof indexedDB === "undefined" || gone.every(Boolean);
@@ -484,8 +489,8 @@ async function forgetEntries(name: WrittenName, userId: string): Promise<boolean
       const store = transaction.objectStore(STORE);
       store.delete(entriesOfKey(name, userId));
       store.delete(keyOf(name, userId));
+      transaction.commit?.();
       transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => resolve(false);
       transaction.onabort = () => resolve(false);
     } catch {
       resolve(false);

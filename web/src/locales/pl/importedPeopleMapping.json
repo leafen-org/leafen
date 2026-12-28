@@ -17,7 +17,7 @@
   "usageMentions_few": "{{count}} wzmianki",
   "usageMentions_many": "{{count}} wzmianek",
   "usageMentions_other": "{{count}} wzmianki",
-  "usageRecords": "na stronach, w komentarzach lub reakcjach tej osoby",
+  "usageRecords": "utworzone strony, komentarze lub reakcje",
   "place": "na stronie „{{title}}”",
   "apply": "Zastosuj przypisanie",
   "applying": "Stosowanie…",

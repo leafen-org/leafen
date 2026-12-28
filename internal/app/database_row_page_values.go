@@ -82,7 +82,7 @@ func databaseRowValuesCountRefusal() error {
 // the rows they name being ones the writer may open
 // (database_relation_target_authority.go).
 func planDatabaseRowPageValues(
-	app core.App, authority databaseRowPageAuthority, values map[string]graphRowValue,
+	app core.App, writerID string, authority databaseRowPageAuthority, values map[string]graphRowValue,
 ) (map[string]graphRowValue, error) {
 	if len(values) == 0 || len(values) > databaseRowPageValuesLimit {
 		return nil, databaseRowValuesCountRefusal()
@@ -92,8 +92,11 @@ func planDatabaseRowPageValues(
 		return nil, err
 	}
 	// By its property's ID or name (database_row_values_named.go).
-	values, err = databaseRowValuesByID(newDatabaseRowPropertyKeys(app, authority.DataSourceID, properties), "values", values)
+	keys, err := newDatabaseRowPropertyKeys(app, writerID, authority.DataSourceID, properties)
 	if err != nil {
+		return nil, err
+	}
+	if values, err = databaseRowValuesByID(keys, "values", values); err != nil {
 		return nil, err
 	}
 	types, names := make(map[string]string, len(properties)), make(map[string]string, len(properties))
@@ -204,7 +207,7 @@ func databaseRowValuesChange(
 	// A value sent with the one its writer read is written only over
 	// that; both, and new options, by property name or ID.
 	read := databaseRowPageValuesInput{Expected: expected, Options: options}
-	if err := databaseRowPageReadByID(txApp, current, &read); err != nil {
+	if err := databaseRowPageReadByID(txApp, userID, current, &read); err != nil {
 		return contentGraphMutationPreparation{}, err
 	}
 	if asRead {
@@ -212,7 +215,7 @@ func databaseRowValuesChange(
 			return contentGraphMutationPreparation{}, err
 		}
 	}
-	planned, err := planDatabaseRowPageValues(txApp, current, values)
+	planned, err := planDatabaseRowPageValues(txApp, userID, current, values)
 	if err != nil {
 		return contentGraphMutationPreparation{}, err
 	}
@@ -266,7 +269,7 @@ func takeDatabaseRowValuesWrite(
 		graphMutationInput{MutationID: changeID},
 		contentGraphMutationHooks{
 			// A locked database page keeps its values.
-			EnforcePageLock:  true,
+			EnforcePageLock: true, BesideHeldDatabase: true,
 			DateCommandRowID: rowID,
 			// Its options checked; an agent's values name options their columns have (database_option_values.go).
 			CheckOperations: databaseOptionChangesChecked(event.Get(userKeyAuthorityKey) != nil),
@@ -351,6 +354,10 @@ func databaseRowPageValuesErrorAt(event *core.RequestEvent, err error, at string
 	}
 	if errors.As(err, &graphError) && graphError.status == http.StatusNotFound {
 		return apiError(event, http.StatusNotFound, errorCodeDatabaseRowPageNotFound, "Database row not found.")
+	}
+	// A value its property's rule keeps from them.
+	if errors.As(err, &graphError) && graphError.code == errorCodeGraphPropertyAccessDenied {
+		return apiError(event, graphError.status, graphError.code, graphError.told())
 	}
 	if errors.As(err, &graphError) && graphError.status == http.StatusBadRequest {
 		// The row's values as this request names them, not as the content

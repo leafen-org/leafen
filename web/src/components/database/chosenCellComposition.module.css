@@ -33,9 +33,22 @@
 .composedValue::before {
   padding-inline-start: 8px;
 }
+/* A picker's search filled from its cell, which keeps the focus as an input method makes letters there
+   (cellFilledPicker.ts), draws the caret after its words, as it would with the focus. */
+input[data-cell-typed] {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: var(--typed-caret, 0) center;
+  background-size: 1px 1.25em;
+  animation: typedCaret 1.1s steps(1) infinite;
+}
+@keyframes typedCaret {
+  50% { background-size: 0 0; }
+}
 @keyframes composedCaret {
   50% { border-inline-end-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .composed::after { animation: none; }
+  .composed::after,
+  input[data-cell-typed] { animation: none; }
 }

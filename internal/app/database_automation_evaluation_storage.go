@@ -97,9 +97,14 @@ func insertDatabaseAutomationOutcome(
 }
 
 // databaseAutomationFailureReason is why an automation's actions failed:
-// the organization's data rules, a bot its runner may no longer send to, or
-// the actions themselves.
+// the organization's data rules, a bot its runner may no longer send to, a
+// property its runner may not see or change, or the actions themselves.
 func databaseAutomationFailureReason(err error) string {
+	var refused *graphRequestError
+	if errors.Is(err, errInteractiveAutomationPropertyHidden) ||
+		errors.As(err, &refused) && refused.code == errorCodeGraphPropertyAccessDenied {
+		return databaseAutomationPausedReasonProperty
+	}
 	if errors.Is(err, errDLPPolicyBlocked) || errors.Is(err, errDLPPolicyUnavailable) {
 		return databaseAutomationPausedReasonDlp
 	}

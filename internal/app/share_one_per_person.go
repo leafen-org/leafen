@@ -16,17 +16,31 @@ import (
 // Whom an address names stays the server's one rule: proven, or trusted in
 // the workspace (pageShareEmailAccount). An address an account only says is
 // its own names no one, whoever is given access: an invitation to it waits
-// for whoever proves it, who may be someone else, and stays in the window as
-// the line it is until a person takes it away.
+// for whoever proves it, who may be someone else, and is kept beside the
+// account's own share until a person takes it away, or takes that account off
+// (share_person_taken_off.go). The window shows the two as that person's one
+// line, with the invitation's link on it (sharesByPerson in topBarShareModel.ts).
 
-// shareHolder is a table of shares, and its column naming what is shared.
-type shareHolder struct{ table, column, ownOnly string }
+// shareHolder is a table of shares, its column naming what is shared, and
+// whether a database's rule gives some of them, which are the rule's to take
+// back.
+type shareHolder struct {
+	table, column string
+	ruled         bool
+}
 
 var (
-	// A page's share a database's rule gave is the rule's to take back.
-	pageShareHolder     = shareHolder{table: "leafen_page_permissions", column: "page_id", ownOnly: ` AND [[share]].[[rule_id]]=''`}
+	pageShareHolder     = shareHolder{table: "leafen_page_permissions", column: "page_id", ruled: true}
 	databaseShareHolder = shareHolder{table: "leafen_database_shares", column: "container_id"}
 )
+
+// own is the condition that the share bound as alias is no rule's.
+func (holder shareHolder) own(alias string) string {
+	if !holder.ruled {
+		return ""
+	}
+	return ` AND ` + alias + `.[[rule_id]]=''`
+}
 
 // sharedPerson is the account a share with the principal opens to in the
 // workspace: "" for a group, for everyone, and for an address that names no
@@ -85,7 +99,7 @@ func keepOneShareOf(app core.App, holder shareHolder, workspaceID, heldID, princ
 	_, err = app.DB().NewQuery(`
 		DELETE FROM {{` + holder.table + `}} WHERE [[id]] IN (
 			SELECT [[share]].[[id]] FROM {{` + holder.table + `}} [[share]]
-			WHERE [[share]].[[` + holder.column + `]]={:held}` + holder.ownOnly + `
+			WHERE [[share]].[[` + holder.column + `]]={:held}` + holder.own("[[share]]") + `
 				AND NOT ([[share]].[[principal_type]]={:type} AND [[share]].[[principal_id]]={:principal})
 				AND (([[share]].[[principal_type]]='user' AND [[share]].[[principal_id]]={:person})
 					OR ([[share]].[[principal_type]]='email' AND ` + accountShareEmailSQL("[[share]]", "person") + `)))

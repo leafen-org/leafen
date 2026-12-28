@@ -13,11 +13,13 @@ import { keepKeyboardUpInTap } from "@/lib/keyboardInTap";
  * is kept up from the tap (keepKeyboardUpInTap) — focused a frame on, the box
  * took the caret with the keyboard down, a second tap needed.
  * A box drawn only once its thread is read is looked for each frame up to
- * `frames` frames, what is typed held all the while.
+ * `frames` frames, what is typed held all the while. With `orComment` a card
+ * without a box, for one who may only read, gives its comment the focus.
  */
-export function focusReplyBox(within: () => Element | null | undefined, { frames = 1 }: { frames?: number } = {}): () => void {
+export function focusReplyBox(within: () => Element | null | undefined, { frames = 1, orComment = false }: { frames?: number; orComment?: boolean } = {}): () => void {
   const keyboard = keepKeyboardUpInTap();
-  const stop = focusOpenedField(() => within()?.querySelector<HTMLElement>("[data-comment-reply-input]"), { scroll: false, frames });
+  const stop = focusOpenedField(() => within()?.querySelector<HTMLElement>("[data-comment-reply-input]")
+    ?? (orComment ? within()?.querySelector<HTMLElement>("article[data-comment-id][tabindex]") : null), { scroll: false, frames });
   // Let go once the box has had its frame to take the focus (focusOpenedField looks one frame on).
   let frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(() => { frame = 0; keyboard(); }); });
   return () => {

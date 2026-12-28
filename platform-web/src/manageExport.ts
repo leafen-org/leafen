@@ -7,7 +7,7 @@ import type { Session } from "@leafen/shared-web/authWire.generated";
 import { isPackagedClient } from "@leafen/shared-web/packagedOrigins";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
-import { part, press, problemLine, sizeOf, type Words } from "./manage";
+import { heldBack, part, press, problemLine, sizeOf, type Words } from "./manage";
 import { element, refusalOf, Refused, unsaid } from "./parts";
 import { refusalIn, withNames } from "./words";
 
@@ -70,11 +70,11 @@ export function exportSection({ app, session, language, text }: { app: string; s
     const button = press(label, first ? "first" : undefined);
     button.addEventListener("click", () => {
       problem.textContent = "";
-      const buttons = [...inside.querySelectorAll("button")];
-      for (const each of buttons) each.disabled = true;
-      void work().then(look).catch((error: unknown) => {
+      // What takes this button's place has the keyboard, if this had it.
+      const here = button === document.activeElement, letGo = heldBack([...inside.querySelectorAll("button")]);
+      void work().then(() => look(here)).catch((error: unknown) => {
         failed(error);
-        for (const each of buttons) each.disabled = false;
+        letGo();
       });
     });
     return button;
@@ -94,12 +94,12 @@ export function exportSection({ app, session, language, text }: { app: string; s
       : withNames(taken ? text.exportDownloadPartAgain : text.exportDownloadPart, { part: count(at + 1), of: count(bundle.parts.length), size }), taken ? undefined : "first");
     button.addEventListener("click", () => {
       problem.textContent = "";
-      button.disabled = true;
+      const letGo = heldBack([button]);
       void send("/part", { part: at + 1 }).then((given) => {
         download((given as { url: string }).url, section);
         begun.add(at);
         lookSoon();
-      }).catch(failed).finally(() => { button.disabled = false; });
+      }).catch(failed).finally(letGo);
     });
     return button;
   });
@@ -142,14 +142,14 @@ export function exportSection({ app, session, language, text }: { app: string; s
     window.clearTimeout(next);
     next = window.setTimeout(() => { if (section.isConnected) void look().catch(failed); }, lookEvery);
   };
-  const look = async (): Promise<void> => {
+  const look = async (pressed = false): Promise<void> => {
     const read = await readExported(app, session), { takeout: bundle } = read, making = bundle?.state === "making";
     const bar = making ? inside.querySelector("progress") : null, [line, rest] = shown(read), now = JSON.stringify([bundle, read.gone]);
     // Said once each, not at every look.
     if (said.textContent !== line) said.textContent = line;
     if (bar && bundle) bar.value = bundle.percent;
     else if (making || now !== drawn) {
-      const held = inside.contains(document.activeElement);
+      const held = pressed && !document.querySelector(":focus") || inside.contains(document.activeElement);
       inside.replaceChildren(...rest);
       if (held) inside.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     }

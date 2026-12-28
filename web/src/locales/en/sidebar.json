@@ -48,6 +48,8 @@
   "logOutNoEmailTitle": "Log out on this device?",
   "logOutNoEmailBody": "This browser is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in Settings → Account.",
   "logOutNoEmailBodyApp": "This app is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in Settings → Account.",
+  "logOutNoEmailBodyService": "This browser is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in your account settings, opened from the account menu.",
+  "logOutNoEmailBodyServiceApp": "This app is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in your account settings, opened from the account menu.",
   "logOutWayBackUnreadBody": "The server can’t be reached to check whether this account has another way in besides this browser. If it has none, getting back in takes another logged-in device or a code from an administrator.",
   "logOutWayBackUnreadBodyApp": "The server can’t be reached to check whether this account has another way in besides this app. If it has none, getting back in takes another logged-in device or a code from an administrator.",
   "remoteSignOutUnresolved": "You’re logged out on this device, but the server session is still open. Try again or contact your administrator.",

@@ -12,7 +12,7 @@ import (
 // are taken by it (formSourceAnonymous) — never answered as done while kept
 // nowhere. A form never set up starts as the screen starts it, and then
 // takes it (formStartQuestions).
-func withNotionViewFormAnonymous(app core.App, dataSourceID string, values map[string]any, anonymous *bool) error {
+func withNotionViewFormAnonymous(app core.App, principalID, dataSourceID string, values map[string]any, anonymous *bool) error {
 	if anonymous == nil {
 		return nil
 	}
@@ -22,7 +22,7 @@ func withNotionViewFormAnonymous(app core.App, dataSourceID string, values map[s
 	}
 	form := mcpViewFormConfiguration(values)
 	if !configured {
-		questions, err := loadFormStartQuestions(app, dataSourceID, values)
+		questions, err := loadFormStartQuestions(app, principalID, dataSourceID, values)
 		if err != nil {
 			return err
 		}

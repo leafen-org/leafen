@@ -22,6 +22,9 @@ import (
 const (
 	bugReportPartPages = "Pages"
 	bugReportPartOther = "Other"
+	// The app platform itself, as the service is called; a problem in an
+	// installed app is the app's (bug_report_apps.go).
+	bugReportPartApps = "Apps"
 )
 
 var bugReportPartsAfter = []string{"Desktop app", "Phone app", bugReportPartOther}
@@ -40,7 +43,7 @@ func checkServiceBugReport(service Service) {
 // its services, then the apps and another.
 func bugReportParts() []string {
 	parts := []string{bugReportPartPages}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Title != "" && !slices.Contains(parts, service.Title) {
 			parts = append(parts, service.Title)
 		}
@@ -56,7 +59,7 @@ func bugReportPart(given string) string {
 	if given == "" {
 		return ""
 	}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Title != "" && (strings.EqualFold(given, service.Title) || strings.EqualFold(given, service.Name)) {
 			return service.Title
 		}

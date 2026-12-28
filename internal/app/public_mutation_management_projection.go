@@ -67,17 +67,25 @@ func populatePublicMutationPrincipalDirectory(
 	if err != nil {
 		return err
 	}
-	// A guest who manages a page is offered no one and reaches others by their
-	// address.
-	_, guest, err := publicMutationReaderSeesPeople(app, authorization)
-	if err != nil || guest {
+	// A guest who manages a page is offered no one of the workspace's, and
+	// reaches others by their address, or by name whom they find on the server
+	// itself, which finds a guest of the server no one.
+	seesPeople, guest, err := publicMutationReaderSeesPeople(app, authorization)
+	if err != nil || guest && read.Server == nil {
 		return err
 	}
 	var options []storedWorkspacePrincipalOption
 	if read.Words != "" {
-		options, err = searchWorkspacePrincipals(
-			ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, read.Words, publicMutationPrincipalWindow, true,
-		)
+		if !guest {
+			options, err = searchWorkspacePrincipals(
+				ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, read.Words, publicMutationPrincipalWindow, true,
+			)
+		}
+		// Those of the server's people found besides; a restricted member finds
+		// the people of the places they are in alone.
+		if err == nil && read.Server != nil && (seesPeople || guest) {
+			options, err = withServerPeopleOffered(ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, guest, options, *read.Server)
+		}
 	} else {
 		options, err = loadWorkspacePrincipalDirectory(
 			ctx, app, state.WorkspaceID, authorization.Workspace.PrincipalID, cursor.ID, publicMutationPrincipalWindow+1, true,

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Dodaj datoteku ili sliku",
   "buttonExecutionFailed": "Nije moguće pokrenuti gumb",
+  "buttonExecutionPropertyClosed": "Ovaj gumb koristi svojstvo koje ne vidite ili ne možete mijenjati, pa se nije pokrenuo. Zamolite nekoga s punim pristupom bazi podataka da vam otvori pristup tom svojstvu.",
   "buttonExecutionRefused": "Ovo svojstvo gumba ima radnju koja se ne može izvršiti. Provjerite to u opciji Uredi svojstvo.",
   "buttonExecutionTargetMissing": "Baza podataka ili stranica na koju upućuje radnja ovog svojstva gumba nije ovdje. Ponovno je odaberite u opciji Uredi svojstvo.",
   "calendarWeekdays": {

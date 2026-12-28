@@ -37,6 +37,7 @@
     "ownAway": "De server van deze computer antwoordt niet",
     "server": "Verbonden met {{server}}",
     "serverAway": "{{server}} antwoordt niet. Zodra die weer bereikbaar is, kun je hem openen.",
+    "serverAwayFiles": "{{server}} antwoordt niet. In Drive en Office openen de bestanden op dit apparaat nog wel.",
     "thisComputer": "Deze computer",
     "addServer": "Nog een server toevoegen",
     "openOwnSpace": "Mijn eigen ruimte op deze computer openen",
@@ -56,9 +57,7 @@
     "updates_other": "{{count}} updates",
     "more": "Meer",
     "addApp": "App toevoegen",
-    "featuredInstall": "Installeren",
-    "featuredAbout": "Zodra de app is geïnstalleerd, staat hij op het startscherm van iedereen op deze server. Alleen beheerders zien dit.",
-    "setAside": "Wegzetten",
+    "offeredAbout": "Staat nog uit. Alleen beheerders zien het.",
     "praise": {
       "title": "Laat iets aardigs achter",
       "about": "Dat betekent veel voor ons",
@@ -88,6 +87,7 @@
     "about": "App-details en machtigingen",
     "update": "Bijwerken",
     "hide": "Op mijn scherm verbergen",
+    "turnOn": "Inschakelen…",
     "show": "Weer tonen",
     "turnOff": "Uitschakelen op deze server…",
     "removeApp": "Van deze server verwijderen…",
@@ -109,6 +109,29 @@
       "apps": "Deze apps kunnen hun bestanden niet gebruiken totdat de drive weer aanstaat: {{names}}",
       "restarts": "De server wordt even opnieuw gestart.",
       "manual": "Dit wordt toegepast wanneer de server opnieuw wordt gestart."
+    },
+    "on": {
+      "title": {
+        "messenger": "Messenger inschakelen?",
+        "drive": "Drive inschakelen?",
+        "office": "Office inschakelen?"
+      },
+      "messenger": "Praat in kanalen en directe berichten en deel bestanden.",
+      "drive": "Bewaar bestanden en mappen op één plek en deel ze.",
+      "office": "Maak en bewerk documenten, spreadsheets en dia's in de browser.",
+      "withDrive": "Drive is ook ingeschakeld.",
+      "turning": "Inschakelen…",
+      "slow": "De gegevens ervan worden naar deze versie bijgewerkt, wat even duurt. Het gaat door als je dit venster sluit.",
+      "failed": {
+        "staysOff": "Inschakelen is niet gelukt. Het staat uit, zoals voorheen.",
+        "noRoom": "De schijf van de server heeft er geen ruimte voor.",
+        "noWrite": "De server kan niet naar de map met gegevens schrijven.",
+        "noCopy": "De server kon geen kopie van de gegevens van vóór de update bewaren.",
+        "newer": "Een nieuwere versie van Leafen heeft de gegevens ervan bijgewerkt. Werk deze server eerst bij.",
+        "step": "De gegevens konden niet naar deze versie worden bijgewerkt.",
+        "accounts": "Het kon de accounts die veranderden terwijl het uit stond, niet overnemen.",
+        "stopping": "De server stopt of wordt opnieuw opgestart. Schakel het over een moment opnieuw in."
+      }
     },
     "remove": {
       "title": "{{name}} verwijderen?",
@@ -137,6 +160,7 @@
     "installedApp": "Geïnstalleerde app",
     "on": "Aan",
     "off": "Uit",
+    "neverOn": "Nooit ingeschakeld",
     "alwaysOn": "Altijd aan",
     "everyone": "Iedereen",
     "everyoneAndGuests": "Iedereen, ook gasten",
@@ -147,7 +171,7 @@
     "remove": "Verwijderen",
     "update": "Bijwerken",
     "bySettings": "Uitgeschakeld door de serverinstellingen",
-    "needsDrive": "Beschikbaar zodra de drive aanstaat",
+    "withDrive": "Drive is ook ingeschakeld",
     "keptMessenger": "de gesprekken blijven bewaard",
     "keptDrive": "de bestanden blijven bewaard",
     "keptOffice": "de documenten blijven bewaard in de drive",

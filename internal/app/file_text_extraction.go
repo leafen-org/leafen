@@ -26,7 +26,8 @@ import (
 // the page can find the text, nothing else can: the text lives in the page's
 // search entry, and it goes with the file. A file read only in part says so
 // (partial: "length" past fileTextMaxRunes or a bound the reading keeps,
-// "size" past fileTextMaxSourceBytes, unread; "unread" one the readers
+// "size" past fileTextMaxSourceBytes, unread; "letters" a PDF with words
+// whose font doesn't say which letters they are; "unread" one the readers
 // couldn't read), which the documents list and search show.
 
 const (
@@ -41,6 +42,7 @@ const (
 	fileTextStatusFailed   = "failed"
 	fileTextPartialLength  = "length"
 	fileTextPartialSize    = "size"
+	fileTextPartialLetters = "letters"
 	fileTextPartialUnread  = "unread"
 )
 
@@ -156,6 +158,16 @@ func runFileTextTurn(ctx context.Context, app core.App) (int, error) {
 	`).Bind(params).All(&candidates); err != nil {
 		return 0, err
 	}
+	// Then those marked to be read again, the least of them first.
+	if left := fileTextBatch - len(candidates); left > 0 {
+		again := []struct {
+			ID string `db:"id"`
+		}{}
+		if err := app.DB().NewQuery(fileTextNextAgainSQL).Bind(dbx.Params{"left": left}).All(&again); err != nil {
+			return 0, err
+		}
+		candidates = append(candidates, again...)
+	}
 	for _, candidate := range candidates {
 		if err := ctx.Err(); err != nil {
 			return 0, err
@@ -187,22 +199,28 @@ func readFileTextContext(ctx context.Context, app core.App, fileID string) error
 	case kind != "" && size > fileTextMaxSourceBytes:
 		partial = fileTextPartialSize
 	case kind != "" && size > 0:
-		cut := false
+		read := filetext.Reading{}
 		err = guardedError(app, "file text", func() (err error) {
-			text, cut, err = readStoredFileText(ctx, app, record, kind)
+			read, err = readStoredFileText(ctx, app, record, kind)
 			return err
 		})
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
-		status = fileTextStatusDone
-		if cut {
+		status, text = fileTextStatusDone, read.Text
+		switch {
+		case read.Cut:
 			partial = fileTextPartialLength
+		case len(read.UnreadPages) > 0:
+			partial = fileTextPartialLetters
 		}
 		if err != nil {
 			app.Logger().Info("leafen file text unreadable", "file", fileID, "kind", kind, "error", err)
 			status, text, partial = fileTextStatusFailed, "", fileTextPartialUnread
 		}
+	}
+	if same, err := fileTextReadSame(app, fileID, status, text, partial); same || err != nil {
+		return err
 	}
 	if err := keepFileText(app, fileID, record.GetString("workspace"), status, text, partial); err != nil {
 		return err
@@ -257,8 +275,38 @@ func readFileTextContext(ctx context.Context, app core.App, fileID string) error
 	return nil
 }
 
+// A file a reader reads more of now is marked to be read again by a migration:
+// its time of reading, in milliseconds, moved on by fileTextAgainFrom, past
+// any clock's, and by more for one that may wait for the others. The words it
+// has stay its words until it is read. The mark takes the bytes the time did,
+// so the words beside it aren't written again, and it is a literal, as the
+// index of those marked is asked by it.
+const (
+	fileTextAgainFrom = "70368744177664" // 1 << 46
+	fileTextAgainSQL  = "[[extracted_at]] >= " + fileTextAgainFrom
+	// EXISTS and not IN, which SQLite answers from every file there is.
+	fileTextNextAgainSQL = "SELECT [[text]].[[file_id]] AS [[id]] FROM {{leafen_file_text_extracts}} [[text]] WHERE [[text]]." + fileTextAgainSQL +
+		" AND EXISTS (SELECT 1 FROM {{leafen_files}} [[file]] WHERE [[file]].[[id]] = [[text]].[[file_id]]) ORDER BY [[text]].[[extracted_at]] LIMIT {:left}"
+)
+
+// fileTextReadSame settles a file marked to be read again that says what it
+// did, or that couldn't be read this time and keeps the words it had: the
+// pages that hold it stay as they are.
+func fileTextReadSame(app core.App, fileID, status, text, partial string) (bool, error) {
+	settled, err := app.DB().NewQuery(`
+		UPDATE {{leafen_file_text_extracts}} SET [[extracted_at]] = {:now}
+		WHERE [[file_id]] = {:fileId} AND ` + fileTextAgainSQL + `
+			AND ({:status} = 'failed' OR [[text]] = {:text} AND [[partial]] = {:partial})
+	`).Bind(dbx.Params{"fileId": fileID, "now": time.Now().UnixMilli(), "status": status, "text": text, "partial": partial}).Execute()
+	if err != nil {
+		return false, err
+	}
+	count, err := settled.RowsAffected()
+	return count > 0, err
+}
+
 // keepFileText keeps what was read of a file, once — over a failure from
-// before failures said "unread", which is read again.
+// before failures said "unread", and what is marked to be read again.
 func keepFileText(app core.App, fileID, workspaceID, status, text, partial string) error {
 	_, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_file_text_extracts}} ([[file_id]], [[workspace_id]], [[status]], [[text]], [[partial]], [[extracted_at]])
@@ -266,6 +314,7 @@ func keepFileText(app core.App, fileID, workspaceID, status, text, partial strin
 		ON CONFLICT ([[file_id]]) DO UPDATE SET [[status]] = excluded.[[status]], [[text]] = excluded.[[text]],
 			[[partial]] = excluded.[[partial]], [[extracted_at]] = excluded.[[extracted_at]]
 		WHERE {{leafen_file_text_extracts}}.[[status]] = 'failed' AND {{leafen_file_text_extracts}}.[[partial]] = ''
+			OR {{leafen_file_text_extracts}}.` + fileTextAgainSQL + `
 	`).Bind(dbx.Params{"fileId": fileID, "workspaceId": workspaceID, "status": status, "text": text,
 		"partial": partial, "now": time.Now().UnixMilli()}).Execute()
 	return err
@@ -273,42 +322,42 @@ func keepFileText(app core.App, fileID, workspaceID, status, text, partial strin
 
 // readStoredFileText copies a kept file to a temporary file, which the
 // readers need to seek in, and reads it.
-func readStoredFileText(ctx context.Context, app core.App, record *core.Record, kind string) (string, bool, error) {
+func readStoredFileText(ctx context.Context, app core.App, record *core.Record, kind string) (filetext.Reading, error) {
 	fsys, err := app.NewFilesystem()
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	defer fsys.Close()
 	reader, err := fsys.GetReader(productFileStorageKey(record))
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	defer reader.Close()
 	temporary, err := serverSpoolFile(app.DataDir(), "file-text")
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	defer os.Remove(temporary.Name())
 	defer temporary.Close()
 	size, err := io.Copy(temporary, io.LimitReader(reader, fileTextMaxSourceBytes+1))
 	if err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	if size > fileTextMaxSourceBytes {
-		return "", false, errors.New("the file is larger than its record says")
+		return filetext.Reading{}, errors.New("the file is larger than its record says")
 	}
 	if filetext.ReadsApart() {
-		return filetext.ExtractContext(ctx, kind, temporary, size)
+		return filetext.ReadContext(ctx, kind, temporary, size)
 	}
 	// Read in the server itself, the file is named first: should it bring
 	// the server down, it is kept as unread when the server is back rather
 	// than read again (settleFileTextReadingMark).
 	mark := fileTextReadingMark(app)
 	if err := os.WriteFile(mark, []byte(record.Id), 0o600); err != nil {
-		return "", false, err
+		return filetext.Reading{}, err
 	}
 	defer os.Remove(mark)
-	return filetext.ExtractContext(ctx, kind, temporary, size)
+	return filetext.ReadContext(ctx, kind, temporary, size)
 }
 
 // fileTextReadingMark is where the file being read in the server is named.
@@ -332,6 +381,12 @@ func settleFileTextReadingMark(app core.App) {
 		return
 	case err == nil:
 		app.Logger().Warn("leafen file text left unread: the server stopped while reading it", "file", fileID)
+		// One being read again keeps the words it had, and isn't read a third time.
+		if same, err := fileTextReadSame(app, fileID, fileTextStatusFailed, "", fileTextPartialUnread); err != nil {
+			return
+		} else if same {
+			break
+		}
 		if err := keepFileText(app, fileID, record.GetString("workspace"), fileTextStatusFailed, "", fileTextPartialUnread); err != nil {
 			return
 		}

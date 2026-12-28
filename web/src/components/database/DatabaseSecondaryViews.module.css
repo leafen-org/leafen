@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 12px 0 28px;
+  padding: 14px 0 28px;
 }
 .feedView > .feedNew,
 .feedView > [data-cards-load-more] {
@@ -14,7 +14,16 @@
 }
 /* Alone, with no posts yet, 30px under the view's head. */
 .feedView > .feedNew:first-child {
-  margin-top: 18px;
+  margin-top: 16px;
+}
+/* A narrow screen's posts, lines with no card, start 2 higher. */
+@media (max-width: 599px) {
+  .feedView {
+    padding-top: 12px;
+  }
+  .feedView > .feedNew:first-child {
+    margin-top: 18px;
+  }
 }
 /* A database block's own feed ends at its "+ 새 페이지", the block keeping
    its room under it (EditorDatabaseBlocks). */
@@ -49,19 +58,28 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-height: 30px;
   margin-block: -6px 0;
   margin-inline: -6px 0;
   padding: 0 2px;
   color: var(--text-default);
   font-size: 14px;
 }
-.feedItemProperties > span {
+.feedItemValue {
   display: inline-flex;
   align-items: center;
   min-width: 0;
   min-height: 30px;
   padding: 0 4px;
   border-radius: 5px;
+}
+/* An empty value takes no room and no gap, the next one in its place. */
+.feedItemValue:empty {
+  display: none;
+}
+/* With none but empty ones the line goes too, as with no property shown. */
+.feedItemProperties:not(:has(.feedItemValue:not(:empty))) {
+  display: none;
 }
 /* A value reads as page text here, not a card's small gray field. */
 .feedItemProperties .cardField {
@@ -230,12 +248,12 @@
   outline: none;
 }
 .listIcon {
+  composes: row from "./pageMark.module.css";
   display: flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  color: var(--icon-secondary);
   flex: 0 0 auto;
 }
 .listCompletion {
@@ -405,6 +423,9 @@
   /* Native render virtualization, as .tableRow's: auto keeps each card's real size once drawn. */
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
+  /* The page keeps its place by the cards' lines, not by a card: one dropped over the window's top took the first card
+     shown to the line above, and the page rolled a line back after it. */
+  overflow-anchor: none;
 }
 /* One new to a gallery already drawn paints in its first frame (lib/arrivingWhole.ts); in a long one (GalleryWindow.tsx) each stands at its own height, as its lines are measured: skipped, it was measured at the place it holds first and the page hopped by the difference. */
 .galleryCard[data-arriving], [data-gallery-window] .galleryCard { content-visibility: visible; }
@@ -426,16 +447,19 @@
 }
 /* A preview, the cover or the page's content, 16:9 of the first card's width
    as it is drawn (useGalleryCoverHeight); before a card is drawn, 16:9 of
-   its size's narrowest card (180, 260 or 320) — 101.25, 146.25 or 180. */
+   its size's narrowest card (180, 260 or 320) — 101.25, 146.25 or 180. Its
+   ground is a faint veil over the card's own, a conditional color's too, and
+   a line along its foot parts it from the title, whatever it shows. */
 .galleryCover {
   display: flex;
   align-items: center;
   justify-content: center;
   height: var(--gallery-cover-height, 146.25px);
-  background: var(--c-bg-gray);
+  background: var(--bg-block-empty);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+  box-shadow: inset 0 -1px 0 var(--border-default);
 }
 .gallery[data-size="small"] .galleryCover {
   height: var(--gallery-cover-height, 101.25px);
@@ -445,15 +469,6 @@
 }
 .galleryCover[data-fit-image="true"] {
   background-size: contain;
-}
-/* A card its conditional color paints shows the color through its preview,
-   under a faint veil (rgba(66, 35, 3, 0.03)). */
-.galleryCard[data-conditional-color] .galleryCover {
-  background-color: var(--bg-block-empty);
-}
-
-.galleryCover[data-has-image="true"] {
-  box-shadow: inset 0 -1px 0 var(--border-default);
 }
 .galleryIcon {
   font-size: 40px;
@@ -564,8 +579,8 @@
   margin: 0 -4px;
 }
 /* "속성 줄바꿈": a post's property values over lines (off by default). */
-.feedItemProperties[data-wrap="true"] > span,
-.feedItemProperties[data-wrap="true"] > span * {
+.feedItemProperties[data-wrap="true"] .feedItemValue,
+.feedItemProperties[data-wrap="true"] .feedItemValue * {
   white-space: normal;
   overflow-wrap: anywhere;
 }

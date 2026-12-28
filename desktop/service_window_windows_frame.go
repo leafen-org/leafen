@@ -347,6 +347,12 @@ func titleBarWindowProc(hwnd w32.HWND, message uint32, wparam uintptr, pointer u
 		if active := wparam != 0; active != bar.active {
 			bar.active = active
 			bar.redraw()
+			// A window opened behind another's is told that it is active while it
+			// is made, and not again as it comes in front: no other word of it
+			// comes, and its page had none of the keys till it was pressed.
+			if active {
+				defer keysAfterPress(bar.window)
+			}
 		}
 	case w32.WM_SETTINGCHANGE, w32.WM_THEMECHANGED:
 		result := next()

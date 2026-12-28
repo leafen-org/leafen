@@ -106,6 +106,9 @@ type standbyStatus struct {
 	// PrimaryWaiting is the files that hadn't reached the replica at the
 	// primary's last beat.
 	PrimaryWaiting replicaFilesLeft
+	// PrimaryUntold is a primary that doesn't say what of its databases waits
+	// (replica_standby_untold.go).
+	PrimaryUntold bool
 	// Coming is the replica's files this server has still to receive, before
 	// which it doesn't take over (replica_standby_files.go).
 	Coming replicaFilesLeft

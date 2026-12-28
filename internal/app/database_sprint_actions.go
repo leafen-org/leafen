@@ -547,6 +547,11 @@ func enableDatabaseSprints(
 			ID: rowID, DataSourceID: stored.SprintsDataSourceID, Position: databaseSprintRowPosition(sequence), Values: values,
 		}}
 	}
+	// The view they are turned on from, a table, shows each task's sprint.
+	viewID := strings.TrimSpace(input.ViewID)
+	if err := showDatabaseSprintColumnBeforehand(ctx, app, ygo, actorID, stored, viewID, names.Sprint, "sprint-column-"+id("column-mutation")); err != nil {
+		return err
+	}
 	err = applyDatabaseSprintMutationWith(ctx, ygo, actorID, stored.SprintsPageID, "sprint-create-"+id("sprints-mutation"), true,
 		databaseSprintMutationExtras{numberPropertyID: properties.Number, newSprintIDs: []string{currentID, nextID, futureID}},
 		func(databasePageRecords) ([]graphOperation, error) {
@@ -593,8 +598,9 @@ func enableDatabaseSprints(
 		return err
 	}
 	err = applyDatabaseSprintMutation(ctx, ygo, actorID, authority.PageID, "sprint-link-"+id("tasks-mutation"), false,
-		func(databasePageRecords) ([]graphOperation, error) {
-			return []graphOperation{{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
+		func(records databasePageRecords) ([]graphOperation, error) {
+			columns, err := databaseSprintColumnOperations(records, stored, viewID)
+			return append([]graphOperation{{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
 				ID: stored.TaskSprintPropertyID, DataSourceID: authority.DataSourceID, Type: graphValueTypeRelation,
 				// A task is in one sprint at a time: its relation takes one page (제한 1개
 				// 페이지, and linking a task in another sprint asks to take it out of that
@@ -603,7 +609,7 @@ func enableDatabaseSprints(
 					"relationDatabaseId": stored.SprintsDataSourceID, "relatedPropertyId": stored.SprintTasksPropertyID,
 					"icon": databaseSprintIcon, "limit": 1,
 				}),
-			}}}, nil
+			}}}, columns...), err
 		})
 	if err != nil {
 		return err

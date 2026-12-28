@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
-import { chooseAllInView, choiceKeyFromControl, choiceStep, controlTakingRowsEnter, keepsViewChoice, useViewChoiceStart, VIEW_CHOICE_KEEPING_PRESS, type ChoiceEnds } from "./viewChoiceSteps";
+import { chooseAllInView, choiceKeyFromControl, choiceStep, controlTakingRowsEnter, keepsViewChoice, PRESSED_LINK, useViewChoiceStart, VIEW_CHOICE_KEEPING_PRESS, type ChoiceEnds } from "./viewChoiceSteps";
 import { useViewChoiceJoin } from "./viewChoiceJoin";
 import { holdChosenCell } from "./chosenCellHeld";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
@@ -12,13 +12,16 @@ import { routeOverlayKeyDown } from "@/lib/overlayLayer";
 import { escapeForWindowOver } from "./viewWindowEscape";
 import { useViewChoicePaste } from "./viewChoicePaste";
 import { usePeekSetsChoiceAside } from "@/lib/peekSetsChoiceAside";
+import { rowMenuLineKey, type RowMenuLine } from "./rowMenuByKey";
+import { chosenBeside, useOneViewChosen } from "./oneViewChosen";
 
 type SelectionKey = Pick<globalThis.KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
   | "defaultPrevented" | "target" | "preventDefault" | "stopPropagation">;
 
 /**
  * The keys of a table's selected rows. ⌘D duplicates them, ⌘C copies them, ⌘/
- * opens their menu and Delete moves them to the trash, unless a field is being
+ * opens their menu, the keys that menu's lines show do those lines
+ * (rowMenuLineKey) and Delete moves them to the trash, unless a field is being
  * typed in. ↑ ↓ choose the row before the first selected or after the last,
  * Shift with them stretching the selection from where it began, past an inline
  * table's first or last row on to its page's blocks — joined to them going down
@@ -41,15 +44,19 @@ type SelectionKey = Pick<globalThis.KeyboardEvent, "key" | "metaKey" | "ctrlKey"
  * and whether the rows are joined to the page's blocks, when the selection bar
  * stays away.
  */
-export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSelectedRows, onDuplicate, onCopy, onMenu, onTrash }: {
+export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSelectedRows, stretchFrom, onDuplicate, onCopy, onMenu, onMenuLine, onTrash }: {
   root: RefObject<HTMLDivElement | null>;
   readOnly: boolean;
   selectedRows: ReadonlySet<string>;
   setSelectedRows: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  /** The line Shift and a press stretch the choice from: none once another view's choice lets these go. */
+  stretchFrom: { current: string | null };
   onDuplicate(): void;
   /** Copies the chosen rows, as cut ones for ⌘X (rowPagesClipboard). */
   onCopy(cut?: boolean): void;
   onMenu(): void;
+  /** Does one line of that menu, as its key does with the menu shut. */
+  onMenuLine(line: RowMenuLine): void;
   onTrash(): void;
 }) {
   const ends = useRef<ChoiceEnds | null>(null);
@@ -85,7 +92,10 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
   // A paste of blocks with them chosen goes on the page after the database (viewChoicePaste.ts).
   useViewChoicePaste(root, !readOnly && selectedRows.size > 0, () => setSelectedRows(new Set()));
   // A peek opened beside or over the table sets them aside while it is open (peekSetsChoiceAside.ts).
-  usePeekSetsChoiceAside(root, () => selectedRows, setSelectedRows, (line) => (windowedLines(root.current) ?? order()).includes(line));
+  usePeekSetsChoiceAside(root, () => selectedRows, setSelectedRows,
+    (line) => !chosenBeside(root.current) && (windowedLines(root.current) ?? order()).includes(line));
+  // Rows chosen in another view on the page let these go, and these those (oneViewChosen.ts).
+  useOneViewChosen(root, selectedRows, () => { stretchFrom.current = null; setSelectedRows(new Set()); });
 
   function step(event: SelectionKey) {
     const down = event.key === "ArrowDown";
@@ -109,10 +119,10 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
     const target = event.target as HTMLElement;
     if (readOnly || !selectedRows.size || join.joinedNow() || event.defaultPrevented || event.altKey || target.isContentEditable
       || target.matches("textarea, select, input:not([type=checkbox])")) return;
-    const command = primaryModifier(event), key = chordLetter(event);
+    const command = primaryModifier(event), key = chordLetter(event), line = rowMenuLineKey(event, selectedRows.size);
     // A cell with focus keeps its own arrows and Enter.
     const onCell = Boolean(target.closest?.("[data-table-cell]")) && !rowHoldsCellFocus(target);
-    if (command && !event.shiftKey && key === "a" && !onCell) chooseAllInView(root.current, ownPage, chooseAll, () => setSelectedRows(new Set()));
+    if (command && !event.shiftKey && key === "a" && (!onCell || target.matches(PRESSED_LINK))) chooseAllInView(root.current, ownPage, chooseAll, () => setSelectedRows(new Set()));
     else if (command && !event.shiftKey && key === "d") onDuplicate();
     else if (command && !event.shiftKey && key === "c") onCopy();
     // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen.
@@ -120,6 +130,7 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
     // ⌘/ opens several rows' menu as the bar's "⋯" does, one row's page item
     // menu (TableView).
     else if (command && !event.shiftKey && key === "/") onMenu();
+    else if (line) onMenuLine(line);
     else if (!command && !event.shiftKey && (event.key === "Delete" || event.key === "Backspace")) onTrash();
     else if (!command && !onCell && (event.key === "ArrowDown" || event.key === "ArrowUp")) step(event);
     else if (!command && !onCell && !event.shiftKey && fieldEnter(event)) enter(target);
@@ -138,9 +149,12 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
   useEffect(() => {
     if (!anySelected) return;
     const onPage = () => !document.activeElement || document.activeElement === document.body;
-    // ↑ ↓ from the page go to the rows before the page's own blocks hear them.
+    // ↑ ↓ from the page go to the rows before the page's own blocks hear them, and a key of their menu's lines before
+    // the page's own does (⌘⇧P, which moves the page).
     const onArrow = (event: globalThis.KeyboardEvent) => {
-      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !imeComposing(event) && onPage()) keys.current(event);
+      if (imeComposing(event)) return;
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && onPage()) keys.current(event);
+      else if (rowMenuLineKey(event, 1) && (onPage() || choiceKeyFromControl(event.target, event.key, root.current))) keys.current(event);
     };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || imeComposing(event)) return;

@@ -1,0 +1,18 @@
+{
+  "title": "Yhdistetäänkö tähän palvelimeen?",
+  "body": "Tämä palvelin voi sen jälkeen käyttää tiliä, johon juuri kirjauduit.",
+  "help": "Yhdistä vain, jos aloitit tämän kirjautumisen kyseisellä palvelimella tämän tietokoneen Leafen-sovelluksessa. Jos et aloittanut, valitse Peruuta. Leafen ei kysy tästä palvelimesta uudelleen tällä tietokoneella.",
+  "connect": "Yhdistä",
+  "cancel": "Peruuta",
+  "doneTitle": "Voit palata Leafeniin",
+  "doneBody": "{account} yhdistettiin sovellukseen {app}.",
+  "doneUnnamed": "Tilisi yhdistettiin sovellukseen {app}.",
+  "doneServer": "Palvelin: {server}",
+  "heldTitle": "Palaa Leafeniin valitsemaan tili",
+  "heldBody": "Kirjauduit sisään tilillä {account}, mutta {app} on yhdistetty toiseen tiliin. Valitse Leafenissa, kumpaa se käyttää.",
+  "heldUnnamed": "Kirjauduit eri tilille kuin se, johon {app} on yhdistetty. Valitse Leafenissa, kumpaa se käyttää.",
+  "failedTitle": "Ei yhdistetty",
+  "failedBody": "Palaa Leafeniin, niin näet syyn.",
+  "canceledTitle": "Peruutettu",
+  "canceledBody": "Mitään uutta ei yhdistetty. Voit sulkea tämän sivun."
+}

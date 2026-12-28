@@ -239,7 +239,8 @@ func createMCPDatabase(
 				return requestHash, nil
 			},
 			Prepare: func(txApp core.App, _ pageAuthorization, doc *crdt.Doc) (contentGraphMutationPreparation, error) {
-				if err := resolveMCPDatabaseSchemaReferences(txApp, authority.PrincipalID, workspace.WorkspaceID, ids.DataSourceID,
+				writer := notionFormulaAgentWriter(txApp, authority)
+				if err := resolveMCPDatabaseSchemaReferences(txApp, writer, workspace.WorkspaceID, ids.DataSourceID,
 					properties, ids.PropertyIDs, nil); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
@@ -247,7 +248,7 @@ func createMCPDatabase(
 				if err == nil && isTyped {
 					err = typed.shape(operations, translate, false)
 				}
-				return contentGraphMutationPreparation{Operations: operations}, keepMCPNewSourceFormulas(txApp, ids.DataSourceID, operations, err)
+				return contentGraphMutationPreparation{Operations: operations}, keepMCPNewSourceFormulas(writer, ids.DataSourceID, operations, err)
 			},
 			AfterApply: func(txApp core.App, auth pageAuthorization, _ *crdt.Doc) error {
 				if !isTyped {
@@ -328,9 +329,8 @@ func parseMCPDatabaseSchema(raw string) ([]mcpDatabaseSchemaProperty, string, er
 	for offset := 0; ; {
 		offset = skipMCPDatabaseSchemaSpace(body, offset)
 		name, next, ok := readMCPDatabaseQuotedIdentifier(body, offset)
-		if !ok || strings.TrimSpace(name) != name || name == "" ||
-			utf8.RuneCountInString(name) > maxGraphIdentifierLength {
-			return nil, "", mcpInvalid("column %d: a column's name is in double quotes, without spaces around it, at most %d characters, as \"Name\"",
+		if !ok || !validMCPDatabasePropertyName(name) {
+			return nil, "", mcpInvalid("column %d: a column's name is in double quotes, more than spaces, at most %d characters, as \"Name\"",
 				len(properties)+1, maxGraphIdentifierLength)
 		}
 		offset = skipMCPDatabaseSchemaSpace(body, next)

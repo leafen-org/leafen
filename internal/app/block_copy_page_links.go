@@ -87,7 +87,7 @@ func blockCopyCopiesSubPages(app core.App, destinationPageID string) (bool, erro
 // remapBlockCopyTextDelta names, in a copied block's text, the copies of
 // the pages, rows and databases its mentions and links name
 // (page_duplication_links.go).
-func remapBlockCopyTextDelta(app core.App, jobID string, delta []crdt.Delta) ([]crdt.Delta, error) {
+func remapBlockCopyTextDelta(app core.App, jobID, blockID string, delta []crdt.Delta) ([]crdt.Delta, error) {
 	pageIDs, databaseIDs := map[string]struct{}{}, map[string]struct{}{}
 	for _, operation := range delta {
 		collectPageDuplicationTextTargets(operation.Attributes, pageIDs, databaseIDs)
@@ -96,6 +96,9 @@ func remapBlockCopyTextDelta(app core.App, jobID string, delta []crdt.Delta) ([]
 		return delta, nil
 	}
 	pages, databases, err := pageDuplicationTextMentionMappings(app, jobID, pageIDs, databaseIDs)
+	if err == nil {
+		err = blockCopyNamesWithinRoot(app, jobID, blockID, pages, databases)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -14,6 +14,7 @@ import type { TextSpan } from "@/lib/types";
 import { type PagePreviewBlock, workspaceSearchBounds } from "@/workspaceSearchWire.generated";
 import styles from "./SearchPagePreview.module.css";
 import { pageLineWords } from "@/lib/textDirection";
+import { bulletGlyphAt, markAttributes } from "@/lib/blockMarkerFormats";
 
 // Without its code a line of code stays plain.
 const CodeHighlight = lazyScreen(() => import("@/components/editor/CodeHighlight").then(({ CodeHighlight: View }) => ({ default: View })),
@@ -85,9 +86,10 @@ function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLine
     case "heading_2": case "toggle_heading_2": return line(`${styles.heading} ${styles.heading2}`);
     case "heading_3": case "toggle_heading_3": case "heading_4": case "toggle_heading_4":
       return line(`${styles.heading} ${styles.heading3}`);
-    case "bulleted_list_item": case "numbered_list_item":
-      return line(styles.listItem, <><span className={styles.marker} aria-hidden="true">
-        {block.type === "numbered_list_item" ? `${number}.` : ["•", "◦", "▪"][block.depth % 3]}</span><span>{text}</span></>);
+    case "bulleted_list_item": case "numbered_list_item": {
+      const mark = block.type === "numbered_list_item" ? `${number}.` : bulletGlyphAt(block.depth);
+      return line(styles.listItem, <><span className={styles.marker} aria-hidden="true" {...markAttributes(mark)}>{mark}</span><span>{text}</span></>);
+    }
     case "to_do":
       return line(styles.todo,
         <>

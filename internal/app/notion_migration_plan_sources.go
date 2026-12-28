@@ -68,7 +68,7 @@ func notionMigrationPropertyChanges(
 		if merged && notionMergeAliasedEntry(plan, databases, planned, entry) {
 			continue
 		}
-		next := notionMigrationPropertyChange{SourceID: property.ID, Name: strings.TrimSpace(entry.Name), Type: strings.TrimSpace(entry.Type)}
+		next := notionMigrationPropertyChange{SourceID: property.ID, Name: notionMigrationPlannedName(entry.Name, property.Name), Type: strings.TrimSpace(entry.Type)}
 		if entry.Action == "preserve" {
 			next.Type = graphValueTypeRichText
 		}

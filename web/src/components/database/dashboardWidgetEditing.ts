@@ -42,7 +42,7 @@ export function dashboardWidgetEditing({ block, dashboard, dataSources, views, a
       : adapter.addLinkedDashboardWidget?.(block, dashboard, candidate, "chart", placement, () => true) ?? Promise.resolve(null),
     switchSource: async (widget, candidate) => widget.dataSourceId === candidate.dataSourceId
       || Boolean(await adapter.dataSources?.switchView(block, widget.id, candidate, layoutDefaults(widget.type, []))),
-    update: (widget) => adapter.updateViews([widget], () => true),
+    update: (widget) => adapter.updateViews([widget], () => true, true),
     retype: (widget, type) => adapter.retypeDashboardWidget(widget, type, () => true),
     duplicate: (widget) => void adapter.duplicateDashboardWidget(block, dashboard, widget, () => true),
     remove: async (widgetId) => { await adapter.removeDashboardWidget(dashboard, widgetId, () => true); },

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Tambah fail atau imej",
   "buttonExecutionFailed": "Tidak dapat menjalankan butang",
+  "buttonExecutionPropertyClosed": "Butang ini menggunakan sifat yang tidak boleh anda lihat atau ubah, jadi ia tidak dijalankan. Minta seseorang yang mempunyai akses penuh kepada pangkalan data ini memberi anda akses kepada sifat itu.",
   "buttonExecutionRefused": "Sifat butang ini mempunyai tindakan yang tidak dapat dijalankan. Semak dalam Edit sifat.",
   "buttonExecutionTargetMissing": "Pangkalan data atau halaman yang dituju oleh tindakan sifat butang ini tiada di sini. Pilihnya semula dalam Edit sifat.",
   "calendarWeekdays": {

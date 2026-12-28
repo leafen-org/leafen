@@ -54,7 +54,7 @@ export function ButtonLinkPreview({ session }: { session: Session }) {
     const hide = () => { window.clearTimeout(timer); turn += 1; live.current = null; setShown(null); };
     function over(event: MouseEvent) {
       // A tap brings no card: a touch screen has no pointer to rest (mouseBringsTips).
-      if (!mouseBringsTips()) return;
+      if (!mouseBringsTips(event)) return;
       const button = event.target instanceof Element ? event.target.closest<HTMLElement>(BUTTON) : null;
       if (button && button === live.current) return;
       if (live.current) hide();

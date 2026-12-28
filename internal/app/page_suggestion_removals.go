@@ -219,6 +219,8 @@ func (p *pocketBaseYgoPersistence) resolveRemovalSuggestion(
 		if err != nil {
 			return err
 		}
+		past := &suggestionPast{Accepted: accept}
+		past.keepText(document, removed...)
 		runs := make([][]suggestionTextRun, len(removed))
 		for index, id := range removed {
 			runs[index] = suggestionTextRuns(document.GetText(ygoBlockTextRootPrefix + id))
@@ -231,7 +233,7 @@ func (p *pocketBaseYgoPersistence) resolveRemovalSuggestion(
 		if err := storePageSuggestionText(ctx, txApp, authorization, actorID, input.RequestID, update, changes); err != nil {
 			return err
 		}
-		response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, accept)
+		response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, past)
 		return err
 	})
 	return response, err
@@ -248,7 +250,7 @@ func (p *pocketBaseYgoPersistence) acceptRemovalSuggestion(
 		return response, err
 	}
 	authorization := commentAuthorization{}
-	row, body := storedComment{}, suggestionThreadBody{}
+	row, body, past := storedComment{}, suggestionThreadBody{}, &suggestionPast{}
 	hooks := contentGraphMutationHooks{
 		Authorize: func(txApp core.App) (pageAuthorization, error) {
 			var err error
@@ -279,11 +281,12 @@ func (p *pocketBaseYgoPersistence) acceptRemovalSuggestion(
 			if len(next.Operations) == 0 {
 				return next, errNoSuggestedBlocks
 			}
-			return next, nil
+			past = &suggestionPast{Accepted: true}
+			return next, past.keep(txApp, pageID, doc, metadata, next.Operations)
 		},
 		AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 			var err error
-			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, true)
+			response, err = finishSuggestionSettle(txApp, authorization, actorID, row, body, input.RequestID, hash, past)
 			return err
 		},
 	}

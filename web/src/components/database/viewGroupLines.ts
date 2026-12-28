@@ -14,6 +14,34 @@ export function groupLine(group: string | undefined, rowId: string) {
   return group === undefined ? rowId : `${group}${MARK}${rowId}`;
 }
 
+/**
+ * A group's own place among a view's lines: a line of the group with no row.
+ * Rows let go over the group where it has no row to land beside — empty, or
+ * collapsed — land on it (useDragReorder's zones), and go where placeInGroup says.
+ */
+export function groupPlace(group: string) {
+  return groupLine(group, "");
+}
+
+/** The place of the group a line stands in. */
+export function linePlace(line: string) {
+  const group = lineGroup(line);
+  return group === undefined ? undefined : groupPlace(group);
+}
+
+/**
+ * Where rows dropped beside `targetId` go, or on their group's own place (no
+ * `targetId`): before the first of the group's top rows (`rows`) not among
+ * them, which a collapsed group doesn't draw; null, the group having none,
+ * where they keep their places in the view's order and take its value alone.
+ */
+export function placeInGroup(rows: readonly { id: string }[] | undefined, moving: readonly string[],
+  targetId: string, side: "before" | "after"): { id: string; side: "before" | "after" } | null {
+  if (targetId) return { id: targetId, side };
+  const first = rows?.find(({ id }) => !moving.includes(id));
+  return first ? { id: first.id, side: "before" } : null;
+}
+
 export function lineRowId(line: string) {
   return line.slice(line.lastIndexOf(MARK) + 1);
 }
@@ -125,6 +153,10 @@ export function viewLinesDrag<Line extends { kind: string; depth?: number }>(lin
       return !asked.rows.has(rowId);
     },
     moved: linesMoved,
+    /** A drag of `source` let go on group `group`'s own place (groupPlace): the view's top rows alone, a sub-item staying under its row. */
+    into(source: string, group: string) {
+      return rowsOf().find(({ line }) => line === source)?.parentId ? null : linesMoved(carry(source), groupPlace(group));
+    },
     rowOf: lineRowId,
   };
 }

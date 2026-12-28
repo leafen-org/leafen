@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { teamspaceMenuRows } from "./SidebarTeamspaceMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";

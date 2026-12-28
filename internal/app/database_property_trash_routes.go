@@ -50,12 +50,14 @@ func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrash(
 	return p.changeDatabasePropertyTrashWith(ctx, principalID, pageID, propertyID, requestID, relatedProperty, trash, false)
 }
 
-// changeDatabasePropertyTrashWith is changeDatabasePropertyTrash where
-// undoing a deletion (together) brings back what it took along too.
+// changeDatabasePropertyTrashWith is changeDatabasePropertyTrash where an
+// undo asks for it: undoing a deletion brings back what it took along too,
+// and undoing a property's making takes what was made with it, none of them
+// listed in Deleted properties (database_property_undone.go).
 func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrashWith(
 	ctx context.Context,
 	principalID, pageID, propertyID, requestID, relatedProperty string,
-	trash, together bool,
+	trash, undo bool,
 ) (graphMutationReceipt, error) {
 	action := "restore"
 	if trash {
@@ -72,6 +74,9 @@ func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrashWith(
 		contentGraphMutationHooks{
 			SkipRelationPairSync: relatedProperty == databasePropertyRelatedKeep,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
+				if err := openBesideHeldDatabaseOfPart(txApp, pageID, "leafen_database_properties", propertyID); err != nil {
+					return pageAuthorization{}, err
+				}
 				authorization, err := authorizePageBody(txApp, principalID, pageID, permissionWorkspaceWrite)
 				if err != nil {
 					return authorization, err
@@ -106,10 +111,18 @@ func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrashWith(
 					// One side of a two-way relation to its own database restored
 					// on its own pairs with a new other side
 					// (database_property_trash_self_pairs.go).
-					if err == nil && len(operations) == 0 && !together {
+					if err == nil && len(operations) == 0 && !undo {
 						operations, err = databaseSelfRelationNewPairOperation(ctx, txApp, principalID, target)
 					}
 					return contentGraphMutationPreparation{Operations: operations}, err
+				}
+				if undo && target.DeletedAt == 0 {
+					if target.Undone, err = databasePropertyMakingUndone(txApp, target, principalID); err != nil {
+						return contentGraphMutationPreparation{}, err
+					}
+					if target.Undone {
+						relatedProperty = databasePropertyRelatedDelete
+					}
 				}
 				if relatedProperty == "" || target.DeletedAt != 0 {
 					return contentGraphMutationPreparation{}, nil
@@ -125,7 +138,7 @@ func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrashWith(
 			},
 			AfterApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
 				if !trash {
-					return restoreDatabasePropertyWith(txApp, target, together)
+					return restoreDatabasePropertyWith(txApp, target, undo)
 				}
 				if err := trashDatabaseProperty(txApp, target, principalID, now); err != nil || !paired {
 					return err
@@ -170,8 +183,14 @@ func (p *pocketBaseYgoPersistence) serveDatabasePropertyTrashChange(event *core.
 	if err != nil {
 		return apiErrorFrom(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, refusalMessage("Check the property deletion details.", refusalReason(err)), err)
 	}
+	undo := !trash && input.Together
+	if trash && input.Undone {
+		// Only a person undoes a making; a key's goes as deleted, listed (database_property_undone.go).
+		_, keyed := userKeyOf(event)
+		undo = !keyed
+	}
 	receipt, err := p.changeDatabasePropertyTrashWith(event.Request.Context(), user.Id, pageID, propertyID,
-		input.RequestID, input.RelatedProperty, trash, input.Together && !trash)
+		input.RequestID, input.RelatedProperty, trash, undo)
 	if err != nil {
 		return writeDatabasePropertyTrashError(event, err)
 	}
@@ -309,6 +328,9 @@ func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEve
 		graphMutationInput{MutationID: requestID},
 		contentGraphMutationHooks{
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
+				if err := openBesideHeldDatabaseOfPart(txApp, pageID, "leafen_database_views", viewID); err != nil {
+					return pageAuthorization{}, err
+				}
 				authorization, err := authorizePageBody(txApp, user.Id, pageID, permissionWorkspaceWrite)
 				if err != nil {
 					return authorization, err
@@ -361,6 +383,10 @@ func readDatabaseDeletedProperties(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Give the nextCursor of the last list, or none to start.")
 	}
 	if err != nil {
+		return writeDatabasePropertyTrashError(event, err)
+	}
+	// One whose rule shows the reader nothing isn't theirs to bring back, nor to know of.
+	if items, err = shownProperties(event.App, user.Id, items, func(property databaseDeletedProperty) string { return property.ID }); err != nil {
 		return writeDatabasePropertyTrashError(event, err)
 	}
 	event.Response.Header().Set("Cache-Control", "no-store")

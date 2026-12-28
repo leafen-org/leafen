@@ -62,14 +62,13 @@ export function PersonHoverCard({ session }: { session: Session }) {
       setShown(next);
     };
     function onOver(event: MouseEvent) {
-      // A tap brings no card: a touch screen has no pointer to rest (mouseBringsTips).
-      if (!mouseBringsTips()) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target && cardRef.current?.contains(target)) {
         window.clearTimeout(hideTimer);
         return;
       }
-      const name = target?.closest<HTMLElement>(PERSON_SELECTOR);
+      // Neither a tap nor a drag brings a card (mouseBringsTips).
+      const name = mouseBringsTips(event) ? target?.closest<HTMLElement>(PERSON_SELECTOR) : null;
       const userId = name ? personOf(name) : "";
       if (!name || !userId) {
         window.clearTimeout(showTimer);

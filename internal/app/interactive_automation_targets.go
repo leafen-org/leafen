@@ -135,10 +135,21 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 	if strings.TrimSpace(target.Title) == "" && authorization.Page.GetString("kind") == "database" {
 		target.Title = pageTitleAsRead(event.App, user.Id, authorization.Page)
 	}
+	settings := newSettingsSight(event.App, user.Id)
 	for _, property := range properties {
+		// One closed to them is none a step of theirs names.
+		if closed, err := settings.propertyClosed(property.ID, unnamed); err != nil {
+			return failed(err)
+		} else if closed {
+			continue
+		}
+		config, err := settings.rawPropertyConfig(dataSourceID, property.Type, json.RawMessage(property.Config))
+		if err != nil {
+			return failed(err)
+		}
 		target.Properties = append(target.Properties, graphProperty{
 			ID: property.ID, DataSourceID: dataSourceID, Type: property.Type, Name: property.Name,
-			Position: property.Position, Config: propertyConfigAsRead(property.Type, json.RawMessage(property.Config), closer),
+			Position: property.Position, Config: propertyConfigAsRead(property.Type, config, closer),
 		})
 	}
 	if roles, err := loadDatabaseTaskRoles(event.App, dataSourceID); err != nil {

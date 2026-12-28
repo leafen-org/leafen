@@ -8,6 +8,7 @@
 // a page that counts the document's paragraphs reads them whole (whole). A part that goes on from the page before is
 // marked data-continued: a paragraph's, a table's, a word's put in or taken out.
 
+import { lineBelow } from "./light-cell-looks.js";
 import { ruleOf } from "./light-notes.js";
 
 const EDGE = 0.5;
@@ -20,6 +21,8 @@ const rectOf = (element) => element.getBoundingClientRect();
 // have past the page's foot, as Word lets it; and where a block ends without it.
 const leadingOf = (block) => (block.tagName === "P" ? parseFloat(block.style.getPropertyValue("--line-under")) || 0 : 0);
 const endOf = (block, box) => box.bottom - leadingOf(block);
+// Over a page's notes neither goes past: a paragraph ends there with all of its last line, and the space under it.
+const endOverNotes = (block, box) => box.bottom + (block.tagName === "P" ? parseFloat(getComputedStyle(block).marginBottom) || 0 : 0);
 const isText = (node) => node?.nodeType === Node.TEXT_NODE;
 
 /**
@@ -78,31 +81,41 @@ function planOf(section, at, heads) {
   if (articles.some((article) => Number(getComputedStyle(article).columnCount) > 1)) return [];
   const blocks = articles.flatMap((article) => [...article.children]);
   if (!blocks.length) return [];
-  const notes = heads.footnotesOf(section).map((note) => ({ ...note, height: rectOf(note.item).height, top: rectOf(note.mark).top }));
-  const notesWhole = notes.length ? rectOf(notes[0].item.parentElement).height : 0;
+  const notes = heads.footnotesOf(section).map((note) => ({ ...note, box: rectOf(note.item), top: rectOf(note.mark).top }));
+  const listed = notes.length ? rectOf(notes[0].item.parentElement) : null;
+  // Each with the space under it, up to the next; what is over the first of a page's is over them all.
+  notes.forEach((note, index) => { note.height = (notes[index + 1]?.box.top ?? listed.bottom) - note.box.top; });
+  const overNotes = notes.length ? notes[0].box.top - listed.top : 0;
   // Lists of notes whose marks aren't known, as endnotes, stand after the text, on its last page.
   const lists = [...section.children].filter((child) => child.tagName === "OL").reduce((sum, list) => sum + rectOf(list).height, 0);
   const start = rectOf(articles[0]).top;
   const end = rectOf(articles.at(-1)).bottom;
   const first = page - (box.height - (end - start) - lists);
   const boxes = blocks.map(rectOf);
-  const last = endOf(blocks.at(-1), boxes.at(-1));
   const cuts = [];
   const later = first - heads.roomTaken(at) * scale;
   let from = start;
   let begun = 0;
   for (let room = first; room > 0 && cuts.length < PAGES_MOST;) {
-    let found = null;
+    const cutAt = (limit, hangs) => cutIn(blocks, boxes, begun, from, limit, hangs);
+    const upTo = (found, note) => !found || found.y > note.top + EDGE;
     let used = 0;
-    // The notes a page names take their place at its foot, which can send the last of them to the next page.
-    for (let turn = 0; turn < 4; turn += 1) {
-      const limit = from + room - used;
-      found = last <= limit + EDGE ? null : cutIn(blocks, boxes, begun, from, limit);
-      const until = found?.y ?? Infinity;
-      const here = notes.filter((note) => note.top >= from - EDGE && note.top < until - EDGE);
-      const wanted = here.reduce((sum, note) => sum + note.height, here.length ? notesWhole - notes.reduce((sum, note) => sum + note.height, 0) : 0);
-      if (wanted <= used || wanted > room / 2) break;
-      used = wanted;
+    let found = cutAt(from + room, true);
+    // Each note a page names takes its place at its foot, where the line that names it still has its own then; else that
+    // line is the next page's, and what is before it stays.
+    for (const note of notes) {
+      if (note.top < from - EDGE) continue;
+      if (!upTo(found, note)) break;
+      const more = (used || overNotes) + note.height;
+      const shorter = cutAt(from + Math.max(room - more, room / 4), false);
+      if (upTo(shorter, note) && more <= room * (3 / 4)) {
+        [used, found] = [more, shorter];
+        continue;
+      }
+      const before = cutAt(Math.min(from + room - used, note.top - 2 * EDGE), !used);
+      // A note too long for any page stands on its own, longer than its paper.
+      found = before && before.y > from + EDGE ? before : shorter;
+      break;
     }
     if (!found || found.y <= from + EDGE) break;
     cuts.push({ ...found, notes: notes.filter((note) => note.top >= found.y - EDGE) });
@@ -115,13 +128,14 @@ function planOf(section, at, heads) {
 }
 
 // cutIn finds the cut of a run of blocks, the page's from `begun` on and started at `from`, at `limit`: the block the next
-// page starts with, or goes on with (inner), and where that page's content starts as it is drawn now. null where they all
-// end above it, or none can go on.
-function cutIn(blocks, boxes, begun, from, limit) {
+// page starts with, or goes on with (inner), and where that page's content starts as it is drawn now; `hangs` where what a
+// last line leaves under its words may go past it. null where they all end above it, or none can go on.
+function cutIn(blocks, boxes, begun, from, limit, hangs) {
   let at = begun;
-  while (at < blocks.length && endOf(blocks[at], boxes[at]) <= limit + EDGE) at += 1;
+  while (at < blocks.length && (hangs ? endOf(blocks[at], boxes[at]) : boxes[at].bottom) <= limit + EDGE) at += 1;
+  if (!hangs && at > begun && endOverNotes(blocks[at - 1], boxes[at - 1]) > limit + EDGE) at -= 1;
   if (at >= blocks.length) return null;
-  const inner = cutBlock(blocks[at], from, limit);
+  const inner = cutBlock(blocks[at], from, limit, hangs);
   if (inner) return { at: blocks[at], inner, y: inner.y };
   // It goes to the next page whole, and what is kept with it; what stands first on the page stays, its page longer.
   let next = at;
@@ -130,18 +144,18 @@ function cutIn(blocks, boxes, begun, from, limit) {
   return next < blocks.length ? { at: blocks[next], inner: null, y: boxes[next].top } : null;
 }
 
-function cutBlock(block, from, limit) {
+function cutBlock(block, from, limit, hangs) {
   if (rectOf(block).top >= limit) return null;
-  if (block.tagName === "P") return cutLines(block, limit);
-  if (block.tagName === "TABLE") return cutRows(block, from, limit);
-  return block.tagName === "DIV" && block.querySelector(":scope > :is(p, table)") ? cutWithin(block, from, limit) : null;
+  if (block.tagName === "P") return cutLines(block, limit, hangs);
+  if (block.tagName === "TABLE") return cutRows(block, from, limit, hangs);
+  return block.tagName === "DIV" && block.querySelector(":scope > :is(p, table)") ? cutWithin(block, from, limit, hangs) : null;
 }
 
 // cutWithin cuts what a box holds, where something of it stays above.
-function cutWithin(holder, from, limit) {
+function cutWithin(holder, from, limit, hangs) {
   const blocks = [...holder.children];
   const boxes = blocks.map(rectOf);
-  const found = cutIn(blocks, boxes, 0, from, limit);
+  const found = cutIn(blocks, boxes, 0, from, limit, hangs);
   return found && (found.inner || boxes[blocks.indexOf(found.at) - 1].bottom <= limit + EDGE) ? found : null;
 }
 
@@ -151,12 +165,12 @@ const headingRows = (table) => {
   return rows.slice(0, Math.max(0, most));
 };
 
-/** How wide the line under a row is as the file has it (light-table-look.js), which goes on past it; a table's last has it already. */
-const lineUnder = (row) => Math.max(0, ...[...row.cells].map((cell) => parseFloat(cell.style.borderBottomWidth) || 0));
+/** How wide the line under a row is as the file has it, which goes on past it; a table's last has it already. */
+const lineUnder = (row) => Math.max(0, ...[...row.cells].map(lineBelow));
 
 // cutRows cuts a table in the first row that reaches past, with the line under it: within it where each cell that does can
 // be cut too, else before it — after it where it stands first on the page —, but not after its heading rows alone.
-function cutRows(table, from, limit) {
+function cutRows(table, from, limit, hangs) {
   const rows = [...table.rows];
   const at = rows.findIndex((row, index) => {
     const { bottom } = rectOf(row);
@@ -167,7 +181,7 @@ function cutRows(table, from, limit) {
   const row = rows[at];
   const cells = [...row.cells].map((cell) => {
     if (cell.rowSpan > 1 || !cell.lastElementChild || getComputedStyle(cell).display === "none") return null;
-    return rectOf(cell.lastElementChild).bottom <= limit + EDGE ? null : cutWithin(cell, from, limit) ?? "no";
+    return rectOf(cell.lastElementChild).bottom <= limit + EDGE ? null : cutWithin(cell, from, limit, hangs) ?? "no";
   });
   if (at >= heading && cells.some(Boolean) && !cells.includes("no")) {
     return { row, cells, y: Math.min(...cells.filter(Boolean).map((cell) => cell.y)) };
@@ -178,12 +192,15 @@ function cutRows(table, from, limit) {
 }
 
 // cutLines cuts a paragraph before the first of its lines that reaches past, two of them at least on each page.
-function cutLines(paragraph, limit) {
+function cutLines(paragraph, limit, hangs) {
   const lines = linesOf(paragraph);
   const style = getComputedStyle(paragraph);
   // A line is as tall as its spacing: what the first one has over its words, each has.
   const over = lines.length ? Math.max(0, lines[0].top - rectOf(paragraph).top - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth)) : 0;
-  let kept = lines.findIndex((line) => line.bottom > limit + EDGE);
+  const under = hangs ? 0 : leadingOf(paragraph);
+  let kept = lines.findIndex((line) => line.bottom + under > limit + EDGE);
+  // Its lines all stand, but not the space under them.
+  if (kept < 0 && !hangs) kept = lines.length - 1;
   if (kept < 0) return null;
   kept = Math.min(kept, lines.length - LINES_KEPT);
   if (kept < LINES_KEPT) return null;

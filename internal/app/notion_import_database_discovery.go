@@ -61,9 +61,11 @@ func (r *durableJobRunner) discoverNotionDatabaseChunk(
 				err = stageNotionImportLinkedBlock(r.app.DB(), job.ID, databaseID)
 			case unavailable:
 				// Of views whose source Notion won't give (notion_import_linked_views.go).
-				err = reportNotionImportDatabaseUnavailable(r.app, job.ID, databaseID, notionImportIssueLinkedSourceUnavailable)
+				views, err = reportNotionImportDatabaseUnavailable(
+					r.app, job.ID, payload.MigrationID, databaseID, notionImportIssueLinkedSourceUnavailable)
 			default:
-				err = reportNotionImportDatabaseUnavailable(r.app, job.ID, databaseID, notionImportIssueDatabaseUnavailable)
+				views, err = reportNotionImportDatabaseUnavailable(
+					r.app, job.ID, payload.MigrationID, databaseID, notionImportIssueDatabaseUnavailable)
 			}
 			if err != nil {
 				return err
@@ -306,13 +308,26 @@ func notionPropertySourceID(databaseID, propertyID string) string {
 }
 
 // reportNotionImportDatabaseUnavailable turns a staged database Notion will
-// not give into the report of it in its place, so no empty database is made.
-func reportNotionImportDatabaseUnavailable(app core.App, jobID, databaseID, reason string) error {
-	_, err := app.DB().NewQuery(`
+// not give into the report of it in its place, so no empty database is made,
+// and gives the line that stands there (notion_import_not_given.go). One an
+// earlier run moved stands there itself, and is reported as that.
+func reportNotionImportDatabaseUnavailable(
+	app core.App, jobID, migrationID, databaseID, reason string,
+) ([]stagedNotionSource, error) {
+	line, err := notionImportNotGivenDatabase(app, jobID, migrationID, databaseID, reason)
+	if err != nil {
+		return nil, err
+	}
+	if held, err := loadNotionImportHeldBefore(app, migrationID, databaseID); err != nil {
+		return nil, err
+	} else if held.Standing {
+		reason = notionImportIssueMovedNotGiven
+	}
+	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_notion_import_sources}} SET [[kind]]='issue', [[text]]={:reason}
 		WHERE [[job_id]]={:jobId} AND [[source_id]]={:sourceId} AND [[kind]]='database'
 	`).Bind(dbx.Params{
 		"jobId": jobID, "sourceId": databaseID, "reason": reason,
 	}).Execute()
-	return err
+	return line, err
 }

@@ -25,7 +25,7 @@ import { followSheetFocus } from "./sheetFocusReturn";
 import { followKeyboardShortening, touchKeyboardShown } from "@/lib/softKeyboard";
 import { holdSheetMenuOverKeyboard } from "./sheetMenuKeyboard";
 import { mergeStyleModules } from "@/lib/styleModules";
-import { imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 
 // The sheet's frame and its groups and rows, one style object as the
 // stylesheet they were split from.
@@ -286,7 +286,7 @@ export function PhoneSheet({ title, label, size = "full", head = true, start, ti
         {...(halfOpen ? dragDown : {})}
         // A key in a sheet opened over this one reaches it through React's tree alone: it is that sheet's.
         onKeyDown={onKeyDown ? (event) => {
-          if (event.currentTarget.contains(event.target as Node) && (event.key !== "Escape" || onTop())) onKeyDown(event);
+          if (event.currentTarget.contains(event.target as Node) && (event.key !== "Escape" || fieldEscape(event) && onTop())) onKeyDown(event);
         } : undefined}>
         {size !== "screen" && !windowed ? <div className={styles.grip} aria-hidden="true" {...edgeDrag} /> : null}
         {head ? <div className={[styles.head, closes ? closeStyles.head : "", titleFit ? headFit[titleFit] : ""].join(" ")} data-title-fit={titleFit}
@@ -385,7 +385,7 @@ export function PhoneSheetMenu({ label, zIndex, marks, className, onClose, child
         onClick={() => { if (!opening()) onClose(); }} data-phone-sheet-shade data-press-keeps-focus data-react-aria-top-layer="" />
       <div ref={menuRef} className={[styles.menu, className, windowed ? `${windowStyles.window} ${windowStyles.rows}` : ""].filter(Boolean).join(" ")} style={layer}
         role="dialog" aria-label={label} data-phone-sheet-menu data-marks={marks} data-react-aria-top-layer="" data-sheet-window={windowed ? "true" : undefined}
-        data-phone-sheet-window-rows={windowed ? "" : undefined} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
+        data-phone-sheet-window-rows={windowed ? "" : undefined} onKeyDown={(event) => { if (fieldEscape(event)) { event.stopPropagation(); onClose(); } }}>
         {children}
       </div>
     </SheetContext.Provider>

@@ -1,4 +1,4 @@
-import { type LeafenIconSize } from "@/icons/leafen";
+import { EyeSlashIcon, type LeafenIconSize } from "@/icons/leafen";
 import { ListResultIcon, QuestionMarkIcon } from "@/icons/leafen/automationIcons";
 import {
   AtTypeMark, ButtonTypeMark, CheckboxTypeMark, ClockTypeMark, FileTypeMark, FormulaTypeMark, MultiSelectTypeMark, NumberTypeMark,
@@ -41,11 +41,11 @@ type RetainedPropertyType =
 /**
  * A formula name's mark on its chips where no property's is its: a list's "[
  * ]" and "?" for one of a type that can't be told — an automation variable's
- * — and the page an earlier step adds its step's place in a dark round, "❶
- * 페이지 추가됨"
- * .
+ * —, a crossed-out eye for a property its reader can't see
+ * (formulaClosedReads.ts) and the page an earlier step adds its step's place
+ * in a dark round, "❶ 페이지 추가됨".
  */
-export type FormulaValueMark = "value_list" | "value_unknown" | `step_${number}`;
+export type FormulaValueMark = "value_list" | "value_unknown" | "value_closed" | `step_${number}`;
 
 /**
  * The class that draws a property's mark at its size where it stands in a
@@ -101,6 +101,7 @@ export function PropertyTypeIcon({
   if (type === "last_visited_time") return <EyeIcon {...p} />;
   if (type === "value_list") return <ListResultIcon size={size} className={p.className} aria-hidden />;
   if (type === "value_unknown") return <QuestionMarkIcon size={size} className={p.className} aria-hidden />;
+  if (type === "value_closed") return <EyeSlashIcon size={size} className={p.className} aria-hidden />;
   // A list row's 16px round, a chip's 12px (AutomationStepMark).
   if (type.startsWith("step_")) return <AutomationStepMark step={Number(type.slice("step_".length))} chip={size === "tiny"} />;
   return <Copy {...p} />;

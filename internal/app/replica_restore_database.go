@@ -30,6 +30,8 @@ type replicaReach struct {
 	// own is one a standby holds of its own that the replica's isn't a copy of
 	// (replica_standby_own.go); at is when that one was made.
 	own bool
+	// unsent is one whose server had changes after at that never got there.
+	unsent bool
 }
 
 // replicaRestoreAgain is how long a database that doesn't restore is waited

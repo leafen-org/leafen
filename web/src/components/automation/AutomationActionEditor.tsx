@@ -37,6 +37,7 @@ import type { NativeEditorGraphAdapter } from "@/components/editor/editorRuntime
 import { editorContentEqual } from "@/components/editor/editorContentDelta";
 import { newId } from "@/lib/ids";
 import { AutomationActionCard } from "./AutomationActionCard";
+import { AutomationClosedStep } from "./AutomationClosedStep";
 import { AutomationActionIcon, automationMarkTip } from "./AutomationActionIcon";
 import { EditPropertyCardMark } from "./AutomationEditPropertyMark";
 import { automationVariableNamesOf, freshAutomationVariableName } from "./automationVariableNames";
@@ -357,6 +358,10 @@ export function AutomationActionEditor({
     <div className={styles.list}>
       {view.map((action, index) => {
         const remove = () => latest.current.onChange(withoutAutomationStep(currentActions(), action.id, savedIds));
+        const place = { id: action.id, owner, index, count: actions.length, types, onMove: move, onRemove: remove,
+          menu: (type: AutomationActionType, after: boolean, controls: { close(): void; back(): void }) => propertyPage(after ? actions[index + 1]?.id : action.id)(type, controls),
+          onAdd: (type: AutomationActionType, after: boolean) => add(type, after ? actions[index + 1]?.id : action.id) };
+        if (action.closed) return <AutomationClosedStep key={action.id} {...place} type={action.type} />;
         // What a red card lacks: its head tips it, a red chip in it too (AutomationActionCard's problemTip).
         const markTip = automationMarkTip(t, problemOf(action));
         const edited = action.type === "edit_property" ? properties.find(property => property.id === action.propertyId) : undefined;
@@ -370,8 +375,7 @@ export function AutomationActionEditor({
         // Its chip's kind is kept with the action (automationRecipientKindOf); one kept before that had words said people.
         const kind = action.type === "send_notification"
           ? pickedOnly ? "people" : automationRecipientKindOf(action) ?? (action.message.trim() || action.messageFormula ? "people" : null) : null;
-        return <AutomationActionCard key={action.id} id={action.id} owner={owner}
-          index={index} count={actions.length} title={t(pickedOnly ? "databaseView:notifyPickedPeople" : labelKey(action.type))} types={types} onMove={move}
+        return <AutomationActionCard key={action.id} {...place} title={t(pickedOnly ? "databaseView:notifyPickedPeople" : labelKey(action.type))}
           icon={edited ? <span className={styles.actionIcon} data-tone="property"><EditPropertyCardMark property={edited} /></span>
             : gone ? <span className={styles.actionIcon} data-tone="red" data-gone aria-hidden="true">
               <GonePropertyGlyph propertyId={gone} fallback={<SlidersIcon size="small" />} /></span>
@@ -391,11 +395,9 @@ export function AutomationActionEditor({
             // A formula's card opens its formula editor at once.
             setEditing(open ? null : { id: action.id, fresh: false, picking, formula: !picking && action.value.kind === "formula" });
           } : undefined}
-          menu={(type, after, controls) => propertyPage(after ? actions[index + 1]?.id : action.id)(type, controls)}
-          onRemove={remove} fixed={action.type === "set_page_icon"}
+          fixed={action.type === "set_page_icon"}
           // A step that comes once has no "복제" in its menu.
-          onCopy={ONCE_TYPES.has(action.type) ? undefined : () => void copy(action)}
-          onAdd={(type, after) => add(type, after ? actions[index + 1]?.id : action.id)}>
+          onCopy={ONCE_TYPES.has(action.type) ? undefined : () => void copy(action)}>
           {action.type === "edit_property" ? open ? open.formula ? <AutomationValueFormula action={action} properties={properties} pages={pages}
             names={automationFormulaNames(t, { surface, variables: earlierAutomationVariables(actions, index), properties })} anchor={phone ? null : cardAnchor}
             onChange={next => replace(action.id, next)} onClose={() => setEditing(null)} />

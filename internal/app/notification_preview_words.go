@@ -15,10 +15,14 @@ import (
 // spans: its date mentions in the reader's language and on the reader's day, as
 // the page says them now (the stored words are what the line said when it was
 // written, without its time), and a mention closed to the reader "사용 권한
-// 없음" (notification_reader_mentions.go).
+// 없음" (notification_reader_mentions.go). A notice of Leafen's own is said in
+// language too, whichever it was in when it came (notice_said.go).
 func notificationLineAsItStands(preview, previewSpans, language string, location *time.Location, now time.Time) string {
 	if previewSpans == "" {
 		return closedMentionsInLine(preview, language)
+	}
+	if said, ok := noticeSaidOf(previewSpans); ok {
+		return said.lineIn(language, preview)
 	}
 	spans := []graphTextSpan{}
 	if json.Unmarshal([]byte(previewSpans), &spans) != nil {

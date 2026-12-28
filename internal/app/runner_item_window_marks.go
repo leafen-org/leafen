@@ -32,7 +32,10 @@ import (
 // partial, its reminders and mentions stay as they were made before, its
 // saved changes stay unmerged, the page opening as it is. The item is tried
 // again once it is half that size or smaller, or twice or larger, or once
-// the server plans for more memory than when it ended there.
+// the server plans for more memory than when it ended there. An item someone
+// asked for — an import, an export — isn't kept waiting for that: they are
+// told that it stopped, and its hold is let go of then, for them to have it
+// go on (account.Checks.BeginAsked).
 
 var runnerItemWindowKey = regexp.MustCompile(`^[a-z]{1,24}\.[A-Za-z0-9_-]{1,128}$`)
 
@@ -84,9 +87,12 @@ func (marks *durableJobWindowMarks) takeItemMark(app core.App, key string, mark 
 		}
 		mark.Held, mark.Reference = true, newDiagnosticReference()
 		marks.write(key, mark)
-		logItemWindow(app, slog.LevelError, "a background item's work ended the server again and again; it is set aside until "+
-			"it is half or twice its size, or the server has more memory", "item", key, "bytes", mark.Size, "times", mark.Ends,
-			"diagnosticReference", mark.Reference)
+		again := "it is set aside until it is half or twice its size, or the server has more memory"
+		if mark.Asked {
+			again = "it stops, and is tried again once whoever asked for it has it go on"
+		}
+		logItemWindow(app, slog.LevelError, "a background item's work ended the server again and again; "+again,
+			"item", key, "bytes", mark.Size, "times", mark.Ends, "diagnosticReference", mark.Reference)
 	}
 	marks.ended[key] = mark
 }
@@ -107,8 +113,9 @@ func (mark durableJobWindowMark) outgrown() bool {
 
 // beginItem marks the work of a runner's item of size bytes as under way,
 // and gives what takes the mark away as it ends; a held item's work doesn't
-// begin, its error saying so (heldItemError).
-func (marks *durableJobWindowMarks) beginItem(runner, id string, size int64) (func(), error) {
+// begin, its error saying so (heldItemError). The hold of one someone asked
+// for ends as it is told: its next window counts anew.
+func (marks *durableJobWindowMarks) beginItem(runner, id string, size int64, asked bool) (func(), error) {
 	key, size := runner+"."+id, max(size, 1)
 	if marks == nil || !runnerItemWindowKey.MatchString(key) {
 		return func() {}, nil
@@ -121,10 +128,13 @@ func (marks *durableJobWindowMarks) beginItem(runner, id string, size int64) (fu
 	}
 	marks.mu.Unlock()
 	if found && mark.Held {
+		if asked {
+			marks.letGoOf(key)
+		}
 		return func() {}, &heldItemError{key: key, reference: mark.Reference}
 	}
 	if !found {
-		mark = durableJobWindowMark{Size: size}
+		mark = durableJobWindowMark{Size: size, Asked: asked}
 	}
 	mark.Memory, _ = serverMemoryLimit()
 	// A held mark whose item changed in size is written over: the window's
@@ -132,26 +142,21 @@ func (marks *durableJobWindowMarks) beginItem(runner, id string, size int64) (fu
 	return marks.write(key, mark), nil
 }
 
-// letGoOf takes an item's hold away: its next window counts anew.
-func (marks *durableJobWindowMarks) letGoOf(runner, id string) {
-	key := runner + "." + id
+// letGoOf takes an item's hold away.
+func (marks *durableJobWindowMarks) letGoOf(key string) {
 	marks.mu.Lock()
-	mark, found := marks.ended[key]
 	delete(marks.ended, key)
 	marks.mu.Unlock()
-	if found && mark.Held {
-		_ = os.Remove(filepath.Join(marks.folder, key+".json"))
-	}
+	_ = os.Remove(filepath.Join(marks.folder, key+".json"))
 }
 
 // serviceWindows are a service's checks with windows of its own for its
 // background work (account.Checks.Begin): every service mounted has them, its
 // items named after it, so that no two services' are one.
 func serviceWindows(app core.App, checks account.Checks, service string) account.Checks {
-	checks.Window = func(work, item string, size int64) (func(), error) {
-		return beginRunnerItem(app, service+work, item, size)
+	checks.Window = func(work, item string, size int64, asked bool) (func(), error) {
+		return serverWindowMarks(app).beginItem(service+work, item, size, asked)
 	}
-	checks.WindowAnew = func(work, item string) { serverWindowMarks(app).letGoOf(service+work, item) }
 	return checks
 }
 
@@ -215,5 +220,5 @@ func queueRunnerItemAgain(ctx context.Context, app core.App, runner, id string) 
 
 // beginRunnerItem is beginItem on the server's marks.
 func beginRunnerItem(app core.App, runner, id string, size int64) (func(), error) {
-	return serverWindowMarks(app).beginItem(runner, id, size)
+	return serverWindowMarks(app).beginItem(runner, id, size, false)
 }

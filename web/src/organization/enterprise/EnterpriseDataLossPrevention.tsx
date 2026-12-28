@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AppSelect } from "@/components/AppSelect";
+import { mayReopenPublicContent } from "@/components/settings/publicReopeningQuestion";
 import dialogs from "@/components/settings/DeveloperSettings.module.css";
 import { SettingsFormDialog } from "@/components/settings/SettingsFormDialog";
 import local from "@/components/settings/SettingsRows.module.css";
@@ -38,7 +39,17 @@ export function EnterpriseDataLossPrevention({ policy, busy, result, runAction, 
   const [editingTerms, setEditingTerms] = useState(false);
   useEffect(() => setDlp(policy), [policy]);
   const save = async (change: Partial<DLPPolicyInput>) => {
-    const next = await runAction("dlp", (context) => service.updateDLP(context, { ...dlp, ...change }));
+    // Made over what is saved now, not over what shows: another administrator's change stays, and publishing
+    // they blocked meanwhile isn't let again unasked.
+    let wanted: DLPPolicyInput = { ...dlp, ...change };
+    const allowed = await mayReopenPublicContent(async () => {
+      const saved = await runAction("dlp", (context) => service.readDLP(context));
+      if (!saved) return null;
+      wanted = { ...saved, ...change };
+      return wanted.enabled && wanted.blockPublicSharing ? 0 : saved.publicContentKept;
+    });
+    if (!allowed) return false;
+    const next = await runAction("dlp", (context) => service.updateDLP(context, wanted));
     if (next) setDlp(next);
     return Boolean(next);
   };

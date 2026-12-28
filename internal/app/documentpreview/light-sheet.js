@@ -3,6 +3,9 @@ import { script } from "./light.js";
 import { bookLooks, looksFromRight, markFormats, partText } from "./light-looks.js";
 import { bookOf, digitWidth, sheetFormats, sheetParts, showUnreadable } from "./light-sheet-book.js";
 import { afterFrame, sheetGrid } from "./light-sheet-grid.js";
+import { linkOf } from "./light-sheet-links.js";
+import { saysMore } from "./light-sheet-parts.js";
+import { readyMore } from "./light-ready.js";
 import { namesOf, rangeOf, rowsOf, sortedSheet } from "./light-sheet-tools.js";
 
 // A sheet drawn: a 40px formula bar — the
@@ -51,6 +54,14 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   // A drive's preview sets a point of the file's letters as a pixel (light-sheet-rows.js).
   if (looks && root.dataset.extent === "used") lettersAsPixels(looks);
   const marked = new Set(book?.marked);
+  // Each cell's format is read from its sheet's part the first time the sheet is drawn, or a chart is of its cells.
+  const marks = (name) => {
+    if (!looks || marked.has(name) || !book.Sheets[name]?.["!data"]) return;
+    marked.add(name);
+    markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""), book, region);
+  };
+  // What stands on the cells and what rules give them are drawn by what only a workbook with some of it loads.
+  const more = looks && names.some((name) => saysMore(book, parts.get(name) ?? "")) ? await readyMore() : null;
   const sizes = (name) => ({
     digit,
     columnWidth: formats.get(name)?.columnWidth ?? charsWide(root.dataset.extent === "used" ? USED_COLUMN_CHARS : DEFAULT_COLUMN_CHARS, digit),
@@ -65,7 +76,15 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   const bar = Object.assign(document.createElement("div"), { className: "formula" });
   bar.append(cellName, fx, cellValue);
   const grid = Object.assign(document.createElement("div"), { className: "grid", tabIndex: 0 });
-  root.replaceChildren(bar, grid);
+  const note = Object.assign(document.createElement("p"), { className: "note", hidden: true });
+  root.replaceChildren(bar, note, grid);
+  // A formula the file keeps no value of is worked out once the sheet is drawn, by what only such a workbook loads.
+  let drawnFirst = null;
+  const worked = new Promise((done) => (drawnFirst = done)).then(async () => {
+    if (!book || csvName !== null || !book.SheetNames.some((name) => book.Sheets[name]?.["!data"]?.some((row) => row?.some((cell) => cell?.t === "z" && cell.f)))) return new Set();
+    return (await import("./light-sheet-formulas.js")).workOut(XLSX, book, parts, marked, region);
+  }).catch(() => new Set());
+  const moreOf = more?.sheetsMore({ XLSX, book, parts, region, say, grid, note, marks, marked, worked });
 
   // A CSV file, one sheet, has no bar under it.
   tabs.hidden = csvName !== null;
@@ -93,6 +112,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   tabs.replaceChildren(...(csvName !== null ? [] : [before, after, list]));
 
   let view = null;
+  let onIt = null;
   let zoom = 1;
   const zoomTo = (value) => {
     zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
@@ -103,26 +123,34 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
     cellValue.value = place?.formula ?? place?.text ?? "";
     // The bar sets a formula in a fixed-width bold face and a value as the bar's own words.
     cellValue.classList.toggle("formulaText", Boolean(place?.formula));
+    onIt?.chosen(place);
   };
   const open = (name) => {
     if (!name) return;
     buttons.forEach((button, index) => button.setAttribute("aria-selected", String(names[index] === name)));
     view?.stop();
-    // Each cell's format is read from its sheet's part the first time the sheet is drawn.
-    if (looks && !marked.has(name) && book.Sheets[name]?.["!data"]) {
-      marked.add(name);
-      markFormats(XLSX, book.Sheets[name]["!data"], partText(book, parts.get(name) ?? ""), book, region);
-    }
+    onIt?.stop();
+    marks(name);
     shown = name;
     // A sheet the file has from the right: its first column and its rows' numbers at the right, whatever the screen reads.
     const fromRight = Boolean(formats.get(name)?.fromRight);
     if (fromRight) grid.dir = "rtl";
     else grid.removeAttribute("dir");
     const [sided, used] = [fromRight && looks ? looksFromRight(looks) : looks, root.dataset.extent === "used"];
-    view = sheetGrid(XLSX, sorted.get(name) ?? book.Sheets[name], say, grid, choose, sizes(name), sided, used, folding?.(name), office || used);
+    const [size, folded] = [sizes(name), folding?.(name)];
+    onIt = moreOf?.(name, sheetShown(), { folded, wide: size.columnWidth * digit, tall: size.rowPoints * 4 / 3 }) ?? null;
+    view = sheetGrid(XLSX, sheetShown(), say, grid, choose, { ...size, ...onIt }, sided, used, folded, office || used);
+    onIt?.over(view);
     // What a page asks of the sheet shown: the sheet is drawn only as far as it was scrolled, so the page looks in
-    // what it holds (find, and holds: whether any cell has words), and has a cell drawn to show it (reach).
-    root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed: view.drawUsed, chosen: view.chosen };
+    // what it holds (find, and holds: whether any cell has words), has a cell drawn to show it (reach), and shows
+    // where a cell links (link).
+    const [mine, over] = [view, onIt];
+    const drawUsed = async (atOnce) => {
+      await mine.drawUsed(atOnce);
+      await over?.drawAll?.();
+    };
+    root.sheetRead = { find: view.find, cell: view.cell, reach: view.reach, holds: view.holds, drawUsed, drawOver: () => over?.drawAll?.(), chosen: view.chosen,
+      link: (r, c) => linkOf(XLSX, book, sheetShown(), shown, r, c) };
     view.zoom(zoom);
     choose(null);
     grid.scrollTo(0, 0);
@@ -162,12 +190,8 @@ export async function showXLSX(data, say, root, tabs, csvName = null, office = f
   // A workbook that can't be read keeps the sheet's frame and its bar with no sheets, round its notice.
   if (!book) showUnreadable(grid, say);
   open(names[0]);
-  // A formula the file keeps no value of is worked out once the sheet is drawn, by what only such a workbook loads.
-  if (book && csvName === null) void afterFrame().then(async () => {
-    if (!book.SheetNames.some((name) => book.Sheets[name]?.["!data"]?.some((row) => row?.some((cell) => cell?.t === "z" && cell.f)))) return;
-    const given = await (await import("./light-sheet-formulas.js")).workOut(XLSX, book, parts, marked, region);
-    if (given.size) view?.redraw?.(given);
-  }).catch(() => undefined);
+  void afterFrame().then(drawnFirst);
+  void worked.then((given) => given.size && view?.redraw?.((r) => sheetShown()?.["!data"]?.[r]?.some((cell) => given.has(cell))));
   return { zoomTo };
 }
 

@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Oldingi kunga o‘tish",
     "nextDay": "Keyingi kunga o‘tish",
+    "noItems": "Yozuvlar yo‘q",
     "newItem": "Yangi element"
   }
 }

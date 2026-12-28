@@ -8,6 +8,7 @@
 
 import { spaceBundle } from "./confluence-convert.js";
 import { mentionedAccounts, storageToExportHtml } from "./confluence-storage.js";
+import { Losses } from "./losses.js";
 
 const AUTHORIZATION = "Basic {{credential:confluence.email:token|base64}}";
 // The relay answers with up to 5 MB.
@@ -149,12 +150,7 @@ export class ConfluenceSite {
 
 /** A space as a bundle; `progress(done, total)` follows the pages read, then the pages made. */
 export async function confluenceSpaceBundle(site, space, { labels, progress = () => undefined }) {
-  const losses = new Map();
-  const lose = (what, why, count = 1) => {
-    const loss = losses.get(what) ?? { what, why, count: 0 };
-    loss.count += count;
-    losses.set(what, loss);
-  };
+  const losses = new Losses();
   const pages = (await site.all(`/wiki/api/v2/spaces/${encodeURIComponent(space.id)}/pages?limit=250&status=current&body-format=storage`))
     .sort((left, right) => (left.position ?? 0) - (right.position ?? 0) || String(left.title).localeCompare(String(right.title)));
   const ids = new Set(pages.map((page) => String(page.id)));
@@ -173,7 +169,8 @@ export async function confluenceSpaceBundle(site, space, { labels, progress = ()
       listed.push(`<a href="${escapeHtml(path)}">${escapeHtml(item.title ?? "")}</a>`);
     }
     const { comments, resolved } = await pageComments(site, id);
-    if (resolved) lose(labels.lossResolvedComments, labels.lossResolvedCommentsWhy, resolved);
+    losses.on({ pageId: `page-${id}` });
+    if (resolved) losses.lose(labels.lossResolvedComments, labels.lossResolvedCommentsWhy, resolved, [], "page");
     const storage = page.body?.storage?.value ?? "";
     for (const accountId of mentionedAccounts(storage)) await site.person(accountId);
     const html = storageToExportHtml(storage, {
@@ -190,7 +187,7 @@ export async function confluenceSpaceBundle(site, space, { labels, progress = ()
     progress(index + 1, pages.length);
   }
   return spaceBundle({
-    spaceKey: space.key, spaceName: space.name, pages: records, root: "", lose, losses,
+    spaceKey: space.key, spaceName: space.name, pages: records, root: "", losses,
     labels: { ...labels, lossMissingPage: labels.lossOtherPage, lossMissingPageWhy: labels.lossOtherPageWhy,
       lossMissingFile: labels.lossUnreadFile, lossMissingFileWhy: labels.lossUnreadFileWhy },
     files: {

@@ -102,6 +102,8 @@
       "hint": "Kaikki työtilan jäsenet voivat käyttää lisäämääsi emojia",
       "upload": "Lähetä kuva",
       "name": "Emojin nimi",
+      "nameForm": "Isoja kirjaimia ja symboleja ei voi käyttää, paitsi merkkejä - ja _.",
+      "nameTaken": "Toinen emoji käyttää jo tätä nimeä.",
       "namePlaceholder": "iloinen-pikku-lehti",
       "cancel": "Peruuta",
       "save": "Tallenna",

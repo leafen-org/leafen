@@ -151,7 +151,7 @@ func holdPageForPermanentDeletion(
 				return err
 			}
 		}
-		authorization, err := subject.authorizePage(txApp, pageID, permissionWorkspaceOwner)
+		authorization, err := authorizePageDeletionForGood(txApp, subject, pageID)
 		if err != nil {
 			return err
 		}

@@ -27,7 +27,10 @@ import (
 // (a window made at the press takes about a second); never used, or not for ten days, it is made the
 // first time it is asked for. It is kept while command search is on and ends
 // when it is turned off. Until its page has opened its search and drawn it
-// it waits, at most 1.5 seconds. While its page has no search to open —
+// it waits, at most 1.5 seconds, or 10 while its page goes, or may still have
+// to go, to where the person is by now (Moves): to another server it loads
+// again, as the app's own page does beside it, which took 3–7 s on the
+// Windows VM. While its page has no search to open —
 // nobody signed in on its server, the app's first start not done, its server
 // not started (NoSearch) — a press brings the app's window forward instead,
 // where that is done, till its page has opened its search.
@@ -38,7 +41,9 @@ const (
 	quickSearchHeight         = 700
 	quickSearchPath           = "/?leafen-quick-search=1"
 	quickSearchHiddenEvent    = "leafen:quick-search-hidden"
+	quickSearchAsksEvent      = "leafen:quick-search-asks"
 	quickSearchShowFallback   = 1500 * time.Millisecond
+	quickSearchMoveFallback   = 10 * time.Second
 	quickSearchMadeAheadFor   = 10 * 24 * time.Hour
 	commandSearchSettingsPart = "computer"
 )
@@ -47,6 +52,8 @@ const (
 // ready: its page has said its search is drawn (Ready) — on Windows, since
 // the window last went away, its search held open meanwhile. searchless: its
 // page has said it has no search to open (NoSearch), and not drawn one since.
+// moving: its page is on its way to where the person is now (Moves). unsure:
+// they may have gone elsewhere since it said it is ready (personMayHaveGone).
 type quickSearchWindow struct {
 	window     *application.WebviewWindow
 	closing    *atomic.Bool
@@ -54,6 +61,8 @@ type quickSearchWindow struct {
 	ready      bool
 	waiting    bool
 	searchless bool
+	moving     bool
+	unsure     bool
 	asked      int
 }
 
@@ -82,7 +91,7 @@ func quickSearchOptions() application.WebviewWindowOptions {
 func (q *quickSearchWindow) make() {
 	window := makeQuickSearchWindow(quickSearchOptions())
 	closing := &atomic.Bool{}
-	q.window, q.closing, q.ready, q.searchless = window, closing, false, false
+	q.window, q.closing, q.ready, q.searchless, q.moving = window, closing, false, false, false
 	// Hidden until asked for, its page still opens its search meanwhile.
 	keepPageRunning(window)
 	routeNewWindows(window)
@@ -199,14 +208,23 @@ func (q *quickSearchWindow) show() {
 	}
 	q.shown = true
 	placeOnPointerScreen(q.window)
-	if q.ready {
+	if q.ready && !q.unsure {
 		q.reveal()
 		return
 	}
 	q.waiting = true
+	if q.ready {
+		// Its page says it is ready again, there: at once, or once it has gone.
+		application.Get().Event.Emit(quickSearchAsksEvent, q.window.Name())
+	}
+	wait := quickSearchShowFallback
+	if q.moving || q.unsure {
+		wait = quickSearchMoveFallback
+	}
+	q.ready, q.unsure = false, false
 	q.asked++
 	asked := q.asked
-	time.AfterFunc(quickSearchShowFallback, func() {
+	time.AfterFunc(wait, func() {
 		onMain(func() {
 			if q.waiting && q.asked == asked {
 				q.reveal()
@@ -214,6 +232,13 @@ func (q *quickSearchWindow) show() {
 		})
 	})
 }
+
+// personMayHaveGone says the app's window shows another tab, account or
+// workspace: the window's page, which hears of that by itself (Moves), is
+// asked first at the next press, in case it hasn't by then. Pressed 0.3 s
+// after a tab of another account was chosen, the search of the one before
+// came up 4 of 8 times on the Windows VM.
+func (q *quickSearchWindow) personMayHaveGone() { onMain(func() { q.unsure = true }) }
 
 // reveal shows the window, the keys in its page, and tells its page, which
 // opens its search anew, or, holding it open while hidden on Windows, reads
@@ -275,13 +300,29 @@ func (*QuickSearch) Ready(held bool) {
 		if q.window == nil {
 			return
 		}
-		q.ready, q.searchless = true, false
+		q.ready, q.searchless, q.moving = true, false, false
 		switch {
 		case q.waiting:
 			q.reveal()
 		case !q.shown && !held:
 			q.tellHidden()
 		}
+	})
+}
+
+// Moves says its page goes to where the person is in the app's window by now
+// — another account, server or workspace — and whether it may: up, the
+// window stays as it is, and its page asks again as it goes away. A press
+// meanwhile waits for the search there (Ready), as for a page still opening:
+// shown before, the window came up with the search of the place before.
+func (*QuickSearch) Moves() bool {
+	return application.InvokeSyncWithResult(func() bool {
+		q := quickSearch
+		if q.window == nil || (q.shown && !q.waiting) {
+			return false
+		}
+		q.ready, q.moving = false, true
+		return true
 	})
 }
 
@@ -300,7 +341,7 @@ func (*QuickSearch) NoSearch() {
 		if q.window == nil {
 			return
 		}
-		q.ready, q.searchless = false, true
+		q.ready, q.searchless, q.moving = false, true, false
 		if q.shown {
 			q.hide()
 			desktopBackground.Open()
@@ -308,8 +349,15 @@ func (*QuickSearch) NoSearch() {
 	})
 }
 
-// Hide takes the window away (Esc, its search closed).
-func (*QuickSearch) Hide() { onMain(quickSearch.hide) }
+// Hide takes the window away (Esc, its search closed). Heard late, from a
+// page still busy, it takes away no window a press since then waits for.
+func (*QuickSearch) Hide() {
+	onMain(func() {
+		if !quickSearch.waiting {
+			quickSearch.hide()
+		}
+	})
+}
 
 // Open opens the page a result names — its address on the search's server
 // (profile) — as the search's account (user), where a notice's page opens

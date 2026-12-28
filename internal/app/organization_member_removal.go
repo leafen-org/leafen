@@ -9,8 +9,9 @@ import (
 
 // Someone removed from an organization takes none of their places in it
 // along, to come back if they joined it again: their memberships of its
-// workspaces go as a workspace owner's removal does, and the pages shared
-// with them or an address they proved, their teamspaces,
+// workspaces go as a workspace owner's removal does, and the pages and
+// databases shared with them or an address of theirs, the invitations waiting
+// there (share_person_taken_off.go), their teamspaces,
 // permission groups, property access, admin roles, agent access and their
 // pending requests go with them. Shared with afresh, they open only that. A
 // deactivation keeps it all for a reactivation. A teamspace they alone own
@@ -27,9 +28,14 @@ func clearOrganizationPlaces(txApp core.App, authorization organizationAuthoriza
 		return nil, err
 	}
 	now := time.Now().UnixMilli()
-	params := dbx.Params{"organization": authorization.OrganizationID, "user": userID, "now": now}
+	params := dbx.Params{"organization": authorization.OrganizationID, "user": userID, "now": now, "account": userID}
+	if err := takeSharesFromAccount(txApp, `+`+organizationWorkspacesSQL, params, false); err != nil {
+		return nil, err
+	}
+	if err := withdrawInvitationsOfTaken(txApp, organizationWorkspacesSQL, params, []string{userID}, now); err != nil {
+		return nil, err
+	}
 	for _, statement := range []string{
-		`DELETE FROM {{leafen_page_permissions}} WHERE ` + organizationWorkspacesSQL + ` AND ` + pageShareNamesAccountSQL("user"),
 		`DELETE FROM {{leafen_page_share_access_receipts}} WHERE ` + organizationWorkspacesSQL + ` AND [[principal_id]] = {:user}`,
 		`DELETE FROM {{leafen_page_share_access_pending}} WHERE ` + organizationWorkspacesSQL + ` AND [[principal_id]] = {:user}`,
 		`DELETE FROM {{leafen_workspace_restricted_members}} WHERE ` + organizationWorkspacesSQL + ` AND [[user_id]] = {:user}`,

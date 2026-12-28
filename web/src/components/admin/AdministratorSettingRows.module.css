@@ -39,6 +39,12 @@
   line-height: 18px;
 }
 
+/* What runs low under a field's line, each on a line of its own (PlatformMailPolicy). */
+.low {
+  display: block;
+  margin-top: 4px;
+}
+
 /* A short value's field, as the port. */
 .short.short {
   width: 120px;

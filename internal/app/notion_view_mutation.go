@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -57,19 +56,10 @@ func notionViewName(raw *string) (string, error) {
 	return *raw, nil
 }
 
-// notionViewSiblings are the views of one source in one database the API
-// knows, in order; notionViewTabSiblings are all its tabs, feeds too.
+// notionViewSiblings are the views of one source in one database, in order.
 func notionViewSiblings(app core.App, workspaceID, containerID, dataSourceID string) ([]notionViewLocation, error) {
-	return notionViewSiblingsFrom(app, notionViewLocationSelect, workspaceID, containerID, dataSourceID)
-}
-
-func notionViewTabSiblings(app core.App, workspaceID, containerID, dataSourceID string) ([]notionViewLocation, error) {
-	return notionViewSiblingsFrom(app, notionViewTabSelect, workspaceID, containerID, dataSourceID)
-}
-
-func notionViewSiblingsFrom(app core.App, query, workspaceID, containerID, dataSourceID string) ([]notionViewLocation, error) {
 	siblings := []notionViewLocation{}
-	err := app.DB().NewQuery(query + `
+	err := app.DB().NewQuery(notionViewTabSelect + `
 		AND [[membership]].[[container_id]] = {:containerId} AND [[view]].[[data_source_id]] = {:dataSourceId}
 		ORDER BY [[membership]].[[position]], [[view]].[[id]]
 	`).Bind(dbx.Params{
@@ -240,7 +230,7 @@ func serveNotionViewCreate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	formAudience := ""
 	if formSettings.present() {
 		formAudience = nextNotionViewFormAudience(formAudienceNone, formSettings)
-		if config, err = withNotionViewFormAudience(event.App, created.DataSourceID, config, formAudience, formSettings); err != nil {
+		if config, err = withNotionViewFormAudience(event.App, workspace.Identity.PrincipalID, created.DataSourceID, config, formAudience, formSettings); err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
 	}
@@ -368,10 +358,7 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	if err != nil || !ok {
 		return err
 	}
-	location, err := loadNotionViewLocation(event.App, workspace.Identity.WorkspaceID, publicID)
-	if err == nil {
-		_, err = authorizeNotionViewPages(event.App, workspace.Identity, location.PageID, location.SourcePageID, permissionWorkspaceWrite)
-	}
+	location, err := openNotionView(event.App, workspace.Identity, publicID, permissionWorkspaceWrite)
 	if err != nil {
 		return notionViewReadError(event, err)
 	}
@@ -424,7 +411,7 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 		if err := checkNotionViewFormQuestions(event.App, location, config, formAudience); err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
-		if config, err = withNotionViewFormAudience(event.App, location.DataSourceID, config, formAudience, formSettings); err != nil {
+		if config, err = withNotionViewFormAudience(event.App, workspace.Identity.PrincipalID, location.DataSourceID, config, formAudience, formSettings); err != nil {
 			return notionDataSourceMutationError(event, err)
 		}
 	}
@@ -437,17 +424,15 @@ func serveNotionViewUpdate(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 	return answerNotionWrittenView(event, location)
 }
 
-// serveNotionViewDelete removes a view, keeping one view of each source and
-// moving the database's selected view when it is the one removed.
+// serveNotionViewDelete removes a view, keeping one view of its database and
+// moving the database's selected view when it is the one removed
+// (notion_view_deletion.go).
 func serveNotionViewDelete(event *core.RequestEvent, ygo *pocketBaseYgoPersistence, publicID string) error {
 	workspace, ok, err := authorizeNotionWorkspaceOperation(event, "pages:write", permissionWorkspaceWrite)
 	if err != nil || !ok {
 		return err
 	}
-	location, err := loadNotionViewLocation(event.App, workspace.Identity.WorkspaceID, publicID)
-	if err == nil {
-		_, err = authorizeNotionViewPages(event.App, workspace.Identity, location.PageID, location.SourcePageID, permissionWorkspaceWrite)
-	}
+	location, err := openNotionView(event.App, workspace.Identity, publicID, permissionWorkspaceWrite)
 	if err != nil {
 		return notionViewReadError(event, err)
 	}
@@ -466,45 +451,6 @@ func serveNotionViewDelete(event *core.RequestEvent, ygo *pocketBaseYgoPersisten
 		return notionDataSourceMutationError(event, err)
 	}
 	return writeNotionJSON(event, http.StatusOK, reference)
-}
-
-const notionViewKeepsOneMessage = "A database keeps at least one view of each data source."
-
-var errNotionViewKeepsOne = errors.New(notionViewKeepsOneMessage)
-
-// notionViewDeleteOperations are the changes that remove a view, the API's
-// and MCP's alike: a widget leaves its dashboard's rows, not being one of the
-// database's tabs; a tab leaves a database that keeps another view of its
-// source, which it shows next if it showed this one.
-func notionViewDeleteOperations(app core.App, location notionViewLocation) ([]graphOperation, error) {
-	if dashboardID := dashboardWidgetOwner([]byte(location.Config)); dashboardID != "" {
-		return notionWidgetDeleteOperations(app, location, dashboardID)
-	}
-	siblings, err := notionViewTabSiblings(app, location.WorkspaceID, location.ContainerID, location.DataSourceID)
-	if err != nil {
-		return nil, err
-	}
-	siblings = slices.DeleteFunc(siblings, func(sibling notionViewLocation) bool {
-		return dashboardWidgetOwner([]byte(sibling.Config)) != ""
-	})
-	if len(siblings) < 2 {
-		return nil, errNotionViewKeepsOne
-	}
-	operations := []graphOperation{{Kind: graphOperationKindDeleteView, ViewDeletion: &graphDatabaseDelete{ID: location.ID}}}
-	for _, sibling := range siblings {
-		if sibling.ID == location.ID {
-			continue
-		}
-		shown, err := notionDatabaseBlockShowing(app, location.ContainerID, sibling.ID, location.ID)
-		if err != nil {
-			return nil, err
-		}
-		if shown != nil {
-			operations = append(operations, *shown)
-		}
-		break
-	}
-	return operations, nil
 }
 
 // notionDatabaseBlockShowing points a database block at the view it opens

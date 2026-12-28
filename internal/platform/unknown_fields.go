@@ -68,7 +68,7 @@ var hostTakes = map[string]reflect.Type{
 	"leafen_socket_read":  outbound.SocketTakes,
 	"leafen_socket_close": outbound.SocketTakes,
 	"leafen_pass":         reflect.TypeFor[passAsked](),
-	"leafen_link":         reflect.TypeFor[placeAsked](),
+	"leafen_link":         reflect.TypeFor[addressAsked](),
 	"leafen_guest_link":   reflect.TypeFor[guestLinkAsked](),
 	"leafen_room_tell":    reflect.TypeFor[tellAsked](),
 	"leafen_room_remove":  reflect.TypeFor[removeAsked](),
@@ -76,7 +76,11 @@ var hostTakes = map[string]reflect.Type{
 	"leafen_units":        reflect.TypeFor[unitsAsked](),
 	"leafen_later":        reflect.TypeFor[laterAsked](),
 	"leafen_mail":         reflect.TypeFor[mailAsked](),
+	"leafen_mail_text":    reflect.TypeFor[mailTextAsked](),
 	"leafen_run":          reflect.TypeFor[runAsked](),
+	"leafen_follow":       reflect.TypeFor[followAsked](),
+	"leafen_addresses":    reflect.TypeFor[listAsked](),
+	"leafen_hook":         reflect.TypeFor[hookAsked](),
 }
 
 // firstHosts are the functions Leafen had before 0.10.3, which alone an app
@@ -90,11 +94,12 @@ func fromBefore(manifest Manifest) bool {
 	network, realtime, guests := partOf(manifest.Network), partOf(manifest.Realtime), partOf(manifest.Guests)
 	return manifest.MinLeafen == "" && manifest.Files == nil && manifest.Units == "" && !manifest.Plugins && len(manifest.Jobs) == 0 &&
 		len(manifest.ForApps) == 0 && len(manifest.Uses.Apps) == 0 && len(manifest.Optional) == 0 && manifest.MemoryMB == 0 &&
-		network.Mail == nil && network.Outside.IsZero() && !network.Web &&
+		network.Mail == nil && network.Outside.IsZero() && !network.Web && len(network.Hooks) == 0 &&
 		!slices.ContainsFunc(network.Sockets, func(entry socketEntry) bool { return entry.Login != "" }) &&
 		!slices.ContainsFunc(manifest.Credentials, func(each credentialPart) bool { return each.Owner != "" }) &&
-		realtime.Keep == "" && len(realtime.Reaches) == 0 && len(guests.Actions) == 0 && !guests.ByAddress && guests.Files == nil &&
-		!slices.ContainsFunc(manifest.Endpoints, func(each endpointPart) bool { return len(each.Reaches) > 0 })
+		!slices.ContainsFunc(manifest.Settings, func(each settingPart) bool { return each.Type == settingAddresses }) &&
+		realtime.Keep == "" && len(realtime.Reaches) == 0 && len(guests.Actions) == 0 && !guests.ByAddress && len(guests.Places) == 0 && guests.Files == nil &&
+		!slices.ContainsFunc(manifest.Endpoints, func(each endpointPart) bool { return len(each.Reaches) > 0 || each.Short != "" })
 }
 
 // toldUnknown are the fields an app from before was already put in its record

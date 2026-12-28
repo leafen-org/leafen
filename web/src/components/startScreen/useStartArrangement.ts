@@ -14,11 +14,11 @@ const HEARS = "start-screen" satisfies OpenScreenHears;
 /** A return to the screen within this of the last read reads nothing more. */
 const REST_MS = 3_000;
 
-const arrangementOf = ({ places, featured }: StartScreenAnswer): Arrangement => ({
+const arrangementOf = ({ places, offered }: StartScreenAnswer): Arrangement => ({
   order: places.map(({ id }) => id),
   hidden: places.filter(({ hidden }) => hidden).map(({ id }) => id),
   unread: Object.fromEntries(places.filter(({ unread }) => unread).map(({ id, unread }) => [id, unread ?? 0])),
-  featured: featured ?? null,
+  offered: offered ?? [],
 });
 
 /** The unread counts kept of the places still here. */
@@ -27,12 +27,12 @@ function keptUnread(unread: Arrangement["unread"], order: readonly string[]): Ar
 }
 
 /** What a change makes of an arrangement before the server has said so. */
-function changed(from: Arrangement, { order, hide = [], show = [], setAside }: StartScreenChange): Arrangement {
+function changed(from: Arrangement, { order, hide = [], show = [] }: StartScreenChange): Arrangement {
   return {
     order: order ?? from.order,
     hidden: [...from.hidden.filter((id) => !show.includes(id) && !hide.includes(id)), ...hide],
     unread: from.unread,
-    featured: setAside ? null : from.featured,
+    offered: from.offered,
   };
 }
 

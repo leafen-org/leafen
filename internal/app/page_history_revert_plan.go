@@ -62,6 +62,9 @@ type pageHistoryRevertPlan struct {
 	// (page_history_revert_linked_views.go).
 	Views  map[string][]graphDatabaseView
 	Linked map[string]bool
+	// SubPages are the lines of sub-pages still this page's that come back
+	// (page_suggestion_past_blocks.go).
+	SubPages map[string]bool
 }
 
 // pageHistoryRevertFields reads a page state's fields one by one, each

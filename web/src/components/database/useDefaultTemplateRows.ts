@@ -5,6 +5,7 @@ import type { DatabaseToolbarTemplateMetadataWire } from "@/databaseToolbarConfi
 import { databaseTemplateActions, useDatabaseTemplates } from "@/lib/databaseTemplateRequests";
 import type { NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import type { NativeTableProductAdapter } from "@/lib/nativeTableProductAdapter";
+import { typingPageTitle } from "@/lib/pageNames";
 import { makeRowsFromTemplate } from "@/lib/rowMadeHere";
 import {
   fillRowFromTemplateAhead, heldDefaultTemplate, heldRowTemplate, madeFromTemplate, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon,
@@ -25,6 +26,9 @@ export function useNewRowTemplate(dataSourceId: string, view: Pick<GraphView, "c
   return viewDefaultTemplate(templates.map((template) => ({ ...template, isDefault: template.isDefault === true })), view);
 }
 
+/** Changes a row made here as the page holds it by then (NativeTableProductAdapter's fillCreatedRow). */
+type FillMadeRow = NativeTableProductAdapter["fillCreatedRow"];
+
 /**
  * Draws a row made here from one of its database's templates as the server
  * filled it, once it made it — the fill goes with the row's making
@@ -33,21 +37,26 @@ export function useNewRowTemplate(dataSourceId: string, view: Pick<GraphView, "c
  * server fills the values and icon the row leaves empty and puts the
  * template's body after the row's own, unless the row took it copied here
  * (`made.copied`); here the row takes the values and icon it still leaves
- * empty, so what was typed meanwhile stays.
+ * empty, so what was typed meanwhile stays. What it holds is read as the page
+ * holds it, not as drawn: a name shown while it is typed over the title's
+ * place (heldInPlace.ts) was written as the row's own, and went in once more
+ * as the title took the typing.
  */
-export function fillRowFromTemplate(session: Session, row: GraphRow, templateId: string, publish: (filled: GraphRow) => void,
-  shown: (rowId: string) => GraphRow | undefined, failed: ((error: unknown) => void) | undefined,
-  made: { filled: Promise<boolean>; copied: boolean }) {
+export function fillRowFromTemplate(session: Session, row: GraphRow, templateId: string, fill: FillMadeRow,
+  failed: ((error: unknown) => void) | undefined, made: { filled: Promise<boolean>; copied: boolean }) {
   const filling = made.filled.then(async (filled) => {
     if (!filled) return false;
     const read = await readDatabaseRowPage(session, row.id, { limit: 1 });
-    const now = shown(row.id) ?? row;
-    const values = { ...now.values };
-    for (const [id, value] of Object.entries(read.row.values as GraphRow["values"])) {
-      if (!isNonEmptyStoredValue(values[id]?.value)) values[id] = value;
-    }
-    const icon = now.icon ? {} : { icon: read.row.icon, iconType: read.row.iconType as GraphRow["iconType"] };
-    publish({ ...now, ...icon, values });
+    // A title being typed is the row's to come.
+    const typing = typingPageTitle(row.id) !== undefined;
+    fill(row.id, (now) => {
+      const values = { ...now.values };
+      for (const [id, value] of Object.entries(read.row.values as GraphRow["values"])) {
+        if (!isNonEmptyStoredValue(values[id]?.value) && !(typing && value.type === "title")) values[id] = value;
+      }
+      const icon = now.icon ? {} : { icon: read.row.icon, iconType: read.row.iconType as GraphRow["iconType"] };
+      return { ...now, ...icon, values };
+    });
     // The server's copy of the template's body, which its page draws next.
     return !made.copied && read.body.length > 0;
   });
@@ -91,15 +100,15 @@ export function rowStartFrom(reader: Session, dataSourceId: string, named: Named
  * that is — drawn with the template's icon at once and as the server filled
  * it once made (fillRowFromTemplate); `make` alone for the empty page.
  */
-export async function makeRowFrom(start: RowStart | null, make: () => Promise<GraphRow | null>, publish: (filled: GraphRow) => void,
-  shown: (rowId: string) => GraphRow | undefined, failed?: (error: unknown) => void): Promise<GraphRow | null> {
+export async function makeRowFrom(start: RowStart | null, make: () => Promise<GraphRow | null>, fill: FillMadeRow,
+  failed?: (error: unknown) => void): Promise<GraphRow | null> {
   const sent = start ? rowTemplateToMakeFrom(start.reader, start.templateId, start) : null;
   const row = await makeRowsFromTemplate(sent?.template, make);
   if (!row || !start || !sent) return row;
   const made = madeFromTemplate(start.reader, row.id, sent);
   const looked = rowWithTemplateIcon(row, start.template);
-  if (looked !== row) publish(looked);
-  fillRowFromTemplate(start.reader, looked, start.templateId ?? "", publish, shown, failed, made);
+  if (looked !== row) fill(row.id, (now) => rowWithTemplateIcon(now, start.template));
+  fillRowFromTemplate(start.reader, looked, start.templateId ?? "", fill, failed, made);
   return looked;
 }
 
@@ -113,20 +122,18 @@ export async function makeRowFrom(start: RowStart | null, make: () => Promise<Gr
  * makes the row, its making naming it (makeRowFrom) — before the toolbar read
  * its templates too, as newPageTemplate names it then.
  */
-export function useDefaultTemplateRows({ session, source, view, rows, properties, tableAdapter, boardAdapter, timelineAdapter }: {
+export function useDefaultTemplateRows({ session, source, view, properties, tableAdapter, boardAdapter, timelineAdapter }: {
   session?: Session | null;
   source: GraphDataSource;
   view: GraphView;
-  /** The rows shown, which a row filled from its template is drawn over. */
-  rows: readonly GraphRow[];
   /** The database's properties, which a row shows its template's values in. */
   properties: readonly GraphProperty[];
   tableAdapter?: NativeTableProductAdapter;
   boardAdapter?: NativeBoardProductAdapter;
   timelineAdapter?: NativeTimelineProductAdapter;
 }) {
-  const latest = useRef({ session, source, view, rows, properties, tableAdapter });
-  latest.current = { session, source, view, rows, properties, tableAdapter };
+  const latest = useRef({ session, source, view, properties, tableAdapter });
+  latest.current = { session, source, view, properties, tableAdapter };
   return useMemo(() => {
     // The template a row made now starts from: the view's default as its toolbar reads it, or as newPageTemplate names it unread.
     const startFrom = () => {
@@ -147,8 +154,7 @@ export function useDefaultTemplateRows({ session, source, view, rows, properties
       const { [title ?? ""]: templateTitle, ...values } = start.values;
       return { ...seeds, title: seeds.title || (typeof templateTitle === "string" ? templateTitle : undefined), properties: under(values, seeds.properties) };
     };
-    const publish = (filled: GraphRow) => void latest.current.tableAdapter?.publishCreatedRow(filled, () => true);
-    const shownRow = (rowId: string) => latest.current.rows.find(({ id }) => id === rowId);
+    const fill: FillMadeRow = (rowId, change) => latest.current.tableAdapter?.fillCreatedRow(rowId, change);
     return {
       tableAdapter: tableAdapter && {
         ...tableAdapter,
@@ -156,7 +162,7 @@ export function useDefaultTemplateRows({ session, source, view, rows, properties
           const start = startFrom();
           const [database, parentId, afterRowId, isCurrent, seeds, ...rest] = args;
           return makeRowFrom(start, () => tableAdapter.createRow(database, parentId, afterRowId, isCurrent,
-            start ? under(start.values, seeds) : seeds, ...rest), publish, shownRow);
+            start ? under(start.values, seeds) : seeds, ...rest), fill);
         },
       },
       boardAdapter: boardAdapter && {
@@ -165,7 +171,7 @@ export function useDefaultTemplateRows({ session, source, view, rows, properties
           const start = startFrom();
           const [database, propertyId, value, seeds, isCurrent] = args;
           return makeRowFrom(start, () => boardAdapter.createRow(database, propertyId, value, titledSeeds(start, database.id, seeds), isCurrent),
-            publish, shownRow);
+            fill);
         },
       },
       timelineAdapter: timelineAdapter && {
@@ -176,7 +182,7 @@ export function useDefaultTemplateRows({ session, source, view, rows, properties
           // drew the whole timeline again after it.
           const [database, view, dayKey, seeds, isCurrent, ...rest] = args;
           return makeRowFrom(start, () => timelineAdapter.createDatedRow(database, view, dayKey, titledSeeds(start, database.id, seeds), isCurrent, ...rest),
-            publish, shownRow);
+            fill);
         },
       },
     };

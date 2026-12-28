@@ -37,6 +37,36 @@ type Opening = {
   first: () => HTMLElement | null | undefined;
 };
 
+/** How long a place's frame may take to grow for a window over it (windowsNeedRoom). */
+const growsMs = 1_500;
+
+/** How long the room stays once a window closed: one that comes right after it, as the drive's after the choice of where from, finds it there. */
+const roomStaysMs = 200;
+let makeRoom: (() => () => void) | undefined;
+let giveBack: (() => void) | undefined;
+let givingBack = 0;
+
+/**
+ * Has every window over the app's screen find room where the place the screen
+ * is in may be lower than one, as a block of a page is: `make` makes it, and
+ * answers what gives it back (seat.ts).
+ */
+export function windowsNeedRoom(make: () => () => void): void {
+  makeRoom = make;
+}
+
+function takeRoom(): void {
+  window.clearTimeout(givingBack);
+  giveBack ??= makeRoom?.();
+}
+
+function leaveRoom(): void {
+  givingBack = window.setTimeout(() => {
+    giveBack?.();
+    giveBack = undefined;
+  }, roomStaysMs);
+}
+
 /** How long after a window closed unanswered the app brings no other: a press made in the window is no press in the app. */
 const rest = 5_000;
 
@@ -87,6 +117,20 @@ function pressedAgain(screen: HTMLElement): void {
   requestAnimationFrame(() => { window.setTimeout(() => { screen.style.pointerEvents = ""; }, 100); });
 }
 
+/**
+ * Has the page around a place bring a window over it whole in sight: the
+ * place may stand partly below what its person sees of the page, with the
+ * window's buttons there. By what stands where the window does, as Chrome
+ * scrolls no page to a dialog.
+ */
+function bringInSight(card: HTMLElement): void {
+  const { top, height } = card.getBoundingClientRect(), stand = document.createElement("div");
+  Object.assign(stand.style, { position: "absolute", visibility: "hidden", top: `${top + window.scrollY}px`, height: `${height}px`, width: "1px" });
+  document.body.append(stand);
+  stand.scrollIntoView({ block: "nearest", inline: "nearest" });
+  stand.remove();
+}
+
 function show({ language, label, name, draw, first }: Opening): Promise<boolean> {
   const card = document.createElement("dialog");
   card.className = "card window";
@@ -110,9 +154,14 @@ function show({ language, label, name, draw, first }: Opening): Promise<boolean>
       first()?.focus();
     },
   };
+  const inSight = () => bringInSight(card);
+  const settled = () => removeEventListener("resize", inSight);
   standing = true;
+  takeRoom();
   return new Promise((done) => {
     card.addEventListener("close", () => {
+      settled();
+      leaveRoom();
       guard.end();
       card.remove();
       standing = false;
@@ -131,5 +180,10 @@ function show({ language, label, name, draw, first }: Opening): Promise<boolean>
     document.body.append(card);
     card.showModal();
     first()?.focus();
+    // A place's frame grows for the window as it shows.
+    if (window.parent === window) return;
+    inSight();
+    addEventListener("resize", inSight);
+    window.setTimeout(settled, growsMs);
   });
 }

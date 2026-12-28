@@ -1,0 +1,18 @@
+{
+  "title": "Vuoi connettere l'account a questo server?",
+  "body": "Questo server potrà usare l'account a cui hai appena effettuato l'accesso.",
+  "help": "Connetti solo se hai avviato questo accesso su quel server, nell'app Leafen di questo computer. In caso contrario, seleziona Annulla. Leafen non chiederà più nulla su questo server in questo computer.",
+  "connect": "Connetti",
+  "cancel": "Annulla",
+  "doneTitle": "Puoi tornare a Leafen",
+  "doneBody": "Account {account} connesso a {app}.",
+  "doneUnnamed": "Il tuo account è connesso a {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Torna a Leafen per scegliere un account",
+  "heldBody": "Hai effettuato l'accesso come {account}, ma {app} usa un altro account. Scegli in Leafen quale deve usare.",
+  "heldUnnamed": "Hai effettuato l'accesso a un account diverso da quello connesso a {app}. Scegli in Leafen quale deve usare.",
+  "failedTitle": "Non connesso",
+  "failedBody": "Torna a Leafen per vedere il motivo.",
+  "canceledTitle": "Annullato",
+  "canceledBody": "Non è stato connesso nulla di nuovo. Puoi chiudere questa pagina."
+}

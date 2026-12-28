@@ -85,12 +85,11 @@ func takePageShareWithoutAddress(app core.App, userID, shareID string, now time.
 	share := struct {
 		WorkspaceID    string `db:"workspace_id"`
 		PageID         string `db:"page_id"`
-		Role           string `db:"role"`
 		CreatedBy      string `db:"created_by"`
 		Message        string `db:"invite_message"`
 		OrganizationID string `db:"organization"`
 	}{}
-	err := app.DB().NewQuery(`SELECT [[share]].[[workspace_id]], [[share]].[[page_id]], [[share]].[[role]], [[share]].[[created_by]],
+	err := app.DB().NewQuery(`SELECT [[share]].[[workspace_id]], [[share]].[[page_id]], [[share]].[[created_by]],
 			[[share]].[[invite_message]], [[workspace]].[[organization]]
 		FROM {{leafen_page_permissions}} [[share]] JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[share]].[[workspace_id]]
 		WHERE [[share]].[[id]] = {:id} AND [[share]].[[principal_type]] = 'email' AND [[workspace]].[[deletion_job_id]] = ''`).
@@ -113,29 +112,7 @@ func takePageShareWithoutAddress(app core.App, userID, shareID string, now time.
 	if err := admitOrganizationGuest(app, share.OrganizationID, share.CreatedBy, userID); err != nil {
 		return err
 	}
-	had := ""
-	err = app.DB().NewQuery(`SELECT [[role]] FROM {{leafen_page_permissions}}
-		WHERE [[page_id]] = {:page} AND [[principal_type]] = 'user' AND [[principal_id]] = {:user}`).
-		Bind(dbx.Params{"page": share.PageID, "user": userID}).Row(&had)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
-	if had != "" {
-		role := had
-		if pageShareRoleRank(share.Role) > pageShareRoleRank(had) {
-			role = share.Role
-		}
-		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_page_permissions}}
-			WHERE [[page_id]] = {:page} AND [[principal_type]] = 'user' AND [[principal_id]] = {:user}`).
-			Bind(dbx.Params{"page": share.PageID, "user": userID}).Execute(); err != nil {
-			return err
-		}
-		share.Role = role
-	}
-	if _, err := app.DB().NewQuery(`UPDATE {{leafen_page_permissions}}
-		SET [[principal_type]] = 'user', [[principal_id]] = {:user}, [[role]] = {:role}, [[updated_at]] = MAX([[created_at]], {:now})
-		WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": shareID, "user": userID, "role": share.Role, "now": now.UnixMilli()}).Execute(); err != nil {
+	if err := giveShareToAccount(app, pageShareHolder, share.PageID, shareID, userID, now); err != nil {
 		return err
 	}
 	// Its line in the updates of whoever shared it was written then (inviteAddressToPage).

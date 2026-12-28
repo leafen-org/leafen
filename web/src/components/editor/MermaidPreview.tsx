@@ -8,15 +8,18 @@ let mermaidModule: typeof import("mermaid").default | null = null;
 let mermaidInitTheme: "dark" | "neutral" | null = null;
 // Diagrams use Mermaid's grey "neutral" theme in the system's sans-serif type
 // (MERMAID_FONT), a node's words in a 120px box and 40px between ranks
-// (EditorNotationBlocks.module.css), laid out by dagre in the classic look:
-// Mermaid 12 lays out unconfigured diagrams by ELK in its "neo" look, so
-// both are named here (a diagram's own front matter still chooses its own).
+// (EditorNotationBlocks.module.css), in the classic look: Mermaid 12 draws some
+// kinds in its "neo" look unless one is named. The layout is each kind's own, ELK
+// for a flowchart, whose lines run straight, and is not named: naming ELK gives it
+// to a mind map too, which can't be drawn by it. A diagram's own settings still win.
 const MERMAID_FONT = "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif";
 const MERMAID_SOURCE_MAX_TEXT_CHARS = 20_000_000;
 // The code is drawn after a line of settings, so what it can't draw counts
 // the code's lines from 2 and quotes it from a new line ("Parse error on
 // line 4" for a 3-line code, "for text: ⏎x").
 const MERMAID_LEAD = "%%{init: {}}%%\n";
+// A mind map stands as a tree under its root, laid out by dagre.
+const MIND_MAP_LEAD = "%%{init: {\"layout\": \"dagre\"}}%%\n";
 
 function assertMermaidSourceBound(source: string) {
   if (source.length > MERMAID_SOURCE_MAX_TEXT_CHARS) {
@@ -29,11 +32,23 @@ async function ensureMermaid(theme: "dark" | "neutral") {
     mermaidModule = (await withLoadDeadline(() => import("mermaid"))).default;
   }
   if (mermaidInitTheme !== theme) {
-    mermaidModule.initialize({ startOnLoad: false, theme, layout: "dagre", look: "classic", securityLevel: "strict", fontFamily: MERMAID_FONT,
+    mermaidModule.initialize({ startOnLoad: false, theme, look: "classic", securityLevel: "strict", fontFamily: MERMAID_FONT,
       flowchart: { wrappingWidth: 120, rankSpacing: 40 } });
     mermaidInitTheme = theme;
   }
   return mermaidModule;
+}
+
+/** A diagram's SVG, with no link in it, drawn from its code after its line of settings. */
+async function drawnSvg(theme: "dark" | "neutral", id: string, code: string) {
+  const mermaid = await ensureMermaid(theme);
+  let kind = "";
+  try {
+    kind = mermaid.detectType(code);
+  } catch {
+    // No kind of diagram: drawing it says so, in the words the page shows.
+  }
+  return withoutLinks((await mermaid.render(id, `${kind === "mindmap" ? MIND_MAP_LEAD : MERMAID_LEAD}${code}`)).svg);
 }
 
 /**
@@ -64,9 +79,8 @@ function currentMermaidTheme(): "dark" | "neutral" {
  */
 export async function mermaidSvgForPaper(source: string, id: string): Promise<string> {
   assertMermaidSourceBound(source);
-  const mermaid = await ensureMermaid("neutral");
   try {
-    return withoutLinks((await mermaid.render(id, `${MERMAID_LEAD}${source.trim()}`)).svg);
+    return await drawnSvg("neutral", id, source.trim());
   } finally {
     document.getElementById(id)?.remove();
     document.querySelector(`#d${id}`)?.remove();
@@ -103,11 +117,10 @@ export function MermaidPreview({ source, blockId, onBroken }: { source: string; 
         return;
       }
       const uid = `mermaid-${blockId}-${renderId}-${Date.now()}`;
-      ensureMermaid(theme)
-        .then((mermaid) => mermaid.render(uid, `${MERMAID_LEAD}${trimmed}`))
-        .then(({ svg: out }) => {
+      drawnSvg(theme, uid, trimmed)
+        .then((drawn) => {
           if (cancelled) return;
-          setSvg(withoutLinks(out));
+          setSvg(drawn);
           setError(null);
         })
         .catch((err: unknown) => {

@@ -158,6 +158,32 @@ func relayTunnel(writer http.ResponseWriter, request *http.Request, proxy *url.U
 	client.Close()
 }
 
+// Tunnel is a connection to host:port through a proxy, which joins the two and
+// reads nothing of what goes by it (CONNECT). Whoever asks for one has the
+// host passed by Guard first.
+func Tunnel(ctx context.Context, address string, proxy *url.URL) (net.Conn, error) {
+	conn, reader, err := tunnel(ctx, address, proxy)
+	if err != nil {
+		return nil, err
+	}
+	return tunnelled{conn, reader}, nil
+}
+
+// tunnelled is such a connection, whose first bytes came with the proxy's answer.
+type tunnelled struct {
+	net.Conn
+	reader io.Reader
+}
+
+func (joined tunnelled) Read(into []byte) (int, error) { return joined.reader.Read(into) }
+
+// TurnedAway says a proxy wouldn't join a Tunnel, for what it leads to: not
+// that it wanted a password, or couldn't get there.
+func TurnedAway(err error) bool {
+	refused := refusedError(0)
+	return errors.As(err, &refused) && refused >= 400 && refused < 500 && refused != http.StatusProxyAuthRequired
+}
+
 type refusedError int
 
 func (status refusedError) Error() string { return fmt.Sprintf("the proxy refused (%d)", int(status)) }
@@ -178,6 +204,9 @@ func tunnel(ctx context.Context, host string, proxy *url.URL) (net.Conn, io.Read
 	if err != nil {
 		return nil, nil, errors.New("the proxy didn't answer")
 	}
+	// A proxy that says nothing holds no one longer than ctx does.
+	asked := conn
+	defer context.AfterFunc(ctx, func() { asked.Close() })()
 	if proxy.Scheme == "https" {
 		secured := tls.Client(conn, &tls.Config{ServerName: proxy.Hostname(), MinVersion: tls.VersionTLS12})
 		if err := secured.HandshakeContext(ctx); err != nil {

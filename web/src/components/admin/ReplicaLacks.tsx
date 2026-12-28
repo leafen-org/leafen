@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { AdministratorReplicaLacks, AdministratorReplicaReach } from "../../administratorWire.generated";
-import { displayDateTime } from "@/lib/displayDate";
+import { displayDateTime, displayReplicaMoment } from "@/lib/displayDate";
 import { labelled, listed, noted } from "@/lib/sentenceGap";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { APP_SERVICE, serviceDataName } from "./serviceDataName";
@@ -17,6 +17,9 @@ export function ReplicaLacks({ lacks, went = false, standby = false }: { lacks: 
   const { t } = useTranslation("serverConsole");
   const service = replicaServiceNamer(t);
   const more = lacks.files - lacks.named.length;
+  // Known to have had changes on their way when their server was lost, though
+  // only of its last seconds, which nothing stopped for.
+  const unsent = (lacks.asOf ?? []).filter((database) => database.unsent && !lacks.databases?.some((lacking) => lacking.service === database.service));
   return (
     <div data-replica-lacks>
       {(lacks.databases ?? []).map((database) => (
@@ -24,13 +27,18 @@ export function ReplicaLacks({ lacks, went = false, standby = false }: { lacks: 
           {database.own ? t(went ? "restore.wentOwn" : database.until ? "standby.lacksOwn" : "standby.lacksOwnUntimed",
             { service: service(database.service), time: displayDateTime(database.until ?? "") || database.until })
             : !database.until ? t(noneOf(database, went, standby), { service: service(database.service) })
-            : t(went ? "restore.wentUntil" : standby ? "standby.lacksUntil" : "restore.lacksUntil", { service: service(database.service), time: displayDateTime(database.until) || database.until })}
+            : t(went ? "restore.wentUntil" : standby ? "standby.lacksUntil" : "restore.lacksUntil", { service: service(database.service), time: displayReplicaMoment(database.until) })}
         </p>
       ))}
+      {went ? unsent.map((database) => (
+        <p key={database.service} className={dataStyles.live} data-replica-unsent={database.service}>
+          {t("restore.wentUntil", { service: service(database.service), time: displayReplicaMoment(database.until ?? "") })}
+        </p>
+      )) : null}
       {lacks.asOf?.length ? (
         <p className={dataStyles.live} data-replica-as-of>
           {labelled(t(went ? "restore.asOfWent" : "restore.asOf"), listed(lacks.asOf.map((database) => noted(service(database.service),
-            t("restore.asOfTime", { time: displayDateTime(database.until ?? "") || (database.until ?? "") })))))}
+            database.until ? t("restore.asOfTime", { time: displayReplicaMoment(database.until) }) : t("restore.asOfUnknown")))))}
         </p>
       ) : null}
       {lacks.appsUntold ? (
@@ -39,7 +47,7 @@ export function ReplicaLacks({ lacks, went = false, standby = false }: { lacks: 
         </p>
       ) : null}
       {lacks.unsaid ? <p className={dataStyles.live}>{t("restore.unsaid")}</p> : null}
-      {went && lacks.databases?.some((database) => database.until && !database.own) ? <p className={dataStyles.live}>{t("restore.changesKept")}</p> : null}
+      {went && lacks.databases?.some((database) => database.until && !database.own && !database.unsent) ? <p className={dataStyles.live}>{t("restore.changesKept")}</p> : null}
       {lacks.listGap ? <p className={dataStyles.live}>{t("restore.listGap")}</p> : null}
       {lacks.files > 0 ? (
         <>

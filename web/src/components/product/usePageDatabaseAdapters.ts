@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
-import type { ContentGraph, GraphProperty } from "@/contentGraph";
+import type { ContentGraph } from "@/contentGraph";
 import { createNativeBoardProductAdapter, type NativeBoardProductAdapter } from "@/lib/nativeBoardProductAdapter";
 import { createNativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
 import { databaseBesideWriter } from "@/lib/databasePlacedBeside";
@@ -9,8 +9,9 @@ import { createNativeFormProductAdapter } from "@/lib/nativeFormProductAdapter";
 import { createNativeTableProductAdapter, type NativeTableProductAdapter, type ValueChange } from "@/lib/nativeTableProductAdapter";
 import { createNativeTimelineProductAdapter } from "@/lib/nativeTimelineProductAdapter";
 import type { RecordRows } from "@/lib/nativeTableRowSteps";
+import { propertyEditRecorder } from "@/lib/propertyEditRecorder";
 import { steppingWithItsChoice } from "@/lib/stepRowChoice";
-import { TYPED_VALUE_MS, typingRun, valueStepRecorder } from "@/lib/valueSteps";
+import { valueStepRecorder } from "@/lib/valueSteps";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { Session } from "@/types";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
@@ -59,8 +60,11 @@ export function usePageDatabaseAdapters(input: {
   // which lands at once as it is taken back or written again: its values show then.
   const recordValueSteps = useMemo(() => valueStepRecorder<ValueChange>({
     cell: (change) => `${change.rowId}/${change.propertyId}`,
-    record: (key, changes) => void latest.current.dateCommands.recordShownValueCommand(key, steppingWithItsChoice(
-      (forward) => latestTable.current?.restoreValues(changes, forward) ?? Promise.resolve(false))),
+    record: (key, changes, withDates) => {
+      const step = steppingWithItsChoice((forward) => latestTable.current?.restoreValues(changes, forward) ?? Promise.resolve(false));
+      const { recordWithDates, recordShownValueCommand } = latest.current.dateCommands;
+      void (withDates ? recordWithDates(key, step, false) : recordShownValueCommand(key, step));
+    },
     isLatest: (key) => latest.current.dateCommands.isLatestCommand(key),
     drop: (key) => latest.current.dateCommands.dropCommand(key),
   }), []);
@@ -69,7 +73,12 @@ export function usePageDatabaseAdapters(input: {
     const drawn = readGraph();
     return typedGraphChangeOn(drawn, pageId, make(drawn));
   }), [pageId, readGraph]);
-  const editedProperties = useRef<{ key: string; ids: string; at: number; run: number; before: readonly GraphProperty[]; after: readonly GraphProperty[] } | null>(null);
+  const recordProperties = useMemo(() => propertyEditRecorder({
+    record: (key, step) => void latest.current.dateCommands.recordValueCommand(key, step),
+    isLatest: (key) => latest.current.dateCommands.isLatestCommand(key),
+    drop: (key) => latest.current.dateCommands.dropCommand(key),
+    step: (from, to) => latestTable.current?.stepProperties?.(from, to) ?? Promise.resolve(false),
+  }), []);
   const setMessage: ProductStatusSink = useMemo(() => (message, tone) => latest.current.onStatus(message, tone), []);
   const form = useMemo(() => createNativeFormProductAdapter({
     graph, readGraph, pageId, persistGraphOperations: graphWrites.commit, session, setGraph, setMessage,
@@ -80,11 +89,13 @@ export function usePageDatabaseAdapters(input: {
     // then (a board's cards and a timeline's bars too); a row the server refused leaves again.
     // Rows show as their step is taken, which lands at once (recordShownNativeEditorCommand), a press's hold for the
     // server's answer let go first (`letGo`).
-    const recordRows: RecordRows = (step) => {
-      if (!commands().recordShownValueCommand(step.key, (forward) => {
+    const recordRows: RecordRows = (step, withDates) => {
+      const stepped = (forward: boolean) => {
         step.letGo?.();
         return latestTable.current?.stepRows?.(step, forward) ?? Promise.resolve(false);
-      }, step.kind === "trashed" ? step.rowIds : undefined)) return;
+      };
+      if (!(withDates ? commands().recordWithDates(step.key, stepped, false)
+        : commands().recordShownValueCommand(step.key, stepped, step.kind === "trashed" ? step.rowIds : undefined))) return;
       return (taken) => commands().dropCommand(step.key, taken);
     };
     const databaseViewAdapter = withDatabaseHeadSteps(madeAtEachCall(() => ({ ...createNativeDatabaseViewProductAdapter({
@@ -98,33 +109,20 @@ export function usePageDatabaseAdapters(input: {
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, rereadGraph: graphWrites.reread,
       collectGraphOperations: graphWrites.collect, readAfterWrites: graphWrites.readSettled, session, organizationId, workspaceId, setGraph, setMessage, graphStore,
       recordValues: recordValueSteps,
-      recordDates: (rowIds) => commands().recordDatesShown(rowIds),
+      recordDates: (dates) => commands().recordDatesShown(dates),
       recordRows,
-      recordMove: (step, withDates) => (withDates ? commands().recordMoveWithDates : commands().recordValueCommand)(step.key,
+      recordMove: (step, withDates) => (withDates ? commands().recordWithDates : commands().recordValueCommand)(step.key,
         (forward) => latestTable.current?.stepMove?.(step, forward) ?? Promise.resolve(false)),
-      recordProperties: (step) => {
-        // Edits to the same properties in a row, as a name typed, are one step, in one run of typing (typingRun).
-        const ids = step.key.startsWith("property-edit/") ? step.key.split("/")[1] : "", run = typingRun();
-        const last = editedProperties.current;
-        if (ids && last?.ids === ids && last.run === run && Date.now() - last.at < TYPED_VALUE_MS && commands().isLatestCommand(last.key)) {
-          last.after = step.after;
-          last.at = Date.now();
-          return;
-        }
-        const kept = { key: step.key, ids, at: Date.now(), run, before: step.before, after: step.after };
-        editedProperties.current = ids ? kept : null;
-        commands().recordValueCommand(step.key,
-          (forward) => latestTable.current?.stepProperties?.(forward ? kept.after : kept.before) ?? Promise.resolve(false));
-      },
+      recordProperties,
     }));
     const boardAdapter = madeAtEachCall(() => createNativeBoardProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, setGraph, setMessage, editedBy: session?.user.id,
       recordMove: (step) => commands().recordValueCommand(step.key, (forward) => latestBoard.current?.stepMove(step, forward) ?? Promise.resolve(false)),
-      recordRows,
+      recordRows, recordProperties,
     }));
     const timelineAdapter = madeAtEachCall(() => createNativeTimelineProductAdapter({
       graph: readGraph(), pageId, persistGraphOperations: graphWrites.commit, persistViewStep: graphWrites.commitViewStep, session, setGraph, setMessage,
-      recordRows, recordValues: recordValueSteps, recordDates: (rowIds) => commands().recordDatesShown(rowIds),
+      recordRows, recordValues: recordValueSteps, recordDates: (dates) => commands().recordDatesShown(dates),
     }));
     return { databaseViewAdapter, tableAdapter, boardAdapter, timelineAdapter };
   }, [graphStore, graphWrites, organizationId, pageId, readGraph, recordValueSteps, session, setGraph, setMessage, workspaceId]);

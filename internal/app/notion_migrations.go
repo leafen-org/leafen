@@ -264,6 +264,10 @@ func notionMigrationWire(stored storedNotionMigration) (notionMigration, error) 
 		}
 	}
 	migration.RunEndedAt = notionMigrationRunEnd(stored, &migration.RunReport)
+	// How a done run ended, for a screen or an agent to say (import_ending.go).
+	if said := notionMigrationEnding(migration.RunReport).said(); stored.RunState == notionMigrationRunDone && !said.nothing() {
+		migration.Ended = &said
+	}
 	counts, err := notionMigrationCountsOf(stored)
 	if err != nil {
 		return notionMigration{}, err
@@ -320,17 +324,11 @@ func stepNotionMigration(
 			err = frontErr
 			break
 		}
-		code := notionMigrationIssuePageUnavailable
-		switch item.Kind {
-		case "database", "rows", "views":
-			code = notionImportIssueDatabaseUnavailable
-		case "blocks":
-			// The page was read; what's inside it wasn't given.
-			code = notionMigrationIssueBlocksUnavailable
+		var change notionMigrationScanChange
+		if change, err = store.refused(item); err == nil {
+			err = applyNotionMigrationScanChange(store, ordinal, change, &counts)
 		}
-		if err = applyNotionMigrationScanChange(store, ordinal, notionMigrationScanChange{
-			issues: []notionMigrationIssue{{Code: code, SourceID: item.ID, ParentID: item.ParentID}},
-		}, &counts); err != nil {
+		if err != nil {
 			break
 		}
 	}

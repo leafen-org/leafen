@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Majadiliano haya tayari yamefutwa mahali pengine, kwa hiyo jibu ulilokuwa ukiandika limehamishiwa kwenye sehemu ya “Ongeza maoni” ya ukurasa.",
     "resolvedMeanwhile": "Majadiliano haya tayari yametatuliwa mahali pengine.",
     "reopenedMeanwhile": "Majadiliano haya tayari yamefunguliwa tena mahali pengine.",
+    "changedMeanwhile": "Maoni haya yalibadilishwa mahali pengine kwa wakati huo, kwa hiyo yanabaki kama yalivyo.",
+    "deletedStays": "Maoni yaliyofutwa hayawezi kurejeshwa.",
+    "settlingStays": "Ukurasa au majadiliano haya yalibadilika kwa wakati huo, kwa hiyo hili halikuweza kutenduliwa. Ukurasa haujabadilika.",
     "failed": "Imeshindwa kubadilisha majadiliano. Jaribu tena.",
     "suggestFailed": "Imeshindwa kuweka pendekezo. Jaribu tena.",
     "loadFailed": "Imeshindwa kupakia maoni. Jaribu tena."

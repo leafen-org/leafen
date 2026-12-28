@@ -22,7 +22,8 @@
     "wiki": "A page this guest invite link shares is being converted to or from a wiki, so you can’t get in just now. The link wasn’t used: open it again once that’s done.",
     "other": "A page this guest invite link shares is busy with another change, so you can’t get in just now. The link wasn’t used: open it again once that’s done.",
     "movingBack": "Blocks moved between a page this guest invite link shares and another are stuck on their way back, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it.",
-    "workspaceMovingBack": "A page this guest invite link shares is stuck on its way back from another workspace, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it."
+    "workspaceMovingBack": "A page this guest invite link shares is stuck on its way back from another workspace, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it.",
+    "databaseMovingBack": "A database moved between a page this guest invite link shares and another is stuck on its way back, so you can’t get in just now. The link wasn’t used. The server tries again every 5 minutes, so open it again later; if it stays so, tell the person who sent it."
   },
   "nameInvitationUsed": "This invitation has already been used. Ask whoever invited you for a new one.",
   "nameInvitationWithdrawn": "This invitation was withdrawn. Ask whoever invited you for a new one.",
@@ -315,6 +316,7 @@
   "invitationTitle": "You’re invited",
   "invitationLeadBy": "{{inviter}} asked you to join {{place}}.",
   "invitationLeadPageBy": "{{inviter}} invited you to the page {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} shared {{place}} with you in {{service}}.",
   "invitationLeadTo": "An invitation from {{place}}.",
   "invitationBody": "Choose a name and you’re in.",
   "invitationBodyAsks": "Choose a name, then ask to join this workspace.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "The server has a public address, so your phone can open it too.",
   "signedInLink": {
     "invitationTitle": "This invitation creates a new account",
+    "invitationOverTitle": "This invitation can’t be used",
     "guestLinkTitle": "This is a guest invite link",
     "guestLinkNotTaken": "{{account}} couldn’t take this guest invite link. Open it again, and if it still doesn’t work, tell whoever sent it.",
     "invitationBodyFor": "It’s {{invited}}’s invitation to create an account and join. This browser is logged in as {{account}}, so it wasn’t used here. Open it on the invited person’s device, or in another browser or a private window.",

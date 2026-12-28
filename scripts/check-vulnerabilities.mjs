@@ -2,20 +2,21 @@
 // Looks for known vulnerabilities in what Leafen is built from, as the public
 // CI does (.github/workflows/ci.yml, job "Known vulnerabilities"):
 //
-// - Go: govulncheck (golang.org/x/vuln) over the server (./...), the desktop
+// - Go: govulncheck (golang.org/x/vuln) over the server (./... and the
+//   messenger, the drive and the office, Go modules of their own), the desktop
 //   app as Windows builds it (./desktop, GOOS=windows without cgo, as its go
 //   vet) and Ygo, a module of its own (third_party/ygo). It reads the Go
 //   vulnerability database; a vulnerability fails the check when the code
 //   calls what it names, and one only in a module or package Leafen requires
 //   is listed beside.
 // - npm: npm audit over the lockfiles, the web build's, the messenger's
-//   screens' (messenger-web), the drive's screens' (drive-web), the office
-//   editors' (office-web), the app platform's frame's (platform-web), the
+//   screens', the drive's screens', the office
+//   editors', the app platform's frame's (platform-web), the
 //   browser walk's (e2e) and the Yjs packages Ygo's tests load, and over the
 //   npm packages the vendored libraries hold (scripts/vendored-libraries.json),
 //   as a lockfile made for it in a temporary folder. It reads npm's
 //   advisories; one at high or critical fails the check, lower ones are listed.
-// - Rust: the crates.io crates of every Cargo.lock in the tree, and those
+// - Rust: the crates.io crates of every Cargo.lock in the four repositories, and those
 //   the vendored libraries' WebAssembly is built from (their crates in
 //   scripts/vendored-libraries.json), looked up in OSV, which carries
 //   RustSec's advisories and GitHub's. A vulnerability fails the check, as
@@ -48,6 +49,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appRepositories, serviceScreens } from './app-repositories.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -56,6 +58,9 @@ const option = (name) => {
   return at >= 0 ? args[at + 1] : undefined
 }
 const only = option('--only')
+// The messenger, the drive and the office, repositories of their own in their
+// folders here: what they are built from is looked at as the rest is.
+const apps = appRepositories.map(({ folder }) => folder)
 const exceptions = new Map(JSON.parse(readFileSync(join(product, 'scripts/vulnerability-exceptions.json'), 'utf8')).exceptions
   .map((exception) => [exception.id, exception.reason]))
 const seen = new Set()
@@ -98,7 +103,7 @@ function jsonObjects(text) {
 function checkGo() {
   const program = govulncheckProgram()
   const targets = [
-    { name: 'the server', cwd: product, patterns: ['./...'], env: {} },
+    { name: 'the server', cwd: product, patterns: ['./...', ...apps.map((app) => `leafen.org/leafen/${app}/...`)], env: {} },
     { name: 'the desktop app (as Windows builds it)', cwd: product, patterns: ['./desktop'], env: { GOOS: 'windows', CGO_ENABLED: '0' } },
     { name: 'Ygo', cwd: join(product, 'third_party/ygo'), patterns: ['./...'], env: { GOWORK: 'off' } },
   ]
@@ -157,7 +162,7 @@ function vendoredLockfiles() {
 
 function checkNpm() {
   const lockfiles = [
-    ...['web', 'messenger-web', 'drive-web', 'office-web', 'platform-web', 'e2e', 'third_party/ygo/testutil'].map((folder) => ({ label: `${folder}/package-lock.json`, folder: join(product, folder) })),
+    ...['web', ...serviceScreens, 'e2e', 'third_party/ygo/testutil'].map((folder) => ({ label: `${folder}/package-lock.json`, folder: join(product, folder) })),
     ...vendoredLockfiles(),
   ]
   for (const { label, folder, made } of lockfiles) {
@@ -199,12 +204,14 @@ function heldCrates() {
     if (!held.has(key)) held.set(key, { name, version, where: [] })
     held.get(key).where.push(where)
   }
-  let locks = []
-  try {
-    locks = execFileSync('git', ['-C', product, 'ls-files', '-z', '--', 'Cargo.lock', '**/Cargo.lock'], { encoding: 'utf8' }).split('\0').filter(Boolean)
-  } catch {
-    // Not a checkout: no lockfile is tracked.
-  }
+  const locks = ['', ...apps].flatMap((folder) => {
+    try {
+      return execFileSync('git', ['-C', join(product, folder), 'ls-files', '-z', '--', 'Cargo.lock', '**/Cargo.lock'], { encoding: 'utf8' })
+        .split('\0').filter(Boolean).map((lock) => (folder ? `${folder}/${lock}` : lock))
+    } catch {
+      return [] // Not a checkout: no lockfile is tracked.
+    }
+  })
   for (const lock of locks) {
     for (const block of readFileSync(join(product, lock), 'utf8').split(/^\[\[package\]\]$/mu).slice(1)) {
       const field = (key) => block.match(new RegExp(`^${key} = "([^"]*)"`, 'mu'))?.[1] ?? ''

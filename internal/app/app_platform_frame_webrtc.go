@@ -28,12 +28,15 @@ import (
 // where the person writes beside it (appframe.FocusBeside), the one that
 // tells of the person's presses in it (appframe.Presses) and the one that has
 // it read what the browser kept of it (appframe.Kept), with appFrameKeptPath
-// where there is something and appFrameWaitPath while it waits for that.
+// where there is something and appFrameWaitPath while it waits for that. An
+// app with rooms has appFrameLivePath after it, which keeps its rooms'
+// connections where a proxy stops WebSockets (appframe.Live).
 const (
 	appFrameNoWebRTCPath = "ui/.leafen/no-webrtc.js"
 	appFrameWholePath    = "ui/.leafen/whole.js"
 	appFrameKeptPath     = "ui/.leafen/kept.js"
 	appFrameWaitPath     = "ui/.leafen/wait.js"
+	appFrameLivePath     = "ui/.leafen/live.js"
 )
 
 // appFrameFirstScriptPath is where the script that runs first in each of an
@@ -57,6 +60,8 @@ func appFrameOwnScript(filePath string) []byte {
 		return appframe.Handed
 	case appFrameWaitPath:
 		return appframe.Wait
+	case appFrameLivePath:
+		return appframe.Live
 	}
 	return nil
 }

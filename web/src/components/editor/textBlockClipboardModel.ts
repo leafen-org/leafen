@@ -1,13 +1,22 @@
 import type { ContentGraph } from "@/contentGraph";
+import { addressWords } from "./addressWords";
 import { editorBlockById } from "./editorBlockIndex";
 
 export const PASTED_URL_MENU_REQUEST = "leafen:pasted-url-menu-request";
 
 export function pastedUrl(value: string) {
+  return pastedAddress(value)?.href ?? null;
+}
+
+/** A web address pasted alone: where it leads, and the words it stands as. */
+export function pastedAddress(value: string) {
   const trimmed = value.trim();
   if (!/^https?:\/\/\S+$/iu.test(trimmed)) return null;
   try {
-    return new URL(trimmed).toString();
+    const href = new URL(trimmed).toString(), site = /^https?:\/\/[^/?#]+/iu;
+    // A site's name in its own letters stays so, not its "xn--…".
+    const named = site.exec(trimmed)?.[0] ?? "", words = addressWords(href);
+    return { href, words: /[^\0-\x7f]/u.test(named) ? words.replace(site, () => named) : words };
   } catch {
     return null;
   }

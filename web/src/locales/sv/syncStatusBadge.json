@@ -101,8 +101,9 @@
     "workspaceMoved": "Den här sidans arbetsyta har flyttats till en annan server, så den kan inte redigeras här.",
     "workspaceSending": "Den här sidans arbetsyta håller på att flyttas till en annan server, så den kan inte redigeras här.",
     "workspaceMoving": "Den här sidan flyttas till en annan arbetsyta och kan därför inte öppnas på en stund. Den öppnas igen när den är på plats.",
-    "movingBack": "Den här sidan kan bara läsas tills vidare, eftersom block som har flyttats mellan den och en annan sida har fastnat på väg tillbaka. Inget har gått förlorat. Du kan redigera igen när de är tillbaka; om de sitter fast i ungefär ett dygn kan en serveradministratör frigöra sidan i Serveradmin → Säkerhetskopior.",
-    "workspaceMovingBack": "Den här sidan kan bara läsas tills vidare, eftersom den har fastnat på väg tillbaka från en annan arbetsyta. Inget har gått förlorat. Du kan redigera igen när den är tillbaka; om den sitter fast i ungefär ett dygn kan en serveradministratör frigöra den i Serveradmin → Säkerhetskopior."
+    "movingBack": "Det här kan bara läsas tills vidare, eftersom block eller en databas som flyttats till en annan sida har fastnat på väg tillbaka. Inget har gått förlorat. Du kan redigera igen när de är tillbaka; om de sitter fast i ungefär ett dygn kan en serveradministratör frigöra dem i Serveradmin → Säkerhetskopior.",
+    "workspaceMovingBack": "Den här sidan kan bara läsas tills vidare, eftersom den har fastnat på väg tillbaka från en annan arbetsyta. Inget har gått förlorat. Du kan redigera igen när den är tillbaka; om den sitter fast i ungefär ett dygn kan en serveradministratör frigöra den i Serveradmin → Säkerhetskopior.",
+    "databaseMovingBack": "En databas som höll på att flyttas har fastnat på väg tillbaka, så den kan inte ändras tills vidare, och den här sidan kan inte flyttas, dupliceras, delas eller raderas som helhet. Inget har gått förlorat, och du kan fortfarande redigera texten och de andra databaserna. Om den sitter fast i ungefär ett dygn kan en serveradministratör frigöra den i Serveradmin → Säkerhetskopior."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Tryck för att försöka ansluta nu",
     "heldLabel": "Ej sparat",
     "heldHint": "Tryck för att visa meddelandet igen"
+  },
+  "liveLost": {
+    "label": "Ingen live-anslutning",
+    "tip": "Du är ansluten till servern, men live-anslutningar öppnas inte. Det du skriver i den här sidan sparas på den här enheten och skickas så fort en öppnas. Ditt nätverk, eller en proxy framför servern, kan blockera dem.",
+    "tipReadOnly": "Du är ansluten till servern, men live-anslutningar öppnas inte, så det som andra ändrar visas inte direkt. Ditt nätverk, eller en proxy framför servern, kan blockera dem.",
+    "notice": "Ingen live-anslutning · Det du skriver i den här sidan sparas på den här enheten och skickas så fort det finns en",
+    "noticeReadOnly": "Ingen live-anslutning · Det som andra ändrar visas inte direkt"
   },
   "unsavedMark": {
     "saving": "Sparar …",

@@ -30,6 +30,12 @@ const accountActions: Record<string, string> = {
   // The server's ownership handed to the target by its owner, or set from the server's command line (administrator_account_role.go).
   "owner-handover": "auditInstanceOwnerHandover",
   "owner-command": "auditInstanceOwnerCommand",
+  // Whether someone is one of the organization's people, chosen by an administrator (account_belongings_choices.go).
+  "belongs-company": "auditInstanceUserBelongsCompany",
+  "belongs-outside": "auditInstanceUserBelongsOutside",
+  "belongs-undecided": "auditInstanceUserBelongsUndecided",
+  // An update found only someone from outside had made them a member (company_word_accounts.go).
+  "belongs-outside-word": "auditInstanceUserBelongsOutsideWord",
 };
 
 const settingsFields: Record<string, string> = {
@@ -234,6 +240,8 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
   if (event.actorId === "scim") details.push(["auditDetailActor", t("ssoDirectory.byScim")]);
   else if (actor) details.push(["auditDetailActor", actor]);
   else if (event.commandLine) details.push(["auditDetailActor", t("auditByCommandLine")]);
+  // Before the server had anyone: its first setup's screen, or an agent given the code that screen shows.
+  else if (event.firstSetup) details.push(["auditDetailActor", t(event.firstSetup === "agent" ? "auditByFirstSetupAgent" : "auditByFirstSetup")]);
   if (event.through) details.push(["auditDetailAgent", { names: [event.through] }]);
   if (isAppAudit(event)) {
     // An app the server updated or stopped with no one asking.

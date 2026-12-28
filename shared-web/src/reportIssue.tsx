@@ -85,11 +85,13 @@ export function errorReferenceLine(reference: string, language?: string): string
 /**
  * What a service's screen shows where it couldn't be drawn: that something
  * went wrong, its reference, "Try again" — drawn anew, or the page loaded
- * again for a whole screen — and "Report issue".
+ * again for a whole screen — and "Report issue". `said` is what the service
+ * says of what was being done on a whole screen, and `again` how its page is
+ * loaded again where something is waited for first.
  */
 type Fault = { error: Error | null; reference: string; asking: boolean; newer: boolean };
 
-export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; children: ReactNode }, Fault> {
+export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; said?: ReactNode; again?: () => void; children: ReactNode }, Fault> {
   state: Fault = { error: null, reference: "", asking: false, newer: false };
 
   static getDerivedStateFromError(error: Error) {
@@ -105,7 +107,7 @@ export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; 
   }
 
   render() {
-    const { part, whole } = this.props;
+    const { part, whole, said: told, again = () => window.location.reload() } = this.props;
     const { error, reference, asking, newer } = this.state;
     if (!error) return this.props.children;
     if (asking) return null;
@@ -114,8 +116,9 @@ export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; 
       return (
         <div className={whole ? "leafen-screen-fault leafen-screen-fault-whole" : "leafen-screen-fault"} role="status" data-screen-fault={part}>
           <strong>{said.ready}</strong>
+          {told}
           <div className="leafen-screen-fault-actions">
-            <button type="button" onClick={() => window.location.reload()}>{said.reload}</button>
+            <button type="button" onClick={() => again()}>{said.reload}</button>
           </div>
         </div>
       );
@@ -125,9 +128,10 @@ export class ScreenFault extends Component<{ part: ReportPart; whole?: boolean; 
       <div className={whole ? "leafen-screen-fault leafen-screen-fault-whole" : "leafen-screen-fault"} role="alert" data-screen-fault={part}>
         <strong>{words("title")}</strong>
         <p>{words("detail")}</p>
+        {told}
         <small>{errorReferenceLine(reference)}</small>
         <div className="leafen-screen-fault-actions">
-          <button type="button" onClick={() => (whole ? window.location.reload() : this.setState({ error: null, reference: "" }))}>{words("retry")}</button>
+          <button type="button" onClick={() => (whole ? again() : this.setState({ error: null, reference: "" }))}>{words("retry")}</button>
           <ReportIssueLink part={part} reference={reference} />
         </div>
       </div>

@@ -9,7 +9,7 @@ import { sidebarShortcutOpenMode } from "./sidebarLayoutModel";
 import { SidebarActionMenu, sidebarRowsInOrder, type SidebarOrderedRow } from "./SidebarActionMenu";
 import { useSidebarCustomizing } from "./sidebarCustomizing";
 import { styles } from "./sidebarStyles";
-import { focusOpenerAfterPaint } from "@/lib/overlayLayer";
+import { focusOpenerAfterPaint } from "@/lib/focusGiveBack";
 
 const MENU_WIDTH = 240;
 const MODES: readonly SidebarOpenMode[] = ["side", "center", "full"];

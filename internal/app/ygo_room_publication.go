@@ -41,6 +41,7 @@ func publishStoredYgoUpdateAfterCommit(app core.App, room string, update []byte)
 // applyStoredYgoUpdateToRoom brings a committed text change into its room,
 // if it is open, now.
 func applyStoredYgoUpdateToRoom(app core.App, room string, update []byte) {
+	publicPagesHearText(app, room)
 	authorization, ok := app.Store().Get(ygoRoomAuthorizationStoreKey).(*ygoRoomAuthorization)
 	if !ok || authorization.server == nil {
 		return

@@ -29,6 +29,7 @@ func myTaskSourceProperties(app core.App, readerID string, source databaseMyTask
 	if err != nil {
 		return nil, err
 	}
+	sight := newSettingsSight(app, readerID)
 	wires := make([]databaseMyTaskSourcePropertyWire, 0, len(properties))
 	for _, property := range properties {
 		config := json.RawMessage(property.Config)
@@ -50,6 +51,9 @@ func myTaskSourceProperties(app core.App, readerID string, source databaseMyTask
 			}
 			wire.Access = &graphPropertyAccess{Restricted: reader.rules[source.DataSourceID][property.ID] != nil, Level: level,
 				EditsProperty: level == propertyAccessEdit, VariesByPerson: reader.variesByPerson(source.DataSourceID, property.ID)}
+		}
+		if wire.Config, err = sight.rawPropertyConfig(source.DataSourceID, property.Type, wire.Config); err != nil {
+			return nil, err
 		}
 		wires = append(wires, wire)
 	}

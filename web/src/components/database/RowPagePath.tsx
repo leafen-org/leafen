@@ -13,6 +13,7 @@ import { pagePathUnread, pagePathWaitsForMaking, usePagePathsAbove } from "@/lib
 import { onServerAnswersAgain, onServerAway, serverAway } from "@/lib/serverAnswers";
 import { routeInfoFromPath } from "@/lib/router";
 import type { Page } from "@/types";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
@@ -200,7 +201,7 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
     title: string;
     /** The title's spans as its reader reads them: its mentions, which the popover shows and keeps. */
     titleSpans?: readonly TextSpan[];
-    onTitleChange(title: string, spans?: TextSpan[]): void;
+    onTitleChange(title: string, spans: TextSpan[] | undefined, typedOn: TitleValue): void;
     onPresentationChange?(change: PagePresentationChange): void;
   };
   row: DatabaseRowPageRow;

@@ -22,7 +22,8 @@
     "wiki": "Bu qonaq dəvət linkinin paylaşdığı səhifə vikiyə və ya vikidən adi səhifəyə çevrilir, ona görə indi daxil ola bilməzsiniz. Link istifadə olunmayıb: bu bitdikdən sonra onu yenidən açın.",
     "other": "Bu qonaq dəvət linkinin paylaşdığı səhifədə başqa bir dəyişiklik aparılır, ona görə indi daxil ola bilməzsiniz. Link istifadə olunmayıb: bu bitdikdən sonra onu yenidən açın.",
     "movingBack": "Bu qonaq dəvət linkinin paylaşdığı səhifə ilə başqa səhifə arasında köçürülən bloklar geri qayıdarkən ilişib, ona görə indi daxil ola bilməzsiniz. Link istifadə olunmayıb. Server hər 5 dəqiqədən bir yenidən cəhd edir, linki bir az sonra yenidən açın. Belə qalarsa, onu göndərən şəxsə deyin.",
-    "workspaceMovingBack": "Bu qonaq dəvət linkinin paylaşdığı səhifə başqa iş sahəsindən geri qayıdarkən ilişib, ona görə indi daxil ola bilməzsiniz. Link istifadə olunmayıb. Server hər 5 dəqiqədən bir yenidən cəhd edir, linki bir az sonra yenidən açın. Belə qalarsa, onu göndərən şəxsə deyin."
+    "workspaceMovingBack": "Bu qonaq dəvət linkinin paylaşdığı səhifə başqa iş sahəsindən geri qayıdarkən ilişib, ona görə indi daxil ola bilməzsiniz. Link istifadə olunmayıb. Server hər 5 dəqiqədən bir yenidən cəhd edir, linki bir az sonra yenidən açın. Belə qalarsa, onu göndərən şəxsə deyin.",
+    "databaseMovingBack": "Bu qonaq dəvət linkinin paylaşdığı səhifə ilə başqa səhifə arasında köçürülən verilənlər bazası geri qayıdarkən ilişib, ona görə hazırda daxil ola bilməzsiniz. Link istifadə olunmayıb. Server hər 5 dəqiqədən bir yenidən cəhd edir, ona görə linki sonra yenidən açın. Belə qalsa, linki göndərən şəxsə bildirin."
   },
   "nameInvitationUsed": "Bu dəvət artıq istifadə olunub. Sizi dəvət edən şəxsdən yenisini istəyin.",
   "nameInvitationWithdrawn": "Bu dəvət geri götürülüb. Sizi dəvət edən şəxsdən yenisini istəyin.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Dəvətlisiniz",
   "invitationLeadBy": "{{inviter}} sizi qoşulmağa dəvət etdi: {{place}}.",
   "invitationLeadPageBy": "{{inviter}} sizi {{place}} səhifəsinə dəvət etdi.",
+  "invitationLeadSharedBy": "{{inviter}} {{service}} xidmətində {{place}} sizinlə paylaşdı.",
   "invitationLeadTo": "{{place}} tərəfindən dəvət.",
   "invitationBody": "Ad seçin və daxil olun.",
   "invitationBodyAsks": "Ad seçin, sonra bu iş sahəsinə qoşulmaq üçün sorğu göndərin.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "Serverin ictimai ünvanı var, ona görə telefonunuz da onu aça bilər.",
   "signedInLink": {
     "invitationTitle": "Bu dəvət yeni hesab yaradır",
+    "invitationOverTitle": "Bu dəvətdən istifadə etmək mümkün deyil",
     "guestLinkTitle": "Bu, qonaq dəvət linkidir",
     "guestLinkNotTaken": "{{account}} bu qonaq dəvət linkini qəbul edə bilmədi. Linki yenidən açın, yenə işləməsə, onu göndərənə deyin.",
     "invitationBodyFor": "Bu, {{invited}} üçün hesab yaradıb qoşulmaq dəvətidir. Bu brauzerdə {{account}} hesabı açıqdır, ona görə dəvət burada istifadə olunmadı. Onu dəvət olunan şəxsin cihazında, başqa brauzerdə və ya gizli pəncərədə açın.",

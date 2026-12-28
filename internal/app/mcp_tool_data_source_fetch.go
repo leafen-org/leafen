@@ -59,7 +59,7 @@ func readMCPDataSource(ctx context.Context, app core.App, dataSourceID string) (
 		if err != nil || workspace.WorkspaceID != location.WorkspaceID {
 			return mcpRefusedUnlessStorage(errMCPOutsideConnection, err)
 		}
-		properties, views, err := loadMCPDataSourceSchema(txApp, location, authority.PrincipalID)
+		properties, views, err := loadMCPDataSourceSchema(txApp, location, authority)
 		if err != nil {
 			return err
 		}

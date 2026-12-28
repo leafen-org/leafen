@@ -6,7 +6,7 @@
 // given another --outDir carries its list too. It also names the size of
 // every build file (sizes), so a copy of one read back shorter is known for
 // one a browser kept cut short (public/sw.js, shared-web/src/appFiles.ts).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
@@ -35,6 +35,10 @@ export function writeServiceWorkerPrecache(dist) {
     '/icon-maskable-192.png', '/icon-maskable-384.png', '/icon-maskable-512.png',
     '/apple-touch-icon.png', '/manifest.webmanifest', '/manifest-dark.webmanifest',
   ];
+  // The services' own icons at the sizes a screen draws them (shared-web/src/serviceIcons.ts): the start screen drawn
+  // without the server showed four broken pictures.
+  const serviceIcons = readdirSync(resolve(dist, 'service-icons')).filter((name) => Number(/^[a-z]+-(\d+)\.png$/.exec(name)?.[1]) <= 128)
+    .map((name) => `/service-icons/${name}`);
   const bootAssets = new Set(
     [
       // The loading screen's mark is the page's own (page-own-parts.mjs).
@@ -99,7 +103,7 @@ export function writeServiceWorkerPrecache(dist) {
   // let the entry module's import.meta.glob pull every optional language chunk
   // into that graph; those remain on-demand runtime-cache entries, and so do the
   // emoji picker's names in each language (shared-web/src/emojiNames/<language>.json).
-  const assets = new Set([...bootAssets, ...brandAssets]);
+  const assets = new Set([...bootAssets, ...brandAssets, ...serviceIcons]);
   // public typography fonts stay runtime-cached on demand. They are deliberately
   // outside Vite's module manifest so an offline warm never downloads every CJK
   // locale family; covered glyphs become durable after their same-origin use.

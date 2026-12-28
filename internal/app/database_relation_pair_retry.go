@@ -18,11 +18,13 @@ import (
 const databaseRelationPairHeldDelay = time.Minute
 
 // authorizeRelationPairPage lets the system write a pair's other side on its
-// page, refused as held while a held way back holds it.
-func authorizeRelationPairPage(app core.App, system systemJobSubject, pageID string) (pageAuthorization, error) {
-	if err := refuseUnderHold(app, pageID); err != nil {
+// page, refused as held while a held way back holds it, or the database of
+// that side alone.
+func authorizeRelationPairPage(app core.App, system systemJobSubject, pageID, dataSourceID string) (pageAuthorization, error) {
+	if err := refuseUnderHoldOf(app, pageID, dataSourceID); err != nil {
 		return pageAuthorization{}, err
 	}
+	openBesideHeldDatabase(app)
 	return system.authorizePageBody(app, pageID, permissionWorkspaceWrite)
 }
 

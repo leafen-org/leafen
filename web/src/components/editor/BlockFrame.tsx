@@ -11,6 +11,8 @@ import { pressedPoint } from "@/lib/pressedPoint";
 import { blockItemText, blockTypeLabel } from "./blockItemLabels";
 import { blockAnchorId } from "./blockHandleModel";
 import { ChatBubblesIcon, CommentSmallIcon, SmileIcon, SuggestEditIcon } from "@/icons/leafen";
+import { documentPagesAt, followDocumentPress } from "./documentWords";
+import { pressesCard } from "./focusedCard";
 import { dropTextRangeIn, editorRootOf } from "./editorScope";
 import { SyncedMirror } from "./syncedBlockContext";
 import { nextBlockSelection } from "./editorSelectionModel";
@@ -20,7 +22,7 @@ import { caretBlockIn, usePageTakesPress } from "./caretShiftPress";
 import type { BlockItemProps, EditorSelection } from "./editorRuntimeTypes";
 import type { BlockRun } from "./blockRun";
 import { caretBesideLine } from "./caretBesideLine";
-import { besideFrame, blockAroundFrame } from "./blockFramePress";
+import { pressBeside } from "./blockFramePress";
 import { keysFocusHolder, pressedByFinger } from "@/lib/lastPress";
 import { phoneScreen } from "@/lib/screenKind";
 import { tapShowsPicture } from "./pictureViewPress";
@@ -104,6 +106,19 @@ function ChosenWash({ blockId, frame, children }: { blockId: string; frame: RefO
   );
 }
 
+// The blocks that are one drawn thing, a file, a picture or a card, with no words or lines of their own typed in them.
+const DRAWN_KINDS: ReadonlySet<string> = new Set(["file", "image", "video", "audio", "pdf", "embed", "bookmark", "link_preview", "equation"]);
+
+/**
+ * Whether `button` is a part of the drawn thing its block is: a file's name, an empty picture's row, a video's play,
+ * the tools over a player. Its press is its own, its right press the block's, as one beside it — or the synced copy's
+ * the block is drawn again in. A window the block opened is drawn elsewhere, and its comment marks stand beside its body.
+ */
+function drawsButton(button: Element) {
+  const group = button.closest(`.${styles.blockBody}`)?.closest<HTMLElement>(`.${styles.blockGroup}`);
+  return button.matches("button") && DRAWN_KINDS.has(group?.dataset.blockType ?? "");
+}
+
 // The blocks whose box may reach past the page's column, to the page itself (pageRoom.ts).
 const PAGE_ROOM_KINDS: ReadonlySet<string> = new Set(["image", "video", "pdf", "embed"]);
 
@@ -136,8 +151,10 @@ export function BlockFrame({
   [adapter.graph.blocks, block.id, block.type]);
   const commentCount = useBlockCommentCount(block.id, tableRowIds);
   const openCard = useOpenCommentCard(block.id);
-  // A new comment being written here counts on the mark, with a dot.
-  const markCount = commentCount + (openCard?.composing ? 1 : 0);
+  // A new comment being written here counts on the mark, with a dot — not a
+  // picture's, whose comments are counted on its own tools as they are sent
+  // (ImageBlockTools).
+  const markCount = commentCount + (openCard?.composing && block.type !== "image" ? 1 : 0);
   const reactionThreads = useBlockReactionThreads(block.id);
   const unreadDiscussion = useBlockCommentUnread(block.id, tableRowIds);
   const discussionKind = useBlockDiscussionKind(block.id, tableRowIds);
@@ -166,6 +183,10 @@ export function BlockFrame({
     // (openMenu), which works on all of them (three chosen, a right click on
     // the divider among them opens "블록 3개").
     if (event.button !== 0 && selection.has(block.id)) return;
+    // The card of a block that isn't chosen lets go of those that are: the arrows go on from the one pressed (focusedCardChoice).
+    if (pressesCard(event, block.type) && !selection.has(block.id)) {
+      setSelection((current) => current.size ? new Set() : current);
+    }
     if (event.target instanceof Element && event.target.closest("[data-rt-editable],button,input,a")) return;
     // A press in a block's own panel — a button's settings — is the panel's: its message box takes the caret where
     // pressed and its room chooses nothing (a page's button: a letter typed after goes in the message).
@@ -179,12 +200,12 @@ export function BlockFrame({
     // The innermost block pressed is the one chosen — a picture nested under a
     // line, not the line; the press reaches the
     // blocks around it after, and a column's gap still chooses its columns.
-    // Off a framed block's own box — beside an embed's frame, under its
-    // handles — it is the block that one stands in that is pressed, and on
-    // the page or in its columns no block (blockFramePress).
-    const beside = event.target instanceof Element ? besideFrame(event.target, event.clientX) : null;
-    if (beside && !blockAroundFrame(beside)) return;
-    const inner = beside ? blockAroundFrame(beside) : event.target instanceof Element ? event.target.closest(`.${styles.blockGroup}`) : null;
+    // Beside its "+ ⋮⋮", and off a framed block's own box — beside an embed's
+    // frame — it is the block that one stands in that is pressed, and on the
+    // page no block (blockFramePress).
+    const beside = event.target instanceof Element ? pressBeside(event.target, event.clientX) : null;
+    if (beside && !beside.on) return;
+    const inner = beside ? beside.on : event.target instanceof Element ? event.target.closest(`.${styles.blockGroup}`) : null;
     if (inner && inner !== event.currentTarget && !(inner instanceof HTMLElement && inner.dataset.blockType === "column")) return;
     // A press in a simple table cell's room past its text — under a short
     // cell's line in a row another cell makes taller — puts the caret at the
@@ -224,6 +245,21 @@ export function BlockFrame({
         return;
       }
     }
+    // A press on a drawn document's pages chooses its words, as it does in any document (documentWords); one that chose
+    // none chooses the block, or for a reader nothing, as their press on any other block. The right button's leaves both
+    // as they are, for the browser's own menu (openMenu).
+    const pages = documentPagesAt(event.target);
+    if (pages && event.button !== 0) return;
+    if (pages && !(event.shiftKey || event.metaKey || event.ctrlKey)) {
+      const root = editorRootOf(event.currentTarget);
+      const choosesNothing = () => setSelection((current) => current.size ? new Set() : current);
+      followDocumentPress(pages, choosesNothing, () => {
+        if (adapter.readOnly) choosesNothing();
+        else setSelection(placeChoice(new Set([block.id]), [[block.id, occurrence]]));
+        leaveNoCaret(root);
+      });
+      return;
+    }
     // Shift with the caret or words in another block chooses the blocks from
     // there to this one, as a Shift+press in this one's text does
     // (nativeTiptapProductKeys); ⌘⇧ chooses that
@@ -234,10 +270,13 @@ export function BlockFrame({
     const span = caretBlock && caretBlock !== occurrence ? toggle ? { selection: new Set([occurrenceBlockId(caretBlock), block.id]),
       places: [[occurrenceBlockId(caretBlock), caretBlock], [block.id, occurrence]] as const }
       : spanBlockSelection(adapter.graph, caretBlock, occurrence, null, adapter.pageId) : null;
-    const orderedIds = adapter.graph.blocks.map((candidate) => candidate.id);
     if (span && span.selection.size > 1) setSelection(placeChoice(span.selection, span.places));
     else setSelection((current) => {
-      const next = nextBlockSelection(current, block.id, { additive: event.metaKey || event.ctrlKey, range: event.shiftKey && !toggle }, orderedIds);
+      // With blocks chosen, Shift chooses from the last of them to this one, as from a caret.
+      const last = event.shiftKey && !toggle ? [...current].at(-1) : undefined;
+      const through = last === undefined ? null : spanBlockSelection(adapter.graph, chosenPlace(current, last), occurrence, null, adapter.pageId);
+      if (through?.selection.size) return placeChoice(through.selection, through.places);
+      const next = nextBlockSelection(current, block.id, event.metaKey || event.ctrlKey);
       return next.size === 1 && next.has(block.id) ? placeChoice(next, [[block.id, occurrence]]) : next;
     });
     // Chosen, it leaves no caret: the engine's press would keep the keys that
@@ -282,19 +321,24 @@ export function BlockFrame({
   useHoldsPlaced(frame, Boolean(flashTurn));
 
   // Right-clicking a block opens its menu at the pointer, for the selected
-  // blocks when it is one of them; buttons and fields keep the browser's own
-  // menu, and a part that opened its own menu (a dashboard widget's, a
-  // row's) keeps the press. A link the block draws opens its block menu, on
-    // its words and beside them (a page block, a contents row, a breadcrumb's
-    // page, a bookmark's card and a file's name); one in a database keeps the
-    // browser's. So does a block's own text, its links in it and beside its
-    // words too, chosen or not: there the browser's or the app's text menu
-    // (spelling, cut, copy, paste, look up) opens, on the web and in the app
-    // alike, on one chosen block or several, which the press lets go of —
-    // Editor's pointed.
+  // blocks when it is one of them. Buttons and fields keep the browser's own
+  // menu but the ones a file, a picture or a player is drawn with
+  // (drawsButton: a file's row is one button from its name to its end, an
+  // empty picture's its whole block), and a part that opened its own menu (a
+  // dashboard widget's, a row's) keeps the press. A link the block draws
+  // opens its block menu, on its words and beside them (a page block, a
+  // contents row, a breadcrumb's page and a bookmark's card); one in a
+  // database keeps the browser's. So does a block's own text, its links in
+  // it and beside its words too, chosen or not: there the browser's or the
+  // app's text menu (spelling, cut, copy, paste, look up) opens, on the web
+  // and in the app alike, on one chosen block or several, which the press
+  // lets go of — Editor's pointed.
   function openMenu(event: MouseEvent<HTMLDivElement>) {
     if (adapter.readOnly || fixed || mirrored || event.defaultPrevented) return;
-    if (event.target instanceof Element && event.target.closest("button,input,select,textarea,[data-inline-database-wrapper] a")) return;
+    const control = event.target instanceof Element ? event.target.closest("button,input,select,textarea,[data-inline-database-wrapper] a") : null;
+    if (control && !drawsButton(control)) return;
+    // Over a drawn document's pages the browser's opens, with Copy for the words chosen there.
+    if (documentPagesAt(event.target)) return;
     if (event.target instanceof Element && event.target.closest(BLOCK_TEXT_FIELD)) return;
     if (editorRootOf(event.target) !== editorRootOf(event.currentTarget)) return;
     event.preventDefault();

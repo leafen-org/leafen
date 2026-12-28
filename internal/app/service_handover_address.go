@@ -23,7 +23,7 @@ func init() { handoverHoldRequests = appEndpointGates.Hold }
 // anywhere is.
 func serveTakenOverEndpoint(event *core.RequestEvent) (bool, error) {
 	slug, key := event.Request.PathValue("slug"), event.Request.PathValue("key")
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		over := service.Takeover
 		if over.AppID == "" || over.Slug != slug || over.Endpoint != key || !serviceAnswers(event.Request.Context(), service) {
 			continue

@@ -1,6 +1,6 @@
 import type { NodeViewRenderer } from "@tiptap/core";
 import type { Node as ProseNode, ResolvedPos } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 
@@ -37,6 +37,12 @@ export const closedToggleHolder = (node: ProseNode, parent: ProseNode | null) =>
 export function closedToggleHolderDepth($pos: ResolvedPos) {
   for (let depth = 1; depth <= $pos.depth; depth++) if (closedToggleHolder($pos.node(depth), $pos.node(depth - 1))) return depth;
   return 0;
+}
+
+/** A caret a change leaves in a closed toggle's lines, where none can be seen, goes to the end of the toggle's own. */
+export function caretOutOfClosedToggle(tr: Transaction) {
+  const { $head } = tr.selection, depth = closedToggleHolderDepth($head);
+  return depth ? tr.setSelection(Selection.near(tr.doc.resolve($head.before(depth)), -1)) : tr;
 }
 
 /** The marks for the closed toggles' children that start from `from` to `to` of `doc`. */

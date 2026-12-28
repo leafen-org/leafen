@@ -137,6 +137,7 @@
     "partial": {
       "length": "Vain alkuosa on haettavissa – loppuosa ylittää haun pituusrajan",
       "size": "Sisältö ei ole haettavissa – tiedosto on suurempi kuin 64 Mt",
+      "letters": "Jotkin sanat eivät ole haettavissa – niiden fontti ei kerro, mitkä kirjaimet niissä ovat",
       "unread": "Sisältö ei ole haettavissa – tiedostoa ei voitu lukea"
     },
     "table": "Asiakirjat",

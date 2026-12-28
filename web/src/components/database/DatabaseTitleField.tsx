@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useId, useRef } from "react";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { useCommentMentionSnapshot } from "@/components/comments/commentMentionContext";
 import { RichTextCellEditor, type RichTextCellHandle } from "./RichTextCellEditor";
@@ -65,8 +66,8 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
   value: string;
   /** The name's formatting, when it has any. */
   spans?: readonly TextSpan[];
-  /** The name typed, with its formatting: none is an empty list, the name written plain. */
-  onTitleChange(title: string, spans: TextSpan[]): void;
+  /** The name typed, with its formatting: none is an empty list, the name written plain; and the name it was typed on. */
+  onTitleChange(title: string, spans: TextSpan[], typedOn?: TitleValue): void;
   ariaLabel: string;
   className?: string;
   containerClassName?: string;
@@ -96,8 +97,8 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
   return (
     <RichTextCellEditor {...rest} handleRef={field} className={`${editorStyles.plainMarks} ${databaseNameReading.className} ${className ?? ""}`} spans={spans} value={value}
       dataAttributes={{ dir: databaseNameReading.dir, ...dataAttributes, "data-name-field": fieldId }}
-      mentionSnapshot={mentions} holds="title" typedRules phoneName
-      onChange={(change) => onTitleChange(change.value, change.spans ?? [])}
+      mentionSnapshot={mentions} holds="title" typedRules phoneName follows
+      onChange={(change) => onTitleChange(change.value, change.spans ?? [], change.typedOn && { title: change.typedOn.value, spans: change.typedOn.spans })}
       onKeyDown={(event) => {
         const owned = onKeyDown?.(event), letter = chordLetter(event);
         if (owned !== undefined) return owned;

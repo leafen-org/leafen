@@ -114,6 +114,8 @@ type notionFormulaChecker struct {
 	pages notionFormulaPages
 	// lost is that a property named before wasn't found (notionFormulaNamed).
 	lost bool
+	// saved checks a saved formula, as its editor does (database_formula_faults.go).
+	saved bool
 }
 
 func (checker *notionFormulaChecker) problem(text string) {
@@ -175,6 +177,9 @@ func (checker *notionFormulaChecker) check(node *databaseFormulaNode, scope map[
 	case databaseFormulaNodeCall:
 		return checker.call(node.text, node.children, false, scope)
 	case databaseFormulaNodeMethod:
+		if node.bare && checker.saved {
+			checker.problem(node.text + "() is not called.")
+		}
 		return checker.call(node.text, node.children, true, scope)
 	}
 	return ""
@@ -189,10 +194,10 @@ func (checker *notionFormulaChecker) name(name string, scope map[string]string) 
 		return "boolean"
 	case notionFormulaBlockReference(name):
 		return ""
-	case name == "pi" || name == "e":
+	case (name == "pi" || name == "e") && !checker.saved:
 		return "number"
 	}
-	if _, function := databaseFormulaFunctionNames[name]; function {
+	if _, function := databaseFormulaFunctionNames[name]; function && !checker.saved {
 		return ""
 	}
 	checker.problem(name + " is not defined.")
@@ -201,8 +206,15 @@ func (checker *notionFormulaChecker) name(name string, scope map[string]string) 
 
 func (checker *notionFormulaChecker) binary(node *databaseFormulaNode, scope map[string]string) string {
 	left := checker.check(node.children[0], scope)
+	leftToRow := checker.leftToRow(node.children[0], left)
 	for _, operand := range node.children[1:] {
-		left = checker.operation(node.text, left, checker.check(operand, scope))
+		right := checker.check(operand, scope)
+		if leftToRow && checker.leftToRow(operand, right) && strings.Contains("-*/%^", node.text) {
+			left = "number"
+			continue
+		}
+		left = checker.operation(node.text, left, right)
+		leftToRow = checker.saved && left == "number"
 	}
 	return left
 }
@@ -314,6 +326,10 @@ func (checker *notionFormulaChecker) call(name string, values []*databaseFormula
 	if method {
 		offset = 1
 	}
+	if checker.saved && given == 0 && (name == "not" || name == "round") {
+		// The editor names one with nothing in it a call that fails; the API takes it.
+		checker.problem(name + "() has nothing to work on.")
+	}
 	if counted && given < arity[0] {
 		checker.problemBefore(opened, name+"() is short of arguments: it needs "+strconv.Itoa(arity[0]-offset)+" and has "+strconv.Itoa(given-offset)+".")
 	}
@@ -375,6 +391,9 @@ func (checker *notionFormulaChecker) let(values []*databaseFormulaNode, scope ma
 		}
 	}
 	if len(values)%2 == 0 {
+		if checker.saved {
+			checker.problem("let() has nothing to give.")
+		}
 		return ""
 	}
 	return checker.check(values[last], inner)
@@ -437,10 +456,10 @@ func notionFormulaKept(expression, label string, properties map[string]string, p
 // (notionFormulaUpdateScope, notionFormulaNewSourceScope), and takes their
 // requests out of their configs. It runs before their block_property
 // references are stored (storeNotionFormulaReferences).
-func checkNotionFormulaTypes(operations []graphOperation, scope []notionFormulaCheckProperty, own string, related notionFormulaRelated) error {
-	properties, pages := notionFormulaScopeTypes(scope, own, related)
+func checkNotionFormulaTypes(operations []graphOperation, scope []notionFormulaCheckProperty, own string, writer *notionFormulaWriter) error {
+	properties, pages := notionFormulaScopeTypes(scope, own, writer)
 	for index := range operations {
-		if err := keepNotionFormulaRequest(&operations[index], properties, pages); err != nil {
+		if err := writer.checked(keepNotionFormulaRequest(&operations[index], properties, pages)); err != nil {
 			return err
 		}
 	}

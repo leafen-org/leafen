@@ -43,11 +43,15 @@ const SERVICES = [
   { id: "office", path: "/office/", title: "office", kinds: "officeKinds" },
 ] as const;
 
+/** Where a service starts. */
+export const servicePath = (service: (typeof SERVICES)[number]["id"]): string => SERVICES.find(({ id }) => id === service)!.path;
+
 /**
  * The places there are: the pages, the services the server runs now
  * (lib/serverServices.ts; `answering`, null while that isn't known, which
  * shows none rather than the wrong ones for a moment), and the installed apps
- * the person may open, in the order the server lists them. The messenger
+ * the person may open, in the order the server lists them; the services never
+ * on there are the administrator's alone (OfferedService.tsx). The messenger
  * shows as under construction where an older server doesn't run it, and not
  * at all where its administrators turned it off. The services beside the
  * pages have the dot of early access before their names.
@@ -74,7 +78,11 @@ export function useStartPlaces({ answering, messengerOff, apps }: {
   }, [answering, apps, language, messengerOff, t]);
 }
 
-/** A service's own icon, at the size the screen draws it and twice that for a sharp screen. */
-function ServicePicture({ service }: { service: LeafenService }) {
-  return <img src={serviceIconUrl(service, ICON)} srcSet={serviceIconSrcSet(service, ICON)} alt="" width={ICON} height={ICON} draggable={false} />;
+/**
+ * A service's own icon, at the size the screen draws it and twice that for a sharp screen. What draws it sizes the
+ * picture itself (`.picture > img`), so a look of its own goes on the picture by its class, not on something round it.
+ */
+export function ServicePicture({ service, className }: { service: LeafenService; className?: string }) {
+  return <img className={className} src={serviceIconUrl(service, ICON)} srcSet={serviceIconSrcSet(service, ICON)} alt="" width={ICON} height={ICON}
+    draggable={false} />;
 }

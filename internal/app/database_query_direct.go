@@ -368,43 +368,25 @@ func answerDatabaseQueryDirectly(
 	if len(prefilter.clauses) > 0 {
 		matching = " AND " + strings.Join(prefilter.clauses, " AND ")
 	}
-	rows, err := loadDatabaseQueryDirectRows(app, from+matching, params, order, after, input.Limit+1)
+	limit := scope.mentions.pageRows(input)
+	rows, err := loadDatabaseQueryDirectRows(app, from+matching, params, order, after, limit+1)
 	if err != nil {
 		return databaseQueryTurn{}, false, err
 	}
-	hasMore := len(rows) > input.Limit
+	hasMore := len(rows) > limit
 	if hasMore {
-		rows = rows[:input.Limit]
+		rows = rows[:limit]
 	}
-	for index := range rows {
-		rows[index].Values = map[string]graphRowValue{}
-		rows[index].Computed = map[string]databaseComputedValue{}
-	}
-	walked, evaluated, err := workOutDatabaseQueryDirectRows(app, job, rows, queryContext, plan)
-	if err != nil || len(walked) == 0 && len(rows) > 0 {
-		return databaseQueryTurn{}, false, err
-	}
-	if len(walked) < len(rows) {
-		hasMore = true
-	}
-
-	// The page holds the rows walked, up to its bytes, always with a row.
-	kept := make(map[string]databaseQueryRow, len(evaluated))
-	for _, row := range evaluated {
-		kept[row.Row.ID] = row.Row
-	}
-	page := make([]databaseQueryRow, 0, len(evaluated))
-	last := storedDatabaseQueryRow{}
-	held := 0
-	for index, row := range walked {
-		if index > 0 && held >= databaseQueryResultPageBytes {
-			hasMore = true
-			break
+	page, last := []databaseQueryRow{}, storedDatabaseQueryRow{}
+	if scope.mentions.idsAtOnce > 0 {
+		page = databaseQueryIDsAlone(databaseQueryRowIDs(rows))
+		if len(rows) > 0 {
+			last = rows[len(rows)-1]
 		}
-		last = row
-		if result, ok := kept[row.ID]; ok {
-			page = append(page, result)
-			held += databaseQueryRowBytes(result)
+	} else {
+		var answered bool
+		if page, last, hasMore, answered, err = databaseQueryDirectPage(app, job, rows, hasMore, queryContext, plan); err != nil || !answered {
+			return databaseQueryTurn{}, false, err
 		}
 	}
 	found := len(page)
@@ -432,6 +414,47 @@ func answerDatabaseQueryDirectly(
 	return databaseQueryTurn{
 		Response: response, Status: http.StatusOK, Authorization: scope.authorization, Job: job,
 	}, true, nil
+}
+
+// databaseQueryDirectPage is the page a run of rows in the source's order
+// makes, its values worked out, the last row it walked and whether more
+// follow; not answered when its first row reads more related rows than are
+// read at once.
+func databaseQueryDirectPage(
+	app core.App, job storedDatabaseQueryJob, rows []storedDatabaseQueryRow, hasMore bool,
+	queryContext databaseQueryContext, plan databaseQueryPlan,
+) (page []databaseQueryRow, last storedDatabaseQueryRow, more, answered bool, err error) {
+	for index := range rows {
+		rows[index].Values = map[string]graphRowValue{}
+		rows[index].Computed = map[string]databaseComputedValue{}
+	}
+	walked, evaluated, err := workOutDatabaseQueryDirectRows(app, job, rows, queryContext, plan)
+	if err != nil || len(walked) == 0 && len(rows) > 0 {
+		return nil, last, false, false, err
+	}
+	if len(walked) < len(rows) {
+		hasMore = true
+	}
+
+	// The page holds the rows walked, up to its bytes, always with a row.
+	kept := make(map[string]databaseQueryRow, len(evaluated))
+	for _, row := range evaluated {
+		kept[row.Row.ID] = row.Row
+	}
+	page = make([]databaseQueryRow, 0, len(evaluated))
+	held := 0
+	for index, row := range walked {
+		if index > 0 && held >= databaseQueryResultPageBytes {
+			hasMore = true
+			break
+		}
+		last = row
+		if result, ok := kept[row.ID]; ok {
+			page = append(page, result)
+			held += databaseQueryRowBytes(result)
+		}
+	}
+	return page, last, hasMore, true, nil
 }
 
 // databaseQueryRowBytes is about how much of a page a row takes.

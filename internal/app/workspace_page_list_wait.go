@@ -354,10 +354,14 @@ func notePeopleChangedAfterCommit(app core.App, workspaceID string) {
 
 // noteWorkspaceNotices marks the waits of the people notices just came for,
 // each in its workspace, on every server watch — the writer may hold a
-// transaction's app, which no wait is keyed by.
-func noteWorkspaceNotices(workspaceUsers map[[2]string]struct{}) {
+// transaction's app, which no wait is keyed by —, and tells their desktop
+// apps' asks (noteDesktopNotices).
+func noteWorkspaceNotices(app core.App, workspaceUsers map[[2]string]struct{}) {
 	if len(workspaceUsers) == 0 {
 		return
+	}
+	for noted := range workspaceUsers {
+		noteDesktopNotices(app, noted[1])
 	}
 	markWaiters(func(waiter *workspacePageListWaiter) {
 		if _, noted := workspaceUsers[[2]string{waiter.workspaceID, waiter.userID}]; noted {

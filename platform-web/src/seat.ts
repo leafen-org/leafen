@@ -15,12 +15,16 @@
 //                 escape                an Escape the screen, or the place, left unused: the page hears no key pressed here
 //                 pressed               a press of the person's in the screen, which the page doesn't hear either (shared-web framePresses.ts)
 //                 keep { id, name, file }   a file (Blob) to save on the device, where the page says it saves them
+//                 login { id, asked }       a login for the page's Leafen app to go through (login.ts), where the page says it does; { id, ends } gives it up
+//                 loginCame { id, account, app, held }  what came of it, for the page the browser is left at
 //   page → place: context { pageId, blockId, block, props, editable, workspaceId, theme, user, language, session?,
 //                           place?, rowId?, propertyId?, propertyType?, value?, options? }  (the screen hears propertyType as type)
 //                         saves?        the page saves files on the device, as the phone app's does, whose window downloads none (deviceSaves.ts)
+//                         logins?       the page's Leafen app takes what an app's login comes back with, as a computer's does
 //                 props { props }       settings someone else changed
 //                 value { value, options }  a property editor's cell changed elsewhere
 //                 saved { id, ok, error }   what came of blockProps or setValue
+//                 loggedIn { id, query } what a login came back with, "" for nothing
 //                 kept { id, ok }       what came of keep: whether it could be saved, not whether its person went on with it
 //
 // The app's screen hears context, props and value, and sends resize,
@@ -36,16 +40,20 @@
 // the page for its own (pageSession), kept only while the place stands —
 // never by the app's screen, a frame with no origin inside this one.
 import type { Session } from "@leafen/shared-web/authWire.generated";
+import { fieldEscape } from "@leafen/shared-web/fieldKeyBoundary";
 import { PACKAGED_ORIGINS } from "@leafen/shared-web/packagedOrigins";
 import { serverPath } from "@leafen/shared-web/serverOrigin";
 import { fetchSignedIn } from "@leafen/shared-web/signedInRequests";
 import type { Asking } from "./allow";
-import { asPressed, pressedInApp } from "./appPress";
+import { asPressed, pressedToOpen } from "./appPress";
+import { windowsNeedRoom } from "./appWindow";
 import { savedByPage } from "./deviceSaves";
 import { element } from "./parts";
 import { sayNewVersion } from "./newVersion";
 import { placePath } from "./places";
 import { withLocation } from "./location";
+import { loginsByPage, openLogins, type CarriedLogin } from "./login";
+import type { AppLoginBy, AppLoginCame } from "@leafen/shared-web/appLogins";
 import { refusal } from "./refusals";
 import { drawScreen } from "./screen";
 import { contextSaid, withApp, wordsIn } from "./words";
@@ -59,8 +67,16 @@ type Context = { pageId?: string; blockId?: string; block?: string; props?: unkn
 
 const lowest = 48;
 const highest = 2000;
-/** The least height a place has while a window of Leafen's stands over its screen. */
-const windowRoom = 480;
+/** The least height a place has while a window of Leafen's stands over its screen, and what the page around it keeps above its writing. */
+const windowRoom = 480, pageBar = 64;
+/** That height, no more than the page around the place shows of itself: a window taller than it would have its buttons past its edge. */
+function roomForWindow(): number {
+  try {
+    return Math.max(lowest, Math.min(windowRoom, window.parent.innerHeight - pageBar));
+  } catch {
+    return windowRoom; // The Leafen app's own page, of another origin, doesn't say how tall it is.
+  }
+}
 const mostProps = 8 * 1024;
 
 // The page's origin: the one the browser says frames this place (Chrome,
@@ -142,7 +158,7 @@ export function seatOfAddress(path: string): string {
   return /^\/a\/[^/]+\/_\/place\/(block\/[A-Za-z0-9_-]+|propertyEditor\/[A-Za-z0-9_-]+|panel)$/u.exec(path)?.[1] ?? "";
 }
 
-type SeatApp = Asking & { screen: string; files: ScreenFiles; digest?: string; can: { rooms: boolean; invite: boolean } };
+type SeatApp = Asking & { screen: string; files: ScreenFiles; digest?: string; logins?: readonly CarriedLogin[]; can: { rooms: boolean; invite: boolean } };
 
 /** Draws an app's screen at a place of a page. */
 export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session: Session, reader: Reader): void {
@@ -151,7 +167,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
   let context: Context | undefined;
   const tell = (type: string, more: object = {}) => tellPage({ leafen: "seat", type, ...more });
   // An Escape pressed on the place itself, around its screen, is told as one its screen left unused is.
-  addEventListener("keydown", (event) => { if (event.key === "Escape" && event.isTrusted && !event.defaultPrevented && !event.isComposing) tell("escape"); });
+  addEventListener("keydown", (event) => { if (fieldEscape(event) && event.isTrusted && !event.defaultPrevented) tell("escape"); });
   const notice = element("p", undefined, "seat-notice");
   notice.hidden = true;
   // A line above the screen — what the person may do on the app's page, a
@@ -203,23 +219,28 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
   let placeSaid = () => {};
   const where = new Promise<void>((said) => { placeSaid = said; });
   const told = () => context && { ...reader, can: withLocation(app.can, false, "denied"), ...context, place: context.place ?? (seat === "panel" ? "panel" : "block") };
+  windowsNeedRoom(() => {
+    const was = window.innerHeight, room = roomForWindow();
+    if (was >= room) return () => undefined;
+    tell("resize", { height: room });
+    return () => { if (asked) fit(); else tell("resize", { height: was }); };
+  });
   const screen = drawScreen(inner, {
     slug: app.slug, name: app.name, address: app.screen, files: app.files, session, context: told, held: app.held, workspace: () => where.then(() => context?.workspaceId),
     from: () => Object.fromEntries(Object.entries({ page: context?.pageId, block: context?.blockId }).filter((each): each is [string, string] => Boolean(each[1]))),
     asks: () => lead(withApp(text.waits, app.name), text.answer),
+    asksAnew: () => {
+      app.allowed = false;
+      lead(withApp(text.outgrown, app.name), text.allow);
+    },
+    logins: app.logins,
     guestsElsewhere: () => lead(withApp(text.guests, app.name), text.openApp),
     open: (path) => tell("navigate", { path }),
     // The page's address is the page's: a place in the app opens on the app's own page, as its person pressed for it.
     go: async (open) => {
-      const pressed = await pressedInApp();
+      const pressed = await pressedToOpen();
       if (pressed) tell("navigate", { path: placePath(app.slug, open) });
       return pressed;
-    },
-    roomFor: () => {
-      const was = window.innerHeight;
-      if (was >= windowRoom) return () => undefined;
-      tell("resize", { height: windowRoom });
-      return () => { if (asked) fit(); else tell("resize", { height: was }); };
     },
     installed: app.digest,
     pressed: () => tell("pressed"),
@@ -259,7 +280,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
           return true;
         }
         case "navigate":
-          void asPressed("open_not_pressed", () => tell("navigate", { path: `/a/${app.slug}/` }));
+          void asPressed("open_not_pressed", () => tell("navigate", { path: `/a/${app.slug}/` }), { opens: true });
           return true;
         case "setValue":
           if (typeof message.id === "number") tell("setValue", { id: message.id, value: message.value });
@@ -275,7 +296,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     },
   });
   place.replaceChildren(notice, inner);
-  if (app.uses.some((use) => use.here) && !app.allowed) lead(withApp(text.notAllowed, app.name), text.allow);
+  if (app.uses.some((use) => use.here) && !app.allowed) lead(withApp(app.outgrown ? text.outgrown : text.notAllowed, app.name), text.allow);
   // Allowed meanwhile on the app's own page — in the phone's browser, or
   // another tab — the app draws here anew as the person comes back.
   document.addEventListener("visibilitychange", () => {
@@ -291,6 +312,18 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     keeping.set(++handed, came);
     tell("keep", { id: handed, name, file });
   });
+  // Logins the page has its Leafen app go through for this place, till it says what each came back with.
+  const loggingIn = new Map<number, (query: string) => void>();
+  const byPage: AppLoginBy = { goes: (asked, signal) => new Promise((resolve, reject) => {
+    const id = ++handed, told = (came: AppLoginCame | null) => tell("loginCame", { id, ...came });
+    loggingIn.set(id, (query) => resolve({ query, told }));
+    signal.addEventListener("abort", () => {
+      loggingIn.delete(id);
+      tell("login", { id, ends: true });
+      reject(signal.reason);
+    }, { once: true });
+    tell("login", { id, asked });
+  }) };
   window.addEventListener("message", (event) => {
     // Only the page that frames this place: on this server, or the phone app's own.
     if (!fromPage(event)) return;
@@ -302,6 +335,7 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
       const type = (message as { propertyType?: string }).propertyType;
       context = { pageId, blockId, block, props, editable, workspaceId, theme, place: at, rowId, propertyId, type, value, options };
       savedByPage((message as { saves?: unknown }).saves === true ? keep : undefined);
+      loginsByPage((message as { logins?: unknown }).logins === true ? byPage : undefined);
       placeSaid();
       // A cell told so only now draws a new version itself, as one told before (newer).
       if (newer && at === "propertyCell") {
@@ -320,6 +354,10 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     } else if (message.type === "kept" && typeof message.id === "number") {
       keeping.get(message.id)?.(message.ok === true);
       keeping.delete(message.id);
+    } else if (message.type === "loggedIn" && typeof message.id === "number") {
+      const query = (message as { query?: unknown }).query;
+      loggingIn.get(message.id)?.(typeof query === "string" ? query : "");
+      loggingIn.delete(message.id);
     } else if (message.type === "saved" && typeof message.id === "number") {
       // A property editor's value refused says why in the page's words, in its person's language (read_only, invalid_value); block settings in the frame's.
       const said = (message as { message?: unknown }).message;
@@ -328,6 +366,8 @@ export function openSeat(app: SeatApp, seat: string, place: HTMLElement, session
     }
   });
   tell("ready");
+  // One begun before this place was drawn anew goes on; a login that comes back does at the app's own page.
+  void openLogins({ slug: app.slug, name: app.name, session, language }, () => undefined).catch(() => undefined);
   // Its line, after its ready: the page takes a place's ready as one drawn anew, with none yet.
   fit();
 }

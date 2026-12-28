@@ -33,10 +33,10 @@ export async function shareByInvite(owner, email, role = 'view') {
 export async function joinByInvite(context, invite, name) {
   const page = await context.newPage()
   await page.goto(invite)
+  // An invitation asks its language first, then goes straight in with the name.
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.locator('#invitation-display-name').fill(name)
   await page.getByRole('button', { name: 'Join', exact: true }).click()
-  // A new account says its language once.
-  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.locator('[data-page-title-editor]').waitFor()
   return page
 }

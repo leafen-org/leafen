@@ -38,6 +38,7 @@
     "ownAway": "Serverul acestui computer nu răspunde",
     "server": "Conectat la {{server}}",
     "serverAway": "{{server}} nu răspunde. Când va răspunde, îl poți deschide.",
+    "serverAwayFiles": "{{server}} nu răspunde. În Drive și Office, fișierele de pe acest computer se deschid în continuare.",
     "thisComputer": "Acest computer",
     "addServer": "Adaugă alt server",
     "openOwnSpace": "Deschide spațiul meu pe acest computer",
@@ -59,9 +60,7 @@
     "updates_other": "{{count}} de actualizări",
     "more": "Mai multe",
     "addApp": "Adaugă aplicație",
-    "featuredInstall": "Instalează",
-    "featuredAbout": "Odată instalată, apare pe ecranul de pornire al tuturor de pe acest server. Doar administratorii văd asta.",
-    "setAside": "Ascunde",
+    "offeredAbout": "Încă este oprit. Doar administratorii îl văd.",
     "praise": {
       "title": "Lasă un cuvânt bun",
       "about": "Înseamnă mult pentru noi",
@@ -92,6 +91,7 @@
     "about": "Detaliile și permisiunile aplicației",
     "update": "Actualizează",
     "hide": "Ascunde de pe ecranul meu",
+    "turnOn": "Pornește…",
     "show": "Afișează din nou",
     "turnOff": "Oprește pe acest server…",
     "removeApp": "Elimină de pe acest server…",
@@ -114,6 +114,29 @@
       "apps": "Aceste aplicații nu își pot folosi fișierele până când Drive-ul nu este pornit din nou: {{names}}",
       "restarts": "Serverul se repornește pentru o clipă.",
       "manual": "Se aplică atunci când serverul repornește."
+    },
+    "on": {
+      "title": {
+        "messenger": "Pornești Messenger?",
+        "drive": "Pornești Drive?",
+        "office": "Pornești Office?"
+      },
+      "messenger": "Discută în canale și mesaje directe și partajează fișiere.",
+      "drive": "Păstrează fișierele și folderele într-un singur loc și partajează-le.",
+      "office": "Creează și editează documente, foi de calcul și diapozitive în browser.",
+      "withDrive": "Drive-ul este pornit și el.",
+      "turning": "Se pornește…",
+      "slow": "Datele sale sunt actualizate la această versiune, ceea ce durează ceva timp. Pornirea continuă dacă închizi această fereastră.",
+      "failed": {
+        "staysOff": "Nu s-a putut porni. Este oprit, ca înainte.",
+        "noRoom": "Discul serverului nu are spațiu pentru asta.",
+        "noWrite": "Serverul nu poate scrie în folderul său de date.",
+        "noCopy": "Serverul nu a putut păstra o copie a datelor sale de dinainte de actualizare.",
+        "newer": "Datele sale au fost actualizate de o versiune mai nouă a Leafen. Actualizează mai întâi acest server.",
+        "step": "Datele sale nu au putut fi actualizate la această versiune.",
+        "accounts": "Nu a putut prelua conturile care s-au schimbat în timp ce era oprit.",
+        "stopping": "Serverul se oprește sau se repornește. Pornește-l din nou peste câteva momente."
+      }
     },
     "remove": {
       "title": "Elimini {{name}}?",
@@ -142,6 +165,7 @@
     "installedApp": "Aplicație instalată",
     "on": "Pornită",
     "off": "Oprită",
+    "neverOn": "Niciodată pornit",
     "alwaysOn": "Mereu pornită",
     "everyone": "Toată lumea",
     "everyoneAndGuests": "Toată lumea și invitații",
@@ -152,7 +176,7 @@
     "remove": "Elimină",
     "update": "Actualizează",
     "bySettings": "Oprită din setările serverului",
-    "needsDrive": "Disponibil când Drive este pornit",
+    "withDrive": "Drive-ul este pornit și el",
     "keptMessenger": "conversațiile se păstrează",
     "keptDrive": "fișierele se păstrează",
     "keptOffice": "documentele sale rămân în Drive",

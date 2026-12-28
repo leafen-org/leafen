@@ -22,7 +22,8 @@
     "wiki": "Une page partagée par ce lien d’invitation pour invité est en cours de conversion en wiki ou depuis un wiki : vous ne pouvez pas y accéder pour le moment. Le lien n’a pas été utilisé : rouvrez-le une fois la conversion terminée.",
     "other": "Une page partagée par ce lien d’invitation pour invité est occupée par une autre modification : vous ne pouvez pas y accéder pour le moment. Le lien n’a pas été utilisé : rouvrez-le une fois cette modification terminée.",
     "movingBack": "Des blocs déplacés entre une page partagée par ce lien d’invitation pour invité et une autre page sont bloqués au retour : vous ne pouvez pas y accéder pour le moment. Le lien n’a pas été utilisé. Le serveur réessaie toutes les 5 minutes : rouvrez le lien plus tard ; si rien ne change, prévenez la personne qui vous l’a envoyé.",
-    "workspaceMovingBack": "Une page partagée par ce lien d’invitation pour invité est bloquée pendant son retour depuis un autre espace de travail : vous ne pouvez pas y accéder pour le moment. Le lien n’a pas été utilisé. Le serveur réessaie toutes les 5 minutes : rouvrez le lien plus tard ; si rien ne change, prévenez la personne qui vous l’a envoyé."
+    "workspaceMovingBack": "Une page partagée par ce lien d’invitation pour invité est bloquée pendant son retour depuis un autre espace de travail : vous ne pouvez pas y accéder pour le moment. Le lien n’a pas été utilisé. Le serveur réessaie toutes les 5 minutes : rouvrez le lien plus tard ; si rien ne change, prévenez la personne qui vous l’a envoyé.",
+    "databaseMovingBack": "Une base de données déplacée entre une page que partage ce lien d’invitation pour invités et une autre page est bloquée au retour ; vous ne pouvez donc pas entrer pour le moment. Le lien n’a pas été utilisé. Le serveur réessaie toutes les 5 minutes : rouvrez le lien plus tard. Si rien ne change, prévenez la personne qui l’a envoyé."
   },
   "nameInvitationUsed": "Cette invitation a déjà été utilisée. Demandez-en une nouvelle à la personne qui vous a invité.",
   "nameInvitationWithdrawn": "Cette invitation a été retirée. Demandez-en une nouvelle à la personne qui vous a invité.",
@@ -325,6 +326,7 @@
   "invitationTitle": "Vous avez reçu une invitation",
   "invitationLeadBy": "{{inviter}} vous invite à rejoindre {{place}}.",
   "invitationLeadPageBy": "{{inviter}} vous invite sur la page {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} a partagé {{place}} avec vous dans {{service}}.",
   "invitationLeadTo": "Une invitation de {{place}}.",
   "invitationBody": "Choisissez un nom et c’est parti.",
   "invitationBodyAsks": "Choisissez un nom, puis demandez à rejoindre cet espace de travail.",
@@ -399,6 +401,7 @@
   "phoneDeviceBody": "Le serveur a une adresse publique : votre téléphone peut aussi l’ouvrir.",
   "signedInLink": {
     "invitationTitle": "Cette invitation crée un nouveau compte",
+    "invitationOverTitle": "Cette invitation ne peut pas être utilisée",
     "guestLinkTitle": "Ceci est un lien d’invitation pour invité",
     "guestLinkNotTaken": "{{account}} n’a pas pu accepter ce lien d’invitation pour invité. Ouvrez-le à nouveau et, si cela ne fonctionne toujours pas, prévenez la personne qui vous l’a envoyé.",
     "invitationBodyFor": "Cette invitation à créer un compte et à rejoindre l’espace de travail est destinée à {{invited}}. Ce navigateur est connecté en tant que {{account}} : elle n’a donc pas été utilisée ici. Ouvrez-la sur l’appareil de la personne invitée, ou dans un autre navigateur ou une fenêtre privée.",

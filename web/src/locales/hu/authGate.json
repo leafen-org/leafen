@@ -22,7 +22,8 @@
     "wiki": "A vendégmeghívólinkkel megosztott oldalt éppen wikivé alakítják vagy visszaalakítják, ezért most nem tudsz belépni. A link nem lett felhasználva: nyisd meg újra, ha a művelet befejeződött.",
     "other": "A vendégmeghívólinkkel megosztott oldalon éppen más módosítás zajlik, ezért most nem tudsz belépni. A link nem lett felhasználva: nyisd meg újra, ha a művelet befejeződött.",
     "movingBack": "A vendégmeghívólinkkel megosztott oldal és egy másik oldal között áthelyezett blokkok visszafordulás közben elakadtak, ezért most nem tudsz belépni. A link nem lett felhasználva. A szerver 5 percenként újra próbálkozik, ezért nyisd meg később újra; ha így marad, szólj annak, aki küldte.",
-    "workspaceMovingBack": "A vendégmeghívólinkkel megosztott egyik oldal elakadt, miközben egy másik munkaterületről visszafordult, ezért most nem tudsz belépni. A link nem lett felhasználva. A szerver 5 percenként újra próbálkozik, ezért nyisd meg később újra; ha így marad, szólj annak, aki küldte."
+    "workspaceMovingBack": "A vendégmeghívólinkkel megosztott egyik oldal elakadt, miközben egy másik munkaterületről visszafordult, ezért most nem tudsz belépni. A link nem lett felhasználva. A szerver 5 percenként újra próbálkozik, ezért nyisd meg később újra; ha így marad, szólj annak, aki küldte.",
+    "databaseMovingBack": "Egy adatbázis, amelyet az ezzel a vendégmeghívólinkkel megosztott oldal és egy másik oldal között helyeztek át, visszafordulás közben elakadt, ezért most nem tudsz belépni. A linket nem használtuk fel. A szerver 5 percenként újra megpróbálja, ezért nyisd meg később újra; ha így marad, szólj annak, aki küldte."
   },
   "nameInvitationUsed": "Ezt a meghívót már felhasználták. Kérj újat attól, aki meghívott.",
   "nameInvitationWithdrawn": "Ezt a meghívót visszavonták. Kérj újat attól, aki meghívott.",
@@ -315,6 +316,7 @@
   "invitationTitle": "Meghívót kaptál",
   "invitationLeadBy": "{{inviter}} meghívott, hogy csatlakozz ide: {{place}}.",
   "invitationLeadPageBy": "{{inviter}} meghívott a(z) {{place}} oldalra.",
+  "invitationLeadSharedBy": "{{inviter}} megosztotta veled a(z) {{service}} szolgáltatásban: {{place}}.",
   "invitationLeadTo": "Meghívót kaptál innen: {{place}}.",
   "invitationBody": "Válassz egy nevet, és máris bent vagy.",
   "invitationBodyAsks": "Válassz egy nevet, majd kérd, hogy csatlakozhass ehhez a munkaterülethez.",
@@ -389,6 +391,7 @@
   "phoneDeviceBody": "A szervernek nyilvános címe van, így a telefonod is megnyithatja.",
   "signedInLink": {
     "invitationTitle": "Ez a meghívó új fiókot hoz létre",
+    "invitationOverTitle": "Ez a meghívó nem használható",
     "guestLinkTitle": "Ez egy vendégmeghívólink",
     "guestLinkNotTaken": "{{account}} nem tudta felhasználni ezt a vendégmeghívólinket. Nyisd meg újra, és ha még mindig nem működik, szólj annak, aki elküldte.",
     "invitationBodyFor": "Ez a meghívó {{invited}} számára szól, hogy fiókot hozzon létre és csatlakozzon. Ez a böngésző {{account}} fiókkal van bejelentkezve, ezért itt nem lett felhasználva. Nyisd meg a meghívott személy eszközén, vagy egy másik böngészőben vagy privát ablakban.",

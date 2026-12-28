@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Əvvəlki günə keç",
     "nextDay": "Növbəti günə keç",
+    "noItems": "Element yoxdur",
     "newItem": "Yeni element"
   }
 }

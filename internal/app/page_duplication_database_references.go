@@ -179,7 +179,7 @@ func pageDuplicationRelationsOneWayOutside(
 	if len(ids) == 0 {
 		return nil
 	}
-	inside, err := pageDuplicationReferenceMappings(app, jobID, "property", referenceIDs(ids))
+	inside, err := pageDuplicationOwnMappings(app, jobID, "property", referenceIDs(ids))
 	if err != nil {
 		return err
 	}

@@ -19,7 +19,7 @@ import { dropTypedName, setListedDatabases, showTypedDatabaseName, showTypedSour
  * pageNamesNow. scripts/check-page-names.mjs keeps every place to these.
  */
 
-export { dropTypedPageTitle, knownPageName, showTypedPageTitle, typedPageTitle, followPageName, type HeldPageName } from "./pageNameRecords";
+export { dropTypedPageTitle, knownPageName, showTypedPageTitle, typedPageTitle, typingPageTitle, followPageName, type HeldPageName } from "./pageNameRecords";
 export { dropTypedName } from "./typedSourceNames";
 // What an untitled page of a kind is called, with no page to name.
 export { untitledPageDisplayTitle } from "./pageTitle";

@@ -102,6 +102,8 @@
       "hint": "Semua orang di ruang kerja dapat menggunakan emoji yang Anda tambahkan",
       "upload": "Unggah gambar",
       "name": "Nama emoji",
+      "nameForm": "Huruf kapital dan simbol tidak dapat digunakan, kecuali - dan _.",
+      "nameTaken": "Emoji lain sudah menggunakan nama ini.",
       "namePlaceholder": "daun-kecil-ceria",
       "cancel": "Batalkan",
       "save": "Simpan",

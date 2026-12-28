@@ -137,6 +137,7 @@
     "partial": {
       "length": "Endast början går att söka i – resten ligger utanför den längd som sökningen omfattar",
       "size": "Innehållet går inte att söka i – filen är större än 64 MB",
+      "letters": "Vissa ord går inte att söka – teckensnittet säger inte vilka bokstäver de är",
       "unread": "Innehållet är inte sökbart – filen kunde inte läsas"
     },
     "table": "Dokument",

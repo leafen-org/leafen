@@ -142,6 +142,8 @@ type secretsView struct {
 	To     []string `json:"to"`
 	Set    bool     `json:"set"`
 	Unread bool     `json:"unread,omitempty"`
+	// Spare is one the app goes without (secretView).
+	Spare bool `json:"spare,omitempty"`
 }
 
 // secretsOf are an app's secrets, each once, in the manifest's order.
@@ -156,7 +158,7 @@ func (service *Service) secretsOf(ctx context.Context, app *installed, language 
 		for _, secret := range entry.Secrets {
 			at := slices.IndexFunc(views, func(each secretsView) bool { return each.Name == secret.Name })
 			if at < 0 {
-				at, views = len(views), append(views, secretsView{Name: secret.Name, Set: secret.Set, Unread: secret.Unread})
+				at, views = len(views), append(views, secretsView{Name: secret.Name, Set: secret.Set, Unread: secret.Unread, Spare: secret.Spare})
 			}
 			if !slices.Contains(views[at].To, to) {
 				views[at].To = append(views[at].To, to)

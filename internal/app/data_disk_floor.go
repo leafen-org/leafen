@@ -360,7 +360,7 @@ const largestAppsNamed = 3
 // GiB · Leave 240 MiB".
 func largestAppsLine(ctx context.Context, userID string) string {
 	named := []string{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.LargestApps == nil || !serviceAnswers(ctx, service) {
 			continue
 		}

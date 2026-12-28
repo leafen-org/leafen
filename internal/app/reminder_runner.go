@@ -33,6 +33,9 @@ const (
 	reminderGatherDelay = 2 * time.Second
 )
 
+// reminderActivityPrefix heads a reminder's notice's key, "reminder:<reminder>:<due>".
+const reminderActivityPrefix = "reminder:"
+
 type reminderTurn struct {
 	HasMore bool
 	NextDue int64
@@ -346,8 +349,16 @@ func deliverReminder(ctx context.Context, app core.App, reminder storedDueRemind
 				if authority.TrashedAt != 0 {
 					continue
 				}
+				// Nor one of a date in a property closed to them since.
+				if property := databaseDateReminderProperty(reminder.ReminderKey, rowID); property != "" {
+					if shown, err := databaseValueShown(txApp, userID, rowID, property); err != nil {
+						return err
+					} else if !shown {
+						continue
+					}
+				}
 			}
-			activityKey := "reminder:" + reminder.ID + ":" + strconv.FormatInt(reminder.DueAt, 10)
+			activityKey := reminderActivityPrefix + reminder.ID + ":" + strconv.FormatInt(reminder.DueAt, 10)
 			digest := sha256.Sum256([]byte(strings.Join([]string{"reminder-notification", reminder.WorkspaceID, userID, activityKey}, "\x00")))
 			projections = append(projections, productNotificationProjection{
 				ID: hex.EncodeToString(digest[:16]), EventID: reminder.ID,

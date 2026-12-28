@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net"
 	"net/http"
@@ -16,9 +15,6 @@ import (
 	"regexp"
 	"strings"
 	"time"
-	"unicode/utf8"
-
-	"leafen.org/leafen/internal/netproxy"
 )
 
 // The relay's bounds (docs/apps.md "Reaching outside"): 1 MB a request, 5 MB
@@ -32,7 +28,7 @@ const (
 
 var (
 	secretPattern = regexp.MustCompile(`\{\{secret:([A-Z][A-Z0-9_]{0,63})\}\}`)
-	oauthPattern  = regexp.MustCompile(`\{\{oauth:([a-z][a-zA-Z0-9_-]{0,47})\}\}`)
+	oauthPattern  = regexp.MustCompile(`\{\{oauth:(` + namedKey + `(?:` + nameApart + namedAs + `)?)\}\}`)
 	// droppedHeaders are the headers a relay never passes, either way.
 	droppedHeaders = map[string]bool{
 		"host": true, "connection": true, "content-length": true, "transfer-encoding": true, "upgrade": true,
@@ -58,6 +54,13 @@ type Entry struct {
 	OAuth          []string
 	Credentials    []string
 	PrivateNetwork bool
+	// Setting is the address of the administrator's it is at, "" for the
+	// manifest's own, and Trust the certificates given for it (trust.go).
+	Setting string
+	Trust   Trust
+	// May is what an administrator lets be done at an address of a list of
+	// theirs (listed.go), nil for any other, where a call does all it can.
+	May []string
 }
 
 // Request is what an app asks the relay to send.
@@ -67,22 +70,59 @@ type Request struct {
 	Headers    map[string]string `json:"headers,omitempty"`
 	Body       string            `json:"body,omitempty"`
 	BodyBase64 bool              `json:"bodyBase64,omitzero"`
+	// TimeoutSeconds is how long the call may take, 1 to Timeout, nil for as
+	// long as any may; and Redirects false answers a redirect as it is,
+	// rather than what is where it leads.
+	TimeoutSeconds *int  `json:"timeoutSeconds,omitempty"`
+	Redirects      *bool `json:"redirects,omitempty"`
 }
 
-// Response is what the relay answers the app, its secrets masked.
+// lasts is how long a call may take.
+func (asked Request) lasts(call Call) time.Duration {
+	_, lasts := call.bounds()
+	if asked.TimeoutSeconds != nil {
+		return min(lasts, time.Duration(*asked.TimeoutSeconds)*time.Second)
+	}
+	return lasts
+}
+
+// stays says a redirect is the call's answer.
+func (asked Request) stays() bool { return asked.Redirects != nil && !*asked.Redirects }
+
+// Response is what the relay answers the app, its secrets masked. Beside an
+// error it holds the URL alone.
 type Response struct {
 	Status     int               `json:"status"`
 	Headers    map[string]string `json:"headers"`
 	Body       string            `json:"body"`
 	BodyBase64 bool              `json:"bodyBase64"`
+	// URL is the address that answered: the one asked, or the last the call was sent on to (answered_at.go).
+	URL string `json:"url"`
+	// TookMS is how long the call took, its redirects with it, in
+	// milliseconds, as its record says (Record.Took).
+	TookMS int64 `json:"tookMs"`
+	// CertificateUntil is when the certificate of the address that answered
+	// runs out, in RFC 3339, as this server was shown it; "" for one of http.
+	CertificateUntil string `json:"certificateUntil,omitempty"`
+	// Secure is false for an answer read of the web by http, or sent on by it
+	// (web_plain.go): it could be read and changed on its way. Nothing says so
+	// of any other.
+	Secure *bool `json:"secure,omitempty"`
 }
 
-// Record is what a call leaves in its app's record: where it went, how it
-// ended ("ok", "denied", "failed", "limited", "dlp") and the bytes each way.
+// Record is what a call leaves in its app's record: where it went (its path
+// with what may be a secret hidden, KeptPath), how it ended ("ok", "denied",
+// "failed", "certificate", "limited", "dlp") and the bytes each way.
 type Record struct {
 	Method, Host, Path, Outcome, RequestType string
 	Status, RequestBytes, ResponseBytes      int
 	Took                                     time.Duration
+	// at is the last address the call was at or was sent to, nil for one that
+	// doesn't read, and masked what is hidden in it: nothing in the one the app
+	// wrote itself, or a call refused as often as it likes would say which of
+	// its guesses is a secret.
+	at     *url.URL
+	masked map[string]string
 }
 
 // Errors are the refusals a caller answers its apps with, by kind: a call
@@ -94,7 +134,9 @@ type Errors struct{ Denied, Failed, Limited error }
 type Call struct {
 	// Entries are the app's approved addresses.
 	Entries []Entry
-	Errors  Errors
+	// Agent is the name the call goes by where it arrives (Agent); "" is the relay's alone.
+	Agent  string
+	Errors Errors
 	// Secrets are the app's secrets by name, as its administrator set them:
 	// each fills {{secret:NAME}} for an entry that names it, and every one is
 	// masked where it comes back.
@@ -120,6 +162,8 @@ type Call struct {
 	// Web says the app reads the web too: any public address, under none of
 	// the entries (web.go).
 	Web bool
+	// WebHTTP says it reads addresses of http too, at fewer places (web_plain.go).
+	WebHTTP bool
 	// Owner is whose the call is, for what ends those under way (Cut), and
 	// Closed why apps' calls go out no more, nil while they do: asked once the
 	// call counts among them.
@@ -127,6 +171,9 @@ type Call struct {
 	Closed func() error
 	// Large is set for a call that carries a file (large.go).
 	Large *Large
+	// Logins are the logins Leafen asks for the app itself, nil for an app
+	// that may ask them (login_addresses.go).
+	Logins *Logins
 }
 
 // Do sends one request for an app and answers it, masked, with the record
@@ -137,6 +184,13 @@ func Do(ctx context.Context, call Call, input Request) (Response, Record, error)
 	answer, err := do(ctx, call, input, &record)
 	err = call.ended(err)
 	record.Took = time.Since(started)
+	answer.TookMS = record.Took.Milliseconds()
+	if err != nil {
+		answer = Response{}
+		if record.at != nil {
+			answer.URL = answeredAt(record.at, record.masked)
+		}
+	}
 	return answer, record, err
 }
 
@@ -146,10 +200,14 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	if err != nil || record.Method == "" {
 		return Response{}, refuse(denied, WhyRequest, "a method and an address")
 	}
+	record.at = target
 	if err := Sent(record.Method); err != nil {
 		return Response{}, refuse(denied, WhyRequest, "%v", err)
 	}
-	record.Host, record.Path = target.Host, target.EscapedPath()
+	record.goes(target, nil)
+	if most := int(Timeout / time.Second); input.TimeoutSeconds != nil && (*input.TimeoutSeconds < 1 || *input.TimeoutSeconds > most) {
+		return Response{}, refuse(denied, WhyRequest, "timeoutSeconds is 1 to %d", most)
+	}
 	body := []byte(input.Body)
 	if input.BodyBase64 {
 		if body, err = base64.StdEncoding.DecodeString(input.Body); err != nil {
@@ -168,7 +226,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		body = call.Large.Body
 	}
 	record.RequestBytes = len(body)
-	most, lasts := call.bounds()
+	most, _ := call.bounds()
 	if len(body) > most {
 		return Response{}, refuse(denied, WhySize, "the body is larger than %d bytes", most)
 	}
@@ -177,7 +235,10 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		return readWeb(ctx, call, input, target, record)
 	}
 	if !ok {
-		return Response{}, fmt.Errorf("%w: %s isn't under the app's approved relay addresses", denied, target.Redacted())
+		return Response{}, caused(leftOut(call.Entries, target), refuse(denied, WhyListed, "%s isn't under the app's approved relay addresses", keptAddress(target, nil)))
+	}
+	if why := entry.keeps(target, record.Method, body); why != "" {
+		return Response{}, refuse(denied, WhyClosed, "%s", why)
 	}
 	masked := maps.Clone(call.Secrets)
 	if masked == nil {
@@ -211,7 +272,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		}
 		filled, err := call.Credential(value, entry.Credentials)
 		if err != nil {
-			return Response{}, fmt.Errorf("%w: %v", denied, err)
+			return Response{}, refuse(denied, whyOf(err, WhyListed), "%v", err)
 		}
 		raw[name] = filled
 		filledCredential[http.CanonicalHeaderKey(strings.ToLower(strings.TrimSpace(name)))] = true
@@ -227,6 +288,9 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	}
 	for name := range filledCredential {
 		carrying[name] = true
+	}
+	if why := call.Logins.lets(target, record.Method, headers, body, false); why != "" {
+		return Response{}, refuse(denied, WhyListed, "%s", why)
 	}
 	if call.RequestType {
 		record.RequestType = strings.ToLower(strings.TrimSpace(strings.Split(headers.Get("Content-Type"), ";")[0]))
@@ -244,7 +308,7 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 		}
 		defer release()
 	}
-	ctx, cancel := context.WithTimeout(ctx, lasts)
+	ctx, cancel := context.WithTimeout(ctx, input.lasts(call))
 	defer cancel()
 	ctx, release := call.held(ctx, target.Hostname())
 	defer release()
@@ -255,32 +319,39 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 	}
 	method := record.Method
 	for redirects := 0; ; redirects++ {
-		response, err := send(ctx, entry, method, target, headers, body, call.Errors)
+		response, err := send(ctx, entry, method, target, headers, body, call.Agent, call.Errors)
 		if err != nil {
 			record.Outcome = "failed"
-			if errors.Is(err, denied) {
+			switch {
+			case errors.Is(err, denied):
 				record.Outcome = "denied"
+			case whyOf(err, "") == WhyCertificate:
+				record.Outcome = OutcomeCertificate
 			}
 			return Response{}, err
 		}
 		location := response.Header.Get("Location")
-		if response.StatusCode < 300 || response.StatusCode > 399 || location == "" {
+		if response.StatusCode < 300 || response.StatusCode > 399 || location == "" || input.stays() || entry.endsAt(target, response, method, body) {
 			defer response.Body.Close()
-			return call.answer(response, masked, record)
+			return call.answer(response, target, masked, record)
 		}
 		_ = response.Body.Close()
 		if redirects >= MaxRedirects {
 			record.Outcome, record.Status = "failed", response.StatusCode
-			return Response{}, fmt.Errorf("%w: more than %d redirects", failed, MaxRedirects)
+			return Response{}, caused(CauseRedirects, refuse(failed, WhyFailed, "more than %d redirects", MaxRedirects))
 		}
 		next, err := target.Parse(location)
 		if err != nil {
 			record.Outcome = "failed"
-			return Response{}, fmt.Errorf("%w: a redirect without an address", failed)
+			return Response{}, caused(CauseRedirects, refuse(failed, WhyFailed, "a redirect without an address"))
 		}
+		record.at, record.masked = next, masked
 		nextEntry, ok := EntryFor(call.Entries, next)
 		if !ok {
-			return Response{}, fmt.Errorf("%w: a redirect to %s, outside the approved addresses", denied, next.Redacted())
+			return Response{}, caused(leftOut(call.Entries, next), refuse(denied, WhyListed, "a redirect to %s, outside the approved addresses", keptAddress(next, masked)))
+		}
+		if why := call.Logins.lets(next, method, headers, body, true); why != "" {
+			return Response{}, refuse(denied, WhyListed, "%s", why)
 		}
 		// Filled secrets stay with the address they were meant for.
 		if next.Scheme != target.Scheme || next.Host != target.Host {
@@ -288,20 +359,29 @@ func do(ctx context.Context, call Call, input Request, record *Record) (Response
 				headers.Del(name)
 			}
 		}
-		if response.StatusCode == http.StatusSeeOther || methodOf(method).turns &&
-			(response.StatusCode == http.StatusMovedPermanently || response.StatusCode == http.StatusFound) {
+		if turnsToGet(method, response.StatusCode) {
+			// The body stays behind, and with it what said of what kind it was.
 			method, body = "GET", nil
+			for _, name := range []string{"Content-Type", "Content-Encoding", "Content-Language", "Content-Location"} {
+				headers.Del(name)
+			}
 		}
 		target, entry = next, nextEntry
-		record.Host, record.Path = target.Host, target.EscapedPath()
+		record.goes(target, masked)
 	}
 }
 
+// turnsToGet says a redirect of a status goes on as a GET, with no body.
+func turnsToGet(method string, status int) bool {
+	return status == http.StatusSeeOther && method != http.MethodHead ||
+		methodOf(method).turns && (status == http.StatusMovedPermanently || status == http.StatusFound)
+}
+
 // EntryFor finds the approved entry an address falls under: same scheme,
-// host and port, and a path under the entry's, with no user, fragment or
-// path that walks back up.
+// host and port, and a path under the entry's, with no user or path that walks
+// back up. A fragment is the asker's own, never sent, and says nothing of it.
 func EntryFor(entries []Entry, target *url.URL) (Entry, bool) {
-	if target.User != nil || target.Fragment != "" || target.Host == "" || target.Opaque != "" {
+	if target.User != nil || target.Host == "" || target.Opaque != "" {
 		return Entry{}, false
 	}
 	clean := target.EscapedPath()
@@ -325,6 +405,36 @@ func EntryFor(entries []Entry, target *url.URL) (Entry, bool) {
 	return Entry{}, false
 }
 
+// leftOut is the cause an address is under none of the entries for, where one
+// of them would take it by https rather than http, or at the entry's own port.
+func leftOut(entries []Entry, target *url.URL) string {
+	secure := *target
+	if strings.EqualFold(target.Scheme, "http") {
+		secure.Scheme = "https"
+		if secure.Port() == "80" {
+			secure.Host = strings.TrimSuffix(secure.Host, ":80")
+		}
+		if _, ok := EntryFor(entries, &secure); ok {
+			return CauseHTTP
+		}
+	}
+	for _, entry := range entries {
+		approved, err := url.Parse(entry.URL)
+		if err != nil {
+			continue
+		}
+		moved, host := *target, target.Hostname()
+		if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
+		moved.Host = host + ":" + Port(approved)
+		if _, ok := EntryFor([]Entry{entry}, &moved); ok {
+			return CausePort
+		}
+	}
+	return ""
+}
+
 // HostMatches reports whether a host is the approved one, or — for an
 // approved "*.example.com" — one name more under it: "acme.example.com", not
 // "example.com" or "a.b.example.com".
@@ -346,156 +456,4 @@ func Port(address *url.URL) string {
 		return "80"
 	}
 	return "443"
-}
-
-// Headers keeps the app's headers but those a relay mustn't pass, filling
-// each {{secret:NAME}} and {{oauth:KEY}} the entry declares; carrying names
-// the headers a secret went into.
-func Headers(raw map[string]string, entry Entry, secret func(string) (string, bool), signIn func(string) (string, error),
-	denied error) (http.Header, map[string]bool, error) {
-	headers, carrying := http.Header{}, map[string]bool{}
-	if len(raw) > 50 {
-		return nil, nil, fmt.Errorf("%w: at most 50 headers", denied)
-	}
-	for name, value := range raw {
-		lower := strings.ToLower(strings.TrimSpace(name))
-		if lower == "" || droppedHeaders[lower] || strings.HasPrefix(lower, "proxy-") || strings.HasPrefix(lower, "x-forwarded-") {
-			continue
-		}
-		if len(value) > 8192 || strings.ContainsAny(value, "\r\n") {
-			return nil, nil, fmt.Errorf("%w: header %s is too long or has line breaks", denied, name)
-		}
-		var missing error
-		value = oauthPattern.ReplaceAllStringFunc(value, func(match string) string {
-			key := oauthPattern.FindStringSubmatch(match)[1]
-			if !oneOf(key, entry.OAuth) {
-				missing = fmt.Errorf("%w: this address doesn't take the %s login", denied, key)
-				return ""
-			}
-			token, err := signIn(key)
-			if err != nil {
-				missing = err
-				return ""
-			}
-			carrying[http.CanonicalHeaderKey(lower)] = true
-			return token
-		})
-		if missing != nil {
-			return nil, nil, missing
-		}
-		filled := secretPattern.ReplaceAllStringFunc(value, func(match string) string {
-			name := secretPattern.FindStringSubmatch(match)[1]
-			value, set := "", false
-			if oneOf(name, entry.Secrets) {
-				value, set = secret(name)
-			}
-			if !set {
-				missing = refuse(denied, WhyNotSet, "secret %s isn't set for this address", name)
-				return ""
-			}
-			carrying[http.CanonicalHeaderKey(lower)] = true
-			return value
-		})
-		if missing != nil {
-			return nil, nil, missing
-		}
-		if strings.Contains(filled, "{{secret:") || strings.Contains(filled, "{{oauth:") {
-			return nil, nil, fmt.Errorf("%w: header %s names a secret or login in the wrong form", denied, name)
-		}
-		headers.Set(name, filled)
-	}
-	return headers, carrying, nil
-}
-
-// send makes one request, on a connection that reaches only what the entry
-// allows: an entry approved for the private network goes there directly, the
-// rest by the proxy in force, the destination checked first.
-func send(ctx context.Context, entry Entry, method string, target *url.URL, headers http.Header, body []byte, refusals Errors) (*http.Response, error) {
-	// outward: an entry approved for the private network goes there directly once netproxy.Guard lets the host; the rest go by PublicProxy, which goes by netproxy.ForRequest.
-	transport := &http.Transport{ // outward: as the line above says
-		Proxy: func(request *http.Request) (*url.URL, error) {
-			if entry.PrivateNetwork {
-				return nil, netproxy.Guard(request.Context(), request.URL.Hostname())
-			}
-			return PublicProxy(request)
-		},
-		DisableKeepAlives: true,
-		// How long an answer may take is ctx's to say: a call that carries a file has longer (Call.bounds).
-		TLSHandshakeTimeout: 10 * time.Second,
-		TLSClientConfig:     tlsConfig,
-		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-			// The proxy in force, which PublicProxy gave once it had looked at
-			// the destination: a destination that is the proxy itself it refused.
-			if !entry.PrivateNetwork && netproxy.IsProxy(address) {
-				return dial(ctx, network, address)
-			}
-			return DialContext(ctx, network, address, entry.PrivateNetwork)
-		},
-	}
-	client := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	request, err := http.NewRequestWithContext(ctx, method, target.String(), bytes.NewReader(body))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", refusals.Denied, err)
-	}
-	request.Header = headers.Clone()
-	request.Header.Set("User-Agent", "Leafen-App-Relay")
-	response, err := client.Do(request)
-	if err != nil {
-		if errors.Is(err, ErrUnsafeDestination) {
-			reason := "a place apps may not reach"
-			if refused := new(UnreachableError); errors.As(err, &refused) {
-				reason = refused.Reason
-			}
-			return nil, fmt.Errorf("%w: the address reaches %s", refusals.Denied, reason)
-		}
-		return nil, fmt.Errorf("%w: %v", refusals.Failed, errors.Unwrap(err))
-	}
-	return response, nil
-}
-
-// answer reads at most the answer's bound and masks any of the call's
-// secrets it holds.
-func answer(response *http.Response, masked map[string]string, record *Record, failed error) (Response, error) {
-	record.Status = response.StatusCode
-	body, err := io.ReadAll(io.LimitReader(response.Body, MaxResponseBytes+1))
-	if err != nil {
-		record.Outcome = "failed"
-		return Response{}, fmt.Errorf("%w: the answer broke off", failed)
-	}
-	record.ResponseBytes = len(body)
-	if len(body) > MaxResponseBytes {
-		record.Outcome = "failed"
-		return Response{}, refuse(failed, WhySize, "the answer is larger than %d bytes", MaxResponseBytes)
-	}
-	body = Masker(masked)(body)
-	out := Response{Status: response.StatusCode, Headers: maskedHeaders(response.Header, masked)}
-	if utf8.Valid(body) {
-		out.Body = string(body)
-	} else {
-		out.Body, out.BodyBase64 = base64.StdEncoding.EncodeToString(body), true
-	}
-	record.Outcome = "ok"
-	return out, nil
-}
-
-// Masker hides each of the values given — four characters or more — where
-// they come back.
-func Masker(values map[string]string) func([]byte) []byte {
-	return func(text []byte) []byte {
-		for _, value := range values {
-			if len(value) >= 4 {
-				text = bytes.ReplaceAll(text, []byte(value), []byte("[secret]"))
-			}
-		}
-		return text
-	}
-}
-
-func oneOf(value string, list []string) bool {
-	for _, each := range list {
-		if each == value {
-			return true
-		}
-	}
-	return false
 }

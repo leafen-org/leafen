@@ -120,6 +120,10 @@ func mcpVersionOwnDiscussionEdits(
 		ConnectionID   string `db:"connection_id"`
 		ConnectionName string `db:"connection_name"`
 	}
+	closedThreads, err := closedCommentThreads(app, target.Authorization.Page.Workspace.PrincipalID, target.Authorization.Target)
+	if err != nil {
+		return err
+	}
 	return eachWindow(mcpVersionDiscussionWindow, func(size int, last *root) ([]root, error) {
 		afterCreated, afterID := "", ""
 		if last != nil {
@@ -130,14 +134,14 @@ func mcpVersionOwnDiscussionEdits(
 			SELECT [[id]],[[block_id]],[[author_id]],[[body_json]],[[created_at]],[[connection_id]],[[connection_name]]
 			FROM {{leafen_comments}} INDEXED BY [[idx_leafen_comments_target_thread]]
 			WHERE [[workspace_id]]={:workspaceId} AND [[target_kind]]={:targetKind} AND [[target_id]]={:targetId}
-				AND [[parent_id]]=''
+				AND [[parent_id]]='' AND [[id]] NOT IN (SELECT [[value]] FROM json_each({:closedThreads}))
 				AND ({:afterId}='' OR [[created_at]]>{:afterCreated} OR ([[created_at]]={:afterCreated} AND [[id]]>{:afterId}))
 				AND ` + mcpCommentMillisSQL + `>{:start} AND ` + mcpCommentMillisSQL + `<={:end}+1
 			ORDER BY [[created_at]],[[id]] LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"workspaceId": target.Authorization.Page.Workspace.WorkspaceID, "targetKind": target.Authorization.Target.Kind,
 			"targetId": target.Authorization.Target.ID, "start": start, "end": end,
-			"afterCreated": afterCreated, "afterId": afterID, "limit": size,
+			"afterCreated": afterCreated, "afterId": afterID, "limit": size, "closedThreads": closedThreads,
 		}).All(&roots)
 		return roots, err
 	}, func(roots []root) (bool, error) {

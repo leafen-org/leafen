@@ -82,16 +82,17 @@ dispatchEvent(new CustomEvent("leafen-kept", { detail: (handed, folder, named, f
     },
   });
 
-  // A sound or a film: the file is its src, which reads as the app gave it.
-  const given = new WeakMap();
+  // A sound or a film: the file is its src, which reads as the app gave it; a copy the app made of one, as that file was given last.
+  const given = new WeakMap(), lastGiven = new Map();
   const sound = (media, address) => {
     const at = own(address);
     if (!at) return address;
-    if (!given.has(media)) orElse(media, "src", (from) => setAttribute.call(media, "src", from));
+    if (!given.has(media)) orElse(media, "src", (from) => setAttribute.call(media, "src", given.get(media) ?? from));
     given.set(media, String(address));
+    lastGiven.set(at, String(address));
     return at;
   };
-  const told = (media, at) => (stands.has(at) ? given.get(media) ?? stands.get(at) : at);
+  const told = (media, at) => (stands.has(at) ? given.get(media) ?? lastGiven.get(at) ?? stands.get(at) : at);
   for (const name of ["src", "currentSrc"]) {
     const had = found(HTMLMediaElement.prototype, name);
     define(HTMLMediaElement.prototype, name, { ...had,

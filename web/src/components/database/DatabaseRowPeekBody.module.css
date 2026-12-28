@@ -293,6 +293,16 @@
   padding-inline-end: 0;
   padding-inline-start: 0;
 }
+/* A checkbox's line is pressed anywhere: its own box is the whole value's, the value's padding too, as a finger's press
+   goes to the nearest one. Under discussion it keeps the box its mark is drawn on and takes the rest under it. */
+.rowPropertyValue > label.cellCheck { cursor: pointer; }
+.rowPropertyValue:not([data-property-commented]) > label.cellCheck {
+  align-self: stretch;
+  flex: 1;
+  margin-inline: calc(-1 * var(--row-value-inset)) -6px;
+  padding-inline: var(--row-value-inset) 6px;
+}
+.rowPropertyValue[data-property-commented] > label.cellCheck::before { content: ""; position: absolute; inset: 0; }
 /* A page's value takes no ground under the pointer, whatever its type, its
    line's tools alone showing; a table's cells keep their own. */
 .rowPropertyValue :is(.numberDisplay, .dateButton):hover {
@@ -362,23 +372,45 @@
   padding-top: 0;
   border-top: 0;
 }
+/* A database page's body closes the properties over it with the line the
+   comments there draw as their own (TitleDiscussion): 8px past the words on
+   either side, and its first block 16px under it. On a computer the line
+   stands 33px under the last property's middle. */
+.rowPeekEditor[data-row-page-body] {
+  padding-top: 0;
+  border-top: 0;
+}
+.rowPeekEditor[data-row-page-body]::before {
+  content: "";
+  display: block;
+  margin-inline: -8px;
+  padding-bottom: 17px;
+  border-top: 1px solid var(--title-discussion-divider);
+}
+.rowPeek:not([data-phone="true"]) [data-head-room="start"] + .rowPeekEditor[data-row-page-body],
+.rowPeek:not([data-phone="true"]) [data-row-layout-module="properties"] + [data-row-layout-module="content"] > .rowPeekEditor[data-row-page-body] {
+  margin-top: -6px;
+}
 /* Under a database page's comments the line is the comment field's own, one
    line: the body draws none of its own. Its first block stands 16px under
    it, its words on the page's line, on a computer and a phone alike. */
-[data-row-page-comments] + .rowPeekEditor,
-[data-row-layout-module="comments"] + [data-row-layout-module="content"] > .rowPeekEditor {
-  border-top: 0;
+[data-row-page-comments] + .rowPeekEditor[data-row-page-body],
+[data-row-layout-module="comments"] + [data-row-layout-module="content"] > .rowPeekEditor[data-row-page-body] {
   padding-top: 9px;
+}
+[data-row-page-comments] + .rowPeekEditor[data-row-page-body]::before,
+[data-row-layout-module="comments"] + [data-row-layout-module="content"] > .rowPeekEditor[data-row-page-body]::before,
+.rowPeekEditor[data-row-page-body][data-under-wiki-line="true"]::before {
+  content: none;
 }
 /* Under a wiki page's properties the line is theirs, and its body's words start
    31px under it. On a computer they stand 5px lower, a first line's letters
    48px under the line to their middle. Empty, with its template prompt, it runs
    as any database page's does (below). */
-.rowPeekEditor[data-under-wiki-line="true"] {
+.rowPeekEditor[data-row-page-body][data-under-wiki-line="true"] {
   padding-top: 24px;
-  border-top: 0;
 }
-.rowPeek:not([data-phone="true"]) .rowPeekEditor[data-under-wiki-line="true"] {
+.rowPeek:not([data-phone="true"]) .rowPeekEditor[data-row-page-body][data-under-wiki-line="true"] {
   padding-top: 29px;
 }
 .rowPeek:not([data-phone="true"]) .rowPeekEditor:has(> [data-row-page-template-prompt]) [data-editor-tail] {

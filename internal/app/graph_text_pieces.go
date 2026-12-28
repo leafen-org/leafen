@@ -143,7 +143,12 @@ func graphTextSpansInserts(spans []graphTextSpan) []crdt.Delta {
 // empty piece as its embed, and a mention of someone kept with the record
 // the page held for them (graph_text_kept_people.go; kept may be nil).
 func insertGraphTextSpans(transaction *crdt.Transaction, text *crdt.YText, spans []graphTextSpan, kept map[string]crdt.Attributes) {
-	position := 0
+	insertGraphTextSpansAt(transaction, text, 0, spans, kept)
+}
+
+// insertGraphTextSpansAt is insertGraphTextSpans at a place among a text's
+// words, in UTF-16 units.
+func insertGraphTextSpansAt(transaction *crdt.Transaction, text *crdt.YText, position int, spans []graphTextSpan, kept map[string]crdt.Attributes) {
 	for index, attributes := range graphTextSpansAttributes(spans) {
 		graphTextWithKeptPeople(attributes, kept)
 		switch {

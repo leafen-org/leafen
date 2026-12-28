@@ -74,10 +74,15 @@ function blockLead(block: Block) {
  * picture a list item without words opens with. On the lines after an empty
  * item's mark, a blank line or a list of another mark would leave it outside
  * the item; a picture on the item's line stands first inside it
- * (workspace_import_markdown_item_pictures.go).
+ * (workspace_import_markdown_item_pictures.go). An item a mark opens — a
+ * column list, a column, a toggle, a callout, a to-do's box — isn't empty:
+ * its blocks stand on lines of their own. Written on the mark's line, a
+ * column list's first column was read as its words, and gone, its blocks
+ * left in the list beside the other columns.
  */
 function opensEmptyItem(block: Block, before: Block | undefined) {
-  if (!before || !("prefix" in before) || !markerWidth(before.prefix) || before.text || blockColorMark(before.color)) return false;
+  const marker = before && "prefix" in before ? before.prefix : "";
+  if (!before || !("prefix" in before) || !marker || markerWidth(marker) !== marker.length || before.text || blockColorMark(before.color)) return false;
   if (block.indent !== before.indent + 1 || "rows" in block) return false;
   return "code" in block || block.prefix === "> " || markerWidth(block.prefix) > 0 || block.prefix.startsWith("![") && !block.text;
 }

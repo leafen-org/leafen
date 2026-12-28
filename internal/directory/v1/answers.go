@@ -12,7 +12,7 @@ import (
 )
 
 // writeError answers an error as Google's APIs shape one, the drive's
-// refusal (contracts/drive-errors-wire.json).
+// refusal (leafen-drive/contracts/drive-errors-wire.json).
 func writeError(response http.ResponseWriter, status int, reason, message string) {
 	writeJSON(response, status, errorResponseWire{Error: errorBodyWire{Code: status, Message: message,
 		Errors: []errorItemWire{{Domain: "global", Reason: reason, Message: message}}}})
@@ -52,6 +52,10 @@ func writeRefusal(response http.ResponseWriter, err error) {
 		writeInvalid(response, "An organization keeps up to 100 custom directories.")
 	case errors.Is(err, directory.ErrNoSuchGroup):
 		writeInvalid(response, "Name each group the setting is set on once, and no other.")
+	case errors.Is(err, directory.ErrSignedIn):
+		writeError(response, http.StatusForbidden, "forbidden", "Only an administrator logged in changes this setting: no key of theirs does.")
+	case errors.Is(err, directory.ErrAddressesUntold):
+		writeError(response, http.StatusForbidden, "forbidden", "The addresses in the log are told to an administrator logged in, not to a key of theirs.")
 	case errors.Is(err, directory.ErrTopUnit):
 		writeInvalid(response, "The top org unit can't be deleted.")
 	case errors.As(err, &held):

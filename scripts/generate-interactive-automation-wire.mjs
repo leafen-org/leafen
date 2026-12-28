@@ -57,7 +57,7 @@ function assertContract(contract) {
       || !['POST', 'GET'].includes(operation.method) || typeof operation.path !== 'string')) {
     throw new Error('interactive automation operations are invalid')
   }
-  for (const key of ['invalid', 'notFound', 'unsupported', 'conflict', 'storageUnavailable', 'databaseBusy', 'unavailable']) {
+  for (const key of ['invalid', 'notFound', 'unsupported', 'conflict', 'propertyHidden', 'storageUnavailable', 'databaseBusy', 'unavailable']) {
     if (!/^LEAFEN_[A-Z_]+$/u.test(contract.errors?.[key] ?? '')) throw new Error(`invalid error: ${key}`)
   }
 }
@@ -91,6 +91,7 @@ const (
 \terrorCodeInteractiveAutomationNotFound = ${JSON.stringify(errors.notFound)}
 \terrorCodeInteractiveAutomationUnsupported = ${JSON.stringify(errors.unsupported)}
 \terrorCodeInteractiveAutomationConflict = ${JSON.stringify(errors.conflict)}
+\terrorCodeInteractiveAutomationPropertyHidden = ${JSON.stringify(errors.propertyHidden)}
 \terrorCodeInteractiveAutomationStorageUnavailable = ${JSON.stringify(errors.storageUnavailable)}
 \terrorCodeInteractiveAutomationDatabaseBusy = ${JSON.stringify(errors.databaseBusy)}
 \terrorCodeInteractiveAutomationUnavailable = ${JSON.stringify(errors.unavailable)}
@@ -190,6 +191,8 @@ type interactiveAutomationAction struct {
 \tAppInput json.RawMessage ` + '`json:"appInput,omitempty"`' + `
 \tIcon string ` + '`json:"icon,omitempty"`' + `
 \tIconType string ` + '`json:"iconType,omitempty"`' + `
+\t// Closed: the step uses a property closed to its reader, who reads no more of it.
+\tClosed bool ` + '`json:"closed,omitempty"`' + `
 }
 type interactiveAutomationDocument struct {
 \tVersion int ` + '`json:"version"`' + `

@@ -42,8 +42,10 @@ func distinctDatabasePropertyName(name string, taken map[string]bool) string {
 // distinguishDatabasePropertyNames gives each property the operations make,
 // rename or move a name no other property of its source has. One the change
 // sends to Deleted properties (withPropertiesTrashed) holds no name either.
+// One closed to who makes the change does, but isn't said to: a property that
+// has its number already ("name 1") and is renamed to its name keeps it.
 func distinguishDatabasePropertyNames(
-	ctx context.Context, app core.App, pageID string, operations []graphOperation,
+	ctx context.Context, app core.App, principalID, pageID string, operations []graphOperation,
 ) ([]graphOperation, error) {
 	upserts := false
 	for _, operation := range operations {
@@ -102,9 +104,15 @@ func distinguishDatabasePropertyNames(
 		names := taken[property.DataSourceID]
 		candidates := names
 		if entity, exists := current[property.ID]; exists && entity.Name != property.Name && !names[entity.Name] {
-			candidates = map[string]bool{entity.Name: true}
-			for name := range names {
-				candidates[name] = true
+			closed, err := propertyNameClosedTo(app, principalID, property.DataSourceID, property.Name, names)
+			if err != nil {
+				return nil, err
+			}
+			if !closed {
+				candidates = map[string]bool{entity.Name: true}
+				for name := range names {
+					candidates[name] = true
+				}
 			}
 		}
 		name := distinctDatabasePropertyName(property.Name, candidates)
@@ -116,6 +124,23 @@ func distinguishDatabasePropertyNames(
 		}
 	}
 	return distinct, nil
+}
+
+// propertyNameClosedTo is whether the name is taken by a property closed to
+// someone.
+func propertyNameClosedTo(app core.App, principalID, sourceID, name string, taken map[string]bool) (bool, error) {
+	if !taken[name] {
+		return false, nil
+	}
+	ids := []string{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]] FROM {{leafen_database_properties}}
+		WHERE [[data_source_id]] = {:sourceId} AND [[name]] = {:name} AND ` + databasePropertyNotTrashedSQL("[[id]]"),
+	).Bind(dbx.Params{"sourceId": sourceID, "name": name}).Column(&ids); err != nil {
+		return false, err
+	}
+	_, closed, err := propertiesNamedTo(app, principalID, ids, func(id string) string { return id })
+	return len(closed) > 0, err
 }
 
 func databasePropertyTrashedIDs(app core.App, pageID string) (map[string]bool, error) {

@@ -345,7 +345,7 @@ func readMCPDatabaseContainer(
 			member.WorkspaceID != memberSource.WorkspaceID || member.PageID != memberSource.PageID {
 			return mcpReadDatabase{}, mcpRefusedUnlessStorage(errMCPChangedMeanwhile, err)
 		}
-		properties, _, err := loadMCPDataSourceSchema(txApp, member, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(txApp, member, authority)
 		if err != nil {
 			return mcpReadDatabase{}, err
 		}

@@ -1,7 +1,7 @@
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { i18next } from "@/i18n";
 import { useEffect, useRef } from "react";
-import { copyPageLink } from "@/components/editor/pageLinkClipboard";
+import { copyPageLinkAsMention } from "@/components/editor/pageLinkClipboard";
 import { aloneDatabaseLinkTarget } from "@/components/page/aloneDatabaseFavorite";
 import { onDesktopMenuCommand } from "@/lib/desktopMenuCommands";
 import { matchesKeyboardShortcut, searchKeyOf } from "@/lib/keyboardShortcuts";
@@ -112,7 +112,7 @@ export function useAuthenticatedProductShortcuts({
       if (!shown) return;
       const block = shown.id !== drawn.current?.id;
       const url = pageLinkToCopy(listed.current.find((page) => page.id === shown.id) ?? { id: shown.id, kind: block ? "database" : undefined }, undefined);
-      void copyPageLink(url, shown.id, shown.title).then((ok) => {
+      void copyPageLinkAsMention(url, shown.id, shown.title, block ? "database" : "page").then((ok) => {
         const copied = block ? "blockHandle:database.copiedLink" : "topBar:copiedPageLink";
         handlers.current.onStatus(ok ? i18next.t(copied) : i18next.t("appShell:couldntCopyLink"), ok ? "default" : "error");
       });

@@ -68,7 +68,7 @@ export type WorkspaceAddMembersResult = { added: string[]; error: string };
  * in: by name, without an email.
  */
 export function WorkspaceAddMembersDialog({
-  session, workspace, request, members, invitations, busy, loading = false, initialEmails, onAdd, onClose,
+  session, workspace, request, members, invitations, busy: adding, loading = false, initialEmails, onAdd, onClose,
 }: {
   session: Session;
   workspace: Workspace;
@@ -106,6 +106,9 @@ export function WorkspaceAddMembersDialog({
   const roles: AddMembersRole[] = organizationModule()?.restrictMember ? ["member", "restricted"] : ["member"];
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Whom the chosen addresses are for is asked first (send).
+  const [finding, setFinding] = useState(false);
+  const busy = adding || finding;
   // The field a refusal here is about, marked with its line (rejected-entry focus).
   const refused = () => error === t("memberEmailInvalid") || error === t("memberEmailRequired")
     ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
@@ -134,7 +137,7 @@ export function WorkspaceAddMembersDialog({
 
   const typed = query.trim().toLowerCase();
 
-  const { guests, candidates, search } = useAddMembersNames({ session, workspaceId: workspace.id, request, typed });
+  const { guests, candidates, peopleAt, search } = useAddMembersNames({ session, workspaceId: workspace.id, request, typed });
   const suggestions = useMemo<Suggestion[]>(() => {
     const here = new Set([...members.map((member) => member.email.toLowerCase()), ...invitations.map((invitation) => invitation.email)]);
     // A guest with no address (a link's or a name invitation's) is added by their account, as a person found by name;
@@ -176,8 +179,9 @@ export function WorkspaceAddMembersDialog({
           ? t("addMembersJoined", { name: candidate.displayName, date: joined(candidate.joinedAt) }) : candidate.displayName,
       }));
     // A whole address typed is offered as itself, "✉ 주소", picked to become a
-    // chip.
+    // chip; one the server finds someone at, as that person.
     const address: Suggestion[] = EMAIL.test(typed) && !chosen.includes(typed) && !found.some((person) => person.email === typed)
+      && !candidates.some((candidate) => candidate.email?.toLowerCase() === typed)
       ? [{ key: `address:${typed}`, label: typed, email: typed, here: false, address: true }] : [];
     return [...address, ...found, ...byName].slice(0, SUGGESTIONS_MOST);
   }, [candidates, chosen, chosenPeople, guests, i18n.language, invitations, members, phone, session.user.id, t, typed, wide]);
@@ -251,8 +255,14 @@ export function WorkspaceAddMembersDialog({
     }
     setQuery("");
     setError("");
-    const result = await onAdd(emails, message.trim(), chosenPeople, role === "restricted");
-    setChosen(emails.filter((email) => !result.added.includes(email)));
+    // An address the server finds someone at is that person, added by their account as one picked by name is: invited
+    // at an address nobody proved, they would never come in by it.
+    setFinding(true);
+    const at = await peopleAt(emails).finally(() => setFinding(false));
+    const found = [...at.values()].filter((person) => !chosenPeople.some((picked) => picked.userId === person.userId));
+    const result = await onAdd(emails.filter((email) => !at.has(email)), message.trim(),
+      [...chosenPeople, ...found.map((person) => ({ userId: person.userId, name: person.displayName }))], role === "restricted");
+    setChosen(emails.filter((email) => !result.added.includes(at.has(email) ? `user:${at.get(email)!.userId}` : email)));
     setChosenPeople((current) => current.filter((person) => !result.added.includes(`user:${person.userId}`)));
     if (result.error) setError(result.error);
     else onClose();

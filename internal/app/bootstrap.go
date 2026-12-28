@@ -62,7 +62,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		var sharedAlone []databaseFavoriteProjection
+		var offList []databaseFavoriteProjection
 		response = bootstrapResponse{
 			SnapshotRevision:  snapshotRevision,
 			AuthorityRevision: authority,
@@ -95,9 +95,15 @@ func bootstrapProduct(event *core.RequestEvent) error {
 				}
 				response.SharedPageIDs = append(response.SharedPageIDs, sharedRows...)
 				// And the databases shared with them on their own (database_share_paths.go), drawn there.
-				if sharedAlone, err = bootstrapDatabasesSharedAlone(txApp, user.Id, nil); err != nil {
+				if offList, err = bootstrapDatabasesSharedAlone(txApp, user.Id, nil); err != nil {
 					return err
 				}
+				// And the favorite databases in the bodies of a database's pages, which no batch carries.
+				inRows, err := bootstrapDatabasePageDatabaseFavorites(txApp, user.Id, nil)
+				if err != nil {
+					return err
+				}
+				offList = append(offList, inRows...)
 			}
 			rows, done, err := loadBootstrapWorkspaces(txApp, user.Id, cursor, workspaceLimit)
 			if err != nil {
@@ -214,7 +220,7 @@ func bootstrapProduct(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		response.DatabaseFavorites = append(favorites, sharedAlone...)
+		response.DatabaseFavorites = append(favorites, offList...)
 		// The databases and page links those pages hold in their bodies, which the sidebar lists under them.
 		response.InlineDatabases, response.PageLinks, err = bootstrapSidebarBodies(txApp, user.Id, pageIDs)
 		return err
@@ -347,7 +353,7 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	pageTitlesAsRead(app, readerID, titles, true)
 	pagesTitleSpansAsRead(app, readerID, listed)
 	return errors.Join(nameUntitledDatabasesBySources(app, readerCloser(app, readerID), listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, listed),
-		markTrashedPagesRestoreClosed(app, readerID, response.Pages[first:]))
+		markTrashedPagesClosed(app, readerID, response.Pages[first:]))
 }
 
 func loadBootstrapWorkspaces(

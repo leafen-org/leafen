@@ -92,10 +92,11 @@ func databaseConfigOptionColors(options []any) []string {
 // notionDatabaseRowPageOptionValue is the option a select or a status sets
 // as the row reads it (databaseValueAsRead): a status that sets none reads
 // its default, as Notion's API gives it (seen 2026-11-08: "시작 전" on rows
-// never set), and an option the property no longer has is not set.
+// never set), and an option the property no longer has is not set. One the
+// reader may not see is not set either, whatever the default.
 func notionDatabaseRowPageOptionValue(property storedNotionDatabaseRowPageProperty) (string, error) {
 	optionID, err := notionDatabaseRowPageStringValue(property)
-	if err != nil {
+	if err != nil || property.Closed {
 		return "", err
 	}
 	stored, err := json.Marshal(optionID)

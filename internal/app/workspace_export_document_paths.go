@@ -264,7 +264,9 @@ func (document *workspaceExportDocument) assignPaths(extension, untitled string,
 	// placeContainer places a database block's databases, each once, and
 	// their rows.
 	placeContainer := func(container *workspaceExportDocContainer, folder string) {
-		if document.placeLinkedView(container, folder, extension, untitled) {
+		linked := document.placeLinkedView(container, folder, extension, untitled)
+		document.placeWidgets(container, folder, extension, untitled)
+		if linked {
 			return
 		}
 		for _, dataSourceID := range container.DataSourceIDs {
@@ -341,6 +343,7 @@ func (document *workspaceExportDocument) assignPaths(extension, untitled string,
 		if source, container := document.fullPageSource(page); source != nil {
 			page.Database, source.FullPage = source, true
 			document.placeDatabase(source.ID, container, folder, extension, untitled)
+			document.placeWidgets(container, folder, extension, untitled)
 			placeRowChildren(source.ID)
 			return
 		}
@@ -374,6 +377,9 @@ func (document *workspaceExportDocument) assignPaths(extension, untitled string,
 	}
 	if document.Payload.Scope.Kind == workspaceExportScopeDatabase {
 		document.placeDatabase(document.Payload.Scope.TargetID, nil, section, extension, untitled)
+		if container := document.sourceContainer(document.Payload.Scope.TargetID); container != nil {
+			document.placeWidgets(container, section, extension, untitled)
+		}
 		// A linked view's CSV is named after the view; its source's "_all"
 		// stands where the source does (workspace_export_linked_view.go).
 		if view, source := document.Payload.LinkedView, document.DataSources[document.Payload.Scope.TargetID]; view != nil && source != nil {

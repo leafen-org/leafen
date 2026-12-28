@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "رفتن به روز قبل",
     "nextDay": "رفتن به روز بعد",
+    "noItems": "موردی نیست",
     "newItem": "مورد جدید"
   }
 }

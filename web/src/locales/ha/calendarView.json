@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Je zuwa ranar da ta gabata",
     "nextDay": "Je zuwa ranar da ke gaba",
+    "noItems": "Babu abubuwa",
     "newItem": "Sabon abu"
   }
 }

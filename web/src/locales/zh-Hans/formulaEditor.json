@@ -5,6 +5,7 @@
   "placeholder": "输入公式",
   "preview": "预览：",
   "previewSearch": "搜索",
+  "closedProperty": "你无法查看的属性",
   "pickPreview": "选择页面",
   "previewSheetTitle": "预览页面的公式结果",
   "syntaxCheck": "语法检查",

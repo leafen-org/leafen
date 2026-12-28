@@ -323,6 +323,10 @@
       "lossCanvasWhy": "Säilytetty tiedostoina",
       "lossExcalidraw": "Excalidraw-piirrokset",
       "lossExcalidrawWhy": "Säilytetty tiedostoina",
+      "lossCellFiles": "Kuvat ja tiedostot taulukon soluissa",
+      "lossCellFilesWhy": "Sijoitetaan heti taulukon jälkeen",
+      "lossTitleFiles": "Kuvat ja tiedostot huomiolohkon otsikossa",
+      "lossTitleFilesWhy": "Sijoitetaan huomiolohkon sisällä yläreunaan",
       "lossKept": "Tiedostot, joita Leafen ei säilytä (SVG, HTML, tyhjät tiedostot)",
       "lossKeptWhy": "Ei siirretty"
     },
@@ -373,6 +377,7 @@
   },
   "hwp-viewer": {
     "loading": "Avataan asiakirjaa…",
+    "opening": "Asiakirjaeditoria avataan… Kirjoittamasi lisätään, kun se on auki.",
     "failed": "Tätä asiakirjaa ei voitu avata.",
     "none": "Napsauta sivulla olevaa HWP- tai HWPX-tiedostoa avataksesi sen tässä.",
     "page": "Sivu {{at}}/{{of}}",
@@ -384,6 +389,7 @@
     "notSavedNotice": "Tiedoston tallennus epäonnistui. Yritä uudelleen.",
     "printFailed": "Tulostaminen epäonnistui. Yritä uudelleen.",
     "downloadFailed": "Tiedoston lataaminen epäonnistui. Yritä uudelleen.",
+    "linkNowhere": "Tämä linkki ei vie verkkosivulle eikä sähköpostiosoitteeseen, joten sitä ei voi avata tässä.",
     "savedAsHwpx": "Tätä HWP-tiedostoa ei voitu kirjoittaa takaisin kokonaisena, joten se tallennettiin HWPX-muodossa.",
     "noEditor": "Editoria ei voitu käynnistää tässä, joten asiakirja näytetään vain luettavaksi.",
     "touch": "Kosketusnäytöllä asiakirja näytetään ensin vain luettavaksi.",
@@ -403,7 +409,11 @@
       "open": "Avaa",
       "unknown": "Tällä tavalla suojattuja Hangul-tiedostoja ei voi vielä avata täällä. Poista salasana Hancom Officessa, tallenna tiedosto ja liitä se uudelleen.",
       "distribution": "Tämä .hwpx-tiedosto on tallennettu jakelua varten, joten sitä ei voi avata täällä. Lataa se ja avaa se Hancom Office -ohjelmassa.",
-      "short": "Tämä tiedosto avattiin vain luettavaksi: sitä ei voi tallentaa uudelleen samalla salasanalla, koska salasana on lyhyempi kuin viisi merkkiä."
+      "short": "Tämä tiedosto avattiin vain luettavaksi: sitä ei voi tallentaa uudelleen samalla salasanalla, koska salasana on lyhyempi kuin viisi merkkiä.",
+      "leftOff": "Tiedosto tallennetaan ilman salasanaa",
+      "leftOffWhat": "Tätä muotoa ei voi lukita salasanalla, joten kuka tahansa, jolla on tallennettu tiedosto, voi avata sen.",
+      "cancel": "Peruuta",
+      "download": "Lataa"
     }
   },
   "import-toolbox": {
@@ -418,7 +428,7 @@
       "item4": "Markdown-työkalut – Obsidian-holvi tai Bearin, Joplinin, Craftin, Roamin ja muiden Markdown-viennit"
     },
     "markdownPick": "Lähetä Markdown-vienti (.zip)",
-    "markdownLead": "Jos kyseessä on Obsidian-holvi, pakkaa holvikansio ZIP-tiedostoksi ja valitse se. Muista työkaluista vie muistiinpanosi Markdownina (Bear: Vie muistiinpanot › Markdown tai TextBundle; Joplin: Vie › MD; Craft: Vie › Markdown; Roam: Vie kaikki › Markdown), pakkaa kansio ZIP-tiedostoksi ja valitse se.",
+    "markdownLead": "Jos kyseessä on Obsidian-holvi, pakkaa holvikansio ZIP-tiedostoksi ja valitse se. Muista työkaluista vie muistiinpanosi Markdownina (Bear: Vie muistiinpanot → Markdown tai TextBundle; Joplin: Vie → MD; Craft: Vie → Markdown; Roam: Vie kaikki → Markdown), pakkaa kansio ZIP-tiedostoksi ja valitse se.",
     "markdownReading": "Luetaan muistiinpanoja… {{done}}/{{total}}",
     "markdownAgain": "Tämä vienti on siirretty tänne aiemmin: vain sen jälkeen muuttunut tuodaan.",
     "obsidianAgain": "Tämä holvi on siirretty tänne aiemmin: mukaan tulee vain se, mikä on muuttunut sen jälkeen.",
@@ -462,7 +472,7 @@
       "lossTagsWhy": "Säilytetään tekstinä, ei monivalintana"
     },
     "siyuanPick": "Lähetä SiYuan-muistikirjat (.zip)",
-    "siyuanLead": "Pakkaa työtilan datakansio ZIP-tiedostoksi (SiYuan › Asetukset › Tietoja näyttää, missä se on) tai valitse muistikirjan Vie › SiYuan .sy.zip. Jokaisesta muistikirjasta tulee sivu, jonka alle sen asiakirjat sijoitetaan.",
+    "siyuanLead": "Pakkaa työtilan datakansio ZIP-tiedostoksi (SiYuan → Asetukset → Tietoja näyttää, missä se on) tai valitse muistikirjan Vie → SiYuan .sy.zip. Jokaisesta muistikirjasta tulee sivu, jonka alle sen asiakirjat sijoitetaan.",
     "siyuanReading": "Luetaan asiakirjoja… {{done}}/{{total}}",
     "siyuanAgain": "Nämä muistikirjat on siirretty tänne aiemmin: vain sittemmin muuttunut sisältö tuodaan.",
     "noSiyuan": "Tässä ZIP-tiedostossa ei ole SiYuan-asiakirjoja (.sy).",
@@ -476,7 +486,7 @@
     "evernotePick": "Lähetä Evernote-viennit (.enex)",
     "evernoteChosen_one": "{{count}} tiedosto",
     "evernoteChosen_other": "{{count}} tiedostoa",
-    "evernoteLead": "Evernotessa: muistikirjan ⋯ › Vie muistikirja… › ENEX. Valitse useiden muistikirjojen tiedostot kerralla tai niistä tehty ZIP. Jokaisesta muistikirjasta tulee tietokanta.",
+    "evernoteLead": "Evernotessa: muistikirjan ⋯ → Vie muistikirja… → ENEX. Valitse useiden muistikirjojen tiedostot kerralla tai niistä tehty ZIP. Jokaisesta muistikirjasta tulee tietokanta.",
     "evernoteReading": "Luetaan muistiinpanoja… {{done}}",
     "evernoteAgain": "Evernotesta on siirretty tänne aiemmin: nämä muistikirjat jatkavat siirtoa.",
     "noEnex": "Niiden joukossa ei ole ENEX-tiedostoja.",
@@ -503,7 +513,7 @@
     "loadingSpaces": "Luetaan sivuston tiloja…",
     "noSpaces": "Tämä käyttäjätili ei voi lukea yhtään sivuston tilaa.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Luo API-tunnus osoitteessa id.atlassian.com › Turvallisuus › API-tunnukset – myös rajattu tunnus, joka voi lukea Confluencea, käy. Sivut, niiden puu, liitteet ja kommentit siirtyvät.",
+    "apiLead": "Luo API-tunnus osoitteessa id.atlassian.com → Turvallisuus → API-tunnukset – myös rajattu tunnus, joka voi lukea Confluencea, käy. Sivut, niiden puu, liitteet ja kommentit siirtyvät.",
     "siteMissing": "Kirjoita ensin sivuston osoite.",
     "authFailed": "Confluence ei hyväksynyt sähköpostiosoitetta ja API-tunnusta.",
     "siteFailed": "Ei voitu tavoittaa Confluence-sivustoa.",
@@ -512,7 +522,7 @@
     "pick": "Lähetä Confluence-vienti (.zip)",
     "choose": "Valitse tiedosto",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Confluencessa: Tilan asetukset › Vie tila › HTML. Blogikirjoitukset ja kommentit eivät sisälly tähän vientiin.",
+    "confluenceLead": "Confluencessa: Tilan asetukset → Vie tila → HTML. Blogikirjoitukset ja kommentit eivät sisälly tähän vientiin.",
     "go": "Tuo",
     "reading_one": "Luetaan vientiä… {{done}}/{{count}} sivu",
     "reading_other": "Luetaan vientiä… {{done}}/{{count}} sivua",
@@ -547,8 +557,12 @@
     "lossMissingFileWhy": "Vienti ei sisältänyt niitä",
     "lossOutsideImage": "Kuvat muilta sivustoilta",
     "lossOutsideImageWhy": "Säilytetty kirjanmerkkeinä osoitteisiinsa",
-    "lossCellBlocks": "Kuvat, listat ja koodi taulukon soluissa",
-    "lossCellBlocksWhy": "Solut säilyttävät vain tekstinsä",
+    "lossCellBlocks": "Luettelot, koodi ja taulukot taulukon soluissa",
+    "lossCellBlocksWhy": "Luettelot ja koodi säilytetään solun tekstinä, taulukot sijoitetaan heti perään",
+    "lossCellFiles": "Kuvat ja tiedostot taulukon soluissa",
+    "lossCellFilesWhy": "Sijoitetaan heti taulukon jälkeen",
+    "lossTitleFiles": "Kuvat ja tiedostot huomiolohkon otsikossa",
+    "lossTitleFilesWhy": "Sijoitetaan huomiolohkon sisällä yläreunaan",
     "lossOtherPage": "Linkit tilan ulkopuolisiin sivuihin",
     "lossOtherPageWhy": "Säilytetty tekstinä",
     "lossResolvedComments": "Ratkaistut kommentit",
@@ -644,7 +658,7 @@
   },
   "office-editor": {
     "loading": "Avataan asiakirjaa…",
-    "opening": "Avataan editoria… Siihen asti voit vain lukea.",
+    "opening": "Asiakirjaeditoria avataan… Kirjoittamasi lisätään, kun se on auki.",
     "failed": "Tämän asiakirjan avaaminen epäonnistui.",
     "none": "Napsauta sivulla olevaa docx-, xlsx- tai pptx-tiedostoa, niin se avautuu tässä.",
     "reading": "Vain luku",
@@ -663,6 +677,7 @@
     "downloadFailed": "Ei voitu ladata",
     "undo": "Kumoa",
     "redo": "Toista",
+    "font": "Fontti",
     "openElsewhere": "Muut tiedostot avataan niiden omilta sivuilta: tämä ikkuna muokkaa vain täällä avaamaasi tiedostoa.",
     "pressWhere": "Painamaasi kohtaa ei löytynyt. Paina kohtaa, johon haluat kirjoittaa.",
     "newElsewhere": "Uudet asiakirjat luodaan Leafenin kohdassa Kirjasto → Asiakirjat valinnalla ”Uusi asiakirja”: tämä ikkuna muokkaa tiedostoa, jonka avasit tänne.",
@@ -680,12 +695,62 @@
     "sealedWrong": "Salasana on väärä. Yritä uudelleen.",
     "sealedPassword": "Salasana",
     "sealedOpen": "Avaa",
-    "sealedUnknown": "Tällä tavalla suojattuja tiedostoja ei voi vielä avata täällä. Poista salasana Wordissa, Excelissä tai PowerPointissa, tallenna tiedosto ja liitä se uudelleen."
+    "sealedUnknown": "Tällä tavalla suojattuja tiedostoja ei voi vielä avata täällä. Poista salasana Wordissa, Excelissä tai PowerPointissa, tallenna tiedosto ja liitä se uudelleen.",
+    "sealedLeftOff": "Tiedosto tallennetaan ilman salasanaa",
+    "sealedLeftOffWhat": "Tätä muotoa ei voi lukita salasanalla, joten kuka tahansa, jolla on tallennettu tiedosto, voi avata sen.",
+    "sealedCancel": "Peruuta",
+    "sealedDownload": "Lataa",
+    "refuses": {
+      "other": "Tätä ei voi tehdä täällä.",
+      "protected": "Tämä taulukko on suojattu, joten sitä ei voi muuttaa.",
+      "workbook": "Tämän tiedoston taulukot on suojattu, joten niitä ei voi lisätä, siirtää eikä nimetä uudelleen.",
+      "array": "Et voi muuttaa osaa taulukkokaavan tuloksesta. Valitse koko kaava-alue muuttaaksesi sitä.",
+      "arrayInTable": "Taulukko ei voi sisältää taulukkokaavaa, joka täyttää useita soluja.",
+      "name": "Tuo ei ole kelvollinen nimi tai soluosoite.",
+      "nameTaken": "Nimi on jo käytössä. Anna toinen nimi.",
+      "cutSize": "Leikatut solut ja liitettävä alue ovat eri kokoisia. Valitse yksi solu tai samankokoinen alue.",
+      "cutHidden": "Leikattuja soluja ei voi liittää suodattimen piilottamiin riveihin.",
+      "cutInside": "Leikattuja rivejä tai sarakkeita ei voi lisätä niiden sisään.",
+      "merged": "Tämä toimii vain, kun kaikki yhdistetyt solut ovat samankokoisia.",
+      "pushedOff": "Tämä työntäisi solut, joissa on sisältöä, taulukon ulkopuolelle.",
+      "tableShift": "Tämä siirtäisi tällä taulukolla olevan taulukon soluja.",
+      "several": "Tämä ei toimi, kun useita alueita on valittuna.",
+      "tooLarge": "Alue on liian suuri täytettäväksi.",
+      "longFormula": "Kaava on liian pitkä.",
+      "unchecked": "Täällä tarkistetaan oikeinkirjoitus vain englanniksi. Muiden kielten tekstiä ei tarkistettu."
+    },
+    "unlike": {
+      "gone": "Tallennus jättää pois sen, mitä tämä editori ei tue: {{things}}.",
+      "some": "Tämä tiedosto käyttää ominaisuuksia, joita tämä editori ei tue, joten tallennus voi jättää osan siitä pois.",
+      "kept": "Nämä eivät toimi tässä editorissa, mutta säilyvät tiedostossa: {{things}}.",
+      "things": {
+        "slicers": "viipaloinnit",
+        "timelines": "aikajanat",
+        "model": "tietomalli ja tietoyhteydet",
+        "formatting": "osittain ehdollista muotoilua",
+        "pivots": "joitakin pivot-taulukoita (niiden arvot säilyvät)",
+        "macros": "makrot",
+        "controls": "lomakeohjaimet ja upotetut objektit",
+        "headerPictures": "kuvat ylä- ja alatunnisteissa",
+        "links": "linkit muihin tiedostoihin",
+        "sheets": "joitakin taulukoita",
+        "charts": "joitakin kaavioita",
+        "objects": "objekteja, kuten ryhmiteltyjä muotoja ja SmartArt",
+        "formulas": "joitakin kaavoja (niiden arvot säilyvät)",
+        "values": "solujen arvoja, joita ei voitu lukea",
+        "other": "muita ominaisuuksia"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Ota Tailscale (ilmainen julkinen osoite) käyttöön kohdassa Palvelimen ylläpito → Yhteys ulkopuolelta: Leafen saa https-osoitteen, ja tämä osoite vaihtuu siihen.",
     "member": "Kun palvelimen ylläpitäjä ottaa käyttöön kohdan Palvelimen ylläpito → Yhteys ulkopuolelta, Leafen saa https-osoitteen ja tämä osoite vaihtuu siihen. Pyydä ylläpitäjää tekemään se.",
     "turnOn": "Salli yhteys ulkopuolelta"
+  },
+  "typedAhead": {
+    "notYet": "Asiakirjaeditoria avataan… Voit liittää sisältöä, kun se on auki.",
+    "where": "Ei ole selvää, mihin “{{words}}” menee. Paina haluamaasi kohtaa, niin se lisätään siihen.",
+    "field": "Teksti, joka lisätään editorin avauduttua"
   },
   "unopened": {
     "damaged": {
@@ -694,7 +759,8 @@
       "pptx": "Tiedosto on vahingoittunut tai se ei ole PowerPoint-esitys.",
       "hangul": "Tiedosto on vahingoittunut tai se ei ole Hangul-asiakirja."
     },
-    "next": "Lataa se ja avaa se toisessa sovelluksessa."
+    "next": "Lataa se ja avaa se toisessa sovelluksessa.",
+    "partly": "Osa tiedostosta on vaurioitunut, joten se näytetään vain luettavana. Vaurioitunut osa ei välttämättä näy."
   },
   "appFailure": {
     "codes": {

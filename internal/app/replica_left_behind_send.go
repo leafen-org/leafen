@@ -10,7 +10,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -35,12 +34,16 @@ const (
 type replicaLeftSender struct {
 	app core.App
 	// files are what it left, in their order; nil until looked for.
-	files  []replicaFile
+	files  *replicaLeftFiles
+	marks  replicaLeftMarks
 	listed bool
 	// heard is when it began or last had an answer.
 	heard time.Time
-	sent  map[string]time.Time
-	show  func(replicaServerLeft)
+	// answer is what of it the other wants.
+	answer replicaLeftAnswer
+	// sent is when each went, by its number in files.
+	sent map[int]time.Time
+	show func(replicaServerLeft)
 	// source is the place as it was last opened, at destination: opening one
 	// a password seals takes the processor a while.
 	source      *replicaSource
@@ -55,9 +58,10 @@ func (runner *replicationRunner) startLeftBehind(ctx context.Context, fence *rep
 	}
 	runner.leavingWait.Go(func() {
 		defer runner.leaving.Store(false)
-		sender := &replicaLeftSender{app: runner.app, heard: time.Now(), sent: map[string]time.Time{}, show: runner.setLeftBehind}
+		sender := &replicaLeftSender{app: runner.app, heard: time.Now(), sent: map[int]time.Time{}, show: runner.setLeftBehind}
 		defer runner.setLeftBehind(replicaServerLeft{})
 		defer sender.close()
+		defer func() { sender.files.drop() }()
 		for ctx.Err() == nil {
 			done, pause := false, replicaLeftSendEvery
 			// A defect in one turn is its failure; the next goes on (panic_guard.go).
@@ -98,12 +102,18 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 		return true, 0, settleReplicaFence(dataDir)
 	}
 	if sender.files == nil && fence != nil {
-		if sender.files, err = filesLeftBehind(ctx, sender.app); err != nil {
+		files, err := filesLeftBehind(ctx, sender.app)
+		if err != nil {
 			return false, 0, err
 		}
-		if len(sender.files) == 0 {
+		if files.count == 0 {
 			return true, 0, settleReplicaFence(dataDir)
 		}
+		if sender.marks, err = markReplicaLeft(files); err != nil {
+			files.drop()
+			return false, 0, err
+		}
+		sender.files = files
 	}
 	stored, err := loadScheduledBackup(sender.app)
 	if err != nil {
@@ -129,24 +139,12 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 			return false, 0, err
 		}
 	}
-	// Of the list the other answers, only what this server left is kept.
-	held := make(map[string]bool, len(sender.files))
-	for _, file := range sender.files {
-		held[file.path] = true
-	}
-	wanted, asked := map[string]bool{}, 0
-	answered, err := readReplicaLeftList(source.store, source.key, replicaLeftListPath(source.key, writer, replicaLeftWantedSuffix), func(file replicaLeftFile) error {
-		asked++
-		if held[file.Path] {
-			wanted[file.Path] = true
-		}
-		return nil
-	})
+	answered, err := sender.answer.read(source, replicaLeftListPath(source.key, writer, replicaLeftWantedSuffix), sender.files, sender.marks)
 	if err != nil {
 		return false, 0, err
 	}
 	if !answered {
-		sender.show(replicaServerLeft{replicaLeftTotal(sender.left(nil)), true})
+		sender.show(replicaServerLeft{sender.files.left, true})
 		switch waited := time.Since(sender.heard); {
 		case waited > time.Hour:
 			return false, replicaLeftSendPatient, nil
@@ -156,14 +154,14 @@ func (sender *replicaLeftSender) turn(ctx context.Context) (done bool, pause tim
 		return false, replicaLeftSendEvery, nil
 	}
 	sender.heard = time.Now()
-	if asked == 0 {
+	if sender.answer.asks == 0 {
 		if err := removeReplicaLeft(source.store, source.key, writer); err != nil {
 			return false, 0, err
 		}
 		sender.app.Logger().Info("replica: the server that took over has every file this one left")
 		return true, 0, settleReplicaFence(dataDir)
 	}
-	return false, replicaLeftSendEvery, sender.send(ctx, source, writer, wanted)
+	return false, replicaLeftSendEvery, sender.send(ctx, source, writer)
 }
 
 // open is the place's replica with its owner of now, opened again where the
@@ -198,26 +196,15 @@ func (sender *replicaLeftSender) close() {
 
 // list tells the server that took over what there is.
 func (sender *replicaLeftSender) list(source *replicaSource, writer string) error {
-	err := writeReplicaLeftList(source.store, source.key, replicaLeftListPath(source.key, writer, replicaLeftListSuffix), sender.left(nil))
+	err := sender.files.putAt(source.store, source.key, replicaLeftListPath(source.key, writer, replicaLeftListSuffix))
 	sender.listed = err == nil
 	return err
 }
 
-// left is what of what it left is in wanted, all of it for nil.
-func (sender *replicaLeftSender) left(wanted map[string]bool) []replicaLeftFile {
-	files := []replicaLeftFile{}
-	for _, file := range sender.files {
-		if wanted == nil || wanted[file.path] {
-			files = append(files, replicaLeftFile{Path: file.path, Bytes: file.bytes})
-		}
-	}
-	return files
-}
-
 // send puts the wanted contents at the place, in their order, while fewer
 // than replicaLeftWaitingMost wait there to be taken.
-func (sender *replicaLeftSender) send(ctx context.Context, source *replicaSource, writer string, wanted map[string]bool) (err error) {
-	sender.show(replicaServerLeft{replicaLeftTotal(sender.left(wanted)), true})
+func (sender *replicaLeftSender) send(ctx context.Context, source *replicaSource, writer string) (err error) {
+	sender.show(replicaServerLeft{sender.answer.left, true})
 	folder := scheduledBackupStoreJoin(replicaLeftFolder(), writer)
 	if err := source.store.MakeDir(folder); err != nil {
 		return err
@@ -234,51 +221,51 @@ func (sender *replicaLeftSender) send(ctx context.Context, source *replicaSource
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	there, gone := replicaLeftContents(entries), map[string]bool{}
+	there, gone := replicaLeftContents(entries), false
 	waiting := len(there)
 	// Those gone from here too are listed no more, so the other doesn't wait
 	// for them: the list goes again once for all of them.
 	defer func() {
-		if len(gone) > 0 {
-			sender.files = slices.DeleteFunc(sender.files, func(file replicaFile) bool { return gone[file.path] })
+		if gone {
 			err = errors.Join(err, sender.list(source, writer))
 		}
 	}()
-	for _, file := range slices.Clone(sender.files) {
+	return sender.files.each(sender.answer.from, func(at replicaLeftPlace, file replicaLeftFile) (bool, error) {
 		if err := ctx.Err(); err != nil {
-			return err
+			return false, err
 		}
-		sent := sender.sent[file.path]
-		if !wanted[file.path] || time.Since(sent) < replicaLeftSendAgain {
-			continue
+		sent := sender.sent[at.number]
+		if !sender.answer.wants(at.number) || time.Since(sent) < replicaLeftSendAgain {
+			return true, nil
 		}
 		// The rest go as those there are taken.
 		if waiting >= replicaLeftWaitingMost {
-			break
+			return false, nil
 		}
 		// One sent a while ago that still waits there isn't sent again.
-		_, waits := there[replicaLeftContentStart(source.key, file.path)]
+		_, waits := there[replicaLeftContentStart(source.key, file.Path)]
 		if waits && !sent.IsZero() {
-			continue
+			return true, nil
 		}
 		err := sender.put(ctx, source, folder, file)
 		if errors.Is(err, fs.ErrNotExist) {
-			gone[file.path] = true
-			continue
+			sender.files.takeOut(at.number, file)
+			gone = true
+			return true, nil
 		}
 		if err != nil {
-			return fmt.Errorf("sending %s: %w", file.path, err)
+			return false, fmt.Errorf("sending %s: %w", file.Path, err)
 		}
-		sender.sent[file.path] = time.Now()
+		sender.sent[at.number] = time.Now()
 		if !waits {
 			waiting++
 		}
-	}
-	return nil
+		return true, nil
+	})
 }
 
-func (sender *replicaLeftSender) put(ctx context.Context, source *replicaSource, folder string, file replicaFile) error {
-	path := filepath.Join(sender.app.DataDir(), filepath.FromSlash(file.path))
+func (sender *replicaLeftSender) put(ctx context.Context, source *replicaSource, folder string, file replicaLeftFile) error {
+	path := filepath.Join(sender.app.DataDir(), filepath.FromSlash(file.Path))
 	content, err := os.Open(path)
 	if err != nil {
 		return err
@@ -292,7 +279,7 @@ func (sender *replicaLeftSender) put(ctx context.Context, source *replicaSource,
 	if _, err := content.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	target := scheduledBackupStoreJoin(folder, replicaLeftContentName(source.key, file.path, hex.EncodeToString(hash.Sum(nil))))
+	target := scheduledBackupStoreJoin(folder, replicaLeftContentName(source.key, file.Path, hex.EncodeToString(hash.Sum(nil))))
 	// One cut off before may be there in part: it goes anew.
 	if err := store404(source.store.RemoveAll(target)); err != nil {
 		return err
@@ -316,7 +303,9 @@ func (sender *replicaLeftSender) put(ctx context.Context, source *replicaSource,
 func removeReplicaLeft(store scheduledBackupStore, key *scheduledBackupKey, writer string) error {
 	return errors.Join(store404(store.RemoveAll(scheduledBackupStoreJoin(replicaLeftFolder(), writer))),
 		store404(store.RemoveAll(replicaLeftListPath(key, writer, replicaLeftListSuffix))),
-		store404(store.RemoveAll(replicaLeftListPath(key, writer, replicaLeftWantedSuffix))))
+		store404(store.RemoveAll(replicaLeftListPath(key, writer, replicaLeftListSuffix)+replicaLeftComing)),
+		store404(store.RemoveAll(replicaLeftListPath(key, writer, replicaLeftWantedSuffix))),
+		store404(store.RemoveAll(replicaLeftListPath(key, writer, replicaLeftWantedSuffix)+replicaLeftComing)))
 }
 
 // settleReplicaFence keeps, in the note that this server's data moved, that
@@ -340,39 +329,37 @@ func (session *standbySession) keepLeftBehind(ctx context.Context, staged string
 		return nil
 	}
 	files, err := filesLeftBehind(ctx, app)
-	if err != nil || len(files) == 0 {
-		return err
-	}
-	writer := scheduledBackupWriterNamed(session.holder)
-	held := make(map[string]bool, len(files))
-	for _, file := range files {
-		held[file.path] = true
-	}
-	asked := map[string]bool{}
-	answered, err := readReplicaLeftList(session.store, session.key, replicaLeftListPath(session.key, writer, replicaLeftWantedSuffix), func(file replicaLeftFile) error {
-		if held[file.Path] {
-			asked[file.Path] = true
-		}
-		return nil
-	})
 	if err != nil {
 		return err
 	}
-	for _, file := range files {
-		if answered && !asked[file.path] {
-			continue
+	defer files.drop()
+	if files.count == 0 {
+		return nil
+	}
+	marks, err := markReplicaLeft(files)
+	if err != nil {
+		return err
+	}
+	writer, answer := scheduledBackupWriterNamed(session.holder), replicaLeftAnswer{}
+	answered, err := answer.read(&replicaSource{store: session.store, key: session.key}, replicaLeftListPath(session.key, writer, replicaLeftWantedSuffix), files, marks)
+	if err != nil {
+		return err
+	}
+	if err := files.each(replicaLeftPlace{}, func(at replicaLeftPlace, file replicaLeftFile) (bool, error) {
+		if answered && !answer.wants(at.number) {
+			return true, nil
 		}
-		source, target := filepath.Join(app.DataDir(), filepath.FromSlash(file.path)), filepath.Join(staged, filepath.FromSlash(file.path))
+		source, target := filepath.Join(app.DataDir(), filepath.FromSlash(file.Path)), filepath.Join(staged, filepath.FromSlash(file.Path))
 		if _, err := os.Lstat(target); err == nil {
-			continue
+			return true, nil
 		}
 		info, err := os.Stat(source)
 		if err == nil {
 			err = errors.Join(os.MkdirAll(filepath.Dir(target), 0o700), copyMigrationRecoveryFile(source, target, info))
 		}
-		if err != nil {
-			return err
-		}
+		return err == nil, err
+	}); err != nil {
+		return err
 	}
 	return removeReplicaLeft(session.store, session.key, writer)
 }

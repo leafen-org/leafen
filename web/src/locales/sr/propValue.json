@@ -8,6 +8,7 @@
   },
   "openRelation": "Отвори {{title}}",
   "openOrDownloadFile": "Отвори или преузми {{name}}",
+  "computing": "Израчунавање",
   "noAccess": "Нема приступа",
   "formulaError": "Грешка"
 }

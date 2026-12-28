@@ -14,6 +14,13 @@ func registerEnterpriseLegalHoldHooks(app core.App) {
 			if err := assertLegalHoldDeleteTransaction(event.App); err != nil {
 				return err
 			}
+			// A page no one has been shown yet, made out of sight by an import
+			// or a copy until it is whole, isn't kept: refused, one cancelled
+			// under a held page stayed at its clean-up for good, asking again
+			// every turn with its unseen pages left behind.
+			if event.Record.GetBool("notion_import_staging") {
+				return event.Next()
+			}
 			workspaceID := event.Record.GetString("workspace")
 			organizationID, err := leafen.LoadLegalHoldWorkspaceOrganization(event.App, workspaceID)
 			if err != nil {

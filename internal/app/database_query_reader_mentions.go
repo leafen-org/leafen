@@ -75,12 +75,16 @@ type databaseQueryMentions struct {
 	agentTrash bool
 	// newest gives a query without sorts its rows newest first by their
 	// created times, whatever order a view keeps them in, as a Public API
-	// connection's reading does (database_query_linked.go).
+	// connection's reading does (database_query_linked.go), but for one
+	// sorted by its rows' own times (databaseSortsByRowTimes).
 	newest bool
 	// uncomputed reads the rows' own values alone, none of their formulas
 	// and rollups, as a SQL query's snapshot does
 	// (database_sql_query_snapshot.go).
 	uncomputed bool
+	// idsAtOnce asks for the rows' ids alone, this many at once at most
+	// (askingIDs, database_query_ids_alone.go); 0 for the rows themselves.
+	idsAtOnce int
 	// clock reads a date's time kept on no clock of its own, as a Public
 	// API connection's reading does on its person's (onClock,
 	// database_query_reader_clock.go); nil, on the query's own time zone.

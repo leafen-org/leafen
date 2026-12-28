@@ -69,6 +69,13 @@ type Invitations struct {
 	// seconds, lets no one in for now. It is asked outside any of the
 	// server's writes, and answers from the service's own records.
 	Waits func(ctx context.Context, id string) (bool, error)
+	// Ended is asked, as Waits is, of an invitation that lets no one in any
+	// more, as someone opens its link: how it stands for them. userID is the
+	// account that opens it signed in, "" for someone with none. Without it,
+	// the account an invitation's address is goes on to its place whatever
+	// became of it, for the place to say, and anyone else hears every way it
+	// may have ended.
+	Ended func(ctx context.Context, id, userID string) (InvitationEnd, error)
 	// Arrived is told who came by an invitation that waited, just before
 	// they go on to its place (AddressInvitation.Next): the service lets them in to
 	// what it was to, or asks them there first. The server found the link in
@@ -84,6 +91,24 @@ type Invitations struct {
 	// service finds them by the address (Checks.AccountByEmail).
 	Arrived func(ctx context.Context, arrival Arrival) error
 }
+
+// InvitationEnd is how an invitation that lets no one in stands for whoever
+// opens its link. "" is one its service can't say of, which reads as every
+// way it may have ended.
+type InvitationEnd string
+
+const (
+	// InvitationIn is one whose person is in what it was to all the same —
+	// they took it before, most often, and open their mail's link again — or
+	// comes in at its place, by another invitation that waits for them there:
+	// they go on to the place.
+	InvitationIn InvitationEnd = "in"
+	// InvitationTaken is one somebody took, who isn't in there now, or isn't
+	// the one who opens it.
+	InvitationTaken InvitationEnd = "taken"
+	// InvitationWithdrawn is one taken back.
+	InvitationWithdrawn InvitationEnd = "withdrawn"
+)
 
 // Arrival is someone who came by an invitation.
 type Arrival struct {

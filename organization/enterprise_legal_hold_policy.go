@@ -194,9 +194,10 @@ func activeLegalHoldPreventsDeletion(
 	if err != nil {
 		return err
 	}
-	// A custodian found is one named or one whose pages these are, as the
-	// read judged them; the other kinds are judged again here.
-	if found && (matchedScope.Kind == leafen.LegalHoldScopeCustodian ||
+	// A page found is one of these or one they are under, and a custodian
+	// one named or one whose pages these are, as the read judged them; the
+	// other kinds are judged again here.
+	if found && (matchedScope.Kind == leafen.LegalHoldScopePage || matchedScope.Kind == leafen.LegalHoldScopeCustodian ||
 		legalHoldAppliesToDeletion(legalHoldScopeForMatch(matchedScope), target)) {
 		return leafen.ErrLegalHoldPreventsPermanentDelete
 	}
@@ -284,8 +285,8 @@ func intersectsLegalHoldIDs(left, right []string) bool {
 }
 
 // retentionHoldSQL is true of a record an active legal hold of its
-// organization covers: all of it, its workspace, a page it is about or a
-// person whose doing or reading it is.
+// organization covers: all of it, its workspace, a page it is about or one
+// above that, or a person whose doing or reading it is.
 func retentionHoldSQL(record leafen.LegalHoldRecordSQL) string {
 	scope := func(kind, target string) string {
 		return `([[held_scope]].[[kind]] = '` + kind + `' AND [[held_scope]].[[target_id]] = ` + target + `)`
@@ -294,15 +295,16 @@ func retentionHoldSQL(record leafen.LegalHoldRecordSQL) string {
 	if record.Workspace != "" {
 		covers = append(covers, scope(leafen.LegalHoldScopeWorkspace, record.Workspace))
 	}
-	for _, page := range record.Pages {
-		covers = append(covers, scope(leafen.LegalHoldScopePage, page))
-	}
 	for _, person := range record.People {
 		covers = append(covers, scope(leafen.LegalHoldScopeCustodian, person))
 	}
-	return `EXISTS (SELECT 1 FROM {{leafen_organization_legal_hold_scopes}} [[held_scope]]
+	pages := ""
+	for _, page := range record.Pages {
+		pages += ` OR ` + leafen.LegalHoldPageScopeKeepsSQL(page, record.Organization)
+	}
+	return `(EXISTS (SELECT 1 FROM {{leafen_organization_legal_hold_scopes}} [[held_scope]]
 		JOIN {{leafen_organization_legal_holds}} [[held]]
 			ON [[held]].[[id]] = [[held_scope]].[[hold_id]] AND [[held]].[[organization_id]] = [[held_scope]].[[organization_id]]
 		WHERE [[held_scope]].[[organization_id]] = ` + record.Organization + ` AND [[held]].[[status]] = '` + leafen.LegalHoldStatusActive + `'
-			AND (` + strings.Join(covers, " OR ") + `))`
+			AND (` + strings.Join(covers, " OR ") + `))` + pages + `)`
 }

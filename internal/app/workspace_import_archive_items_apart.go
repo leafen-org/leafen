@@ -85,7 +85,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveItems(
 		if err != nil {
 			return err
 		}
-		currentPayload.ArchiveLeftOut.add(left...)
+		currentPayload.LeftOut.add(left...)
 		return finishWorkspaceImportItemTurn(r, txApp, current, currentPayload, chunk, nextOffset)
 	})
 }

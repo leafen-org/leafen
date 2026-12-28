@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AudioIcon, ChevronUp, FileText, ImageIcon, PdfFileIcon, VideoIcon } from "@/icons/leafen";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { PageHistoryRowMark, PageHistoryTextPart } from "@/lib/pageHistoryChanges";
+import { markAttributes } from "@/lib/blockMarkerFormats";
 import { pageHistoryRowLayout } from "@/lib/pageHistoryRowLayout";
 import {
   pageHistoryPreviewCallouts,
@@ -308,7 +309,7 @@ export function PageHistoryPreview({
             </span>
           ) : null}
           {marker ? (
-            <span className={styles.historyPreviewMarker} data-roman={marker.roman || undefined}
+            <span className={styles.historyPreviewMarker} data-roman={marker.roman || undefined} {...markAttributes(marker.text)}
               style={marker.width === 24 ? undefined : { flexBasis: marker.width === "auto" ? "auto" : `${marker.width}px` }}>{marker.text}</span>
           ) : null}
           {block.type === "to_do" && (

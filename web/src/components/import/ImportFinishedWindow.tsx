@@ -8,6 +8,8 @@ import doneStyles from "./ImportOutcome.module.css";
 import finishedStyles from "./ImportFinishedWindow.module.css";
 import styles from "./ImportKindWindow.module.css";
 import { listed } from "@/lib/sentenceGap";
+import { workspaceImportLeftOutWhats, type WorkspaceImportJob } from "@/workspaceImportWire.generated";
+import { ImportEnded, ImportLeftOutKinds } from "./ImportLeftOutKinds";
 
 /** The kind's mark the windows begin with: its files' own kind, or a page. */
 function KindMark({ names }: { names?: readonly string[] }) {
@@ -29,9 +31,15 @@ const MISSING_SHOWN = 5;
  * didn't come in it says how many and why
  * (workspaceImportBatchShortfall); when files its documents used didn't come
  * in it says so in their place, names them and where their places are, and
- * sends them again where they are still at hand.
+ * sends them again where they are still at hand. An only file that came in
+ * says what of its own it left out in its own words: which of a PDF's pages
+ * have words no reader can tell, and why. What else of the files
+ * couldn't come in as it was it counts, each kind opening on its pages and
+ * names (ImportLeftOutKinds).
  */
-export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", missing = [], tried = false, retrying = false, onRetry }: {
+export function ImportFinishedWindow({ job, names, onClose, onOpen, shortfall = "", missing = [], own = "", tried = false, retrying = false, onRetry }: {
+  /** The import that ended: how, and what of it was left out. */
+  job: WorkspaceImportJob;
   /** The files' names, whose kind the window's first mark shows. */
   names?: readonly string[];
   onClose(): void;
@@ -41,6 +49,8 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
   shortfall?: string;
   /** The names of the files its documents used that didn't come in. */
   missing?: readonly string[];
+  /** What an only file that came in says it left out of its own (fileImportNotes.ts). */
+  own?: string;
   /** A "try again" answered: none missing now says they came in. */
   tried?: boolean;
   retrying?: boolean;
@@ -55,7 +65,9 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
       names: missing.length > MISSING_SHOWN ? t("importDialog:batch.moreNames", { names: shown, count: missing.length - MISSING_SHOWN }) : shown,
     })
     : tried ? t("importDialog:batch.filesAllIn") : "";
-  const hint = [shortfall, files].filter(Boolean).join(" ") || t("importDialog:job.fileImported");
+  // The files it names itself are not said twice, nor counted once sent again.
+  const others = (job.leftOut?.kinds ?? []).some((kind) => kind.what !== workspaceImportLeftOutWhats.refusedFiles);
+  const hint = [shortfall, files, own].filter(Boolean).join(" ") || t("importDialog:job.fileImported");
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const { zIndex } = useOverlayLayer(true, {
@@ -77,6 +89,8 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
           <h2 id={titleId} className={doneStyles.doneTitle}>{t("importDialog:csvWindow.doneTitle")}</h2>
           <p className={doneStyles.doneHint} data-import-some-failed={shortfall ? true : undefined} data-import-files-missing={missing.length || undefined}
             title={missing.join("\n") || undefined}>{hint}</p>
+          {others && !files ? <ImportEnded className={finishedStyles.ended} ended={job.ended} /> : null}
+          <ImportLeftOutKinds left={job.leftOut} without={workspaceImportLeftOutWhats.refusedFiles} />
           {onRetry && missing.length ? (
             <button type="button" className={finishedStyles.retry} data-import-files-retry disabled={retrying} onClick={() => void onRetry()}>
               {t(retrying ? "importDialog:batch.filesRetrying" : "importDialog:batch.filesRetry")}

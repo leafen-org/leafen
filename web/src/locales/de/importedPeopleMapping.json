@@ -13,7 +13,7 @@
   "usageValues_other": "{{count}} Werte",
   "usageMentions_one": "{{count}} Erwähnung",
   "usageMentions_other": "{{count}} Erwähnungen",
-  "usageRecords": "bei eigenen Seiten, Kommentaren oder Reaktionen",
+  "usageRecords": "Seiten, Kommentare oder Reaktionen erstellt",
   "place": "in „{{title}}“",
   "apply": "Zuordnung anwenden",
   "applying": "Zuordnung wird angewendet …",

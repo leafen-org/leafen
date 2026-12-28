@@ -4,6 +4,7 @@ import { api } from "@/api";
 import { userErrorText } from "@/lib/settingsErrors";
 import type { ContentGraph, GraphBlock, GraphOperation, GraphView } from "@/contentGraph";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
+import { databaseEditableAlone } from "@/lib/databaseEditableAlone";
 import { readSourcePages } from "@/lib/databaseSourceReading";
 import type { DatabaseDataSourceMoveBackRequest, DatabaseDataSourceMoveRequest } from "@/databaseDataSourceWire.generated";
 import { LeafenApiError } from "@/apiTransport";
@@ -45,6 +46,11 @@ export type NativeDataSourceManager = {
   loadSourceViews(candidate: DatabaseContainerSource, cursor: string | undefined, signal: AbortSignal): Promise<{ views: GraphView[]; nextCursor?: string }>;
   adoptView(viewId: string, saved: GraphView): Promise<boolean>;
   loadPages(query: string, signal: AbortSignal): Promise<Page[]>;
+  /**
+   * Whether the reader may take a database's sources from the page, to the trash or into another database: the page's
+   * writers may, and not who edits the database alone (databaseEditableAlone).
+   */
+  sourcesLeave(block: GraphBlock): boolean;
   reread(): Promise<boolean>;
 };
 
@@ -73,6 +79,7 @@ export function createNativeDataSourceManager({
     return true;
   }
   return {
+    sourcesLeave: (block) => !databaseEditableAlone(graph, { blockId: block.id }),
     reread: () => rereadGraph(pageId),
     add: (block, labels) => write(addDataSourceOperations(block, labels.title, labels.titleProperty, labels.view, labels.id, graph, labels.viewId)),
     link: (block, candidate, starter) => write(linkDataSourceOperations(block, graph, candidate, starter)),

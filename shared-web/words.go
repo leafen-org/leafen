@@ -17,3 +17,11 @@ var SignInReturn embed.FS
 //
 //go:embed src/locales/*/signInEnded.json
 var SignInEnded embed.FS
+
+// AppLoginReturn is the page an installed app's login leaves the browser at
+// on its person's own computer, which the Leafen app there draws: whether the
+// server is to have its answer, and what came of it
+// (internal/signinreturn/app_login_page.go), a file a language.
+//
+//go:embed src/locales/*/appLoginReturn.json
+var AppLoginReturn embed.FS

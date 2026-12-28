@@ -184,6 +184,8 @@ func replicationAlertLead(code string, korean bool) string {
 			"백업 위치에서 이 서버의 복제본이 보이지 않습니다. 위치가 그대로 돌아오면 자동으로 다시 복제합니다. 위치가 비었거나 바뀌었다면 복제를 껐다 켜서 새로 시작하세요."},
 		errorCodeReplicaOwnedElsewhere: {"Another server’s replica is at this location. Restore from it in Restore and move, or choose another location.",
 			"이 위치에는 다른 서버의 복제본이 있습니다. 복원 및 옮기기에서 그것으로 복원하거나 다른 위치를 선택하세요."},
+		errorCodeReplicaServerDiskFull: {"This server’s own disk has no room to ready the changes for sending. Make room on it, and the changes that waited go by themselves.",
+			"이 서버의 디스크에 공간이 없어 변경을 보낼 준비를 하지 못합니다. 공간을 비우면 밀린 변경이 자동으로 갑니다."},
 	}
 	say := func(pair [2]string) string {
 		if korean {

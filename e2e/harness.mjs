@@ -55,9 +55,10 @@ export async function serverPorts() {
  * Starts the server program on a new empty folder and waits until its
  * health answers ok. Outward connections are off and the update check too,
  * so the walk asks nothing of the network. `restart` stops it as Ctrl-C
- * does and starts it again on the same folder and port.
+ * does and starts it again on the same folder and port. `services` names those
+ * it runs beside the pages, which a new server begins with alone.
  */
-export async function startServer() {
+export async function startServer({ services = '' } = {}) {
   const program = serverProgram()
   const [port, door] = await serverPorts()
   const root = mkdtempSync(join(tmpdir(), 'leafen-e2e-'))
@@ -70,6 +71,7 @@ export async function startServer() {
     LEAFEN_UPDATE_CHECK: 'off',
     LEAFEN_OUTWARD_CONNECTIONS: 'off',
     LEAFEN_TUNNEL_DOOR_PORT: String(door),
+    LEAFEN_SERVICES: services,
   }
   let child = null
   let exited = null

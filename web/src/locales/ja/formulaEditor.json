@@ -5,6 +5,7 @@
   "placeholder": "数式を入力",
   "preview": "プレビュー：",
   "previewSearch": "検索",
+  "closedProperty": "閲覧できないプロパティ",
   "pickPreview": "ページを選択",
   "previewSheetTitle": "ページの数式結果をプレビュー",
   "syntaxCheck": "構文チェック",

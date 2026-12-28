@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · samo ogled",
       "shared": "Podatki v skupni rabi",
-      "kept": "Podatki, ki jih aplikacija hrani",
+      "kept": "Podatki, ki jih vtičnik hrani",
       "mine": "{{name}} · moji podatki"
     },
     "wikiNames": {
@@ -169,6 +169,8 @@
     "retry": "Poskusi znova",
     "openLink": "Vtičnik želi odpreti {{host}}, spletno mesto zunaj Leafena. Ga želite odpreti?",
     "openLinkAction": "Odpri",
+    "openSignIn": "Vtičnik želi odpreti okno za prijavo, da poveže račun. Ga želite odpreti?",
+    "openTab": "Vtičnik želi odpreti stran v novem zavihku. Jo želite odpreti?",
     "by": "Avtor: {{developer}}",
     "openWorkspace": "Odpri delovni prostor vtičnika",
     "more": "Več",

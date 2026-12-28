@@ -5,7 +5,8 @@ import { randomUUID } from "@/lib/browserCrypto";
 import { asciiDigitsText } from "@/lib/typedDigits";
 import { HoverTip } from "../IconTipButton";
 import type { PopoverRect } from "@/lib/popoverPlacement";
-import { ChartChoiceList, ChartPopover } from "./ChartPanelMenus";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
+import { ChartChoiceList, ChartKeptInput, ChartPopover } from "./ChartPanelMenus";
 import { chartReferenceLineColor } from "./chartViewPalette";
 import { CHART_LINE_COLORS, CHART_LINE_DASHES, CHART_LINE_LIMIT, type ChartReferenceLine } from "./chartViewSettings";
 import styles from "./ChartReferenceLines.module.css";
@@ -28,24 +29,27 @@ export function ChartRangeMenu({ min, max, onChange }: { min?: number; max?: num
   const { t } = useTranslation("chartView");
   const ref = useRef<HTMLDivElement>(null);
   const text = (value?: number) => value === undefined ? "" : String(value);
-  const typed = useRef({ min: text(min), max: text(max) });
-  const latest = useRef({ min, max, onChange });
-  latest.current = { min, max, onChange };
+  const [low, setLow, lowGiven] = useTypedOver(text(min));
+  const [high, setHigh, highGiven] = useTypedOver(text(max));
+  const latest = useRef({ min, max, low, high, onChange });
+  latest.current = { min, max, low, high, onChange };
+  // What is typed is kept as a field is left, and as the menu closes.
   const commit = () => {
-    const next = { min: numberOrNone(typed.current.min), max: numberOrNone(typed.current.max) };
-    if (next.min !== latest.current.min || next.max !== latest.current.max) latest.current.onChange(next.min, next.max);
+    const now = latest.current, next = { min: numberOrNone(now.low), max: numberOrNone(now.high) };
+    if (next.min === now.min && next.max === now.max) return;
+    lowGiven();
+    highGiven();
+    now.onChange(next.min, next.max);
   };
-  // A range set from elsewhere replaces what was typed; closing the menu keeps what was.
-  useEffect(() => { typed.current = { min: text(min), max: text(max) }; }, [min, max]);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>("button, input")?.focus({ preventScroll: true });
     return () => commit();
   }, []);
   const field = (which: "min" | "max") => (
-    <input key={`${which}:${which === "min" ? min : max}`} className={styles.input} inputMode="decimal" defaultValue={which === "min" ? text(min) : text(max)}
+    <input className={styles.input} inputMode="decimal" value={which === "min" ? low : high}
       placeholder={t(which === "min" ? "rangeMin" : "rangeMax")} aria-label={t(which === "min" ? "rangeMin" : "rangeMax")}
       data-chart-range-min={which === "min" ? "" : undefined} data-chart-range-max={which === "max" ? "" : undefined}
-      onChange={(event) => { typed.current = { ...typed.current, [which]: event.currentTarget.value }; }} onBlur={commit}
+      onChange={(event) => (which === "min" ? setLow : setHigh)(event.currentTarget.value)} onBlur={commit}
       onKeyDown={(event) => { if (fieldEnter(event)) commit(); }} />
   );
   return <div ref={ref} className={styles.range} data-chart-range>
@@ -97,14 +101,11 @@ export function ChartReferenceLinesMenu({ lines, newValue, onChange }: {
           <button type="button" className={styles.icon} aria-label={t("chartView:deleteLine")}
             onClick={() => onChange(lines.filter((_, at) => at !== index))}><Trash size="small" /></button>
         </div>
-        <input key={`value:${line.value}`} className={styles.input} inputMode="decimal" defaultValue={line.value} aria-label={t("chartView:lineValue")}
-          data-chart-reference-value onBlur={(event) => { const value = numberOrNone(event.currentTarget.value); if (value !== undefined) change(index, { value }); }}
-          onKeyDown={(event) => { if (fieldEnter(event)) { const value = numberOrNone(event.currentTarget.value); if (value !== undefined) change(index, { value }); } }} />
+        <ChartKeptInput value={String(line.value)} of={line.id ?? index} className={styles.input} inputMode="decimal" aria-label={t("chartView:lineValue")}
+          data-chart-reference-value onKeep={(typed) => { const value = numberOrNone(typed); if (value !== undefined) change(index, { value }); }} />
         <span className={styles.cardLabel}>{t("chartView:lineLabel")}</span>
-        <input key={`label:${line.label}`} className={styles.input} defaultValue={line.label} placeholder={t("chartView:lineLabel")}
-          aria-label={t("chartView:lineLabel")} data-chart-reference-label
-          onBlur={(event) => change(index, { label: event.currentTarget.value })}
-          onKeyDown={(event) => { if (fieldEnter(event)) change(index, { label: event.currentTarget.value }); }} />
+        <ChartKeptInput value={line.label} of={line.id ?? index} className={styles.input} placeholder={t("chartView:lineLabel")}
+          aria-label={t("chartView:lineLabel")} data-chart-reference-label onKeep={(label) => change(index, { label })} />
         {(["dash", "color"] as const).map((what) => {
           const expanded = open?.index === index && open.what === what;
           return <button key={what} type="button" className={styles.choice} aria-haspopup="true" aria-expanded={expanded}

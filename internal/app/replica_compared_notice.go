@@ -123,9 +123,9 @@ func (session *replicationSession) tellCompared(ctx context.Context) {
 	lost := min(sending.state(time.Now()).lost, files)
 	at := strconv.FormatInt(time.Now().UnixMilli(), 10)
 	if again := files - lost + databases; again > 0 {
-		notifyAdministratorsOfServer(session.runner.app, replicaRefilledActivityPrefix, at, strconv.Itoa(again), "", "/server/data")
+		notifyAdministratorsOfServer(session.runner.app, replicaRefilledActivityPrefix, at, strconv.Itoa(again), "", "/server/data", false)
 	}
 	if lost > 0 {
-		notifyAdministratorsOfServer(session.runner.app, replicaLostActivityPrefix, at, strconv.Itoa(lost), "", "/server/data")
+		notifyAdministratorsOfServer(session.runner.app, replicaLostActivityPrefix, at, strconv.Itoa(lost), "", "/server/data", false)
 	}
 }

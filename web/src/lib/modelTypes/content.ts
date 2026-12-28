@@ -443,7 +443,7 @@ export interface RunAppActionAutomationAction {
   appInput: Record<string, unknown>;
 }
 
-export type AutomationAction =
+export type AutomationAction = (
   | EditPropertyAutomationAction
   | InsertBlocksAutomationAction
   | AddPageAutomationAction
@@ -459,7 +459,11 @@ export type AutomationAction =
   | OpenPageAutomationAction
   | OpenFormAutomationAction
   | OpenUrlAutomationAction
-  | RunAppActionAutomationAction;
+  | RunAppActionAutomationAction
+) & {
+  /** It uses a property closed to its reader, who is told its kind alone; written back so, it stays as it is kept. */
+  closed?: true;
+};
 
 export interface PageButtonActionDocument {
   version: 1;

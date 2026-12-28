@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import { administratorErrorCodes, type AdministratorScheduledBackup as Schedule } from "../../administratorWire.generated";
 import { LeafenApiError } from "../../apiTransport";
-import { displayDateTime } from "@/lib/displayDate";
-import { activeDateLocale } from "@/lib/i18n";
+import { displayDateTime, displayReplicaMoment } from "@/lib/displayDate";
 import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
@@ -18,6 +17,7 @@ import { ReplicaLacks, replicaServiceNamer } from "./ReplicaLacks";
 import { formatFileSize } from "../database/files";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
+import { useShownOnce } from "@/lib/shownOnce";
 import { joinSentences, listed } from "@/lib/sentenceGap";
 
 // While a pair runs, its state is read again this often.
@@ -47,7 +47,8 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   const { t } = useTranslation("serverConsole");
   const copy = useCopyNotice();
   const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState("");
+  const [made, setMade] = useShownOnce<string>(`standby-code:${session.user.id}`);
+  const code = made ?? "";
   // A code made again starts like the one before; a line says it changed.
   const [remade, setRemade] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -101,7 +102,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
   // On a replica older than the copy here, the administrator chose which one.
   async function takeOver(from?: "here" | "replica") {
     const waiting = waitingWords(standby, t), coming = comingWords(standby, t), lacks = standby.lacks;
-    const chosen = from === "here" ? t("standby.takeOverHereDetail", { time: formatMoment(standby.older?.hereAt ?? "") })
+    const chosen = from === "here" ? t("standby.takeOverHereDetail", { time: displayReplicaMoment(standby.older?.hereAt ?? "") })
       : from === "replica" ? t("standby.takeOverReplicaDetail") : "";
     if (!await confirmAction({ message: t("standby.takeOverQuestion"),
       detail: waiting || coming || lacks || chosen ? <>{t("standby.takeOverWarning")}
@@ -120,7 +121,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
       const before = code;
       const result = await api.createStandbyCode(session);
       if (mounted.current) {
-        setCode(result.code);
+        setMade(result.code);
         setRemade(Boolean(before));
       }
     } catch (cause) {
@@ -174,14 +175,14 @@ export function StandbySetting({ session, schedule, onSchedule }: {
           </div>
           <div className={dataStyles.summaryRow}>
             <span>{t("standby.followedLabel")}</span>
-            <strong>{standby.followedAt ? t("standby.followedAt", { time: formatMoment(standby.followedAt) }) : t("standby.starting")}</strong>
+            <strong>{standby.followedAt ? t("standby.followedAt", { time: displayReplicaMoment(standby.followedAt) }) : t("standby.starting")}</strong>
           </div>
           {standby.older ? (["here", "replica"] as const).map((from) => {
             const at = from === "here" ? standby.older?.hereAt : standby.older?.replicaAt;
             return (
               <div key={from} className={dataStyles.summaryRow} data-standby-older={from}>
                 <span>{t(from === "here" ? "standby.olderHere" : "standby.olderReplica")}</span>
-                <strong>{t("standby.olderUntil", { time: formatMoment(at ?? "") })}</strong>
+                <strong>{t("standby.olderUntil", { time: displayReplicaMoment(at ?? "") })}</strong>
               </div>
             );
           }) : null}
@@ -196,6 +197,7 @@ export function StandbySetting({ session, schedule, onSchedule }: {
         {standby.lacks ? <ReplicaLacks lacks={standby.lacks} standby /> : null}
         {takesOver ? <p className={styles.settingNote} role="status" data-standby-take-over-waits>{comingWords(standby, t) || t("standby.takeOverSoon")}</p>
           : comingDatabasesWords(standby, t) ? <p className={styles.settingNote} role="status" data-standby-coming-databases>{comingDatabasesWords(standby, t)}</p> : null}
+        {standby.primaryUntold && !standby.takingOver ? <p className={styles.settingNote} role="status" data-standby-primary-untold>{t("standby.primaryUntold")}</p> : null}
         <SettingSwitch title={t("standby.auto")} on={standby.autoTakeover} disabled={busy || standby.takingOver}
           onChange={(on) => void run(() => api.setStandbyAutoTakeover(session, on))} control={{ "data-standby-auto": "" }} />
         <div className={dataStyles.actions}>
@@ -354,16 +356,6 @@ function directRow(direct: string, t: Translate) {
 function formatTime(value: string) {
   // The screen's own way of writing a moment, as everywhere else (lib/displayDate).
   return displayDateTime(value) || value;
-}
-
-// How far the standby has followed is a matter of seconds, as the replica's
-// own state says it (ReplicationSetting): today's to the second, an earlier
-// day's as any moment (2026-12-02: shown to the minute, it couldn't tell a
-// lag of seconds).
-function formatMoment(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toDateString() === new Date().toDateString() ? date.toLocaleTimeString(activeDateLocale()) : formatTime(value);
 }
 
 function standbyMessage(error: unknown, t: Translate) {

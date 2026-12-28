@@ -61,9 +61,9 @@ function destructiveTarget(operation: GraphOperation): {
   return null;
 }
 
-function relatedPropertyOf(operation: GraphOperation | undefined) {
-  const related = operation?.kind === "deleteProperty" ? operation.propertyDeletion.relatedProperty : undefined;
-  return related ? { relatedProperty: related } : {};
+function propertyDeletionOf(operation: GraphOperation | undefined) {
+  const { relatedProperty, undone } = operation?.kind === "deleteProperty" ? operation.propertyDeletion : {};
+  return { ...(relatedProperty ? { relatedProperty } : {}), ...(undone ? { undone } : {}) };
 }
 
 function databaseMutationPath(template: string, pageId: string, jobId = "") {
@@ -172,8 +172,8 @@ export function createDatabaseMutationApi(request: JsonRequest) {
             .replace("{propertyId}", encodeURIComponent(target.id)),
           {
             method: databaseDataSourceOperations.trashProperty.method,
-            // A two-way relation's other side goes along or keeps its values, as chosen.
-            body: JSON.stringify({ requestId: input.mutationId, ...relatedPropertyOf(input.operations[0]) }),
+            // A two-way relation's other side goes along or keeps its values, as chosen; one whose making is undone says so.
+            body: JSON.stringify({ requestId: input.mutationId, ...propertyDeletionOf(input.operations[0]) }),
             signal,
           },
           session,

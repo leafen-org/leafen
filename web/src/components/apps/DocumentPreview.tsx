@@ -13,6 +13,7 @@ import { X } from "@/icons/leafen";
 import { blockAnchor } from "@/lib/blockAddress";
 import { pageHref } from "@/lib/navigation";
 import { pushRoute } from "@/lib/router";
+import { randomUUID } from "@/lib/browserCrypto";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { focusForLastPress, openerOf } from "@/lib/lastPress";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
@@ -22,6 +23,8 @@ import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import type { EngineInfo } from "../../../../shared-web/src/engineWire.generated";
 import { fileComing, useFileComing } from "../../../../shared-web/src/filesComing";
+import { frameLinks } from "../../../../shared-web/src/frameLinks";
+import { LEADS_OUT } from "../../../../shared-web/src/linkOut";
 import { readShownText } from "../../../../shared-web/src/readText";
 import { fetchSignedIn } from "../../../../shared-web/src/signedInRequests";
 import styles from "./AppFileOpener.module.css";
@@ -275,6 +278,9 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
     sealedTitle: t("file.sealedTitle"), sealedBody: t("file.sealedBody"), sealedWrong: t("file.sealedWrong"),
     sealedPassword: t("file.sealedPassword"), sealedOpen: t("file.sealedOpen"),
     unreadable: t("file.previewSheetUnreadable"), unreadableWhy: t("file.previewSheetUnreadableWhy"), noSlides: t("file.previewNoSlides"),
+    unseenHere: t("file.previewUnseenHere"), unseenCharts: t("file.previewUnseenCharts"), unseenPictures: t("file.previewUnseenPictures"),
+    unseenShapes: t("file.previewUnseenShapes"), unseenSlicers: t("file.previewUnseenSlicers"), unseenControls: t("file.previewUnseenControls"),
+    unseenObjects: t("file.previewUnseenObjects"), unseenRules: t("file.previewUnseenRules"), chartSeries: t("file.previewChartSeries"),
   };
   const heard = useRef(onFrameMessage);
   heard.current = onFrameMessage;
@@ -306,11 +312,12 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
     setFailed(false);
     const reading = kind === "csv" ? reader.current().then(csvInMarkedUTF8) : reader.current();
     reading.catch(() => { if (live) setFailed("failed"); });
+    const links = frameLinks(() => frame.current, i18n.language);
     const answer = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow || typeof event.data?.type !== "string") return;
+      if (event.source !== frame.current?.contentWindow || typeof event.data?.type !== "string" || links.hear(event.data)) return;
       if (event.data.type === "leafen:document-preview:failed") setFailed("failed");
       if (event.data.type === "leafen:document-preview:shut") setFailed("shut");
-      if (event.data.type === "leafen:document-preview:escape") escaped.current?.();
+      if (event.data.type === "leafen:document-preview:escape" && !links.escape()) escaped.current?.();
       if (event.data.type === "leafen:document-preview:shown" && sheetZoomNow.current !== undefined && sheetZoomNow.current !== 100) {
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet-zoom", to: sheetZoomNow.current }, "*");
       }
@@ -321,11 +328,11 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
       void Promise.all([reading, fonts]).then(([data, fontsAt]) => {
         if (!live) return;
         frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview", ext: kind, data, language: i18n.language, words: words.current,
-          theme: theme(), name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt }, "*", [data]);
+          theme: theme(), name: named.current, present: presenting.current, embed: embedding.current, fonts: fontsAt, links: LEADS_OUT }, "*", [data]);
       }, () => undefined);
     };
     window.addEventListener("message", answer);
-    return () => { live = false; window.removeEventListener("message", answer); };
+    return () => { live = false; links.stop(); window.removeEventListener("message", answer); };
   }, [kind, i18n.language]);
   // One that will not draw keeps the frame's size (a block's document embed, ManagedEmbedBlock), and says so
   // as its kind's engine does: a plain-table sheet's embed a card
@@ -360,6 +367,8 @@ export function AddFileToPageButton({ short = false, pageId, blockId = "", comme
   const product = useProductPages();
   const button = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
+  // The request that adds it to each page, the same till it is answered: sent again, it adds nothing more.
+  const requests = useRef(new Map<string, string>());
   const session = product?.session;
   if (!session || !product) return null;
   return <>
@@ -375,8 +384,11 @@ export function AddFileToPageButton({ short = false, pageId, blockId = "", comme
       onChooseDestination={async (destinationPageId) => {
         const at = commentFile ? `comments/${encodeURIComponent(commentFile.commentId)}/attachments/${encodeURIComponent(commentFile.fileId)}`
           : `blocks/${encodeURIComponent(blockId)}`;
+        const requestId = requests.current.get(destinationPageId) ?? randomUUID();
+        requests.current.set(destinationPageId, requestId);
         const added = afterPageMade(destinationPageId).then(() => request<{ pageId: string; blockId: string }>(
-          `/pages/${encodeURIComponent(pageId)}/${at}/add-to-page`, { method: "POST", body: JSON.stringify({ destinationPageId }) }, session));
+          `/pages/${encodeURIComponent(pageId)}/${at}/add-to-page`, { method: "POST", body: JSON.stringify({ destinationPageId, requestId }) }, session));
+        void added.then(() => requests.current.delete(destinationPageId), () => undefined);
         return () => void Promise.resolve(onLeave()).then((left) => added.then((result) => {
           // A window that stayed open, with changes the person keeps, says it was added instead.
           if (!left) { product.onStatus?.(t("file.previewAdded"), "success"); return; }

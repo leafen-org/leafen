@@ -302,6 +302,7 @@ func (service *Service) adminDoors(response http.ResponseWriter, request *http.R
 func (service *Service) setDoor(ctx context.Context, app *installed, door string, open bool, by string) (*installed, error) {
 	service.installing.Lock()
 	defer service.installing.Unlock()
+	gives := service.watchPeopleGive(ctx, app.manifest.ID)
 	next, err := service.change(app.manifest.Slug, func(now *installed) (*installed, error) {
 		if now == nil || now.digest != app.digest {
 			return nil, errOtherwise
@@ -314,12 +315,17 @@ func (service *Service) setDoor(ctx context.Context, app *installed, door string
 		}
 		changed := *now
 		changed.opened, changed.manifest = is, is.lets(now.whole)
-		return &changed, keepOpened(ctx, service.db, now.whole.ID, is, by)
+		if err := keepOpened(ctx, service.db, now.whole.ID, is, by); err != nil || !asksPeopleAnew(now, &changed) {
+			return &changed, err
+		}
+		// Opening the part it asks people by lets them answer, as its review does.
+		return &changed, letPeopleGive(ctx, service.db, now.whole.ID, nil, by)
 	})
 	if err != nil {
 		return nil, err
 	}
 	service.notedDoor(ctx, by, door, app, next)
+	gives(next, by)
 	service.doorsChanged(ctx, next)
 	service.doorsAnswered(context.WithoutCancel(ctx), next, by)
 	return next, nil

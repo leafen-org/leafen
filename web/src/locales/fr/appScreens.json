@@ -333,6 +333,10 @@
       "lossCanvasWhy": "Conservé en fichiers",
       "lossExcalidraw": "Dessins Excalidraw",
       "lossExcalidrawWhy": "Conservé en fichiers",
+      "lossCellFiles": "Images et fichiers dans les cellules de tableau",
+      "lossCellFilesWhy": "Placés juste après le tableau",
+      "lossTitleFiles": "Images et fichiers dans le titre d’un encadré",
+      "lossTitleFilesWhy": "Placés en haut à l’intérieur de l’encadré",
       "lossKept": "Fichiers que Leafen ne conserve pas (SVG, HTML, fichiers vides)",
       "lossKeptWhy": "Non déplacé"
     },
@@ -385,6 +389,7 @@
   },
   "hwp-viewer": {
     "loading": "Ouverture du document…",
+    "opening": "Ouverture de l’éditeur… Ce que vous saisissez est ajouté dès qu’il est ouvert.",
     "failed": "Impossible d’ouvrir ce document.",
     "none": "Appuyez sur un fichier HWP ou HWPX dans une page pour l’ouvrir ici.",
     "page": "Page {{at}} sur {{of}}",
@@ -396,6 +401,7 @@
     "notSavedNotice": "Impossible d’enregistrer le fichier. Réessayez.",
     "printFailed": "Impossible d’imprimer. Réessayez.",
     "downloadFailed": "Impossible de télécharger le fichier. Réessayez.",
+    "linkNowhere": "Ce lien ne mène ni à une page web ni à une adresse e-mail : il ne peut donc pas être ouvert ici.",
     "savedAsHwpx": "Ce fichier HWP n’a pas pu être réécrit dans son intégralité, il a donc été enregistré au format HWPX.",
     "noEditor": "L’éditeur n’a pas pu démarrer ici, le document s’affiche donc en lecture seule.",
     "touch": "Affiché d’abord en lecture seule sur un écran tactile.",
@@ -415,7 +421,11 @@
       "open": "Ouvrir",
       "unknown": "Les fichiers Hangul protégés de cette façon ne peuvent pas encore être ouverts ici. Retirez le mot de passe dans Hancom Office, enregistrez le fichier et joignez-le à nouveau.",
       "distribution": "Ce fichier .hwpx a été enregistré pour distribution : impossible de l’ouvrir ici. Téléchargez-le et ouvrez-le dans Hancom Office.",
-      "short": "Ce fichier est ouvert en lecture seule : il ne peut pas être enregistré à nouveau avec son mot de passe, qui compte moins de cinq caractères."
+      "short": "Ce fichier est ouvert en lecture seule : il ne peut pas être enregistré à nouveau avec son mot de passe, qui compte moins de cinq caractères.",
+      "leftOff": "Le fichier sera enregistré sans son mot de passe",
+      "leftOffWhat": "Ce format ne peut pas être verrouillé par un mot de passe : toute personne disposant du fichier enregistré pourra l’ouvrir.",
+      "cancel": "Annuler",
+      "download": "Télécharger"
     }
   },
   "import-toolbox": {
@@ -430,7 +440,7 @@
       "item4": "Outils Markdown — un coffre Obsidian, ou les exportations Markdown de Bear, Joplin, Craft, Roam et d’autres"
     },
     "markdownPick": "Charger une exportation Markdown (.zip)",
-    "markdownLead": "Pour un coffre Obsidian, compressez le dossier du coffre en ZIP et sélectionnez-le. Pour les autres outils, exportez vos notes en Markdown (Bear : Exporter les notes › Markdown ou TextBundle ; Joplin : Exporter › MD ; Craft : Exporter › Markdown ; Roam : Tout exporter › Markdown), compressez le dossier en ZIP et sélectionnez-le.",
+    "markdownLead": "Pour un coffre Obsidian, compressez le dossier du coffre en ZIP et sélectionnez-le. Pour les autres outils, exportez vos notes en Markdown (Bear : Exporter les notes → Markdown ou TextBundle ; Joplin : Exporter → MD ; Craft : Exporter → Markdown ; Roam : Tout exporter → Markdown), compressez le dossier en ZIP et sélectionnez-le.",
     "markdownReading": "Lecture des notes… {{done}} sur {{total}}",
     "markdownAgain": "Cette exportation a déjà été déplacée ici : seules les modifications apportées depuis seront importées.",
     "obsidianAgain": "Ce coffre a déjà été déplacé ici : seule la partie modifiée depuis est importée.",
@@ -475,7 +485,7 @@
       "lossTagsWhy": "Conservées en texte, pas en sélection multiple"
     },
     "siyuanPick": "Charger des carnets de notes SiYuan (.zip)",
-    "siyuanLead": "Compressez au format ZIP le dossier data de l’espace de travail (SiYuan › Paramètres › À propos indique où il se trouve), ou choisissez Exporter › SiYuan .sy.zip dans un carnet de notes. Chaque carnet devient une page, avec ses documents en dessous.",
+    "siyuanLead": "Compressez au format ZIP le dossier data de l’espace de travail (SiYuan → Paramètres → À propos indique où il se trouve), ou choisissez Exporter → SiYuan .sy.zip dans un carnet de notes. Chaque carnet devient une page, avec ses documents en dessous.",
     "siyuanReading": "Lecture des documents… {{done}} sur {{total}}",
     "siyuanAgain": "Ces carnets de notes ont déjà été déplacés ici : seul ce qui a changé depuis est importé.",
     "noSiyuan": "Aucun document SiYuan (.sy) dans ce ZIP.",
@@ -491,7 +501,7 @@
     "evernoteChosen_one": "{{count}} fichier",
     "evernoteChosen_many": "{{count}} fichiers",
     "evernoteChosen_other": "{{count}} fichiers",
-    "evernoteLead": "Dans Evernote : ⋯ du carnet de notes › Exporter le carnet… › ENEX. Choisissez les fichiers de plusieurs carnets à la fois, ou un ZIP de ceux-ci. Chaque carnet devient une base de données.",
+    "evernoteLead": "Dans Evernote : ⋯ du carnet de notes → Exporter le carnet… → ENEX. Choisissez les fichiers de plusieurs carnets à la fois, ou un ZIP de ceux-ci. Chaque carnet devient une base de données.",
     "evernoteReading": "Lecture des notes… {{done}}",
     "evernoteAgain": "Vous avez déjà déplacé des carnets depuis Evernote : ces carnets de notes reprennent cette migration.",
     "noEnex": "Aucun fichier ENEX parmi ceux-ci.",
@@ -518,7 +528,7 @@
     "loadingSpaces": "Lecture des espaces du site…",
     "noSpaces": "Ce compte ne peut lire aucun espace sur le site.",
     "spaceLine": "{{name}} ({{key}})",
-    "apiLead": "Créez un jeton d’API sur id.atlassian.com › Sécurité › Jetons d’API — un jeton à portée limitée qui peut lire Confluence fonctionne aussi. Les pages, leur arborescence, les pièces jointes et les commentaires sont transférés.",
+    "apiLead": "Créez un jeton d’API sur id.atlassian.com → Sécurité → Jetons d’API — un jeton à portée limitée qui peut lire Confluence fonctionne aussi. Les pages, leur arborescence, les pièces jointes et les commentaires sont transférés.",
     "siteMissing": "Saisissez d’abord l’adresse du site.",
     "authFailed": "Confluence n’a pas accepté l’e-mail et le jeton d’API.",
     "siteFailed": "Impossible d’atteindre ce site Confluence.",
@@ -528,7 +538,7 @@
     "pick": "Charger l’exportation Confluence (.zip)",
     "choose": "Choisir un fichier",
     "chosen": "{{name}} · {{size}}",
-    "confluenceLead": "Dans Confluence : Paramètres de l’espace › Exporter l’espace › HTML. Les articles de blog et les commentaires ne figurent pas dans cette exportation.",
+    "confluenceLead": "Dans Confluence : Paramètres de l’espace → Exporter l’espace → HTML. Les articles de blog et les commentaires ne figurent pas dans cette exportation.",
     "go": "Importer",
     "reading_one": "Lecture de l’exportation… {{done}} sur {{count}} page",
     "reading_many": "Lecture de l’exportation… {{done}} sur {{count}} pages",
@@ -568,8 +578,12 @@
     "lossMissingFileWhy": "L’exportation ne les a pas incluses",
     "lossOutsideImage": "Images d’autres sites",
     "lossOutsideImageWhy": "Conservées comme signets vers leur adresse",
-    "lossCellBlocks": "Images, listes et code dans les cellules de tableau",
-    "lossCellBlocksWhy": "Les cellules ne conservent que leur texte",
+    "lossCellBlocks": "Listes, code et tableaux dans les cellules de tableau",
+    "lossCellBlocksWhy": "Listes et code conservés comme texte de la cellule, tableaux placés juste après",
+    "lossCellFiles": "Images et fichiers dans les cellules de tableau",
+    "lossCellFilesWhy": "Placés juste après le tableau",
+    "lossTitleFiles": "Images et fichiers dans le titre d’un encadré",
+    "lossTitleFilesWhy": "Placés en haut à l’intérieur de l’encadré",
     "lossOtherPage": "Liens vers des pages hors de l’espace",
     "lossOtherPageWhy": "Conservés en texte",
     "lossResolvedComments": "Commentaires résolus",
@@ -668,7 +682,7 @@
   },
   "office-editor": {
     "loading": "Ouverture du document…",
-    "opening": "Ouverture de l’éditeur… Lecture seule en attendant.",
+    "opening": "Ouverture de l’éditeur… Ce que vous saisissez est ajouté dès qu’il est ouvert.",
     "failed": "Impossible d’ouvrir ce document.",
     "none": "Appuyez sur un fichier docx, xlsx ou pptx sur une page pour l’ouvrir ici.",
     "reading": "Lecture seule",
@@ -687,6 +701,7 @@
     "downloadFailed": "Impossible de télécharger",
     "undo": "Annuler",
     "redo": "Rétablir",
+    "font": "Police",
     "openElsewhere": "Les autres fichiers s’ouvrent depuis leur page : cette fenêtre ne modifie que le fichier ouvert ici.",
     "pressWhere": "L’endroit où vous avez appuyé est introuvable. Appuyez là où vous voulez écrire.",
     "newElsewhere": "Les nouveaux documents se créent dans Bibliothèque → Documents de Leafen, avec « Nouveau document » : cette fenêtre ne modifie que le fichier que vous avez ouvert ici.",
@@ -704,12 +719,62 @@
     "sealedWrong": "Ce mot de passe n’est pas correct. Réessayez.",
     "sealedPassword": "Mot de passe",
     "sealedOpen": "Ouvrir",
-    "sealedUnknown": "Les fichiers protégés de cette façon ne peuvent pas encore être ouverts ici. Retirez le mot de passe dans Word, Excel ou PowerPoint, enregistrez le fichier et joignez-le à nouveau."
+    "sealedUnknown": "Les fichiers protégés de cette façon ne peuvent pas encore être ouverts ici. Retirez le mot de passe dans Word, Excel ou PowerPoint, enregistrez le fichier et joignez-le à nouveau.",
+    "sealedLeftOff": "Le fichier sera enregistré sans son mot de passe",
+    "sealedLeftOffWhat": "Ce format ne peut pas être verrouillé par un mot de passe : toute personne disposant du fichier enregistré pourra l’ouvrir.",
+    "sealedCancel": "Annuler",
+    "sealedDownload": "Télécharger",
+    "refuses": {
+      "other": "Impossible de faire cela ici.",
+      "protected": "Cette feuille est protégée, elle ne peut donc pas être modifiée.",
+      "workbook": "Les feuilles de ce fichier sont protégées : impossible d’en ajouter, d’en déplacer ou d’en renommer.",
+      "array": "Vous ne pouvez pas modifier une partie du résultat d’une formule matricielle. Sélectionnez la matrice entière pour la modifier.",
+      "arrayInTable": "Un tableau ne peut pas contenir de formule matricielle qui remplit plusieurs cellules.",
+      "name": "Ce nom ou cette adresse de cellule n’est pas valide.",
+      "nameTaken": "Ce nom est déjà utilisé. Saisissez-en un autre.",
+      "cutSize": "Les cellules coupées et la plage de collage n’ont pas la même taille. Sélectionnez une seule cellule ou une plage de même taille.",
+      "cutHidden": "Impossible de coller des cellules coupées dans des lignes masquées par un filtre.",
+      "cutInside": "Impossible d’insérer des lignes ou des colonnes coupées à l’intérieur d’elles-mêmes.",
+      "merged": "Cette action n’est possible que si toutes les cellules fusionnées ont la même taille.",
+      "pushedOff": "Cela repousserait des cellules contenant des données en dehors de la feuille.",
+      "tableShift": "Cela décalerait les cellules d’un tableau de cette feuille.",
+      "several": "Cette action ne fonctionne pas avec plusieurs plages sélectionnées.",
+      "tooLarge": "La plage est trop grande pour être remplie.",
+      "longFormula": "La formule est trop longue.",
+      "unchecked": "Seule l’orthographe anglaise est vérifiée ici. Les textes dans d’autres langues n’ont pas été vérifiés."
+    },
+    "unlike": {
+      "gone": "L’enregistrement laisse de côté ce que cet éditeur ne prend pas en charge : {{things}}.",
+      "some": "Ce fichier utilise des fonctionnalités que cet éditeur ne prend pas en charge, si bien que l’enregistrement peut en omettre une partie.",
+      "kept": "Ces éléments ne fonctionnent pas dans cet éditeur mais restent dans le fichier : {{things}}.",
+      "things": {
+        "slicers": "segments",
+        "timelines": "chronologies",
+        "model": "modèle de données et connexions de données",
+        "formatting": "une partie de la mise en forme conditionnelle",
+        "pivots": "certains tableaux croisés dynamiques (leurs valeurs sont conservées)",
+        "macros": "macros",
+        "controls": "contrôles de formulaire et objets incorporés",
+        "headerPictures": "images dans les en-têtes et pieds de page",
+        "links": "liens vers d’autres fichiers",
+        "sheets": "certaines feuilles",
+        "charts": "certains graphiques",
+        "objects": "objets tels que des formes groupées et SmartArt",
+        "formulas": "certaines formules (leurs valeurs sont conservées)",
+        "values": "valeurs de cellules qui n’ont pas pu être lues",
+        "other": "autres fonctionnalités"
+      }
+    }
   },
   "outsideAddress": {
     "administrator": "Activez Tailscale (adresse publique gratuite) dans Administration du serveur → Accès depuis l’extérieur : Leafen obtient une adresse https, et l’adresse actuelle est remplacée par celle-ci.",
     "member": "Une fois qu’un administrateur du serveur a activé Administration du serveur → Accès depuis l’extérieur, Leafen dispose d’une adresse https et l’adresse actuelle est remplacée par celle-ci. Demandez-lui de le faire.",
     "turnOn": "Activer l’accès externe"
+  },
+  "typedAhead": {
+    "notYet": "Ouverture de l’éditeur… Vous pourrez coller dès qu’il sera ouvert.",
+    "where": "L’endroit où insérer « {{words}} » n’est pas clair. Appuyez où vous le souhaitez : le texte y sera inséré.",
+    "field": "Texte à insérer à l’ouverture de l’éditeur"
   },
   "unopened": {
     "damaged": {
@@ -718,7 +783,8 @@
       "pptx": "Le fichier est endommagé ou n’est pas une présentation PowerPoint.",
       "hangul": "Le fichier est endommagé ou n’est pas un document Hangul."
     },
-    "next": "Téléchargez-le pour l’ouvrir avec une autre application."
+    "next": "Téléchargez-le pour l’ouvrir avec une autre application.",
+    "partly": "Une partie du fichier est endommagée : il s’affiche en lecture seule. La partie endommagée peut ne pas s’afficher."
   },
   "appFailure": {
     "codes": {

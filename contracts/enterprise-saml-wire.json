@@ -244,9 +244,39 @@
         { "goName": "ExternalID", "jsonName": "externalId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "SyncedAt", "jsonName": "syncedAt", "goType": "int64", "tsType": "number" },
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
-        { "goName": "Members", "jsonName": "members", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]", "optional": true },
+        { "goName": "Members", "jsonName": "members", "goType": "[]companyGroupMemberResponse", "tsType": "CompanyGroupMember[]", "optional": true },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "AddedGuests", "jsonName": "addedGuests", "goType": "[]companyGroupMemberResponse", "tsType": "CompanyGroupMember[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "companyGroupMemberResponse",
+      "tsName": "CompanyGroupMember",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "companyGroupCandidateResponse",
+      "tsName": "CompanyGroupCandidate",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
+        { "goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Listed", "jsonName": "listed", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "companyGroupCandidatesResponse",
+      "tsName": "CompanyGroupCandidates",
+      "fields": [
+        { "goName": "People", "jsonName": "people", "goType": "[]companyGroupCandidateResponse", "tsType": "CompanyGroupCandidate[]" },
+        { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {

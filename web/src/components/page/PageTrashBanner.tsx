@@ -14,7 +14,7 @@ import { DatabaseRowTrashBanner, trashHoldShown } from "../database/DatabaseRowT
 import { confirmAction } from "../ConfirmActionDialog";
 import { asPartOfStep } from "../editor/pageUndo";
 import { errorField } from "@/lib/errorField";
-import { restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
+import { deleteClosedFor, restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
 import { pageLookup } from "@/lib/pageIndex";
 import { useShowPageInTrash } from "@/lib/pageShownInTrash";
 
@@ -33,7 +33,7 @@ export function PageTrashBanner({
   session,
   onPageMetadataChange,
   onPageDeleted,
-  canDeleteForever,
+  canDeleteForever: deletesForever,
 }: {
   page: Page;
   /** The reader's pages, which say whether its parent is in the trash too. */
@@ -55,6 +55,8 @@ export function PageTrashBanner({
   useShowPageInTrash(page.id); // What it couldn't send is asked a while before it is let go (refusedTextLetGo.ts).
 
   const nested = trashRoot.id !== page.id;
+  // The server keeps this page from those it takes more of (deleteClosed): dim with why before the press.
+  const canDeleteForever = deletesForever && !deleteClosedFor(page, trashRoot);
   const toPrivate = nested || restoresToPrivatePages(page, pageLookup(pages ?? []));
   // One a legal hold keeps says so before the press (deleting it is refused).
   const held = useTrashLegalHoldAnswer(session, page.workspaceId, true, trashRoot.trashedAt, { pageIds: [page.id] });

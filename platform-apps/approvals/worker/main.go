@@ -387,7 +387,7 @@ func remind() int32 {
 		for _, item := range waiting {
 			names = append(names, item.RequesterName+": "+short(item.Title, 60))
 		}
-		_ = tell("", title, strings.Join(names, " · "), "waiting")
+		_, _ = noticeSelf(title, strings.Join(names, " · "), "waiting")
 	}
 	stuck, err := untoldStuck(me)
 	if err != nil {
@@ -408,9 +408,9 @@ func remind() int32 {
 		switch len(titles) {
 		case 0:
 		case 1:
-			_ = tell("", fmt.Sprintf(saidStuck.in(language), approver.ApproverName), fmt.Sprintf(saidWithdraw.in(language), short(titles[0], 120)), "mine")
+			_, _ = noticeSelf(fmt.Sprintf(saidStuck.in(language), approver.ApproverName), fmt.Sprintf(saidWithdraw.in(language), short(titles[0], 120)), "mine")
 		default:
-			_ = tell("", fmt.Sprintf(saidStuckAll.in(language), approver.ApproverName, len(titles)),
+			_, _ = noticeSelf(fmt.Sprintf(saidStuckAll.in(language), approver.ApproverName, len(titles)),
 				fmt.Sprintf(saidWithdrawAll.in(language), short(strings.Join(titles, ", "), 240)), "mine")
 		}
 	}

@@ -22,7 +22,7 @@ func (r *durableJobRunner) commitNotionDiscoveryWithPage(
 	sources []stagedNotionSource,
 	pageAdvance *notionImportPageDiscoveryAdvance,
 ) error {
-	return r.commitNotionDiscoveryTakingOver(job, payload, sources, pageAdvance, nil)
+	return r.commitNotionDiscoveryTakingOver(job, payload, sources, pageAdvance)
 }
 
 // notionImportSourceTakeover turns a staged source into another, which
@@ -32,14 +32,14 @@ type notionImportSourceTakeover struct {
 	source   stagedNotionSource
 }
 
-// commitNotionDiscoveryTakingOver stages sources once a staged source, when
-// one is given, has become another in its place.
+// commitNotionDiscoveryTakingOver stages sources once the staged sources
+// given have each become another in its place.
 func (r *durableJobRunner) commitNotionDiscoveryTakingOver(
 	job storedJob,
 	payload notionImportJobPayload,
 	sources []stagedNotionSource,
 	pageAdvance *notionImportPageDiscoveryAdvance,
-	takeover *notionImportSourceTakeover,
+	takeovers ...*notionImportSourceTakeover,
 ) error {
 	// What a move's run read shows in Leafen's import window (notion_migration_live.go).
 	for index := len(sources) - 1; index >= 0 && payload.MigrationID != ""; index-- {
@@ -61,7 +61,10 @@ func (r *durableJobRunner) commitNotionDiscoveryTakingOver(
 			return err
 		}
 		now := time.Now().UTC()
-		if takeover != nil {
+		for _, takeover := range takeovers {
+			if takeover == nil {
+				continue
+			}
 			if _, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_notion_import_sources}}
 				SET [[source_id]] = {:newSourceId}, [[kind]] = {:kind}, [[parent_source_id]] = {:parentSourceId},
@@ -122,6 +125,11 @@ func storeNotionDiscoverySources(app core.App, jobID string, sources []stagedNot
 	// (notion_import_listed_places.go).
 	sources, err := placeNotionImportListings(app, jobID, sources)
 	if err != nil {
+		return 0, err
+	}
+	// The line left where Notion didn't give something is said as it is
+	// staged (notion_import_not_given.go).
+	if err := sayNotionImportNotGiven(app, jobID, sources); err != nil {
 		return 0, err
 	}
 	encodedSources, err := json.Marshal(sources)

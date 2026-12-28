@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
+import { downloadLink } from "@/lib/linkDownload";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { CollapseIcon, DownloadCircleIcon, type GlyphFrame, ZoomInIcon, ZoomOutIcon } from "@/icons/leafen";
 import styles from "./ImagePreviewDialog.module.css";
@@ -47,6 +47,7 @@ export function ImagePreviewDialog({
   steps,
   picture,
   shape,
+  failure,
   onClose,
   onDownload,
 }: {
@@ -88,6 +89,8 @@ export function ImagePreviewDialog({
   picture?: ReactNode;
   /** The room's shape (width over height) where it isn't the picture's own, as a diagram's, which has room about it. */
   shape?: number;
+  /** Said in a box of its own in place of a picture that isn't to be had, with nothing to zoom or download. */
+  failure?: ReactNode;
   onClose: () => void;
   onOpen?: () => void;
   onDownload?: () => void;
@@ -154,6 +157,7 @@ export function ImagePreviewDialog({
   // over the zoom less the shift is held, and whatever the hold (heldShift) keeps off moves that place, so a drag
   // back moves it at once. No ease while it is held down.
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
+  const pressBegunHere = useRef(false);
   const dragFrom = useRef<PictureShift | null>(null);
   const [held, setHeld] = useState(false);
   function shiftTo(asked: PictureShift) {
@@ -230,12 +234,20 @@ export function ImagePreviewDialog({
     showControls();
   }
 
-  // The keys + and = zoom in, - and _ out, and a wheel over the view zooms or moves the picture (wheelZoomBy), the page under it staying still.
+  // The keys + and = zoom in, - and _ out, Space closes the view as it opens it from the page (held down, it does so
+  // once), and a wheel over the view zooms or moves the picture (wheelZoomBy), the page under it staying still.
+  const closeNow = useRef(onClose);
+  closeNow.current = onClose;
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented || imeComposing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target && (target.isContentEditable || target.closest("input, textarea, select"))) return;
+      if (event.key === " " && !event.shiftKey) {
+        event.preventDefault();
+        if (!event.repeat) closeNow.current();
+        return;
+      }
       const step = event.key === "+" || event.key === "=" ? zoomedIn : event.key === "-" || event.key === "_" ? zoomedOut : null;
       if (!step) return;
       event.preventDefault();
@@ -325,6 +337,13 @@ export function ImagePreviewDialog({
         if (phone) swipeFrom.current = { x: event.clientX, y: event.clientY };
       }}
       onPointerUp={(event) => { if (phone) swiped(event.clientX, event.clientY); }}
+      // The second of two quick presses whose first opened the view does nothing in it.
+      onClickCapture={(event) => {
+        if (event.detail <= 1) pressBegunHere.current = true;
+        if (pressBegunHere.current) return;
+        pressedAt.current = null;
+        event.stopPropagation();
+      }}
       onMouseDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
@@ -341,8 +360,8 @@ export function ImagePreviewDialog({
       {phone ? <ImagePreviewPhoneBars
         title={steps && stepping ? steps.placeNote(steps.at + 1, steps.count) : t("image.place", { position: 1, count: 1 })}
         closeLabel={closeLabel} shareLabel={t("image.share")} downloadLabel={downloadLabel} onClose={onClose}
-        onShare={canSharePictures() && src ? () => { void sharePicture(src, alt); } : undefined}
-        onDownload={downloads ? onDownload ?? (() => { void triggerBrowserLinkDownload(src, alt); }) : undefined} /> : (
+        onShare={canSharePictures() && src && !failure ? () => { void sharePicture(src, alt); } : undefined}
+        onDownload={downloads && !failure ? onDownload ?? (() => { void downloadLink(src, alt); }) : undefined} /> : (
       <div className={styles.bars} data-shown={controlsShown ? "true" : undefined} data-steps={stepping || undefined}>
       {steps && stepping ? <ImagePreviewSteps steps={steps} /> : null}
       <div
@@ -352,56 +371,58 @@ export function ImagePreviewDialog({
         data-attachment-image-preview-actions
         data-image-preview-toolbar
       >
-        <button
-          type="button"
-          className={styles.control}
-          aria-label={zoomOutLabel}
-          data-image-preview-control="zoom-out"
-          disabled={zoom <= minimumZoom}
-          onClick={() => zoomTo(zoomedOut(zoom))}
-        >
-          <ZoomOutIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
-        </button>
-        {typedZoom === null ? (
-          <button type="button" className={`${styles.control} ${styles.zoom}`} aria-label={zoomLevelLabel}
-            data-image-preview-control="zoom-level" onClick={() => typeZoom(String(shownZoom))}>
-            {shownZoom}%
+        {failure ? null : <>
+          <button
+            type="button"
+            className={styles.control}
+            aria-label={zoomOutLabel}
+            data-image-preview-control="zoom-out"
+            disabled={zoom <= minimumZoom}
+            onClick={() => zoomTo(zoomedOut(zoom))}
+          >
+            <ZoomOutIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
           </button>
-        ) : (
-          <span className={styles.zoomField} data-image-preview-control="zoom-level">
-            <input ref={zoomField} className={styles.zoomInput} value={typedZoom} aria-label={zoomLevelLabel} spellCheck={false}
-              onChange={(event) => typeZoom(event.currentTarget.value)}
-              onBlur={() => closeZoomField(true)}
-              onKeyDown={(event) => {
-                if (imeComposing(event) || (!fieldEnter(event) && event.key !== "Escape")) return;
-                // Escape shuts the field alone, the view staying open (the overlay leaves a prevented key).
-                event.preventDefault();
-                closeZoomField(fieldEnter(event));
-                // The focus goes to the view itself, so a key typed next lands nowhere (the page's body).
-                backdropRef.current?.focus();
-              }} />
-            <span aria-hidden="true">%</span>
-          </span>
-        )}
-        <button
-          type="button"
-          className={styles.control}
-          aria-label={zoomInLabel}
-          data-image-preview-control="zoom-in"
-          disabled={zoom >= maximumZoom}
-          onClick={() => zoomTo(zoomedIn(zoom))}
-        >
-          <ZoomInIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
-        </button>
-        {downloads ? <>
+          {typedZoom === null ? (
+            <button type="button" className={`${styles.control} ${styles.zoom}`} aria-label={zoomLevelLabel}
+              data-image-preview-control="zoom-level" onClick={() => typeZoom(String(shownZoom))}>
+              {shownZoom}%
+            </button>
+          ) : (
+            <span className={styles.zoomField} data-image-preview-control="zoom-level">
+              <input ref={zoomField} className={styles.zoomInput} value={typedZoom} aria-label={zoomLevelLabel} spellCheck={false}
+                onChange={(event) => typeZoom(event.currentTarget.value)}
+                onBlur={() => closeZoomField(true)}
+                onKeyDown={(event) => {
+                  if (imeComposing(event) || (!fieldEnter(event) && event.key !== "Escape")) return;
+                  // Escape shuts the field alone, the view staying open (the overlay leaves a prevented key).
+                  event.preventDefault();
+                  closeZoomField(fieldEnter(event));
+                  // The focus goes to the view itself, so a key typed next lands nowhere (the page's body).
+                  backdropRef.current?.focus();
+                }} />
+              <span aria-hidden="true">%</span>
+            </span>
+          )}
+          <button
+            type="button"
+            className={styles.control}
+            aria-label={zoomInLabel}
+            data-image-preview-control="zoom-in"
+            disabled={zoom >= maximumZoom}
+            onClick={() => zoomTo(zoomedIn(zoom))}
+          >
+            <ZoomInIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
+          </button>
+          {downloads ? <>
+            <span className={styles.separator} aria-hidden="true" />
+            {/* Saved the one way downloads go (lib/browserFileDownload): an app's
+                window, which a bare download link leaves doing nothing, saves it too. */}
+            <button type="button" className={styles.control} aria-label={downloadLabel} title={downloadText}
+              data-image-preview-control="download" onClick={onDownload ?? (() => { void downloadLink(src, alt); })}>
+              <DownloadCircleIcon size="regular" frame={DOWNLOAD_MARK} aria-hidden="true" /></button>
+          </> : null}
           <span className={styles.separator} aria-hidden="true" />
-          {/* Saved the one way downloads go (lib/browserFileDownload): an app's
-              window, which a bare download link leaves doing nothing, saves it too. */}
-          <button type="button" className={styles.control} aria-label={downloadLabel} title={downloadText}
-            data-image-preview-control="download" onClick={onDownload ?? (() => { void triggerBrowserLinkDownload(src, alt); })}>
-            <DownloadCircleIcon size="regular" frame={DOWNLOAD_MARK} aria-hidden="true" /></button>
-        </> : null}
-        <span className={styles.separator} aria-hidden="true" />
+        </>}
         {/* The way out is the last control, with no ×. Its tip is "닫기" and its key,
             half white. */}
         <button type="button" className={styles.control} aria-label={closeLabel} title={t("common.close")}
@@ -419,7 +440,7 @@ export function ImagePreviewDialog({
           does: zoom-in at 100% and under, zoom-out over it. A pointer shortcut: the zoom buttons are the
           keyboard's way. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
-      {src || picture ? <div
+      {failure ? <div className={styles.failure}>{failure}</div> : src || picture ? <div
         ref={pictureRef}
         className={styles.picture}
         data-image-preview-picture

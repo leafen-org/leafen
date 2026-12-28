@@ -58,11 +58,14 @@ var manageWords = map[string]map[string]string{
 		"stays":      "Its data stays until it’s deleted", "gone": "Everything it kept is deleted", "catalog": "From the list %s",
 		"newer": "Not its newest: version %s needs Leafen %s or later, which this server isn’t",
 		"link":  "Let an app use another app", "unlink": "Cut an app off from another app", "runs": "Uses %s: %s",
-		"guestsOff":  "Its invite links stay off: you allow them yourself, in Server admin › Apps",
-		"guestsOn":   "Its invite links stay on, though this version isn’t reviewed by Leafen or does more than play in its own rooms: you turn them off in Server admin › Apps",
-		"addressOff": "Its own address stays shut to people with no account: you open it yourself, in Server admin › Apps",
+		"guestsOff":  "Its invite links stay off: you allow them yourself, in Server admin → Apps",
+		"guestsOn":   "Its invite links stay on, though this version isn’t reviewed by Leafen or does more than play in its own rooms: you turn them off in Server admin → Apps",
+		"addressOff": "Its own address stays shut to people without an account: you open it yourself, in Server admin → Apps",
 		"who":        "Who can use it — %s",
-		"give":       "You give it these yourself once it is installed, in Server admin › Apps: %s"},
+		"give":       "You give it these yourself once it is installed, in Server admin → Apps: %s",
+		"peopleGive": "People can give it these once it is installed: %s. You turn this off, or delete all they gave, in Server admin → Apps",
+		"peopleWait": "People can’t give it these until you let them, in Server admin → Apps: %s",
+		"drive":      "The drive is turned on too, for everyone on the server", "driveOff": "The drive is off by the server’s settings, so the app can’t use files"},
 	"ko": {"install": "앱 설치", "update": "앱 새 버전 설치", "audience": "앱을 쓸 수 있는 사람 바꾸기", "pause": "앱 멈추기",
 		"resume": "앱 다시 켜기", "remove": "앱 지우기", "empty": "지운 앱의 데이터 지우기",
 		"earlier": "앱 이전 버전 설치", "again": "앱 다시 설치",
@@ -71,11 +74,14 @@ var manageWords = map[string]map[string]string{
 		"stays":      "데이터는 따로 지울 때까지 남습니다", "gone": "앱이 담아 둔 것을 모두 지웁니다", "catalog": "목록: %s",
 		"newer": "가장 새 버전은 아님 — 새 버전 %s: 리펜 %s 이상 필요해 이 서버에는 설치할 수 없음",
 		"link":  "다른 앱을 쓰게 허용", "unlink": "다른 앱과의 연결 끊기", "runs": "%s 앱을 씀: %s",
-		"guestsOff":  "초대 링크는 꺼 둔 채 설치함 — 서버 관리 › 앱에서 직접 허용합니다",
-		"guestsOn":   "지금 허용해 둔 초대 링크는 그대로 남음 — 이 버전은 리펜이 검수하지 않았거나 자기 방에서 노는 것보다 많은 일을 합니다. 끄려면 서버 관리 › 앱에서 끕니다",
-		"addressOff": "앱 주소로는 계정 없는 사람을 받지 않는 채 설치함 — 서버 관리 › 앱에서 직접 허용합니다",
+		"guestsOff":  "초대 링크는 꺼 둔 채 설치함 — 서버 관리 → 앱에서 직접 허용합니다",
+		"guestsOn":   "지금 허용해 둔 초대 링크는 그대로 남음 — 이 버전은 리펜이 검수하지 않았거나 자기 방에서 노는 것보다 많은 일을 합니다. 끄려면 서버 관리 → 앱에서 끕니다",
+		"addressOff": "앱 주소로는 계정 없는 사람을 받지 않는 채 설치함 — 서버 관리 → 앱에서 직접 허용합니다",
 		"who":        "쓸 사람 — %s",
-		"give":       "설치한 뒤 서버 관리 › 앱에서 직접 적을 것: %s"},
+		"give":       "설치한 뒤 서버 관리 → 앱에서 직접 적을 것: %s",
+		"peopleGive": "설치하면 사람들이 이 앱에 줄 수 있는 자기 계정 정보: %s — 서버 관리 → 앱에서 끄거나 모두 폐기합니다",
+		"peopleWait": "서버 관리 → 앱에서 허용할 때까지 사람들이 이 앱에 줄 수 없는 계정 정보: %s",
+		"drive":      "드라이브도 함께 켜집니다 — 이 서버를 쓰는 모두에게", "driveOff": "드라이브가 서버 설정으로 꺼져 있어 이 앱이 파일을 쓰지 못합니다"},
 }
 
 // manageQuestion words what a request that changes the installed apps does,
@@ -265,10 +271,11 @@ func (service *Service) manageTools() agenttools.Group {
 					"catalog":{"type":"string","description":"With app: another list the server trusts, by its id in GET /admin/apps/catalogs."},
 					"package":{"type":"string","description":"Or a package's file_upload_id: its zip sent up first."},
 					"only_me":{"type":"boolean","description":"As an app is first installed: keep it to your person alone, who opens it to others later (platform-admin-set-audience). Left out, every account but guests can use it. An update leaves who may use it as it is."},
+					"people_credentials":{"type":"boolean","description":"For an app that asks people for accounts of theirs (credentials), as it first asks: false keeps them from giving any until the administrator lets them, in Server admin › Apps. Left out, they can from the install on."},
 					"trust_unsigned":{"type":"boolean","description":"Install a package that isn't signed: only one whose maker the administrator trusts."}},
 					"additionalProperties":false}`),
 				Description: "Installs an app, or a new version of an installed one, and asks the administrator first, each time. " +
-					"From Leafen's list, name it with app; POST /admin/apps/updates/check reads the list again and says which installed apps have a newer version. " +
+					"An app that uses the drive turns it on too, for everyone, where it is off. From Leafen's list, name it with app; POST /admin/apps/updates/check reads the list again and says which installed apps have a newer version. " +
 					"A package of your own, name with package. Send its zip up first, not in this call: " +
 					"notion-create-file-upload gives an upload_url, curl -F 'file=@<the zip>' '<upload_url>' sends it, and its file_upload_id is package. " +
 					"How to build an app and its package: this server's guide at /a/_platform/guide, the SDK's files at /a/_platform/sdk/.",
@@ -278,6 +285,7 @@ func (service *Service) manageTools() agenttools.Group {
 						Catalog string `json:"catalog"`
 						Package string `json:"package"`
 						OnlyMe  bool   `json:"only_me"`
+						Gives   *bool  `json:"people_credentials"`
 						Trust   bool   `json:"trust_unsigned"`
 					}{}
 					if err := json.Unmarshal(arguments, &asked); err != nil {
@@ -293,13 +301,13 @@ func (service *Service) manageTools() agenttools.Group {
 								asked.App = installed.manifest.ID
 							}
 						}
-						return listedInstall(catalogAsked{Catalog: cmp.Or(asked.Catalog, officialCatalog), App: asked.App}, installSaid(asked.Trust, asked.OnlyMe))
+						return listedInstall(catalogAsked{Catalog: cmp.Or(asked.Catalog, officialCatalog), App: asked.App}, installSaid(asked.Trust, asked.OnlyMe, asked.Gives))
 					}
 					pack, err := agenttools.UploadIn(ctx, asked.Package)
 					if err != nil {
 						return nil, err
 					}
-					request, err := pack.Request(ctx, http.MethodPost, ownPrefix+"api/apps"+installSaid(asked.Trust, asked.OnlyMe))
+					request, err := pack.Request(ctx, http.MethodPost, ownPrefix+"api/apps"+installSaid(asked.Trust, asked.OnlyMe, asked.Gives))
 					if err == nil {
 						request.Header.Set("Content-Type", "application/zip")
 					}
@@ -344,13 +352,16 @@ func (service *Service) manageTools() agenttools.Group {
 }
 
 // installSaid is what an agent's tool says of an install beside its package, as the route reads it.
-func installSaid(trustUnsigned, onlyMe bool) string {
+func installSaid(trustUnsigned, onlyMe bool, peopleGive *bool) string {
 	said := url.Values{}
 	if trustUnsigned {
 		said.Set("trust", "unsigned")
 	}
 	if onlyMe {
 		said.Set("who", "me")
+	}
+	if peopleGive != nil {
+		said.Set(peopleGiveSaid, onOff(*peopleGive))
 	}
 	if len(said) == 0 {
 		return ""
@@ -397,6 +408,25 @@ func (service *Service) installQuestion(request *http.Request, pack Package, fro
 	details = append(details, service.askedSaid(ctx, pack, from, language)...)
 	if give := service.newToGive(service.askedOf(ctx, pack.Manifest, language, nil)); len(give) > 0 {
 		details = append(details, listedIn(say("give", "%s"), allQuoted(language, namesGiven(give)))...)
+	}
+	// Whether people may give it accounts of theirs, as the install says it or as the review's box opens (people_give.go).
+	gives, refused := service.peopleGiveAnswered(ctx, request.URL.Query(), pack.Manifest)
+	if refused != nil {
+		return account.AppQuestion{}, *refused
+	}
+	if box := service.peopleGiveOf(ctx, pack.Manifest); box != nil {
+		names, says := []string{}, map[bool]string{true: "peopleGive", false: "peopleWait"}
+		for _, each := range pack.Manifest.given() {
+			names = append(names, nameIn(each.Name, language))
+		}
+		details = append(details, listedIn(say(says[gives == nil && box.Ticked || gives != nil && *gives], "%s"), allQuoted(language, names))...)
+	}
+	// The drive an app needs comes on with it (drive_comes.go).
+	switch service.driveFor(pack.Manifest) {
+	case account.ServiceTurnsOn:
+		details = append(details, say("drive"))
+	case account.ServiceSetOff:
+		details = append(details, say("driveOff"))
 	}
 	// The review asks of its guests by a box only the administrator ticks: a key's install leaves them as they are (guestsAnswered).
 	if line := service.guestsLineOf(ctx, pack, from, "en"); line != nil {

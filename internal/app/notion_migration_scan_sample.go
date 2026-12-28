@@ -75,14 +75,16 @@ func scanNotionMigrationItem(
 		return scanNotionMigrationPage(ctx, client, store, change, item)
 	case "blocks":
 		return scanNotionMigrationBlocks(ctx, client, store, change, item)
+	case "notgiven":
+		return scanNotionMigrationNotGiven(ctx, client, store, change, item)
 	case "database":
 		return scanNotionMigrationDatabase(ctx, client, store, change, item)
 	case "rows":
 		return scanNotionMigrationRows(ctx, client, store, change, item)
 	case "rowbody":
-		return scanNotionMigrationRowBody(ctx, client, store.migrationID, change, item)
+		return scanNotionMigrationRowBody(ctx, client, store, change, item)
 	case "rowinner":
-		return scanNotionMigrationRowInner(ctx, client, store.migrationID, change, item)
+		return scanNotionMigrationRowInner(ctx, client, store, change, item)
 	case "views":
 		return scanNotionMigrationViews(ctx, client, store, change, item)
 	case "source":
@@ -98,7 +100,7 @@ func scanNotionMigrationItem(
 // scanNotionMigrationRowBody lists the top of a sample row's body. A body
 // Notion won't give is passed by: the row itself was read.
 func scanNotionMigrationRowBody(
-	ctx context.Context, client notionProviderClient, migrationID string, change *notionMigrationScanChange,
+	ctx context.Context, client notionProviderClient, store notionMigrationScanStore, change *notionMigrationScanChange,
 	item notionMigrationScanItem,
 ) error {
 	listed, err := client.children(ctx, item.ID, "")
@@ -115,9 +117,14 @@ func scanNotionMigrationRowBody(
 	weight := max(1, item.Weight)
 	change.sample.rows += weight
 	markdown := change.sample.markdown
-	held, err := notionMigrationSampleHeadings(ctx, client, migrationID, change, item.ID, blocks, true)
+	held, err := notionMigrationSampleHeadings(ctx, client, store.migrationID, change, item.ID, blocks, true)
 	if err != nil {
 		return err
+	}
+	// The run reads the Markdown of every row with blocks, for what the list
+	// left out of it (notion_import_not_given_search.go), once with this.
+	if len(blocks) > 0 && !store.bundle {
+		change.sample.markdown = markdown + 1
 	}
 	change.sample.markdown += (change.sample.markdown - markdown) * (weight - 1)
 	for _, block := range blocks {
@@ -155,7 +162,7 @@ func queueNotionMigrationRowSamples(change *notionMigrationScanChange, entry not
 // scanNotionMigrationRowInner lists what a sample row's block that holds
 // more holds: its first page of blocks, and how many of those hold more.
 func scanNotionMigrationRowInner(
-	ctx context.Context, client notionProviderClient, migrationID string, change *notionMigrationScanChange,
+	ctx context.Context, client notionProviderClient, store notionMigrationScanStore, change *notionMigrationScanChange,
 	item notionMigrationScanItem,
 ) error {
 	listed, err := client.children(ctx, item.ID, "")
@@ -170,9 +177,13 @@ func scanNotionMigrationRowInner(
 		return err
 	}
 	change.sample.inner++
-	held, err := notionMigrationSampleHeadings(ctx, client, migrationID, change, item.PageID, blocks, false)
+	markdown := change.sample.markdown
+	held, err := notionMigrationSampleHeadings(ctx, client, store.migrationID, change, item.PageID, blocks, false)
 	if err != nil {
 		return err
+	}
+	if !store.bundle {
+		change.sample.markdown = markdown // the row's body counted it
 	}
 	for _, block := range blocks {
 		change.sample.innerBlocks++

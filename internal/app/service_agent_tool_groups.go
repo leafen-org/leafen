@@ -42,7 +42,7 @@ const serviceAgentToolsAboutMost = 240
 func checkServiceAgentToolGroups(service Service) {
 	data, _ := nativeOperationGroupsParsed()
 	top := 0
-	for _, mounted := range services {
+	for _, mounted := range servicesOn() {
 		if mounted.Name == service.Name {
 			top += serviceAgentTopOf(mounted)
 		}
@@ -94,7 +94,7 @@ func serviceAgentTopOf(service Service) int {
 // serviceAgentToolGroupNamed is the group of that name of a mounted
 // service's tools.
 func serviceAgentToolGroupNamed(name string) (agenttools.Group, bool) {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		for _, group := range service.ToolGroups {
 			if group.Name == name {
 				return group, true

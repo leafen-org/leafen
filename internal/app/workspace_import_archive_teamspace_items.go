@@ -95,7 +95,7 @@ func (r *durableJobRunner) applyWorkspaceArchiveTeamspaces(
 		if _, err := authorizeWorkspace(txApp, current.Owner, current.WorkspaceID, permissionWorkspaceWrite); err != nil {
 			return err
 		}
-		currentPayload.ArchiveLeftOut.add(left...)
+		currentPayload.LeftOut.add(left...)
 		currentPayload.SourceVerified = true
 		currentPayload.ItemOffset = 0
 		currentPayload.ChunkIndex++

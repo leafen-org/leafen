@@ -52,7 +52,7 @@ export function usePageHeadSheetOffer(pageId: string | undefined) {
  * 이동", before its customizing rows. Each closes the sheet and starts on the
  * page; "이동 경로 보기" opens the path's sheet. After it,
  * for the workspace's people, "인증 추가 ›" ("인증됨" at its end once
- * verified), whose sheet opens over this one (usePhoneVerifySheet).
+ * verified, "인증 만료됨" once that ran out), whose sheet opens over this one (usePhoneVerifySheet).
  */
 export function PageHeadSheetRows({ pageId, offer, onClose }: { pageId?: string; offer: PageHeadSheetOffer; onClose(): void }) {
   const { t } = useTranslation("pageHeader");
@@ -74,7 +74,7 @@ export function PageHeadSheetRows({ pageId, offer, onClose }: { pageId?: string;
       <PhoneBacklinksRow pageId={pageId} onClose={onClose} />
       {offer.path ? <PhoneSheetRow more={false} icon={<FolderIcon size="regular" />} label={t("showPath")} onPress={press("path")}
         data={{ "data-page-head-sheet": "path" }} /> : null}
-      {verify ? <PhoneSheetRow icon={<VerifiedIcon size="regular" />} label={t("addVerification")} value={verify.verified ? t("verify.verified") : undefined}
+      {verify ? <PhoneSheetRow icon={<VerifiedIcon size="regular" />} label={t("addVerification")} value={verify.standing === "none" ? undefined : t(verify.standing === "verified" ? "verify.verified" : "verify.expired")}
         onPress={verify.open} data={{ "data-page-head-sheet": "verify" }} /> : null}
     </>
   );

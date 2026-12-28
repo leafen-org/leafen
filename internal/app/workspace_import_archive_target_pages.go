@@ -19,7 +19,7 @@ import (
 // the server administrator's page count of a workspace and what goes with a
 // removed app; and what the whole server holds: a server move's counts on
 // both servers (countServerContents), and the pages the server's start, a
-// Notion migration and the backup suggestion count (serverHoldsCounts).
+// Notion migration and the backup suggestion count (serverHolds).
 
 // workspaceArchiveTargetPageSQL reports whether the page aliased counts
 // among its workspace's pages for an archive import: any page but the

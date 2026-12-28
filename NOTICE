@@ -8,8 +8,10 @@ licensed under the GNU Affero General Public License, version 3 only
 What others use to build on Leafen is licensed under the Apache License,
 Version 2.0, each with that license's text beside it:
 - the app SDKs (sdk/, a LICENSE in each: sdk/app, sdk/platform),
-- the connection contracts (contracts/),
-- the examples (examples/) and the benchmark tools (bench/),
+- the connection contracts (contracts/, and contracts/ in the messenger's,
+  the drive's and the office's repositories),
+- the examples (examples/) and the benchmark tools (bench/, and bench/ in the
+  messenger's repository),
 - the MCP connection reference (MCP.md) and the guides to building on Leafen
   and to Leafen apps and page plugins (docs/developers.md,
   docs/platform-apps.md, docs/apps.md), with their examples,
@@ -37,7 +39,7 @@ libraries of Ubuntu 24.04, GTK and WebKitGTK among them, each under its own
 license: usr/share/doc/leafen/CARRIED-LIBRARIES.txt in it lists them, with
 where their sources are.
 
-The office's Word, Excel and PowerPoint editors (catalog-apps/office-editor;
+The office's Word, Excel and PowerPoint editors (leafen-office/office-editor;
 in every build, a leafen_noapps one too) open their files with the published
 web builds of WordCraft, GridCraft and DeckCraft, each under the MIT License or
 the Apache License 2.0 at your option and each with its own NOTICE, and draws
@@ -50,10 +52,10 @@ JP, SC and TC (SIL Open Font License 1.1), which the server reads from their
 maker, with their license, when a file needs them. Their licenses and notices are in that list, and
 its package carries them too.
 
-The office's screens (office-web) find and name the editors' commands in Korean
+The office's screens (leafen-office/office-web) find and name the editors' commands in Korean
 with names taken from the Craft editors' translations (craft-i18n,
 https://github.com/storytold/craft-i18n), under the MIT License or the Apache
-License 2.0 at your option (office-web/src/menus/command-coverage.json).
+License 2.0 at your option (leafen-office/office-web/src/menus/command-coverage.json).
 
 Not included in Leafen:
 - The web vault of the Vault app (catalog-apps/vault, from the app catalog),

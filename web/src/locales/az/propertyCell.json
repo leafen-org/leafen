@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Fayl və ya şəkil əlavə et",
   "buttonExecutionFailed": "Düyməni işə salmaq mümkün olmadı",
+  "buttonExecutionPropertyClosed": "Bu düymə görə və ya dəyişə bilmədiyiniz xüsusiyyətdən istifadə edir, ona görə işə düşmədi. Verilənlər bazasına tam girişi olan birindən xüsusiyyəti sizə açmasını xahiş edin.",
   "buttonExecutionRefused": "Bu düymə xüsusiyyətində işə salına bilməyən əməliyyat var. Onu “Xüsusiyyəti redaktə et” bölməsində yoxlayın.",
   "buttonExecutionTargetMissing": "Bu düymə xüsusiyyətinin əməliyyatının yönəldiyi verilənlər bazası və ya səhifə burada deyil. Onu “Xüsusiyyəti redaktə et” bölməsində yenidən seçin.",
   "calendarWeekdays": {

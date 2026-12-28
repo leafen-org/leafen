@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+
+	"leafen.org/leafen/internal/outbound"
 )
 
 // What people with no account do in an app beside being in its rooms (the
@@ -38,7 +40,8 @@ type guestAction struct {
 	// Same is for how many seconds the same input is given the same answer, in
 	// an action that only reads; such a run isn't told which guest asked.
 	Same int `json:"same,omitzero"`
-	// Reaches are those of network.relay its runs may call.
+	// Reaches are those of network.relay its runs may call, and "hooks" the
+	// webhooks people gave the app (hook_send.go).
 	Reaches []string `json:"reaches,omitempty"`
 }
 
@@ -112,6 +115,18 @@ func (manifest Manifest) checkGuestActions() error {
 func (manifest Manifest) checkReaches(where string, reaches []string) error {
 	relays := partOf(manifest.Network).Relay
 	for index, address := range reaches {
+		if address == reachesHooks {
+			if len(partOf(manifest.Network).Hooks) == 0 {
+				return fmt.Errorf("%s reaches %q, the webhooks people give the app, and network.hooks asks for none", where, address)
+			}
+			if slices.Contains(reaches[:index], address) {
+				return fmt.Errorf("%s reaches %q twice", where, address)
+			}
+			continue
+		}
+		if key, named := outbound.SettingName(address); named && manifest.setting(key).Type == settingAddresses {
+			return fmt.Errorf("%s reaches %q, a list the administrator keeps: what people with no account set going reaches no address of one", where, address)
+		}
 		if !slices.ContainsFunc(relays, func(entry relayEntry) bool { return entry.URL == address }) {
 			return fmt.Errorf("%s reaches %q, which isn't one of network.relay's addresses as written there", where, address)
 		}

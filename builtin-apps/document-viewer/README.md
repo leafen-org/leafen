@@ -8,7 +8,7 @@ copy or open the latest). Others read it with its forms and annotations as they
 are. The PDF's own text isn't edited. Cmd+P (Ctrl+P) prints the PDF as it shows,
 its forms and annotations with it, through Leafen's print (`printDocument`), as
 the app's frame can open no print dialog. Word, Excel and PowerPoint files open in
-the Office Editor app (`catalog-apps/office-editor`).
+the Office Editor app (`leafen-office/office-editor`).
 
 The app keeps its first id and slug (`app.leafen.docviewer`, `document-viewer`),
 from when it also showed Office files read-only. It has no worker; its package

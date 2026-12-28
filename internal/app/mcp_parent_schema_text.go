@@ -37,7 +37,7 @@ func mcpParentSchemaText(app core.App, authority mcpAuthority, dataSourceID stri
 	if err != nil {
 		return "", err
 	}
-	properties, _, err := loadMCPDataSourceSchema(app, location, authority.PrincipalID)
+	properties, _, err := loadMCPDataSourceSchema(app, location, authority)
 	if err != nil {
 		return "", err
 	}

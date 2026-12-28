@@ -33,11 +33,13 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PhoneLinkSourceSheet } from "./DatabaseLinkPhoneSheets";
 import { StartRowLit, useStartPanelRows } from "./startPanelRows";
+import { goOnToFirstRow } from "./startPanelFirstRow";
 import { LINK_FIRST_SHOWN, LINK_MOST_SHOWN } from "./linkableSources";
 import { SourceList } from "./StartPanelSourceList";
 import { ExistingSources, StartSearchFound } from "./StartPanelSources";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
+import { pointerTakes } from "@/lib/pointerHover";
 
 const CsvImportDialog = lazyScreen(() => import("@/components/import/CsvImportDialog").then((module) => ({ default: module.CsvImportDialog })));
 
@@ -116,7 +118,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   // (blankSourceInPlaceOperations); a view waiting for its source has neither.
   const ownAgain = relink && Boolean(actions.blankInPlace) && linkedInPlaceOfNewDatabase(blockId);
   const [csvInto, setCsvInto] = useState<string | null>(null);
-  const blankAgain = (name?: string) => { actions.blankInPlace?.(blockId, name); putAway(true, false, true); };
+  const blankAgain = () => { actions.blankInPlace?.(blockId); putAway(true, false, true); };
   const csvAgain = () => {
     const made = actions.blankInPlace?.(blockId);
     if (!made) return;
@@ -129,9 +131,10 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   // A chart just made opens on its rows, unlit until ↓, which go through none
   // past their ends, as the same window's for a waiting view. A new database,
   // inline or opened alone (on its own page or in a side peek), starts with
-  // the search "데이터 소스 추가 또는 연결하기…" focused, its
-  // rows lit only once ↓ or ↑ moved among them, each list a search then shows
-  // lighting its first (StartSearchFound), "입력 값 지우기" bringing back the first
+  // the search "이름을 적거나 데이터 소스 연결…" focused, its
+  // rows unlit until ↓ or ↑ moves among them; a name typed lights its new
+  // database (StartSearchFound), the row Enter then makes, whatever sources
+  // already go by that name, "입력 값 지우기" bringing back the first
   // screen. Back from its "새 보기", a database just made that linked a source in
   // its place shows that first screen again, the same search first.
   const fresh = !addedSource && !relink, searchFirst = (fresh || ownAgain) && !chart && !link;
@@ -139,11 +142,18 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   const startListRef = useRef<HTMLDivElement>(null), startRows = useStartPanelRows(startListRef, "throughNone");
   const row = (key: string) => ({ "data-key": key, "data-active": startRows.lit === key ? "true" : undefined });
   const [query, setQuery] = useState(""), named = query.trim();
-  const keyed = useRef(false), lightFound = useRef<string | null>(null);
+  const keyed = useRef(false);
+  // Enter right after the name, its row lit by the typing alone: the name's writer goes on in the first row, not at the page's title (goOnToFirstRow).
+  const byName = useRef(false);
+  const makeNamed = () => {
+    const goesOn = byName.current && !docked;
+    if (ownAgain) actions.blankInPlace?.(blockId, named); else onBlank?.(named);
+    if (goesOn) { onClose(); goOnToFirstRow(blockId); }
+    else putAway(ownAgain, false, ownAgain || slash);
+  };
   const search = (next: string) => {
     setQuery(next);
-    lightFound.current = keyed.current && next.trim() ? next : null;
-    startRows.light(keyed.current && !next.trim() ? "blank" : null);
+    startRows.light(next.trim() ? "named" : keyed.current ? "blank" : null);
   };
   const work = useRef<AbortController | null>(null);
   useEffect(() => () => work.current?.abort(), []);
@@ -206,7 +216,8 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
     // only there it shows whole, else moved up into the window whole over
     // it.
     const toolbar = popoverRectOf(host?.querySelector("[data-database-toolbar]"));
-    const button = popoverRectOf(host?.querySelector("[data-database-new-row]"));
+    // A narrow column's toolbar folds to its "⚙" alone, which then stands for it, as the view settings'.
+    const button = popoverRectOf(host?.querySelector("[data-database-new-row]") ?? host?.querySelector("[data-database-settings-trigger]"));
     if (toolbar && button) {
       const left = rtl ? Math.max(toolbar.left - 6 - size.width, 12) : Math.min(toolbar.right + 6, viewport.width - 12 - size.width);
       return placeAround(popoverRectAt({ top: button.top - 5, bottom: button.bottom, left: from(left), contextElement }), size, viewport,
@@ -325,21 +336,23 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkAddOrConnect")} aria-label={t("startPanel.linkAddOrConnect")}
           disabled={busy} data-filled={query ? "" : undefined} onChange={(event) => search(event.target.value)} onKeyDown={(event) => {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") keyed.current = true;
+            byName.current = !keyed.current;
             startRows.onKeyDown(event);
+            byName.current = false;
           }} />
         <SearchClearButton value={query} inputRef={searchRef} over onClear={() => search("")} /></span>
       : fresh ? null : <input ref={filterRef} className={styles.search} value={filter} placeholder={t(relink ? "startPanel.linkSearch" : "startPanel.search")} aria-label={t(relink ? "startPanel.linkSearch" : "startPanel.search")}
         onKeyDown={startRows.onKeyDown} onChange={(event) => setFilter(event.target.value)} />}
-      <div ref={startListRef} className={styles.rows} onPointerMove={startRows.onPointerMove}>
+      <div ref={startListRef} className={styles.rows} {...pointerTakes(startRows.onPointerMove)}>
       <StartRowLit.Provider value={startRows}>
-      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={load} own={relink ? "" : dataSourceId}
-        lit={startRows.lit} onShown={(first, read) => { if (lightFound.current === read) { lightFound.current = null; startRows.light(first ?? "named"); } }}
+      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={actions.loadSourcesNamed} own={relink ? "" : dataSourceId}
+        lit={startRows.lit}
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }}
-        onNamed={() => { if (ownAgain) blankAgain(named); else { onBlank?.(named); putAway(); } }} onCsv={() => ownAgain ? csvAgain() : setScreen("csv")} />
+        onNamed={makeNamed} onCsv={() => ownAgain ? csvAgain() : setScreen("csv")} />
       : <>
       {(!relink || ownAgain) && shown(blankLabel) ?
         <button ref={firstRef} type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} {...row("blank")}
-          onClick={ownAgain ? () => blankAgain() : startBlank}>
+          onClick={ownAgain ? blankAgain : startBlank}>
           <span className={styles.mark} aria-hidden="true"><Plus size="regular" /></span>
           {blankLabel}
         </button> :
@@ -388,10 +401,11 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
   const [query, setQuery] = useState("");
   const name = query.trim();
   // Its rows wait unlit until ↓ (the empty source's first) and go through
-  // none past their ends; a search lights the new source it names, and
-  // emptied, the first source as it comes in.
+  // none past their ends. A search that finds any lights none either, so
+  // that Enter makes no second source of a name there is, and ↓ goes to the
+  // first found; one that finds none lights the new source it names, once
+  // that is known; emptied, the first source as it comes in.
   const listRef = useRef<HTMLDivElement>(null), rows = useStartPanelRows(listRef, "throughNone");
-  const lightFound = useRef<string | null>(null);
   // The empty source's row is a start row, its "+" in a 32px tile.
   const blank = (label: string, named?: string) => <button type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} disabled={busy} onClick={() => onBlank(named)}
     data-start-link-blank={named === undefined ? "" : "named"} data-key={named === undefined ? "blank" : "named"}
@@ -403,15 +417,15 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
       <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={onClose}><X size="tiny" /></button></header>
     <input ref={searchRef} className={styles.search} value={query} placeholder={t("startPanel.linkAddOrConnect")} aria-label={t("startPanel.linkAddOrConnect")}
       disabled={busy} onKeyDown={rows.onKeyDown} onChange={(event) => {
-        const next = event.target.value;
-        setQuery(next);
-        if (next.trim()) { lightFound.current = null; rows.light("named"); } else { lightFound.current = next; rows.light(null); }
+        setQuery(event.target.value);
+        rows.light(null);
+        rows.ask(event.target.value);
       }} />
-    <div ref={listRef} className={styles.rows} onPointerMove={rows.onPointerMove}>
+    <div ref={listRef} className={styles.rows} {...pointerTakes(rows.onPointerMove)}>
     <StartRowLit.Provider value={rows}>
     {name ? null : <><hr className={styles.rule} />{blank(t("startPanel.blank"))}</>}
     <ExistingSources query={query} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={own} onChoose={onChoose}
-      onShown={(first, read) => { if (lightFound.current === read) { lightFound.current = null; rows.light(first); } }}
+      searched={name !== ""} onShown={(first, read) => rows.answer(read, !read.trim() ? first : first ? null : "named")}
       foot={name ? (found) => <>{found ? <hr className={styles.rule} /> : null}{blank(t("startPanel.blankNamed", { name }), name)}</> : undefined} />
     </StartRowLit.Provider>
     </div>

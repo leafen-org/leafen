@@ -13,15 +13,16 @@
 import { graphPositionBetween } from "@/lib/graphPosition";
 import { lineRowId } from "./viewGroupLines";
 
-type OrderedRow = { id: string; createdAt?: string };
+// A graph's row says its place among the rows made as its createdAt, a page of one as its madeOrder where it was made at another time (graphRowPageTimes).
+type OrderedRow = { id: string; createdAt?: string; madeOrder?: string };
 
 export function viewKeepsOwnRowOrder(config: Readonly<Record<string, unknown>> | null | undefined) {
   return Array.isArray(config?.rowOrder);
 }
 
-/** Newest first; rows of one created time by their ids. */
+/** Newest first, the last of those made at once before the others; rows of one place by their ids. */
 function newestFirst(left: OrderedRow, right: OrderedRow) {
-  const a = left.createdAt ?? "", b = right.createdAt ?? "";
+  const a = left.madeOrder ?? left.createdAt ?? "", b = right.madeOrder ?? right.createdAt ?? "";
   return a > b ? -1 : a < b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
 }
 
@@ -92,6 +93,8 @@ export const ROWS_COPIED_EVENT = "leafen:rows-copied";
  * beside, and the rows of that row's group as shown.
  */
 export type CopiesPlace = { shown: readonly string[]; anchor: { id: string; side: "before" | "after" }; group: readonly string[] };
+/** Where rows pasted into their own database go: after every row, so last in the view and in each of its groups. */
+export type PastedPlace = "last";
 
 /**
  * Where a view puts the copies of chosen rows: the copies come in the order
@@ -140,8 +143,9 @@ export function copiesPlace(
  * the order shown, so in a grouped view a copy that falls in another group
  * comes first in it; the other rows follow in the order they showed.
  */
-export function rowOrderWithCopies(kept: readonly string[], copies: readonly string[], place: CopiesPlace | undefined,
+export function rowOrderWithCopies(kept: readonly string[], copies: readonly string[], place: CopiesPlace | PastedPlace | undefined,
   lastId: string, placedNone: boolean): string[] {
+  if (place === "last") return [...kept, ...copies];
   let order = place ? orderAsShown(kept, place.shown) : [...kept];
   if (place && placedNone) {
     const group = place.group.filter((id) => order.includes(id)), inGroup = new Set(group);
@@ -156,12 +160,13 @@ export function rowOrderWithCopies(kept: readonly string[], copies: readonly str
  * just before the row `place` names while the view shows that order unsorted.
  * Null when no position fits between the neighbours.
  */
-export function copyPositions(rows: readonly { id: string; position: string }[], count: number, lastId: string, place?: CopiesPlace): string[] | null {
+export function copyPositions(rows: readonly { id: string; position: string }[], count: number, lastId: string, place?: CopiesPlace | PastedPlace): string[] | null {
   const byPosition = [...rows].sort((left, right) => left.position < right.position ? -1 : left.position > right.position ? 1
     : left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
   const at = new Map(byPosition.map(({ id }, index) => [id, index]));
-  const shown = place?.shown.flatMap((id) => at.get(id) ?? []) ?? [];
-  const anchor = place && shown.every((index, step) => step === 0 || shown[step - 1]! < index) ? place.anchor : { id: lastId, side: "after" };
+  const beside = place === "last" ? undefined : place, shown = beside?.shown.flatMap((id) => at.get(id) ?? []) ?? [];
+  const anchor = beside && shown.every((index, step) => step === 0 || shown[step - 1]! < index) ? beside.anchor
+    : { id: place === "last" ? byPosition.at(-1)?.id ?? lastId : lastId, side: "after" };
   const index = at.get(anchor.id);
   if (index === undefined) return null;
   const after = anchor.side === "after";

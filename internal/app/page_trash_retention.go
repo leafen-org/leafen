@@ -38,14 +38,28 @@ const (
 )
 
 // legalHoldRetainsPageSQL is true, in SQL, while an active legal hold covers
-// the page: held whole, by its workspace, by the page or by a custodian
-// whose page it is, as a permanent deletion checks. Each way is its own
+// the page: held whole, by its workspace, by the page or one it is under
+// (legal_hold_page_path.go) or by a custodian whose page it is, as a
+// permanent deletion checks. Each way is its own
 // lookup of the organization's scopes by (organization, kind, target): the
 // trash runner's reads, the trash's and the 30 days' lists judge it for
 // every entry they pass, and one condition joining the kinds with OR read
 // every scope of the organization for each (2026-11-18: 500 page scopes,
 // about 0.08 ms an entry).
 func legalHoldRetainsPageSQL(pageID, workspaceID string) string {
+	return legalHoldRetainsPageBySQL(pageID, workspaceID, legalHoldPageScopeKeepsSQL(pageID, workspaceOrganizationSQL(workspaceID)))
+}
+
+// legalHoldRetainsPageItselfSQL is legalHoldRetainsPageSQL for a page met on
+// a walk down from one judged by it: a hold on a page above is met there, so
+// each is asked of itself alone, a database's 50,000 pages one lookup each.
+func legalHoldRetainsPageItselfSQL(pageID, workspaceID string) string {
+	return legalHoldRetainsPageBySQL(pageID, workspaceID, "")
+}
+
+// legalHoldRetainsPageBySQL is both, byPage how a hold set on pages keeps
+// it, or "" for one set on the page itself.
+func legalHoldRetainsPageBySQL(pageID, workspaceID, byPage string) string {
 	held := func(kind, targetSQL, join, where string) string {
 		return `EXISTS (
 			SELECT 1 FROM {{leafen_workspaces}} AS [[hold_workspace]]
@@ -58,9 +72,12 @@ func legalHoldRetainsPageSQL(pageID, workspaceID string) string {
 			WHERE [[hold_workspace]].[[id]] = ` + workspaceID + ` AND [[hold]].[[status]] = 'active'` + where + `)`
 	}
 	target := func(sql string) string { return ` AND [[hold_scope]].[[target_id]] = ` + sql }
+	if byPage == "" {
+		byPage = held("page", target(pageID), "", "")
+	}
 	return `(` + held("all", target("''"), "", "") + `
 		OR ` + held("workspace", target(workspaceID), "", "") + `
-		OR ` + held("page", target(pageID), "", "") + `
+		OR ` + byPage + `
 		OR ` + held("custodian", "", `
 			JOIN {{leafen_pages}} AS [[held_page]] ON [[held_page]].[[id]] = `+pageID,
 		` AND `+legalHoldCustodianKeepsPageSQL("[[hold]]", "[[hold_scope]].[[target_id]]", "[[held_page]]")) + `)`

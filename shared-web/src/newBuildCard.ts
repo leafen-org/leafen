@@ -13,9 +13,9 @@
 // installed app's page says a new version of the app the same way, in the
 // same corner (showNewVersionCard).
 import { closeMark } from "./closeMark";
+import { standCard } from "./languageKnown";
 import { followNewBuild } from "./newVersion";
 import { newVersionWords } from "./newVersionWords";
-import { languageRead } from "./sharedWords";
 import "./newBuildCard.css";
 
 /**
@@ -24,7 +24,7 @@ import "./newBuildCard.css";
  */
 export function sayNewBuild(base: string): void {
   if (typeof window === "undefined") return;
-  followNewBuild(base, () => showNewVersionCard(languageRead()));
+  followNewBuild(base, () => void standCard(drawCard));
 }
 
 /**

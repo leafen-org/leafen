@@ -16,8 +16,9 @@ import { pastesTextOverHtml } from "../editor/pastedHtmlChoice";
 /**
  * Lines pasted in a field of words that keeps them — a comment box, a
  * database's text — as such a field takes them (real ⌘V):
- * - words copied here — within one block, its lines as ⇧Enter put them, or
- *   all of a line's words — keep their marks, mentions and lines;
+ * - words copied here — within one block, its lines as ⇧Enter put them, a
+ *   picture's caption and a simple table's cell too, or all of a line's
+ *   words — keep their marks, mentions and lines;
  * - blocks copied (one or several, Esc ⌘C) are a line each, as the HTML a
  * copy of blocks gives is read (Leafen's copy, or any app's HTML, read
  * the same way): a list item led by "• " or its number ("1. "), a to-do by
@@ -48,6 +49,10 @@ export function pastedCellLines(data: DataTransfer, text: string, schema: Schema
   }
 }
 
+// The editor's fields whose words hold mentions, as its own HTML of words chosen in one gives them. A code
+// block's hold none: its lines are code.
+const OWN_WORDS = "[data-native-text], [data-native-caption], [data-native-table-cell]";
+
 /** The paste's HTML, but where its text loses nothing of it and is read alone (pastedHtmlChoice.ts). */
 const pastedHtml = (data: DataTransfer) => pastesTextOverHtml(data) ? "" : data.getData("text/html");
 
@@ -59,10 +64,11 @@ function readPaste(data: DataTransfer, text: string, schema: Schema, maxHtml: nu
   if (copied) return copied;
   const root = clipboardHtmlFragment(html, maxHtml);
   const blocks = [...root.querySelectorAll("*")].some(isBlock);
-  // A copy of words in one block here (the editor's own HTML) keeps its mentions, and so does a line
-  // of words with no blocks, read as the field reads it but for its spaces and line breaks.
+  // A copy of words in one block here (the editor's own HTML) — a line's, a caption's, a simple table's
+  // cell — keeps its mentions, and so does a line of words with no blocks, read as the field reads it but
+  // for its spaces and line breaks.
   const nativeBlocks = root.querySelectorAll("[data-native-block]").length;
-  const words = nativeBlocks === 1 || !nativeBlocks && (root.querySelector("[data-native-text]") !== null || !blocks && !text.includes("\n"));
+  const words = nativeBlocks === 1 || !nativeBlocks && (root.querySelector(OWN_WORDS) !== null || !blocks && !text.includes("\n"));
   // Leafen's own copy of blocks gives an empty block no line.
   const own = root.querySelector("[data-leafen-copy], [data-native-block]") !== null;
   const lines = readLines(root, { spaces: !blocks, leads: !words, empties: !own });

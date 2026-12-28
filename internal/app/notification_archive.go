@@ -212,7 +212,7 @@ func visibleNotificationArchiveIDs(
 ) ([]string, error) {
 	notices := make([]notificationSubjectRef, 0, len(candidates))
 	for _, candidate := range candidates {
-		notices = append(notices, notificationSubjectRef{PageID: candidate.PageID, Target: candidate.Target})
+		notices = append(notices, notificationSubjectRef{ID: candidate.ID, PageID: candidate.PageID, Target: candidate.Target})
 	}
 	shown, err := shownNotificationSubjects(app, actorID, workspaceID, notices)
 	if err != nil {
@@ -251,6 +251,7 @@ func updateNotificationsArchived(
 	if err != nil {
 		return 0, err
 	}
+	noteDesktopNotices(app, actorID)
 	changed, err := result.RowsAffected()
 	return int(changed), err
 }

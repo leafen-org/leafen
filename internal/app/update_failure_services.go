@@ -23,6 +23,17 @@ var serviceUpdateReasonWords = map[string]string{
 	datafiles.FailureNewer: "A newer Leafen already updated this data, so this one doesn't open it.",
 }
 
+// serviceUpdateReason is a kind's reason in a few words.
+func serviceUpdateReason(kind string) string {
+	if reason := serviceUpdateReasonWords[kind]; reason != "" {
+		return reason
+	}
+	if reason := updateFailureReasonWords[kind][0]; reason != "" {
+		return reason
+	}
+	return updateFailureReasonWords[updateFailureStep][0]
+}
+
 // serviceUpdateFailures are the notes of the services' files the last start
 // couldn't update or open, in the order the services registered.
 func serviceUpdateFailures(dataDir string) []datafiles.Failure {
@@ -39,16 +50,9 @@ func serviceUpdateFailures(dataDir string) []datafiles.Failure {
 // writeServiceUpdateFailures prints each service's failed update.
 func writeServiceUpdateFailures(out io.Writer, dataDir string, failures []datafiles.Failure) error {
 	for _, failure := range failures {
-		reason, said := serviceUpdateReasonWords[failure.Kind]
-		if !said {
-			reason = updateFailureReasonWords[failure.Kind][0]
-		}
-		if reason == "" {
-			reason = updateFailureReasonWords[updateFailureStep][0]
-		}
 		fmt.Fprintf(out, "\nThe update of %s's data (%s, step %d to %d) didn't finish, at %s: %s is under maintenance, and the rest of the server serves.\n",
 			failure.Service, failure.File, failure.From, failure.To, failure.FailedAt.Format("2006-01-02 15:04:05Z07:00"), failure.Service)
-		fmt.Fprintf(out, "Why: %s\n  %s\n", reason, failure.Error)
+		fmt.Fprintf(out, "Why: %s\n  %s\n", serviceUpdateReason(failure.Kind), failure.Error)
 		way := []string{"Once its cause is fixed, starting the server again tries the update again."}
 		if copies := serviceUpgradeCopies(dataDir, failure.Service); copies != "" {
 			way = append(way, "Its file as it was before its last updates is kept in "+copies+".")

@@ -5,11 +5,11 @@ import (
 
 	"leafen.org/leafen/internal/app"
 	"leafen.org/leafen/internal/datafiles"
-	"leafen.org/leafen/internal/messenger"
-	"leafen.org/leafen/internal/messenger/slackapi"
-	"leafen.org/leafen/internal/messenger/store"
 	"leafen.org/leafen/internal/servicelinks"
 	"leafen.org/leafen/internal/storedfiles"
+	"leafen.org/leafen/leafen-messenger/messenger"
+	"leafen.org/leafen/leafen-messenger/messenger/slackapi"
+	"leafen.org/leafen/leafen-messenger/messenger/store"
 )
 
 // mountMessenger mounts the messenger under /messenger/. Its file,
@@ -50,6 +50,8 @@ func mountMessenger() {
 	})
 	// Who a request comes from is the server's word, its proxies read as it trusts them.
 	service.UseClientAddress(app.ClientAddress)
+	// Which earlier address one came to is too: a program is answered there as at the server's own.
+	service.UseEarlierAddress(app.EarlierAddressOf)
 	service.UseLinkPreviews(func(ctx context.Context, userID, link string) (messenger.LinkPreview, error) {
 		preview, err := app.ReadLinkPreview(ctx, userID, link)
 		return messenger.LinkPreview{URL: preview.URL, Title: preview.Title, Description: preview.Description,
@@ -59,8 +61,9 @@ func mountMessenger() {
 	// API does.
 	upload := messenger.Prefix + "upload/{id}"
 	app.RegisterService(app.Service{Name: messenger.Name, Title: "Messenger", Prefix: messenger.Prefix, Routes: service.Routes, BuildFiles: messenger.Prefix,
+		AddressAtOutside: service.AddressAtOutside, CalledFromOutside: messenger.CalledFromOutside,
 		Departure: service.Departure(), WorkspaceOwners: service.WorkspaceOwners(),
-		AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, Changes: slackapi.Changes, Delivery: service.UseDelivery,
+		AccountChanged: service.AccountChanged, SignInsEnded: service.SignInsEnded, SignInNews: service.SignInNews, Changes: slackapi.Changes, Delivery: service.UseDelivery,
 		Invitations: service.Invitations(), Standings: service.Standings(), Apps: messenger.AppRule, AppQuestion: service.AppQuestion,
 		AgentAsks: messenger.AgentAsks, AppsSay: messenger.AppsSay, Shutdown: service.Shutdown,
 		ToolGroups: messenger.ToolGroups(), NoticesTool: messenger.NoticesTool, SearchTool: messenger.SearchTool, Links: messenger.Links(),
@@ -69,7 +72,7 @@ func mountMessenger() {
 			lines := []app.ServiceLine{}
 			for _, line := range service.Lines(ctx, userID) {
 				lines = append(lines, app.ServiceLine{ID: line.ID, Name: line.Name, Path: line.Path, Icon: line.Icon,
-					People: line.People, StorageBytes: line.StorageBytes})
+					People: line.People, StorageBytes: line.StorageBytes, Files: line.Files})
 			}
 			return lines
 		}})

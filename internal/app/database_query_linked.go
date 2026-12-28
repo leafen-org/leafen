@@ -212,7 +212,10 @@ func databaseViewQueryTerms(raw string, known []string, checkboxes map[string]bo
 // naming no view takes its source's first view. A Public API connection's
 // query takes no view's order: its rows come newest first by their created
 // times, ties too, whatever order a view keeps (a row placed between
-// others on the screen still comes first, and an edit moves none). Rows of
+// others on the screen still comes first, and an edit moves none); sorted by
+// when rows were made or last changed, those of one change, made at one
+// time, come as the source's first view has them, as on its screen
+// (databaseSortsByRowTimes). Rows of
 // one created time come in the order of their IDs (the rows one
 // notion-create-pages call makes share its time and read back so, in rows
 // and view mode alike, after a row made later).

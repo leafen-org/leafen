@@ -1,0 +1,18 @@
+{
+  "title": "Opret forbindelse til denne server?",
+  "body": "Denne server vil kunne bruge den konto, du lige er logget ind på.",
+  "help": "Opret kun forbindelse, hvis du startede dette login på den server, i Leafen-appen på denne computer. Hvis ikke, skal du vælge Annuller. Leafen spørger ikke om denne server igen på denne computer.",
+  "connect": "Forbind",
+  "cancel": "Annuller",
+  "doneTitle": "Du kan gå tilbage til Leafen",
+  "doneBody": "{account} er forbundet til {app}.",
+  "doneUnnamed": "Din konto er forbundet til {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Gå tilbage til Leafen for at vælge en konto",
+  "heldBody": "Du er logget ind som {account}, men {app} er forbundet til en anden konto. Vælg i Leafen, hvilken den skal bruge.",
+  "heldUnnamed": "Du er logget ind på en anden konto end den, {app} er forbundet til. Vælg i Leafen, hvilken den skal bruge.",
+  "failedTitle": "Ikke forbundet",
+  "failedBody": "Gå tilbage til Leafen for at se hvorfor.",
+  "canceledTitle": "Annulleret",
+  "canceledBody": "Der blev ikke forbundet noget nyt. Du kan lukke denne side."
+}

@@ -1,11 +1,12 @@
 import { coalesceGraphOperation, graphOperationKey, graphOperationSubject, graphWireBounds, type GraphMutationReceipt, type GraphOperation } from "@/contentGraph";
 import { afterNextPaint } from "@/lib/afterPress";
+import { graphChangeRoom } from "@/lib/graphChangeParts";
 import { heldRead } from "@/lib/pageBusy";
 import { noteBlockChangeSending } from "@/lib/blockChangesInFlight";
 import type { BlockChangeText } from "@/lib/blockChangeText";
 import { textRidingWith } from "@/lib/textBehindBlockChanges";
 import { holdUntilTypingEnds, TYPING_PAUSE_MS } from "@/lib/typedWrites";
-import { onTypedRowValueLetGo, sendTypedRowValuesNow, typedRowValueHeldOn } from "@/lib/rowValuesTyped";
+import { onTypedRowValueLetGo, sendTypedRowValuesNow, typedRowValueHeldOn, typedRowValuesHeldOn } from "@/lib/rowValuesTyped";
 import { typedGraphChange, type TypedGraphClaim } from "@/lib/typedDraftSender";
 import { typedChangeKeeping } from "@/lib/typedGraphChanges";
 
@@ -109,6 +110,7 @@ export function createNativeContentGraphWriteCoordinator({
   write,
 }: NativeContentGraphWriteCoordinatorOptions) {
   const pendingOperations = new Map<string, GraphOperation>();
+  const room = graphChangeRoom(graphWireBounds.mutationOperations);
   // The record each waiting change changes, by subject: a different change
   // to a record already waiting goes out after it, as the server takes one
   // change to a record at a time (a new list item indented at once,
@@ -139,6 +141,9 @@ export function createNativeContentGraphWriteCoordinator({
   function unsavedHere(pageId: string) {
     return (working.get(pageId) ?? 0) > 0 || (pendingPageId === pageId && pendingOperations.size > 0) || typedRowValueHeldOn(pageId);
   }
+
+  // How many writes were made here to the page, the values typed in its rows among them.
+  const madeOn = (pageId: string) => (writesMade.get(pageId) ?? 0) + typedRowValuesHeldOn(pageId);
 
   function unsaved(pageId: string, here: ReadSettledScope = false) {
     if (unsavedHere(pageId)) return true;
@@ -193,6 +198,7 @@ export function createNativeContentGraphWriteCoordinator({
     const going = typing.take();
     pendingOperations.clear();
     pendingSubjects.clear();
+    room.empty();
     pendingPageId = null;
     pendingGeneration = null;
     stopCollecting = null;
@@ -276,8 +282,12 @@ export function createNativeContentGraphWriteCoordinator({
     if (pendingPageId && (pendingPageId !== pageId || pendingGeneration !== generation)) void flush(pendingPageId);
     pendingPageId = pageId;
     pendingGeneration = generation;
+    // The writes this change is cut into before its last, all of them taken for it to be.
+    const cut: Promise<boolean>[] = [];
     for (const operation of operations) {
-      // A change of more operations than one write takes goes as several,
+      const key = graphOperationKey(operation);
+      // A change of more operations, or more bytes, than one write takes
+      // (graphChangeParts.ts) goes as several,
       // each kept on this device as it is cut and sent after the one before
       // it, in the save chain, as a different change to a waiting record is
       // below: waiting here for each one's answer before cutting the next
@@ -288,8 +298,8 @@ export function createNativeContentGraphWriteCoordinator({
       // goes, with the text written with it (textBehindBlockChanges.ts): cut
       // whole, 30,000 lines pasted left none, and their words went alone,
       // ahead of the blocks (2026-12-07).
-      if (pendingOperations.size >= graphWireBounds.mutationOperations) {
-        void flush(pageId);
+      if (!room.takes(key, operation)) {
+        cut.push(flush(pageId));
         pendingPageId = pageId;
         pendingGeneration = generation;
       }
@@ -299,7 +309,6 @@ export function createNativeContentGraphWriteCoordinator({
         pendingPageId = pageId;
         pendingGeneration = generation;
       }
-      const key = graphOperationKey(operation);
       const subject = graphOperationSubject(operation);
       const waiting = pendingSubjects.get(subject);
       const previous = pendingOperations.get(key);
@@ -310,12 +319,14 @@ export function createNativeContentGraphWriteCoordinator({
         // change and of every change made meanwhile, in the order made.
         // A later move can anchor to a newly inserted block. Replacing an
         // earlier map entry would run it before that anchor is created.
-        void flush(pageId);
+        cut.push(flush(pageId));
         pendingPageId = pageId;
         pendingGeneration = generation;
       }
-      pendingOperations.set(key, coalesceGraphOperation(pendingOperations.get(key), operation));
+      const collected = coalesceGraphOperation(pendingOperations.get(key), operation);
+      pendingOperations.set(key, collected);
       pendingSubjects.set(subject, key);
+      room.add(key, collected);
       if (requiresDedicatedDatabaseMutation(operation)) {
         const saved = await flush(pageId);
         if (!saved || !active) return false;
@@ -326,8 +337,9 @@ export function createNativeContentGraphWriteCoordinator({
     }
     // A name's saving goes with the change that sends it, under the ID its typing was kept as.
     if (claim) typing.claimed(claim);
-    if (immediate) return flush(pageId);
-    return true;
+    if (!immediate) return true;
+    const last = flush(pageId);
+    return cut.length ? (await Promise.all([...cut, last])).every(Boolean) : last;
   }
 
   /**
@@ -433,6 +445,7 @@ export function createNativeContentGraphWriteCoordinator({
     collectingSoon = false;
     pendingOperations.clear();
     pendingSubjects.clear();
+    room.empty();
     pendingPageId = null;
     pendingGeneration = null;
     // Sends under way go on with an outbox, whose turn they hold: stopped,
@@ -464,10 +477,10 @@ export function createNativeContentGraphWriteCoordinator({
     while (active) {
       await settled(pageId, here);
       if (!active) return null;
-      const made = writesMade.get(pageId) ?? 0;
+      const made = madeOn(pageId);
       const value = await read().catch((error: unknown) => heldRead(pageId, error));
       if (value === null) return null;
-      if (!unsaved(pageId, here) && (writesMade.get(pageId) ?? 0) === made) return value;
+      if (!unsaved(pageId, here) && madeOn(pageId) === made) return value;
     }
     return null;
   }
@@ -476,11 +489,15 @@ export function createNativeContentGraphWriteCoordinator({
    * Runs a change the server makes to a page for a write here (a paste's
    * database copy, then its place), the page's reads waiting for it as for
    * the page's own writes: one read meanwhile showed the copy where the
-   * server first put it (2026-11-08).
+   * server first put it (2026-11-08), and one asked before the change and
+   * answered after it is read again, as after a write.
    */
   async function holding<Value>(pageId: string, task: () => Promise<Value>): Promise<Value> {
     work(pageId, 1);
-    try { return await task(); } finally { work(pageId, -1); }
+    try { return await task(); } finally {
+      writesMade.set(pageId, (writesMade.get(pageId) ?? 0) + 1);
+      work(pageId, -1);
+    }
   }
 
   /** Whether writes made here to a page are still being collected or saved. */

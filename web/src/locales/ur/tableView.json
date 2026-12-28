@@ -10,6 +10,7 @@
   "editProperty": "پراپرٹی میں ترمیم کریں",
   "verified": "تصدیق شدہ",
   "verifiedUntil": "{{date}} تک",
+  "verificationExpiredAgo": "{{ago}} ختم ہو گئی",
   "verifiedForTip": "<name>{{name}}</name> نے {{start}} سے {{end}} تک ({{time}}) کے لیے تصدیق کی",
   "verifiedOnTip": "<name>{{name}}</name> نے {{date}} کو تصدیق کی",
   "verificationFilterVerified": "تصدیق شدہ",

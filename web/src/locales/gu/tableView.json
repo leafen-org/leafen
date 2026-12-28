@@ -10,6 +10,7 @@
   "editProperty": "પ્રોપર્ટી સંપાદિત કરો",
   "verified": "ચકાસાયેલું",
   "verifiedUntil": "{{date}} સુધી",
+  "verificationExpiredAgo": "{{ago}} સમાપ્ત થયું",
   "verifiedForTip": "<name>{{name}}</name> દ્વારા ચકાસાયેલું · {{start}}થી {{end}} ({{time}}) સુધી માન્ય",
   "verifiedOnTip": "{{date}}ના રોજ <name>{{name}}</name> દ્વારા ચકાસાયેલું",
   "verificationFilterVerified": "ચકાસાયેલું",

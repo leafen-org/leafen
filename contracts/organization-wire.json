@@ -368,7 +368,8 @@
         { "goName": "RestrictedPageAdds", "jsonName": "restrictedPageAdds", "goType": "string", "tsType": "\"owners\" | \"approval\" | \"members\"" },
         { "goName": "PendingGuestPrivatePages", "jsonName": "pendingGuestPrivatePages", "goType": "bool", "tsType": "boolean" },
         { "goName": "GuestInviteRequests", "jsonName": "guestInviteRequests", "goType": "bool", "tsType": "boolean" },
-        { "goName": "RestrictedPrivatePages", "jsonName": "restrictedPrivatePages", "goType": "bool", "tsType": "boolean" }
+        { "goName": "RestrictedPrivatePages", "jsonName": "restrictedPrivatePages", "goType": "bool", "tsType": "boolean" },
+        { "goName": "PublicContentKept", "jsonName": "publicContentKept", "goType": "*int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -412,7 +413,8 @@
       "tsName": "OrganizationSharingSecurityPolicyUpdateResponse",
       "fields": [
         { "goName": "Policy", "jsonName": "policy", "goType": "organizationSharingSecurityPolicy", "tsType": "OrganizationSharingSecurityPolicy" },
-        { "goName": "Receipt", "jsonName": "receipt", "goType": "organizationSharingSecurityPolicyReceipt", "tsType": "OrganizationSharingSecurityPolicyReceipt" }
+        { "goName": "Receipt", "jsonName": "receipt", "goType": "organizationSharingSecurityPolicyReceipt", "tsType": "OrganizationSharingSecurityPolicyReceipt" },
+        { "goName": "PublicContentOpened", "jsonName": "publicContentOpened", "goType": "*int", "tsType": "number", "optional": true }
       ]
     },
     {

@@ -95,9 +95,8 @@ func (service *Service) codeRunner(run performance) appengine.HostFunc {
 			return nil, err
 		}
 		if runs++; runs > maxRunsOfCode {
-			no := saysNo(reasonTooMany, "One run of an action runs others' code %d times at most.", maxRunsOfCode)
-			no.RetryAfter = 1
-			return nil, no
+			// With no retryAfter: however long this run waits, it has had its runs.
+			return nil, saysNo(reasonTooMany, "One run of an action runs others' code %d times at most.", maxRunsOfCode)
 		}
 		module := codeModule{}
 		if asked.Module.File == "" {

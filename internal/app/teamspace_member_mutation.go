@@ -36,6 +36,9 @@ func upsertTeamspaceMember(
 		"teamspaceId": teamspaceID, "principalType": principalType, "principalId": principalID,
 		"memberId": principalID, "role": role, "actorId": authority.Workspace.PrincipalID, "now": now,
 	}).One(&row)
+	if err == nil && principalType == "user" {
+		err = settleMetJoinRequests(app, teamspaceID, authority.Workspace.PrincipalID, now)
+	}
 	value := projectTeamspaceMember(row)
 	return &value, err
 }

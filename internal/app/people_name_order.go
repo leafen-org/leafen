@@ -20,6 +20,7 @@ import (
 // and Hanja before Latin, Russian its Cyrillic), which the collator here
 // doesn't, so a name's first letter places it among those groups first.
 type peopleNameOrder struct {
+	tag      language.Tag
 	collator *collate.Collator
 	buffer   collate.Buffer
 	lead     map[string]int
@@ -86,6 +87,7 @@ func newPeopleNameOrder(locale string) *peopleNameOrder {
 		}
 	}
 	return &peopleNameOrder{
+		tag:      tag,
 		collator: collate.New(tag, collate.Loose, collate.Numeric),
 		lead:     lead,
 		rest:     len(groups),
@@ -104,22 +106,28 @@ type peopleNameKey struct {
 // Unicode's order; one that starts with no letter (a digit, a sign) stands
 // before every script, as a collation puts them.
 func (order *peopleNameOrder) key(name string) peopleNameKey {
-	group := -1
 	first, _ := utf8.DecodeRuneInString(name)
-	if unicode.IsLetter(first) {
-		group = order.rest
-	}
-	for _, script := range peopleNameScripts {
-		if unicode.Is(script.table, first) {
-			group = order.rest
-			if place, ok := order.lead[script.code]; ok {
-				group = place
-			}
-			break
-		}
-	}
+	group := order.place(first)
 	order.buffer.Reset()
 	return peopleNameKey{group: group, key: append([]byte(nil), order.collator.KeyFromString(&order.buffer, name)...)}
+}
+
+// place is where a character's script stands for the reader: its place among
+// those the language leads with, rest for another's, and -1 for a character of
+// none of them that is no letter.
+func (order *peopleNameOrder) place(character rune) int {
+	for _, script := range peopleNameScripts {
+		if unicode.Is(script.table, character) {
+			if place, ok := order.lead[script.code]; ok {
+				return place
+			}
+			return order.rest
+		}
+	}
+	if unicode.IsLetter(character) {
+		return order.rest
+	}
+	return -1
 }
 
 // comparePeopleNameKeys orders two places, -1, 0 or 1.

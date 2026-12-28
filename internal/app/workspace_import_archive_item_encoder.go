@@ -323,6 +323,21 @@ func workspaceImportArchiveTableRowItems(
 	return items, nil
 }
 
+// workspaceImportArchiveRowInTable tells whether an archived row stands in a
+// table.
+func workspaceImportArchiveRowInTable(db *sql.DB, kind, sourceID string) (bool, error) {
+	var inTable bool
+	if err := db.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1 FROM entities AS held JOIN entities AS holder ON holder.kind = held.kind AND holder.source_id = held.parent_id
+			WHERE held.kind = ? AND held.source_id = ? AND json_extract(holder.value_json, '$.type') = ?
+		)
+	`, kind, sourceID, graphBlockTypeTable).Scan(&inTable); err != nil {
+		return false, workspaceImportStorageError(err)
+	}
+	return inTable, nil
+}
+
 // workspaceImportArchiveRootTableMode reports a pass that makes a page's
 // blocks without their places: a table comes with its rows in it there, as a
 // table can't be without rows nor a row outside its table.
@@ -407,7 +422,7 @@ func workspaceImportArchiveOperation(
 		if value.DeletedAt != nil && !validWorkspaceImportArchivedAt(*value.DeletedAt) {
 			return workspaceImportStagedItem{}, workspaceImportInputError()
 		}
-		return workspaceImportStagedItem{PageID: pageID, PropertyDeletedAt: value.DeletedAt, Operation: &graphOperation{
+		return workspaceImportStagedItem{PageID: pageID, PropertyDeletedAt: value.DeletedAt, PropertyUndone: value.Undone, Operation: &graphOperation{
 			Kind:     graphOperationKindUpsertProperty,
 			Property: &graphProperty{ID: id, DataSourceID: source, Type: value.Type, Name: value.Name, Position: value.Position, Config: config},
 		}}, nil

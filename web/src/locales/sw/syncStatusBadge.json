@@ -101,8 +101,9 @@
     "workspaceMoved": "Nafasi ya kazi ya ukurasa huu imehamishwa kwenda seva nyingine, kwa hivyo hauwezi kuhaririwa hapa.",
     "workspaceSending": "Nafasi ya kazi ya ukurasa huu inahamishwa kwenda seva nyingine, kwa hivyo hauwezi kuhaririwa hapa.",
     "workspaceMoving": "Ukurasa huu unahamishwa hadi nafasi nyingine ya kazi, kwa hiyo hauwezi kufunguliwa kwa muda. Utafunguka tena ukiisha kufika huko.",
-    "movingBack": "Ukurasa huu unaweza kusomwa tu kwa sasa, kwa kuwa bloku zilizohamishwa kati yake na ukurasa mwingine zimekwama zikirudi. Hakuna kilichopotea. Unaweza kuhariri tena zikisharudi; zikibaki zimekwama kwa takriban siku moja, msimamizi wa seva anaweza kuufungua ukurasa katika Usimamizi wa seva → Nakala rudufu.",
-    "workspaceMovingBack": "Ukurasa huu unaweza kusomwa tu kwa sasa, kwa kuwa umekwama ukirudi kutoka nafasi nyingine ya kazi. Hakuna kilichopotea. Unaweza kuhariri tena ukisharudi; ukibaki umekwama kwa takriban siku moja, msimamizi wa seva anaweza kuufungua katika Usimamizi wa seva → Nakala rudufu."
+    "movingBack": "Hii inaweza kusomwa tu kwa sasa, kwa kuwa bloku au hifadhidata iliyohamishwa kwenda ukurasa mwingine imekwama ikirudi. Hakuna kilichopotea. Unaweza kuhariri tena ikisharudi; ikibaki imekwama kwa takriban siku moja, msimamizi wa seva anaweza kuiachilia ili ihaririwe tena katika Usimamizi wa seva → Nakala rudufu.",
+    "workspaceMovingBack": "Ukurasa huu unaweza kusomwa tu kwa sasa, kwa kuwa umekwama ukirudi kutoka nafasi nyingine ya kazi. Hakuna kilichopotea. Unaweza kuhariri tena ukisharudi; ukibaki umekwama kwa takriban siku moja, msimamizi wa seva anaweza kuufungua katika Usimamizi wa seva → Nakala rudufu.",
+    "databaseMovingBack": "Hifadhidata iliyokuwa ikihamishwa imekwama ikirudi, kwa hivyo haiwezi kubadilishwa kwa sasa, na ukurasa huu hauwezi kuhamishwa, kurudufishwa, kushirikiwa wala kufutwa ukiwa mzima. Hakuna kilichopotea, na bado unaweza kuhariri maandishi na hifadhidata nyingine. Ikibaki imekwama kwa takriban siku moja, msimamizi wa seva anaweza kuiachilia ili ihaririwe tena katika Usimamizi wa seva → Nakala rudufu."
   },
   "offlinePill": {
     "label": "Nje ya mtandao",
@@ -113,6 +114,13 @@
     "retryHint": "Bonyeza ili kujaribu kuunganisha sasa",
     "heldLabel": "Haijahifadhiwa",
     "heldHint": "Bonyeza ili kuona arifa tena"
+  },
+  "liveLost": {
+    "label": "Hakuna muunganisho wa moja kwa moja",
+    "tip": "Umeunganishwa kwenye seva, lakini miunganisho ya moja kwa moja haifunguki. Unachoandika kwenye ukurasa huu hubaki kwenye kifaa hiki na hutumwa mara moja ikifunguka. Huenda mtandao wako, au proksi iliyo mbele ya seva, inaizuia.",
+    "tipReadOnly": "Umeunganishwa kwenye seva, lakini miunganisho ya moja kwa moja haifunguki, kwa hivyo mabadiliko ya wengine hayasionekani mara moja. Huenda mtandao wako, au proksi iliyo mbele ya seva, inaizuia.",
+    "notice": "Hakuna muunganisho wa moja kwa moja · Unachoandika kwenye ukurasa huu hubaki kwenye kifaa hiki na hutumwa ukiwepo",
+    "noticeReadOnly": "Hakuna muunganisho wa moja kwa moja · Mabadiliko ya wengine hayasionekani mara moja"
   },
   "unsavedMark": {
     "saving": "Inahifadhi…",

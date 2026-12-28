@@ -14,7 +14,7 @@ import { mergeProps } from "react-aria";
 import { popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { TEXT_DIRECTIONS, type TextDirection } from "@/lib/textDirection";
 import type { BlockPageInAnchor } from "./BlockActionMenu";
-import { BlockIcon } from "./BlockIcon";
+import { TurnChoiceIcon } from "./BlockIcon";
 import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHandleModel";
 import { blockTurnChoiceLabel } from "./blockItemLabels";
 import { blockTurnChoices, type BlockTurnChoice } from "./blockTurnInto";
@@ -22,6 +22,7 @@ import { mediaTurn } from "./blockFileMenuModel";
 import { storedEditorColor } from "./colorMemory";
 import { TurnRowTip } from "./TurnRowTip";
 import styles from "./editorStyles.generated.module.css";
+import { EdgeFadeRows } from "@/components/EdgeFadeRows";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneMenuHeader } from "./PhoneMenuHeader";
 import phoneStyles from "./PhoneMenu.module.css";
@@ -123,7 +124,7 @@ export function turnChoiceChosen(activeType: GraphBlockType | "mixed", turn: Blo
 }
 
 export function turnChoiceMark(turn: BlockTurnChoice) {
-  return mediaTurn(turn) ? <TurnIntoIcon size="regular" /> : <BlockIcon type={turn.placeIn ? "link_to_page" : turn.type} size="regular" />;
+  return mediaTurn(turn) ? <TurnIntoIcon size="regular" /> : <TurnChoiceIcon choice={turn} />;
 }
 
 /** A submenu row's own mark: a turn's (turnChoiceMark), a direction's arrows, an entry's icon. */
@@ -134,7 +135,8 @@ export function blockSubmenuGlyph(item: Choice) {
 }
 
 /** A color row's mark: "A" in a text color, a background's fill (none for
- * "기본 배경"), its edge a faint line of its own color. */
+ * "기본 배경"), its edge a faint line of its own color, or 2px of it for the
+ * color the block has (`chosen`). */
 export function BlockColorSwatch({ color, className, chosen }: { color: string; className?: string; chosen?: boolean }) {
   const background = color.endsWith("_background");
   return <span className={`${styles.colorSwatch} ${className ?? ""}`} data-color={color} data-chosen={chosen || undefined} aria-hidden="true"
@@ -222,9 +224,9 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   const pageOwner = useRef(onPageIn); pageOwner.current = onPageIn;
   useEffect(() => () => pageOwner.current?.(null), []);
   useLayoutEffect(() => { if (choice && !choice.turn?.placeIn) onPageIn?.(null); }, [focused]);
-  // A phone's "블록 색상" ticks and rings the block's own color; a block of
-  // the default text color has neither there.
-  const phoneChosen = (item: Choice) => phone && item.checked && Boolean(item.color) && item.color !== "default" && !item.recent;
+  // The block's own color is ticked and ringed in its group, not under
+  // "최근 사용"; a block of the default text color has neither.
+  const colorChosen = (item: Choice) => item.checked && Boolean(item.color) && item.color !== "default" && !item.recent;
   const groups = blockSubmenuGroups(items);
   const row = (item: Choice) => (
         <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} buttonRef={item.id === "align" && kind === "more" ? alignRef : item.turn?.placeIn ? pageIn.rowRef : undefined}
@@ -237,14 +239,14 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
             onHoverStart: () => { if (item.turn?.placeIn) openPageIn(); } })}>
           {({ labelProps }) => <>
             {item.color ? <BlockColorSwatch color={item.backgroundDefault ? "default_background" : item.color}
-              className={phone ? phoneStyles.swatch : undefined} chosen={phoneChosen(item)} />
+              className={phone ? phoneStyles.swatch : undefined} chosen={colorChosen(item)} />
               : kind === "duplicate" || kind === "listFormat" ? null : <span className={styles.turnGlyph} aria-hidden="true" data-phone-menu-mark="">
                 {blockSubmenuGlyph(item)}
               </span>}
             <span {...labelProps} className={item.color ? undefined : styles.turnName}>{item.label}</span>
             {item.id === "align" && kind === "more" ? <ChevronRight size="small" aria-hidden="true" /> : null}
             {item.turn?.placeIn ? <ChevronRight className={styles.menuChevron} size="small" aria-hidden="true" />
-              : item.checked && !item.color && kind !== "align" || phoneChosen(item) ? <CheckIcon className={phone ? phoneStyles.check : styles.colorCheck} size={phone ? "page" : "small"} aria-hidden="true" /> : null}
+              : item.checked && !item.color && kind !== "align" || colorChosen(item) ? <CheckIcon className={phone ? phoneStyles.check : styles.colorCheck} size={phone ? "page" : "small"} aria-hidden="true" /> : null}
             {/* A phone's list shows no keys. */}
             {item.recent && !phone ? <span className={styles.menuShortcut} aria-hidden="true">{shortcutCompactLabel("blockColor")}</span> : null}
             {item.entry?.hint && !phone ? <span className={styles.menuShortcut} aria-hidden="true">{item.entry.hint}</span> : null}
@@ -268,14 +270,14 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
       }}>
       {phone ? <PhoneMenuHeader title={kind === "color" ? t("menu.phoneColorTitle") : label} onClose={onClose} /> : null}
       {/* A phone's groups stand apart on the screen (PhoneMenu.module.css). */}
-      {groups.map((group, index) => phone ? <div key={group.items[0].id} className={phoneStyles.section}>
+      {phone ? groups.map((group) => <div key={group.items[0].id} className={phoneStyles.section}>
         {group.label ? <div className={phoneStyles.label}>{group.label}</div> : null}
         <div className={phoneStyles.rows} role={group.label ? "group" : undefined} aria-label={group.label}>{group.items.map(row)}</div>
-      </div> : <Fragment key={group.items[0].id}>
+      </div>) : <EdgeFadeRows className={styles.blockSubmenuRows}>{groups.map((group, index) => <Fragment key={group.items[0].id}>
         {!group.label && index > 0 ? <div className={styles.menuDivider} role="separator" /> : null}
         {group.label ? <div className={styles.menuLabel}>{group.label}</div> : null}
         {group.label ? <div className={styles.colorList} role="group" aria-label={group.label}>{group.items.map(row)}</div> : group.items.map(row)}
-      </Fragment>)}
+      </Fragment>)}</EdgeFadeRows>}
     </div>
     {kind === "more" && alignment && nestedAlign.state.isOpen ? <BlockMenuSubmenu kind="align" main={ref} mainPlace={place ?? undefined}
       triggerRef={alignRef} menuRef={alignMenuRef} activeType={activeType} activeColor={activeColor} selectionCount={selectionCount}

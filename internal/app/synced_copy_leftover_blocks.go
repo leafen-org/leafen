@@ -29,7 +29,8 @@ type syncedCopyLeftoverHolder struct {
 	OriginalID  string `db:"original_id"`
 }
 
-type syncedCopyLeftoverEdit struct {
+// storedBlockEdit is who last edited a block and when.
+type storedBlockEdit struct {
 	ID           string `db:"id"`
 	LastEditedBy string `db:"last_edited_by"`
 	Updated      int64  `db:"updated"`
@@ -88,11 +89,18 @@ func loadSyncedCopyLeftoverHolders(app core.App, pageID string) ([]syncedCopyLef
 // export, a restore of a trash entry, a revert to a version, which may hold
 // blocks a write put under a synced copy before 2026-11-21, where nothing
 // shows them. They come back with the rest, and then go where they are
-// seen, as migration 841 put those left before it.
+// seen, as migration 841 put those left before it. An import brings a page in
+// parts, whose table rows outside a table settle once all are in
+// (settleImportedTableRows).
 func (p *pocketBaseYgoPersistence) applyStoredContentGraphMutation(
 	principalID, pageID string, input graphMutationInput, hooks contentGraphMutationHooks,
 ) (graphMutationReceipt, error) {
-	return p.applyStoredContentGraphMutationContext(context.Background(), principalID, pageID, input, hooks)
+	hooks.StoredBlocks = true
+	receipt, err := p.applyContentGraphMutationContext(context.Background(), principalID, pageID, input, hooks)
+	if err == nil {
+		p.bringSyncedCopyLeftoversIntoSight(pageID)
+	}
+	return receipt, err
 }
 
 func (p *pocketBaseYgoPersistence) applyStoredContentGraphMutationContext(
@@ -101,9 +109,17 @@ func (p *pocketBaseYgoPersistence) applyStoredContentGraphMutationContext(
 	hooks.StoredBlocks = true
 	receipt, err := p.applyContentGraphMutationContext(ctx, principalID, pageID, input, hooks)
 	if err == nil {
-		p.bringSyncedCopyLeftoversIntoSight(pageID)
+		p.settleStoredBlocks(pageID)
 	}
 	return receipt, err
+}
+
+// settleStoredBlocks puts blocks a page took back as they were stored where
+// one written now would stand: those under a synced copy, and a table's rows
+// outside a table.
+func (p *pocketBaseYgoPersistence) settleStoredBlocks(pageID string) {
+	p.bringSyncedCopyLeftoversIntoSight(pageID)
+	p.bringLooseTableRowsIntoTables(pageID)
 }
 
 // bringSyncedCopyLeftoversIntoSight puts the blocks under the page's synced
@@ -164,7 +180,7 @@ func moveSyncedCopyLeftoversOnPage(app core.App, holders []syncedCopyLeftoverHol
 			placed := child
 			afterID = &placed
 		}
-		edits, err := loadSyncedCopyLeftoverEdits(app, holder, children)
+		edits, err := loadBlockEdits(app, holder.Owner, holder.PageID, children)
 		if err != nil {
 			return 0, err
 		}
@@ -174,7 +190,7 @@ func moveSyncedCopyLeftoversOnPage(app core.App, holders []syncedCopyLeftoverHol
 		); err != nil {
 			return 0, err
 		}
-		if err := keepSyncedCopyLeftoverEdits(app, holder, edits); err != nil {
+		if err := keepBlockEdits(app, holder.Owner, holder.PageID, edits); err != nil {
 			return 0, err
 		}
 		operations = append(operations, moves...)
@@ -217,31 +233,31 @@ func syncedCopyLeftoverOriginal(
 	return original.ID, true, nil
 }
 
-// loadSyncedCopyLeftoverEdits are the last edits of a copy's blocks.
-func loadSyncedCopyLeftoverEdits(app core.App, holder syncedCopyLeftoverHolder, ids []string) ([]syncedCopyLeftoverEdit, error) {
+// loadBlockEdits are the last edits of a page's blocks.
+func loadBlockEdits(app core.App, owner, pageID string, ids []string) ([]storedBlockEdit, error) {
 	encoded, err := json.Marshal(ids)
 	if err != nil {
 		return nil, err
 	}
-	edits := []syncedCopyLeftoverEdit{}
+	edits := []storedBlockEdit{}
 	err = app.DB().NewQuery(`
 		SELECT [[id]], [[last_edited_by]], [[updated]] FROM {{leafen_blocks}}
 		WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-	`).Bind(dbx.Params{"owner": holder.Owner, "pageId": holder.PageID, "ids": string(encoded)}).All(&edits)
+	`).Bind(dbx.Params{"owner": owner, "pageId": pageID, "ids": string(encoded)}).All(&edits)
 	return edits, err
 }
 
-// keepSyncedCopyLeftoverEdits gives the moved blocks back their last edits,
-// which the move gives the page's owner and now: they stand where they were
-// meant to, unedited.
-func keepSyncedCopyLeftoverEdits(app core.App, holder syncedCopyLeftoverHolder, edits []syncedCopyLeftoverEdit) error {
+// keepBlockEdits gives blocks the server moved back their last edits, which
+// the move gives the page's owner and now: they stand where they were meant
+// to, unedited.
+func keepBlockEdits(app core.App, owner, pageID string, edits []storedBlockEdit) error {
 	for _, edit := range edits {
 		if _, err := app.DB().NewQuery(`
 			UPDATE {{leafen_blocks}} SET [[last_edited_by]] = {:by}, [[updated]] = {:updated}
 			WHERE [[owner]] = {:owner} AND [[page_id]] = {:pageId} AND [[id]] = {:id}
 		`).Bind(dbx.Params{
 			"by": edit.LastEditedBy, "updated": edit.Updated,
-			"owner": holder.Owner, "pageId": holder.PageID, "id": edit.ID,
+			"owner": owner, "pageId": pageID, "id": edit.ID,
 		}).Execute(); err != nil {
 			return err
 		}

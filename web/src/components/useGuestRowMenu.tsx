@@ -5,7 +5,7 @@ import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { PUBLIC_CONTENT_CHANGED_EVENT } from "@/components/page/pageShareEvents";
 import { usePageMoveRow } from "@/lib/dimmedRowTips";
 import { useGuestEditsPageAbove, usePageLeavesAbove } from "@/lib/pageActionAccessContext";
-import { duplicatesToPrivate, pageMenuGuestRows } from "@/lib/pageReaderChrome";
+import { duplicatesToPrivate, offersPageTrash, pageMenuGuestRows } from "@/lib/pageReaderChrome";
 import { useProductToast } from "@/lib/productToast";
 import type { Page, Session } from "@/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
@@ -22,6 +22,8 @@ type GuestRowMenuInput = {
   fullAccess: boolean;
   /** The favorites' copy of the page. */
   favoritesList: boolean;
+  /** The menu is of a database the page's body holds, opened alone: its copy, move and trash leave the page, not what is above it. */
+  alone: boolean;
   close(): void;
 };
 
@@ -53,11 +55,11 @@ export type GuestSidebarRows = {
  * page (usePageMoveRow), read with their full access (their edit until its
  * read answers, and outside the product).
  */
-export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAccess, favoritesList, close }: GuestRowMenuInput) {
+export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAccess, favoritesList, alone, close }: GuestRowMenuInput) {
   const editsAbove = useGuestEditsPageAbove(page.parentId, guest);
-  // Anyone's page leaves the page it is in — moved or thrown away — only if they edit that page (usePageLeavesAbove).
-  const leavesAbove = usePageLeavesAbove(page.id);
-  const move = usePageMoveRow(page, guest, fullAccess);
+  // Anyone's page leaves the page it is in, or the teamspace it tops — moved or thrown away — only if they edit there (usePageLeavesAbove).
+  const leavesAbove = usePageLeavesAbove(page.id) || alone;
+  const move = usePageMoveRow(page, guest, fullAccess, alone);
   const sharedHead = useSharedSectionHead(page, pages, guest, favoritesList);
   const leave = usePageLeave({ session, page, sharedHead, close });
   // Turning it into a wiki, or back, is anyone's with full access alone, as the server asks (wiki_guest.go).
@@ -70,7 +72,7 @@ export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAcce
   // A member's sidebar row heading their Shared section, and its phone sheet, copy it to their private pages (duplicatesToPrivate).
   const memberHead = sharedHead && !guest;
   const sidebar = { sharedHead: memberHead, toPrivate: duplicatesToPrivate(guest, !leavesAbove, memberHead) };
-  return { editsAbove, leavesAbove, move, leave, rows, turnsWiki, toPrivate: duplicatesToPrivate(guest, !leavesAbove), sidebar };
+  return { editsAbove, leavesAbove, offersTrash: offersPageTrash(page, guest, !leavesAbove), move, leave, rows, turnsWiki, toPrivate: duplicatesToPrivate(guest, !leavesAbove), sidebar };
 }
 
 /**

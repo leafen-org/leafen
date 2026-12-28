@@ -20,13 +20,18 @@ func workspaceColleaguesSQL(app core.App, peopleFilter string) string {
 	return `SELECT 'user', [[user]].[[id]],
 			` + principalLabelSQL + `,
 			` + principalEmailSQL + `, 0,
-			NOT EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[organization_member]]
-				WHERE [[organization_member]].[[organization]]=[[workspace]].[[organization]] AND [[organization_member]].[[user]]=[[user]].[[id]]
-					AND [[organization_member]].[[status]]='active' AND [[organization_member]].[[role]]!='guest'), 1
+			` + outsideWorkspaceOrganizationSQL + `, 1
 		FROM {{users}} [[user]]
 		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]]={:workspaceId}
 		WHERE {:includeGuests}=1 AND [[user]].[[id]] IN (` + workspaceColleagueWindowSQL(app, peopleFilter) + `)`
 }
+
+// outsideWorkspaceOrganizationSQL is whether sharing with the account aliased
+// [[user]] brings a guest into the organization of the one aliased
+// [[workspace]]: it holds them neither as a member nor in any other part.
+const outsideWorkspaceOrganizationSQL = `NOT EXISTS (SELECT 1 FROM {{leafen_organization_memberships}} [[organization_member]]
+				WHERE [[organization_member]].[[organization]]=[[workspace]].[[organization]] AND [[organization_member]].[[user]]=[[user]].[[id]]
+					AND [[organization_member]].[[status]]='active' AND [[organization_member]].[[role]]!='guest')`
 
 // workspaceColleagueWindowSQL selects, as value, the reader's colleagues a
 // window of the directory may offer, past userAfter: of each of their other
@@ -51,15 +56,22 @@ func workspaceColleagueWindowSQL(app core.App, peopleFilter string) string {
 
 // colleagueOfferedSQL is whether the account aliased [[user]] is a colleague
 // a share window of the workspace bound as workspaceId offers its reader:
-// not the reader, nor the workspace's owner or member, nor its guest
-// (workspaceGuestAccountSQL, asked of each one), nor an app's account, and
-// able to sign in.
+// not the workspace's owner or member, nor its guest
+// (workspaceGuestAccountSQL, asked of each one), and one it may offer at all
+// (accountOfferedSQL).
 func colleagueOfferedSQL(peopleFilter string) string {
-	return `[[user]].[[id]]!={:readerId}
-			AND [[user]].[[id]]!=(SELECT [[here]].[[workspace_owner]] FROM {{leafen_workspaces}} [[here]] WHERE [[here]].[[id]]={:workspaceId})
+	return `[[user]].[[id]]!=(SELECT [[here]].[[workspace_owner]] FROM {{leafen_workspaces}} [[here]] WHERE [[here]].[[id]]={:workspaceId})
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[member]]
 				WHERE [[member]].[[workspace_id]]={:workspaceId} AND [[member]].[[user_id]]=[[user]].[[id]])
 			AND NOT ` + workspaceGuestAccountSQL("[[user]].[[id]]") + `
+			AND ` + accountOfferedSQL(peopleFilter)
+}
+
+// accountOfferedSQL is whether the account aliased [[user]] may be offered to
+// the reader bound as readerId at all: not themselves, nor an app's account,
+// and able to sign in.
+func accountOfferedSQL(peopleFilter string) string {
+	return `[[user]].[[id]]!={:readerId}
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_integration_accounts}} [[app_account]] WHERE [[app_account]].[[user_id]]=[[user]].[[id]])
 			AND EXISTS (SELECT 1 FROM {{leafen_administrator_account_states}} [[account]]
 				WHERE [[account]].[[user_id]]=[[user]].[[id]] AND [[account]].[[status]]={:activeAccount})` + peopleFilter

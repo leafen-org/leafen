@@ -35,10 +35,7 @@ export function backspaceBeforeSyncedCopy(editor: Editor, adapter: NativeEditorG
   const back = Selection.findFrom(outer.state.doc.resolve(shown.contentFrom - 2), -1, true);
   if (!back) {
     const title = pageTitleJoin(page.pageId);
-    if (title) {
-      const kept = Array.from(title.title).slice(0, -1).join("");
-      title.set(kept, kept.length);
-    }
+    title?.typed?.(Array.from(title.title).slice(0, -1).join(""));
     return true;
   }
   // A letter of two code units, or a mention, goes whole.

@@ -151,7 +151,7 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
     return together ? items.sort((left, right) => right.rank - left.rank) : items;
   }, [drawnSections, allDrawn, customMatches, catalog, together]);
   const picker = useCaretPicker({ items: choices, query, id: `${panelId}-grid`, label: t("emoji.gridLabel"),
-    listRef: scrollRef, ownerRef: inLine ? undefined : searchRef, layout: "grid", tab: "leave",
+    listRef: scrollRef, ownerRef: inLine ? undefined : searchRef, layout: "grid", tab: inLine ? "pick" : "leave",
     keyOf: item => item.id, textOf: item => item.name,
     onPick: item => { if ("emoji" in item) pick(item.emoji); else custom?.onPick(item.custom); }, onClose });
   // At the caret (":"), a press beside it goes on to the page whole (pressGoesOn): the caret where pressed, and the top

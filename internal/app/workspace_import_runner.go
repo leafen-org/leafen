@@ -245,7 +245,7 @@ func (r *durableJobRunner) publishWorkspaceImport(job storedJob, payload workspa
 					return err
 				}
 				if err := publishWorkspaceImportRootPlacement(
-					txApp, current.Owner, authorization.OwnerID, current.WorkspaceID, payload.DataSourceID, page,
+					txApp, current.Owner, authorization.OwnerID, current.WorkspaceID, payload.DataSourceID, payload.BatchJobID, page,
 				); err != nil {
 					return err
 				}

@@ -300,7 +300,7 @@ func planPageHistoryDatabaseRestore(
 	if len(kept.Properties) == 0 {
 		return plan, planPageHistoryRowRestore(app, &plan, actorID, owner, pageID, nil, then)
 	}
-	restoredTypes, err := planPageHistoryPropertyRestore(app, &plan, pageID, kept, input.KeepDatabaseProperties)
+	restoredTypes, err := planPageHistoryPropertyRestore(app, &plan, actorID, pageID, kept, input.KeepDatabaseProperties)
 	if err != nil {
 		return plan, err
 	}
@@ -341,9 +341,11 @@ func planPageHistoryDataSourceRestore(app core.App, plan *pageHistoryDatabaseRes
 }
 
 // planPageHistoryPropertyRestore plans the version's properties back and
-// reports the type each property the version had takes.
+// reports the type each property the version had takes. One whose rule keeps
+// it from whoever restores stays as it is, and so do its values where they
+// may not change them.
 func planPageHistoryPropertyRestore(
-	app core.App, plan *pageHistoryDatabaseRestore, pageID string, kept pageHistoryDatabaseState, keepProperties bool,
+	app core.App, plan *pageHistoryDatabaseRestore, actorID, pageID string, kept pageHistoryDatabaseState, keepProperties bool,
 ) (map[string]string, error) {
 	properties := []struct {
 		ID       string `db:"id"`
@@ -368,9 +370,25 @@ func planPageHistoryPropertyRestore(
 	for _, property := range kept.Properties {
 		keptByID[property.ID] = property
 	}
+	reader, err := newDatabasePropertyAccessReader(app, actorID, []string{plan.sourceID})
+	if err != nil {
+		return nil, err
+	}
 	types := map[string]string{}
 	for _, current := range properties {
 		property, inVersion := keptByID[current.ID]
+		if err := reader.refusePropertyEdit(plan.sourceID, current.ID); storageFailure(err) {
+			return nil, err
+		} else if err != nil {
+			level, err := reader.level(plan.sourceID, current.ID, nil)
+			if err != nil {
+				return nil, err
+			}
+			if propertyAccessEditsValues(level) && inVersion && current.Deleted == 0 && current.Deleting == 0 && current.Type == property.Type {
+				types[property.ID] = property.Type
+			}
+			continue
+		}
 		if keepProperties {
 			// They stay as they are; those that read the version's values take them.
 			if inVersion && current.Deleted == 0 && current.Deleting == 0 && current.Type == property.Type {
@@ -397,7 +415,7 @@ func planPageHistoryPropertyRestore(
 		}
 		plan.schema = append(plan.schema, graphOperation{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
 			ID: property.ID, DataSourceID: plan.sourceID, Type: property.Type, Name: property.Name,
-			Position: property.Position, Config: property.Config,
+			Position: property.Position, Config: databaseButtonVersionConfig(property.Type, property.Name, property.Config),
 		}})
 	}
 	return types, nil

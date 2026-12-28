@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -22,6 +23,12 @@ import (
 type workspaceExportLinkedView struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	// ViewID is the view of it that goes out, and PageID the page it is on,
+	// which its filters may name; the export holds neither
+	// (loadLinkedDatabase). A job asked for before they were kept has none and
+	// goes out by its source's own first view.
+	ViewID string `json:"viewId,omitempty"`
+	PageID string `json:"pageId,omitempty"`
 }
 
 // workspaceExportUntitledName names what has no name in an export, in the
@@ -35,11 +42,14 @@ func workspaceExportUntitledName(language string) string {
 
 // resolveWorkspaceExportLinkedView reads a database export's target: a data
 // source stands for itself; a linked database the person may view stands
-// for its first source, with the view it was asked for by. Anything else is
-// left to the scope's own authorization, which refuses it.
+// for the source its view shows — the view their screen shows, else the one
+// its block keeps, else its first — or for its first source when it holds no
+// view, with the view it was asked for by. Anything else is left to the
+// scope's own authorization, which refuses it.
 func resolveWorkspaceExportLinkedView(
-	app core.App, actorID, workspaceID string, scope workspaceExportScope,
+	app core.App, input workspaceExportAdmissionInput,
 ) (workspaceExportScope, *workspaceExportLinkedView, error) {
+	actorID, workspaceID, scope := input.ActorID, input.WorkspaceID, input.Scope
 	if scope.Kind != workspaceExportScopeDatabase {
 		return scope, nil, nil
 	}
@@ -49,37 +59,23 @@ func resolveWorkspaceExportLinkedView(
 		Bind(dbx.Params{"target": scope.TargetID, "workspace": workspaceID}).Row(&sources); err != nil || sources > 0 {
 		return scope, nil, err
 	}
-	linked := struct {
-		Owner    string `db:"owner"`
-		PageID   string `db:"page_id"`
-		BlockID  string `db:"block_id"`
-		SourceID string `db:"source_id"`
-	}{}
-	err := app.DB().NewQuery(`
-		SELECT [[container]].[[owner]], [[container]].[[page_id]], [[container]].[[block_id]],
-			COALESCE((SELECT [[place]].[[data_source_id]] FROM {{leafen_database_container_sources}} [[place]]
-				WHERE [[place]].[[container_id]] = [[container]].[[id]]
-				ORDER BY [[place]].[[position]], [[place]].[[data_source_id]] LIMIT 1), '') AS [[source_id]]
-		FROM {{leafen_database_containers}} [[container]]
-		JOIN {{leafen_pages}} [[holder]] ON [[holder]].[[id]] = [[container]].[[page_id]]
-		WHERE [[container]].[[workspace_id]] = {:workspace} AND [[container]].[[kind]] = '` + databaseContainerKindLinked + `'
-			AND ([[container]].[[block_id]] = {:target} OR ([[container]].[[page_id]] = {:target}
-				AND [[container]].[[parent_block_id]] = '' AND [[holder]].[[kind]] = '` + pageKindDatabase + `'))
-			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_trash}} [[trash]]
-				WHERE [[trash]].[[container_id]] = [[container]].[[id]])
-		ORDER BY [[container]].[[position]], [[container]].[[id]] LIMIT 1
-	`).Bind(dbx.Params{"target": scope.TargetID, "workspace": workspaceID}).One(&linked)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && linked.SourceID == "" {
-		return scope, nil, nil
-	}
+	linked, err := linkedDatabaseNamed(app, scope.TargetID)
 	if err != nil {
 		return scope, nil, err
+	}
+	if linked.SourceID == "" || linked.WorkspaceID != workspaceID {
+		return scope, nil, nil
 	}
 	holder, err := pageAccessDespiteHold(authorizePageAccessRole(app, actorID, linked.PageID, pageAccessRoleView))
 	if err != nil {
 		return scope, nil, err
 	}
-	view := &workspaceExportLinkedView{ID: linked.BlockID}
+	view := &workspaceExportLinkedView{ID: linked.BlockID, PageID: linked.PageID}
+	if shown, err := linkedDatabaseViewShown(app, linked.Owner, linked.PageID, linked.BlockID, linked.ID, input); err != nil {
+		return scope, nil, err
+	} else if shown.ID != "" {
+		view.ViewID, linked.SourceID = shown.ID, shown.DataSourceID
+	}
 	// A full-page linked database is its page.
 	if top, found, err := loadDatabasePageBlock(app, linked.Owner, linked.PageID); err != nil {
 		return scope, nil, err
@@ -88,6 +84,75 @@ func resolveWorkspaceExportLinkedView(
 	}
 	view.Title, _, _ = databaseOwnName(app, linked.Owner, linked.PageID, linked.BlockID, holder.Page)
 	return workspaceExportScope{Kind: scope.Kind, TargetID: linked.SourceID}, view, nil
+}
+
+// linkedDatabaseByName is a linked database an export's scope names.
+type linkedDatabaseByName struct {
+	ID          string `db:"id"`
+	Owner       string `db:"owner"`
+	WorkspaceID string `db:"workspace_id"`
+	PageID      string `db:"page_id"`
+	BlockID     string `db:"block_id"`
+	SourceID    string `db:"source_id"`
+}
+
+// linkedDatabaseNamed is the linked database an ID names, its block's or a
+// full-page one's page's, with its first source: nothing for any other ID,
+// nor for one in the trash.
+func linkedDatabaseNamed(app core.App, id string) (linkedDatabaseByName, error) {
+	linked := linkedDatabaseByName{}
+	err := app.DB().NewQuery(`
+		SELECT [[container]].[[id]], [[container]].[[owner]], [[container]].[[workspace_id]], [[container]].[[page_id]],
+			[[container]].[[block_id]],
+			COALESCE((SELECT [[place]].[[data_source_id]] FROM {{leafen_database_container_sources}} [[place]]
+				WHERE [[place]].[[container_id]] = [[container]].[[id]]
+				ORDER BY [[place]].[[position]], [[place]].[[data_source_id]] LIMIT 1), '') AS [[source_id]]
+		FROM {{leafen_database_containers}} [[container]]
+		JOIN {{leafen_pages}} [[holder]] ON [[holder]].[[id]] = [[container]].[[page_id]]
+		WHERE [[container]].[[kind]] = '` + databaseContainerKindLinked + `'
+			AND ([[container]].[[block_id]] = {:target} OR ([[container]].[[page_id]] = {:target}
+				AND [[container]].[[parent_block_id]] = '' AND [[holder]].[[kind]] = '` + pageKindDatabase + `'))
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_container_trash}} [[trash]]
+				WHERE [[trash]].[[container_id]] = [[container]].[[id]])
+		ORDER BY [[container]].[[position]], [[container]].[[id]] LIMIT 1
+	`).Bind(dbx.Params{"target": id}).One(&linked)
+	if errors.Is(err, sql.ErrNoRows) {
+		return linkedDatabaseByName{}, nil
+	}
+	return linked, err
+}
+
+// linkedDatabaseViewShown is the view a linked database asked for goes out by,
+// as chosenDatabaseView (web databaseViewChoice.ts) finds the one a screen
+// shows.
+func linkedDatabaseViewShown(
+	app core.App, ownerID, pageID, blockID, containerID string, input workspaceExportAdmissionInput,
+) (shown struct {
+	ID           string `db:"id"`
+	DataSourceID string `db:"data_source_id"`
+}, err error) {
+	chosen, kept := "", struct {
+		ViewID string `json:"viewId"`
+	}{}
+	if !input.Options.DefaultDatabaseViews {
+		content, _, err := storedDatabaseBlockContent(app, ownerID, pageID, blockID)
+		if err != nil {
+			return shown, err
+		}
+		_ = json.Unmarshal([]byte(content), &kept)
+		if input.Views != nil {
+			chosen = input.Views.Chosen[blockID]
+		}
+	}
+	err = app.DB().NewQuery(`
+		SELECT [[id]], [[data_source_id]] FROM {{leafen_database_views}}
+		WHERE [[container_id]] = {:container} AND COALESCE(json_extract([[config]], '$.dashboardViewId'), '') = ''
+		ORDER BY [[id]] = {:chosen} DESC, [[id]] = {:kept} DESC, [[position]], [[id]] LIMIT 1
+	`).Bind(dbx.Params{"container": containerID, "chosen": chosen, "kept": kept.ViewID}).One(&shown)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return shown, err
 }
 
 // workspaceExportSourceFolder is the folder a database's own files stand in

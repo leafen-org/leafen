@@ -9,6 +9,7 @@ import { serverOrigin } from "@/lib/serverOrigin";
 import { blockItemText } from "./blockItemLabels";
 import { isExternalPastedWebUrl, pastedUrlFallbackTitle } from "./editorInputModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { undoesPasteUnderMenu } from "./pasteMenuUndo";
 import { editorBlockChildren } from "./editorBlockIndex";
 import { api } from "@/api";
 import { blockIsPageItself, blockLinkTarget } from "@/lib/blockAddress";
@@ -225,7 +226,8 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
     <div {...picker.menuProps} ref={menuRef} className={styles.pastedUrlMenu} data-ringless="true"
       style={{ ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}
       onMouseDown={(event) => event.preventDefault()} onKeyDown={event => {
-        picker.menuProps.onKeyDown?.(event); layer.onKeyDown(event); event.stopPropagation();
+        if (!undoesPasteUnderMenu(event, adapter.pageId, onClose)) { picker.menuProps.onKeyDown?.(event); layer.onKeyDown(event); }
+        event.stopPropagation();
       }}>
       <div className={styles.pastedUrlTitle}>{blockItemText("pastedLink.pasteAs")}</div>
       {actions.map(item => <NativeMenuItem key={item.id} state={picker.state} itemKey={item.id} data-pasted-url-option>

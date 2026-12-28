@@ -61,6 +61,8 @@ type databaseAutomationEvaluationState struct {
 	graphChange *databaseAutomationGraphChange
 	// rowsAdded are when the rows an edit is about were added (databaseAutomationEditFoldedIntoAdding).
 	rowsAdded map[string]int64
+	// readers are the property access rules for whom the automations run as (triggerClosed).
+	readers map[string]*databasePropertyAccessReader
 	// held are the automations a step of which meets a held page now (database_automation_held.go).
 	held databaseAutomationsHeld
 }
@@ -81,6 +83,7 @@ func newDatabaseAutomationEvaluationState(graphChange *databaseAutomationGraphCh
 		statusProperties: map[string]storedDatabaseQueryProperty{},
 		graphChange:      graphChange,
 		rowsAdded:        map[string]int64{},
+		readers:          map[string]*databasePropertyAccessReader{},
 		held:             databaseAutomationsHeld{},
 	}
 }
@@ -190,6 +193,13 @@ func evaluateDatabaseAutomationCandidate(
 		if folded {
 			return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
 		}
+		// One that waits on a value whoever it runs as doesn't see waits on it no
+		// more, whatever the value is now (database_automation_closed_values.go).
+		if closed, err := state.triggerClosed(app, candidate, trigger); err != nil {
+			return false, err
+		} else if closed {
+			return pauseDatabaseAutomationFilteredCandidate(app, state, candidate, errAutomationTriggerClosed)
+		}
 		values, changedPropertyIDs := databaseAutomationTriggerRow(candidate)
 		if databaseAutomationTriggerMatches(trigger, candidate.EventType, changedPropertyIDs, values) {
 			// What stops the automation is the step that fails, which its
@@ -207,6 +217,9 @@ func evaluateDatabaseAutomationCandidate(
 				if candidate.EventType != databaseAutomationScheduleEvent {
 					matchesView, viewErr = databaseAutomationViewMatches(app, state, authorization, candidate)
 				}
+				if viewErr != nil && viewErr.Error() == errorCodeDatabaseQueryPropertyHidden {
+					reason = databaseAutomationPausedReasonProperty
+				}
 				if viewErr == nil && !matchesView {
 					return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
 				}
@@ -217,9 +230,9 @@ func evaluateDatabaseAutomationCandidate(
 						viewErr, detail = normalizeErr, databaseAutomationPausedDetail(normalizeErr)
 					}
 					if normalizeErr == nil {
-						sourceKind := "database_event"
+						sourceKind := interactiveAutomationSourceEvent
 						if candidate.EventType == databaseAutomationScheduleEvent {
-							sourceKind = "database_schedule"
+							sourceKind = interactiveAutomationSourceSchedule
 						}
 						source := interactiveAutomationSource{
 							Kind: sourceKind, ID: candidate.DefinitionID,
@@ -247,6 +260,9 @@ func evaluateDatabaseAutomationCandidate(
 							time.UnixMilli(candidate.EventCreated).UTC(),
 						)
 						detail, stopped = databaseAutomationPausedDetail(planErr), planErr
+						if planErr != nil {
+							reason = databaseAutomationFailureReason(planErr)
+						}
 						if planErr == nil {
 							dlpScanner, dlpErr := state.dlpScanner(app, authorization)
 							if dlpErr != nil {
@@ -375,6 +391,12 @@ func databaseAutomationViewMatches(
 		})
 		if err != nil {
 			return false, err
+		}
+		// Whoever it runs as doesn't see what the view filters by: it stops (database_automation_closed_values.go).
+		if closed, err := databaseAutomationViewClosed(app, candidate.RunnerID, candidate.DatabaseID, loaded.ViewConfig); err != nil {
+			return false, err
+		} else if closed {
+			return false, errors.New(errorCodeDatabaseQueryPropertyHidden)
 		}
 		queryContext = loaded
 		state.viewContexts[contextKey] = queryContext

@@ -27,6 +27,7 @@
   "phone": {
     "previousDay": "Ir al día anterior",
     "nextDay": "Ir al día siguiente",
+    "noItems": "Sin elementos",
     "newItem": "Nuevo elemento"
   }
 }

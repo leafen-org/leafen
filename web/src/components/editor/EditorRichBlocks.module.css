@@ -300,20 +300,40 @@
 .codeOption[data-active="true"] {
   color: var(--text-default);
 }
+/* Where the page can't be changed, a tool that does nothing is faint and the
+   language its name alone. Held by the page's lock, a press on one is the
+   block's (heldControlPress.ts). */
+.codeToolbar .codeLanguageButton:disabled,
+.codeToolbar .codeOption:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.codeToolbar[data-held-by-lock] .codeLanguageButton:disabled,
+.codeToolbar[data-held-by-lock] .codeOption:disabled {
+  pointer-events: none;
+}
+.codeToolbar .codeLanguageButton:disabled svg {
+  display: none;
+}
+/* The box's room stands around what scrolls, not in it: 22px each side that
+   a long line never comes into, and 24px under its bar, so the bar is 30px
+   over the box's foot. The 36px over the code and the 12 between its last
+   line and the bar are the code's own. Where a press in the room goes:
+   codeBoxPress.ts. */
 .codeBody {
   position: relative;
   display: flex;
   align-items: stretch;
+  padding: 0 22px 24px;
 }
 .codeStack {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The text field fills the whole box, its room around the code included, so a
-   click anywhere in the box puts the caret on the line beside it (a click
-   right of the text chose the block while the caret went in too, and the
-   next Backspace took the whole block). */
+/* The text field fills what scrolls, so a click beside a short line puts the
+   caret on it (a click right of the text chose the block while the caret went
+   in too, and the next Backspace took the whole block). */
 .code {
   width: 100%;
   min-height: 48px;
@@ -332,7 +352,7 @@
   min-height: 48px;
   font-family: var(--font-mono);
   white-space: inherit;
-  padding: 36px 22px;
+  padding: 36px 0 12px;
 }
 /* The editor's own `code` holding the text takes the block's font, not the browser's. */
 .code .editable code {
@@ -365,8 +385,8 @@
   text-decoration: none;
   cursor: text;
 }
-/* On a phone its lines are 22px: 94 in a 110 block. */
-:global([data-phone="true"]) :is(.code, .codeHighlighted) {
+/* On a touch screen its lines are 22px too, a phone's and a tablet's: 94 in a 110 block. */
+:global(:is([data-phone="true"], [data-touch="true"])) :is(.code, .codeHighlighted) {
   line-height: 22px;
 }
 /* A touch screen has no pointer to bring the bar, so a tablet keeps it, its
@@ -375,6 +395,31 @@
 :global([data-touch="true"]) .codeToolbar {
   opacity: 1;
   pointer-events: auto;
+}
+/* Its language is a touch screen's 15px, its chevron 16px tall (9.88 across,
+   a computer's 10px box draws 6.2). */
+:global([data-touch="true"]) .codeToolbar .codeLanguageButton {
+  font-size: 15px;
+  line-height: 20px;
+}
+:global([data-touch="true"]) .codeToolbar .codeLanguageButton svg {
+  width: 9.88px;
+  height: 16px;
+}
+/* A tablet's tools are drawn at 18px in the same 24px buttons, their lines
+   with them: the wrap's arrow 13.57 by 18, the copy's two squares 14.9 across
+   in a small mark's line, as they are by themselves (CopySmallIcon). */
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar .codeOption svg {
+  width: 18px;
+  height: 18px;
+}
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar [data-code-wrap] svg {
+  width: 13.57px;
+}
+:global([data-touch="true"]:not([data-phone="true"])) .codeToolbar [data-code-copy] svg {
+  width: 18.54px;
+  height: 18.54px;
+  stroke-width: 1.58;
 }
 /* A touch phone has no pointer to bring the bar, so a phone keeps it (iOS
    and Android alike): the desktop's pill where the desktop puts it, 4px in from the box's
@@ -389,10 +434,6 @@
 }
 :global([data-phone="true"]) .codeToolbar :is([data-code-copy], [data-code-wrap], [data-mermaid-expand], [data-mermaid-download]) {
   display: none;
-}
-:global([data-phone="true"]) .codeToolbar .codeLanguageButton {
-  font-size: 15px;
-  line-height: 20px;
 }
 /* Soft-wrap toggle: wrap long lines instead of horizontal scroll. */
 .codeBlock[data-wrap="true"] .code,
@@ -427,7 +468,7 @@
   width: 100%;
   min-height: 48px;
   margin: 0;
-  padding: 36px 22px;
+  padding: 36px 0 12px;
   font-family: var(--font-mono);
   font-size: var(--code-block-font-size);
   line-height: var(--page-line-height, 1.5);

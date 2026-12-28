@@ -4,7 +4,7 @@ import type { GraphProperty } from "@/contentGraph";
 import { CheckIcon } from "@/icons/leafen";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useOpenedFromKeyboard } from "@/lib/nativeMenu";
-import { pointerMoved } from "@/lib/pointerHover";
+import { pointerMoved, pointerTakes, wheeledOnto } from "@/lib/pointerHover";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { PropertyType } from "@/lib/types";
 import { editablePropertyTypes, propertyTypeFound, propertyTypeNamed, type PropertyTypeChoiceRow } from "./propertyTypes";
@@ -78,10 +78,10 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
     const type = markedType();
     if (type && search?.trim()) choose(type);
   }
-  // The row the pointer moved onto shows its "?" (not one a list came up under).
+  // The row the pointer moved onto, or the wheel brought under it, shows its "?" (not one a list came up under).
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     keys.onPointerMove(event);
-    if (!pointerMoved(event)) return;
+    if (!pointerMoved(event) && !wheeledOnto(event)) return;
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-key]") : null;
     const key = row?.dataset.key ?? null;
     if (key !== pointerRow) setPointerRow(key);
@@ -89,7 +89,7 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
 
   return (
     <div ref={listRef} className={`${className ?? ""} ${own.list}`} role="menu" aria-label={label} tabIndex={-1} data-type-heading=""
-      onKeyDown={keys.onListKeyDown} onPointerMove={onPointerMove} onPointerLeave={() => setPointerRow(null)} {...attributes}>
+      onKeyDown={keys.onListKeyDown} {...pointerTakes(onPointerMove)} onPointerLeave={() => setPointerRow(null)} {...attributes}>
       <div className={styles.propertyTypeHead}>
         <span>{heading}</span>
         <PropertyTypeSearchToggle label={t("rowProperties:searchPropertyTypes")} open={search !== null} onClick={openSearch}

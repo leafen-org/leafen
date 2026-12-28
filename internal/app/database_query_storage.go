@@ -93,9 +93,9 @@ func loadDatabaseQueryContext(
 		PropertiesByID:   make(map[string]storedDatabaseQueryProperty),
 		PropertiesByName: make(map[string]storedDatabaseQueryProperty),
 		People:           &databaseFormulaPeople{app: app, names: map[string]string{}, workspaceID: job.WorkspaceID, request: job.mentions.request},
-		DataSourceID:     job.DataSourceID,
-		Sprints:          newDatabaseRelativeSprints(app),
-		Mentions:         job.mentions.reading(app, job.PrincipalID), FormulaTime: databaseFormulaTime{Workdays: newWorkspaceWorkdays(app, job.WorkspaceID)},
+		DataSourceID:     job.DataSourceID, FormulaFaults: newDatabaseFormulaFaults(),
+		Sprints:  newDatabaseRelativeSprints(app),
+		Mentions: job.mentions.reading(app, job.PrincipalID), FormulaTime: databaseFormulaTime{Workdays: newWorkspaceWorkdays(app, job.WorkspaceID)},
 	}
 	access, err := newDatabasePropertyAccessReader(app, job.PrincipalID, []string{job.DataSourceID})
 	if err != nil {

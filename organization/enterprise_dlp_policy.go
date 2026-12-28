@@ -82,6 +82,12 @@ func saveOrganizationDLPPolicy(
 		if err != nil {
 			return err
 		}
+		var opened *int
+		if current.Enabled && current.BlockPublicSharing && !(normalized.Enabled && normalized.BlockPublicSharing) {
+			if opened, err = leafen.PublicContentKeptByDLP(txApp, organization.OrganizationID); err != nil {
+				return err
+			}
+		}
 		now := time.Now().UTC().UnixMilli()
 		revision := current.Revision + 1
 		_, err = txApp.DB().NewQuery(`
@@ -133,6 +139,7 @@ func saveOrganizationDLPPolicy(
 			BlockExternalSharing: normalized.BlockExternalSharing,
 			BlockFileDownloads:   normalized.BlockFileDownloads,
 			BlockExports:         normalized.BlockExports, Revision: revision,
+			PublicContentOpened: opened,
 		}
 		return nil
 	})

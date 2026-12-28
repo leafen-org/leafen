@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type PointerEvent, type RefObject } from "react";
 import type { ListState } from "react-stately";
 import "@/app/heldHover.css";
+import { touchScreen } from "./screenKind";
 
 // Hover moves a highlight only when the pointer really moves (2026-10-16: a
 // slash menu opened under a pointer left where a click put
@@ -32,10 +33,29 @@ let watching = false;
 type Still = "wheel" | "closed" | "came" | "keys";
 let still: Still | null = null;
 let lastKind = "";
+// Whether the page rolled under the still pointer, by the wheel or by a key
+// (Page Down, End, the arrows): the parts say so by `data-page-rolled`, which
+// a block's handles and "💬+" go by, on the line that went and on the one now
+// under the pointer. Apart from why the hover is still: a menu closed or a
+// key pressed before the page rolled keeps its own mark. The scroll says so,
+// this soon after a wheel or a key: one that rolls nothing — over a menu open
+// on the page, at the page's end — leaves the handles.
+let rolled = false;
+let rollerAt = -Infinity;
+const ROLLS_WITHIN_MS = 500;
+// When the wheel last turned, nothing pressed, no key and the pointer not moved since (wheeledOnto).
+let wheeledAt = -Infinity;
 const stillParts = new Set<Element>();
 function markStill(part: Element) {
   if (!still) part.removeAttribute("data-pointer-still");
   else if (part.getAttribute("data-pointer-still") !== still) part.setAttribute("data-pointer-still", still);
+  if (part.hasAttribute("data-page-rolled") !== rolled) part.toggleAttribute("data-page-rolled", rolled);
+}
+// Not on a touch screen, whose handles stand by the caret.
+function pageRolled(event: Event) {
+  if (rolled || event.timeStamp - rollerAt > ROLLS_WITHIN_MS || touchScreen()) return;
+  rolled = true;
+  for (const part of stillParts) markStill(part);
 }
 function holdStill(why: Still | null) {
   still = why;
@@ -59,14 +79,18 @@ export function useHoverStillPart(ref: RefObject<Element | null>) {
   useLayoutEffect(() => holdsHoverStill(ref.current));
 }
 function wheel(event: WheelEvent) {
-  if (still || event.ctrlKey) return;
-  holdStill("wheel");
+  if (event.ctrlKey) return;
+  rollerAt = wheeledAt = event.timeStamp;
+  if (!still) holdStill("wheel");
 }
 
 function remember(event: globalThis.PointerEvent) {
   const moved = event.type === "pointermove" && last !== null && (last.x !== event.clientX || last.y !== event.clientY);
   if (moved) { movedEvent = event; movedFrom = last; }
-  if (still && (moved || event.type === "pointerdown")) holdStill(null);
+  if (moved || event.type === "pointerdown") {
+    rollerAt = wheeledAt = -Infinity;
+    if (still || rolled) { rolled = false; holdStill(null); }
+  }
   if (event.type === "pointerdown" && held.size) letHeldRegionsGo();
   last = { x: event.clientX, y: event.clientY };
   lastKind = event.pointerType;
@@ -153,7 +177,12 @@ export function watchPointerMoves() {
   window.addEventListener("pointerdown", remember, { capture: true, passive: true });
   window.addEventListener("pointermove", remember, { capture: true, passive: true });
   window.addEventListener("wheel", wheel, { capture: true, passive: true });
-  window.addEventListener("keydown", () => { if (still === "closed") holdStill("keys"); }, { capture: true, passive: true });
+  window.addEventListener("keydown", (event) => {
+    rollerAt = event.timeStamp;
+    wheeledAt = -Infinity;
+    if (still === "closed") holdStill("keys");
+  }, { capture: true, passive: true });
+  document.addEventListener("scroll", pageRolled, { capture: true, passive: true });
 }
 watchPointerMoves();
 
@@ -175,6 +204,18 @@ export function pointerMoved(event: PointerEvent<Element>) {
 export function pointerStill(event: Pick<globalThis.PointerEvent, "pointerType" | "clientX" | "clientY">) {
   watchPointerMoves();
   return event.pointerType !== "touch" && last !== null && last.x === event.clientX && last.y === event.clientY;
+}
+
+/**
+ * Whether the wheel brought this element under a pointer that stands where
+ * it was: the person's own hand, as a move is, so a list's row takes the
+ * list's light, the one lit before going out (2026-12-28: a color list's
+ * wheel left the row the keys or the pointer had lit grey beside the one now
+ * under the pointer, and Enter took the one left behind). A list that opens,
+ * filters or is walked by its keys under a still pointer is not (pointerStill).
+ */
+export function wheeledOnto(event: Pick<globalThis.PointerEvent, "pointerType" | "clientX" | "clientY" | "timeStamp">) {
+  return pointerStill(event) && event.timeStamp - wheeledAt <= ROLLS_WITHIN_MS;
 }
 
 /**
@@ -221,10 +262,12 @@ export function keysMovedHighlight(list: Element | null | undefined) {
 
 /** The row (its `data-key`) the pointer's move over a list (the handler's
  * element) takes the highlight to, or null: after the keys only once it
- * moves into another row, and only a row `canTake` allows. A list keeping
- * its own highlight (a type menu, a grid) moves it there. */
+ * moves into another row, and only a row `canTake` allows; a row the wheel
+ * brought under it at once (wheeledOnto). A list keeping its own highlight
+ * (a type menu, a grid) moves it there. */
 export function pointerTakenRow(event: PointerEvent<HTMLElement>, canTake: (key: string) => boolean = () => true) {
-  if (!pointerMoved(event)) return null;
+  const wheeled = wheeledOnto(event);
+  if (!wheeled && !pointerMoved(event)) return null;
   const list = event.currentTarget;
   const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-key]") : null;
   const key = row && list.contains(row) ? row.dataset.key ?? null : null;
@@ -237,7 +280,7 @@ export function pointerTakenRow(event: PointerEvent<HTMLElement>, canTake: (key:
     if (at && list.contains(at) && !keysHeld.has(list)) hold(list, { row: under && list.contains(under) ? under.dataset.key ?? null : null });
   }
   const held = keysHeld.get(list);
-  if (held) {
+  if (held && !wheeled) {
     if (held.row === undefined) {
       held.row = key;
       hold(list, held);
@@ -251,12 +294,18 @@ export function pointerTakenRow(event: PointerEvent<HTMLElement>, canTake: (key:
   return key;
 }
 
-/** A list's move handler that highlights the row the pointer moved onto,
- * after the keys only once it moves into another row; `onTake` hears when
- * the pointer takes the highlight. */
+/** What a list whose pointer takes the highlight (pointerTakenRow) hears: its moves, and a row the wheel brought under it,
+ * which the browser may tell by its "over" alone. */
+export function pointerTakes<E extends HTMLElement>(take: (event: PointerEvent<E>) => void) {
+  return { onPointerMove: take, onPointerOver: take };
+}
+
+/** The handlers (pointerTakes) of a list that highlights the row the pointer
+ * moved onto, after the keys only once it moves into another row; `onTake`
+ * hears when the pointer takes the highlight. */
 export function movedPointerHover<T>(state: ListState<T>, onTake?: () => void) {
   watchPointerMoves();
-  return (event: PointerEvent<HTMLElement>) => {
+  return pointerTakes((event: PointerEvent<HTMLElement>) => {
     const key = pointerTakenRow(event, (row) => Boolean(state.collection.getItem(row)) && !state.disabledKeys.has(row));
     if (key === null) return;
     const manager = state.selectionManager;
@@ -264,5 +313,5 @@ export function movedPointerHover<T>(state: ListState<T>, onTake?: () => void) {
     if (manager.isFocused && manager.focusedKey === key) return;
     manager.setFocused(true);
     manager.setFocusedKey(key);
-  };
+  });
 }

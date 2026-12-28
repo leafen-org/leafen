@@ -128,7 +128,9 @@ func withDrawingEntities(data []byte) ([]byte, bool) {
 
 // outsidePictureHeaders are how a picture from another site goes out:
 // under a policy that runs and reaches nothing, as the kind its bytes are and
-// no other. A drawing goes as every drawing Leafen serves does.
+// no other. A drawing goes as every drawing Leafen serves does, but under no
+// name: the page saving it knows what it is called, and a name given here
+// would stand over that one.
 func outsidePictureHeaders(header http.Header, cache, kind string) {
 	header.Set("Cache-Control", cache)
 	header.Set("X-Content-Type-Options", "nosniff")
@@ -139,5 +141,5 @@ func outsidePictureHeaders(header http.Header, cache, kind string) {
 	}
 	serving := servedfiles.Decide("picture.svg", kind, false)
 	header.Set("Content-Security-Policy", serving.Policy)
-	header.Set("Content-Disposition", servedfiles.Disposition("attachment", "picture.svg"))
+	header.Set("Content-Disposition", "attachment")
 }

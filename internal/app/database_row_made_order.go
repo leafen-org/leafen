@@ -22,12 +22,14 @@ import (
 // When a row was made is its page's created (leafen_database_row_pages),
 // never ahead of the clock. What asks when a row was made — whether a
 // filter's day holds it, whether an automation was there before it, whether a
-// version had it — reads that. What puts rows in order, on a screen too,
-// which orders the rows it holds by the createdAt it is given, reads the
-// row's. Both are the same for a row that came with a time of its own: an
-// import's, an archive's, a move's. Rows made before the two were told apart
-// have their place as both, so a reader of old records still can't take one
-// for a time to the second (page_history_rows_then.go).
+// version had it — reads that. So does a sort by it: the rows of one change
+// were made at one time, and stay in their view's own order whichever way it
+// runs. What puts rows newest first, on a screen too, which orders the rows
+// it holds by the createdAt it is given, reads the row's. Both are the same
+// for a row that came with a time of its own: an import's, an archive's, a
+// move's. Rows made before the two were told apart have their place as both,
+// so a reader of old records still can't take one for a time to the second
+// (page_history_rows_then.go).
 //
 // Read as a time, the place had a version lack the rows its own change made
 // and its restore send them to the trash, and an automation made right after

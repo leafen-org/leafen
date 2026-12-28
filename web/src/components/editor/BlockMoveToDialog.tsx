@@ -34,6 +34,7 @@ import { useMovePlaces } from "../useMovePlaces";
 import { type MovePopoverAnchor, movePopoverAnchorOf, useMovePopoverStyle } from "../movePopoverPlacement";
 import styles from "../MoveToDialog.module.css";
 import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocomplete";
+import { nameHoldsSearch } from "@/lib/pageSearchRank";
 import { rememberMoveTarget, useMoveSuggestions } from "../moveSuggestions";
 import { useProductPages } from "../product/productPagesContext";
 import { ownPresses } from "@/lib/ownPresses";
@@ -392,6 +393,7 @@ export function BlockMoveToDialog({
     // move list (MOVE_LIST_KEYS); a place picker's keys are its own.
     highlightFirst: place ? searching && destinations.length > 0 : "searched", ...(place ? {} : MOVE_LIST_KEYS),
     disabledKeys: choices.filter(choice => choice.destination?.disabled).map(choice => choice.id),
+    finding: { going: searching && titleSearchState?.queryKey !== queryKey, answers: choice => nameHoldsSearch(choice.label, query) },
     keyOf: choice => choice.id, textOf: choice => choice.label,
     onPick: choice => {
       if (choice.destination?.type === "place") toggle(choice.id);

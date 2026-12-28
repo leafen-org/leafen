@@ -118,6 +118,9 @@ func createCustomEmoji(event *core.RequestEvent) error {
 		return customEmojiError(event, bodyRefusal(errCustomEmojiInvalid, "custom emoji", err), "create-bind")
 	}
 	name, nameKey, err := normalizeCustomEmojiName(input.Name)
+	if err == nil {
+		err = refuseNewCustomEmojiName(name)
+	}
 	input.FileID = strings.TrimSpace(input.FileID)
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	switch {
@@ -238,6 +241,13 @@ func renameCustomEmoji(event *core.RequestEvent) error {
 		}
 		if err := authorizeCustomEmojiChange(authorization, current); err != nil {
 			return err
+		}
+		// The name it has stays, from before names were held to anything too,
+		// as its picture alone changes.
+		if name != current.Name {
+			if err := refuseNewCustomEmojiName(name); err != nil {
+				return err
+			}
 		}
 		fileID := current.FileID
 		if input.FileID != "" {
@@ -431,6 +441,8 @@ var (
 	errCustomEmojiNotImage  = customEmojiRefused("fileId names a file that isn't an image")
 )
 
+// normalizeCustomEmojiName is a name as it is kept and looked up, and its key,
+// one kept before names were held to more (refuseNewCustomEmojiName) among them.
 func normalizeCustomEmojiName(value string) (string, string, error) {
 	name := composedText(strings.TrimSpace(value))
 	if name == "" || len([]rune(name)) > customEmojiMaximumNameRunes {

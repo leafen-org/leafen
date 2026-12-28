@@ -8,7 +8,7 @@
   "taskSources": "Nguồn nhiệm vụ",
   "newPersonalTaskDatabase": "Tạo cơ sở dữ liệu nhiệm vụ riêng tư",
   "missingTasks": "Không thấy nhiệm vụ của bạn?",
-  "missingTasksHelp": "Chỉ cơ sở dữ liệu nhiệm vụ mới có thể làm nguồn. Trong Cài đặt chế độ xem của cơ sở dữ liệu, chọn Cấu trúc và nguồn › Chuyển thành › “Chuyển thành cơ sở dữ liệu nhiệm vụ”, rồi đặt mình làm người được giao nhiệm vụ.",
+  "missingTasksHelp": "Chỉ cơ sở dữ liệu nhiệm vụ mới có thể làm nguồn. Trong Cài đặt chế độ xem của cơ sở dữ liệu, chọn Cấu trúc và nguồn → Chuyển thành → “Chuyển thành cơ sở dữ liệu nhiệm vụ”, rồi đặt mình làm người được giao nhiệm vụ.",
   "dueDate": "Ngày đến hạn",
   "status": "Trạng thái",
   "group": {

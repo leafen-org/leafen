@@ -66,6 +66,10 @@
     "exportsOff": "Ƙungiyarku ko sararin ƙungiyar wannan shafi sun kashe fitarwa.",
     "move": "Matsar da wannan shafi yana buƙatar cikakken izini a kansa.",
     "moveAbove": "Matsar da wannan shafi yana buƙatar izinin gyara shafin da ke sama da shi.",
+    "moveTeamspace": "Matsar da wannan shafin yana buƙatar izinin gyara a sararin ƙungiyarsa.",
+    "moveSome": "Wasu daga cikin waɗannan suna buƙatar ƙarin izini kafin a matsar da su: {{names}}",
+    "moveSomeMore_one": "Wasu daga cikin waɗannan suna buƙatar ƙarin izini kafin a matsar da su: {{names}} da ƙarin {{count}}",
+    "moveSomeMore_other": "Wasu daga cikin waɗannan suna buƙatar ƙarin izini kafin a matsar da su: {{names}} da ƙarin {{count}}",
     "trash": "Tura wannan shafin zuwa kwandon shara yana buƙatar izinin gyara shafin da ke sama da shi."
   },
   "customize": {

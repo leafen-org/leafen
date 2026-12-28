@@ -25,6 +25,7 @@
     "pickDate": "Chagua tarehe",
     "untilAction": "Thibitisha hadi siku hii",
     "verified": "Imethibitishwa",
+    "expired": "Imethibitishwa imeisha",
     "someone": "mtu fulani",
     "verifiedUntil": "Hadi {{date}}",
     "verifiedIndefinitelyTip": "Imethibitishwa na <name>{{name}}</name> bila tarehe ya mwisho",

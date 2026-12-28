@@ -121,7 +121,7 @@ export function GroupRename({ property, optionId, name, returnTo, onRename, onCl
     (typed: string, graph: ContentGraph) => {
       const next = renamed(typed);
       return optionRenameChange(graph, property.id, next && { ...(property.config as object | undefined), options: next });
-    });
+    }, { now: name });
   return createPortal(
     <GroupNameBox anchor={anchor} gap={4} initial={name} placeholder={t("renameGroup")} label={t("groupName")} taken={taken}
       escapeFromField returnTo={returnTo}

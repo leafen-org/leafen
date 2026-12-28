@@ -5,6 +5,7 @@ import { isPackagedClient } from "@/lib/packagedClient";
 import { openOutsidePage } from "@/lib/outsidePage";
 import { signInWindowEnded } from "@/lib/signInWindow";
 import type { Session } from "@/types";
+import { sendTabOn } from "../../../shared-web/src/tabAhead";
 
 const path = (connectionId: string) => `/admin/sso/connections/${encodeURIComponent(connectionId)}/oidc`;
 const send = (method: string, body?: unknown, signal?: AbortSignal): RequestInit =>
@@ -42,7 +43,7 @@ export async function tryConnectionOIDC(session: Session, connectionId: string, 
   const read = () => connectionOIDCApi.readTrial(session, connectionId, started.trialId);
   const ended = async () => (await read()).status !== "waiting";
   if (popup) {
-    popup.location.href = started.url;
+    sendTabOn(popup, started.url);
     await signInWindowEnded(popup, { matches: (word) => word.type === "leafen:oidc-trial" && word.trial === started.trialId, completed: ended });
   } else {
     await openOutsidePage(started.url);

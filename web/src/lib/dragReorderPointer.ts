@@ -1,5 +1,6 @@
 import { listScroller } from "./dragReorderLive";
 import { letGoCarried } from "./carriedChoice";
+import { heldEdgeScroll } from "./heldEdgeScroll";
 
 type Side = "before" | "after";
 type Input = { clientX: number; clientY: number };
@@ -17,6 +18,8 @@ export type PointerReorderMove = {
 /** A list whose rows a mouse or a pen drags itself (useDragReorder). */
 export type PointerReorderList = {
   axis: Axis;
+  /** What holds all the rows, for rows laid out in lines down a page (a gallery's cards): the page scrolls under one held at its edge. */
+  within?(row: HTMLElement): HTMLElement | null;
   /** The row a press on this element would drag, if it may move now. */
   rowPressed(target: Element): string | null;
   /** The row's drag starts from where it was pressed: what carries it, and the row (whose list may scroll). */
@@ -129,6 +132,7 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
   const options = { capture: true, signal: listening.signal };
   let moving: PointerReorderMove | null = null;
   let scroller: HTMLElement | null = null;
+  let held: ReturnType<typeof heldEdgeScroll> | null = null;
   let last = start;
   let frame = 0;
   let over = false;
@@ -137,6 +141,7 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
     if (over) return;
     over = true;
     window.cancelAnimationFrame(frame);
+    held?.stop();
     listening.abort();
     done();
     if (!moving) return;
@@ -181,7 +186,9 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
       const lists = list(), begun = lists.begin(source, start);
       if (!begun) { finish(false); return false; }
       moving = begun.move;
-      scroller = listScroller(begun.row, axis);
+      const within = lists.within?.(begun.row);
+      if (within) held = heldEdgeScroll({ held: () => within, axes: ["y"], pressed: start, at: () => last, moved: () => moving?.place(last) });
+      else scroller = listScroller(begun.row, axis);
       giveFocusBack();
       lists.started(source);
     }
@@ -189,7 +196,9 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
     return true;
   };
   window.addEventListener("pointermove", (event) => {
-    if (event.pointerId === press.pointerId && moveTo(event) && !frame) frame = window.requestAnimationFrame(scroll);
+    if (event.pointerId !== press.pointerId || !moveTo(event)) return;
+    if (held) held.follow();
+    else if (!frame) frame = window.requestAnimationFrame(scroll);
   }, options);
   // The release is the pointer's last move: the row lands where it is let go, though no move came before
   // it — a quick hand's moves can all go to the browser's own drag start, which gives way here (as a

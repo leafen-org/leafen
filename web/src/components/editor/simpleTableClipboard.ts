@@ -1,6 +1,7 @@
 import type { GraphTextSpan } from "@/contentGraph";
 import { readTextWithMime } from "@/lib/clipboard";
 import { clipboardServer, otherClipboardServer, otherServerSpans, withoutThreadMarks } from "@/lib/clipboardServer";
+import { copiedSpansWords } from "./addressWords";
 import { EDITOR_CLIPBOARD_BOUNDS } from "./editorClipboardPolicy";
 import type { SimpleTableMergeSpan } from "./simpleTableMerges";
 
@@ -10,7 +11,6 @@ const LEAFEN_TABLE_CELLS_MIME = "application/x-leafen-table-cells";
 type CellGrid = GraphTextSpan[][][];
 
 const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const plain = (spans: readonly GraphTextSpan[]) => spans.map((span) => span.text).join("");
 
 /**
  * Writes chosen cells as ⌘C on a cell range does:
@@ -32,9 +32,9 @@ export function writeTableCells(data: DataTransfer, grid: CellGrid, colorOf: (ro
     const span = merged ? `${merged.right > merged.left ? ` colspan="${merged.right - merged.left + 1}"` : ""}`
       + `${merged.bottom > merged.top ? ` rowspan="${merged.bottom - merged.top + 1}"` : ""}` : "";
     const color = colorOf(row, column);
-    return `<td${span} class="${color ? `block-color-${escapeHtml(color)}` : ""}">${escapeHtml(plain(spans))}</td>`;
+    return `<td${span} class="${color ? `block-color-${escapeHtml(color)}` : ""}">${escapeHtml(copiedSpansWords(spans))}</td>`;
   }).join("")}</tr>`).join("");
-  data.setData("text/plain", grid.map((cells) => cells.map(plain).join("\t")).join("\n"));
+  data.setData("text/plain", grid.map((cells) => cells.map(copiedSpansWords).join("\t")).join("\n"));
   data.setData("text/html", `<table class="simple-table" data-leafen-clipboard-mime="${LEAFEN_TABLE_CELLS_MIME}"`
     + ` data-leafen-clipboard-payload="${escapeHtml(payload)}"><tbody>${rows}</tbody></table>`);
   data.setData(LEAFEN_TABLE_CELLS_MIME, payload);

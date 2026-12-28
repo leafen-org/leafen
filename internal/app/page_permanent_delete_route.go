@@ -151,6 +151,9 @@ func pagePermanentDeleteError(event *core.RequestEvent, err error, stage string)
 		apiErrorAbout(event, &apiErrorTarget{Kind: "page", ID: strings.TrimSpace(event.Request.PathValue("pageId"))})
 		apiErrorBecause(event, "", busy)
 		status, code, message = http.StatusLocked, errorCodePageBusy, pageBusyMessage(busy)
+	case errors.Is(err, errPageDeletionForGoodClosed):
+		status, code, message = http.StatusForbidden, errorCodePermissionDenied,
+			refusalMessage("The page can't be deleted for good.", refusalReason(err))
 	case isPermissionDenied(err):
 		status, code, message = http.StatusNotFound,
 			errorCodePageNotFound, "Page not found."
@@ -164,8 +167,8 @@ func pagePermanentDeleteError(event *core.RequestEvent, err error, stage string)
 
 // pagePermanentDeleteReady checks, without changing anything, what the hold
 // checks before it holds a page (holdPageForPermanentDeletion): the person
-// owns the page's workspace and the page is in the trash, or one under way
-// already goes on.
+// may delete the page for good (authorizePageDeletionForGood), the page is in
+// the trash and no legal hold keeps it, or one under way already goes on.
 func pagePermanentDeleteReady(app core.App, actorID, pageID string) error {
 	if hold, err := loadPageDeletionHold(app, pageID); err == nil {
 		_, err := authorizeWorkspace(app, actorID, hold.WorkspaceID, permissionWorkspaceOwner)
@@ -173,7 +176,8 @@ func pagePermanentDeleteReady(app core.App, actorID, pageID string) error {
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	if _, err := authorizePage(app, actorID, pageID, permissionWorkspaceOwner); err != nil {
+	authorization, err := authorizePageDeletionForGood(app, personAccessSubject(actorID), pageID)
+	if err != nil {
 		if _, jobErr := loadPagePermanentDeleteByRoot(app, actorID, pageID); jobErr == nil {
 			return nil
 		} else if storageFailure(jobErr) {
@@ -186,5 +190,7 @@ func pagePermanentDeleteReady(app core.App, actorID, pageID string) error {
 	} else if !trashed {
 		return errPagePermanentDeleteNotTrashed
 	}
-	return nil
+	return assertNoActiveLegalHoldForPermanentDelete(app, authorization.Workspace.Organization.OrganizationID, legalHoldDeletionTarget{
+		WorkspaceID: authorization.Workspace.WorkspaceID, PageIDs: []string{pageID},
+	})
 }

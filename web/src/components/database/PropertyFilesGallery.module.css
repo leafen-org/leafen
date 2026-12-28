@@ -131,8 +131,8 @@
   padding: 0;
 }
 
-/* A tile's new name: a menu's surface 180 wide round a name field, from the "⋯"'s foot at its start; its field 164 wide
-   and 28 high, 4 in from the top and 8 from the start, the words 10 inside it. */
+/* A file's new name: a menu's surface round a name field 28 high, 4 in from the top and 8 from the sides, the words 10
+   inside it. A tile's is 180 wide, a list line's 380 (its words 344). */
 .rename {
   position: fixed;
   display: flex;
@@ -142,10 +142,11 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
+.rename[data-wide] { width: min(380px, calc(100vw - 2 * var(--popover-edge))); }
 
 .renameField {
-  flex: none;
-  width: 164px;
+  flex: 1 1 auto;
+  min-width: 0;
   height: var(--name-field-height);
   padding: 4px 10px;
   border: 0;

@@ -71,7 +71,7 @@ func newMCPOAuthClientMetadataHTTPClient() *http.Client {
 		return outboundPublicDialContext(ctx, network, address, "", net.DefaultResolver.LookupNetIP, dialer.DialContext)
 	}
 	return &http.Client{
-		Transport: transport, Timeout: mcpOAuthClientMetadataTimeout,
+		Transport: givenAddresses(transport), Timeout: mcpOAuthClientMetadataTimeout,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }

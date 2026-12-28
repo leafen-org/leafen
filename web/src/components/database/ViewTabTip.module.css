@@ -1,0 +1,24 @@
+/* A view tab's tip: its source's mark and name, then, stepped in by a corner, the view's own in the tips' grey.
+   A long name wraps beside its mark. */
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.line > :not(.name) {
+  flex: none;
+}
+.name {
+  min-width: 0;
+}
+.under {
+  color: #ada9a3;
+}
+.corner {
+  inline-size: 6px;
+  block-size: 8px;
+  margin-inline-start: 7px;
+  border-block-end: 1px solid;
+  border-inline-start: 1px solid;
+  border-end-start-radius: 2px;
+}

@@ -183,6 +183,26 @@ func (s *accessSite) claimFirstAdministrator(t *testing.T, name, setupCode strin
 	return accessPerson{name: name, id: session.User.ID, token: session.Token}
 }
 
+// turnOnService turns a service on for everyone, as its administrator does
+// from the start screen of a new server, which begins with the pages alone.
+func (s *accessSite) turnOnService(t *testing.T, administrator accessPerson, service string) {
+	t.Helper()
+	var list struct {
+		Items []struct {
+			ID    string `json:"id"`
+			State string `json:"state"`
+		} `json:"items"`
+	}
+	s.call(t, administrator.token, http.MethodPut, "/admin/services/"+service, map[string]any{"on": true}).
+		want(t, "the "+service+" turned on", "", http.StatusOK).into(t, &list)
+	for _, line := range list.Items {
+		if line.ID == service && line.State == "running" {
+			return
+		}
+	}
+	t.Fatalf("the %s isn't running once turned on: %+v", service, list.Items)
+}
+
 // account is an account the administrator makes, signed in on a device of
 // its own by a one-time code the administrator makes for it.
 func (s *accessSite) account(t *testing.T, administrator accessPerson, name string) accessPerson {

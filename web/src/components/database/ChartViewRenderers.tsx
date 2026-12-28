@@ -5,6 +5,7 @@ import { ChartLegendItem, LEGEND_ROW, chartLegendRows } from "./ChartLegend";
 import { ChartTip } from "./ChartTip";
 import { chartInkColor } from "./chartViewPalette";
 import { chartShareText } from "./chartNumberText";
+import { ungroupedNumberText } from "./numberFormat";
 import type { ChartCategory } from "./chartViewSeries";
 import type { ChartSettings } from "./chartViewSettings";
 import chartStyles from "./chartView.module.css";
@@ -65,8 +66,9 @@ function arcPath(cx: number, cy: number, radius: number, start: number, end: num
 
 // The ring and the words in its middle at each of its heights: the
 // ring 126·252·360·468 across with a hole 85% of that; the total
-// 48·72·84·108px less 5 for each of its letters ("4" 67px, "12" 62px,
-// "1234567" 37px at 400), 600, in a line 13 taller; its label 12·12·14·16px
+// 48·72·84·108px less 5 for each of its letters, the marks between its
+// thousands not among them ("4" 67px, "12" 62px, "151,050" 42px, "₩3만" 57px
+// at 400), 600, in a line 13 taller; its label 12·12·14·16px
 // in a line 3 taller; the two together in the ring's middle.
 const RING = [[300, 126], [400, 252], [600, 360], [800, 468]] as const;
 const CENTER_TOTAL = [[300, 48], [400, 72], [600, 84], [800, 108]] as const;
@@ -119,7 +121,7 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
   const ringRadius = Math.max(0, Math.min(sizeAtChartHeight(height, RING), plotBottom - 8, width - 20)) / 2;
   const stroke = ringRadius * 0.15, radius = ringRadius - stroke / 2;
   const cx = side ? Math.max(radius + 90, width / 2 - 80) : width / 2, cy = (8 + plotBottom) / 2;
-  const totalSize = Math.max(1, Math.round(sizeAtChartHeight(height, CENTER_TOTAL)) - 5 * (centerValue?.length ?? 0));
+  const totalSize = Math.max(1, Math.round(sizeAtChartHeight(height, CENTER_TOTAL)) - 5 * ungroupedNumberText(centerValue ?? "").length);
   const labelSize = Math.round(sizeAtChartHeight(height, CENTER_LABEL));
   const totalLine = settings.hideCenterValue ? 0 : totalSize + 13, labelLine = settings.hideCenterLabel ? 0 : labelSize + 3;
   const centerTop = cy - (totalLine + labelLine) / 2;

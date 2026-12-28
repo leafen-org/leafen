@@ -87,6 +87,11 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 	defer release()
 	job := storedJob{}
 	duplicate := false
+	// What they are here is kept as they go, asked before the transaction (service_account_letting_in.go).
+	company, err := companyWord(event.Request.Context(), event.App, targetID)
+	if err != nil {
+		return administratorAccountMutationError(event, err, "cleanup-belonging")
+	}
 	change := func(txApp core.App) error {
 		existing, err := loadStoredJobByRequest(txApp, actor.Id, input.RequestID)
 		if err == nil {
@@ -123,6 +128,9 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
+		if err := keepAccountLeaving(txApp, targetID, company); err != nil {
+			return err
+		}
 		// Every way in ends, its AI connections too (account_access_end.go).
 		if _, err := endAccountAccess(txApp, targetID); err != nil {
 			return err
@@ -164,7 +172,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 	}
 	// A key's call asks its person only for a cleanup that would start
 	// (user_key_acting_ask.go).
-	err := rehearseBeforeAsking(event, change)
+	err = rehearseBeforeAsking(event, change)
 	if err == nil {
 		if asked, askErr := askBeforeActing(event); asked {
 			return askErr

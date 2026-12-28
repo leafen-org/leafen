@@ -222,11 +222,13 @@ func notificationInboxItemsAsRead(app core.App, readerID string, items []notific
 // the marks left for notificationLineAsItStands and
 // notificationEmailHeadline to say.
 func notificationEmailItemsAsRead(app core.App, readerID string, items []storedNotificationEmailItem) {
-	notices := make([]noticeWords, len(items))
+	notices, changes := make([]noticeWords, len(items)), make([]rowChangeNotice, len(items))
 	for index := range items {
 		notices[index] = noticeWords{PageID: items[index].PageID, BlockID: items[index].BlockID, CommentID: items[index].CommentID,
 			Title: &items[index].Title, Preview: &items[index].Preview, Spans: &items[index].PreviewSpans}
+		changes[index] = rowChangeNotice{ActivityKey: items[index].ActivityKey, Preview: &items[index].Preview, Spans: &items[index].PreviewSpans}
 	}
+	rowChangeNoticesShown(app, readerID, changes)
 	noticesAsRead(app, readerCloser(app, readerID), notices, "")
 	notificationItemsSuggested(app, items)
 	// What it names — its database item (notificationItemOf), else its page —

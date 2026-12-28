@@ -37,6 +37,9 @@ func admitInteractiveAutomationButtonDeliveries(
 		Label string `json:"label"`
 	}
 	_ = json.Unmarshal(source.Document, &document)
+	if source.Label != "" && document.Label != "" {
+		document.Label = source.Label
+	}
 	candidate := databaseAutomationEvaluationCandidate{
 		EventID: executionID, OwnerID: authorization.Workspace.OwnerID, ActorID: actorID,
 		WorkspaceID: authorization.Workspace.WorkspaceID, PageID: authorization.Page.Id,

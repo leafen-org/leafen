@@ -95,7 +95,14 @@ func dispatchEventWebhookEvent(
 			if !visible {
 				continue
 			}
-			built, send, err := notionWebhookBody(txApp, subscription, grant, event)
+			told, left, err := eventWebhookAsRead(txApp, grant.OwnerID, event)
+			if err != nil {
+				return err
+			}
+			if !left {
+				continue
+			}
+			built, send, err := notionWebhookBody(txApp, subscription, grant, told)
 			if err != nil || !send {
 				continue
 			}
@@ -104,7 +111,14 @@ func dispatchEventWebhookEvent(
 			if !eventWebhookSubscriptionMaySee(txApp, subscription, event.PageID) {
 				continue
 			}
-			built, err := eventWebhookBody(subscription, event)
+			told, left, err := eventWebhookAsRead(txApp, subscription.OwnerID, event)
+			if err != nil {
+				return err
+			}
+			if !left {
+				continue
+			}
+			built, err := eventWebhookBody(subscription, told)
 			if err != nil {
 				return err
 			}

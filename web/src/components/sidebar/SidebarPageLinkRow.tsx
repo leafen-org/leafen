@@ -166,7 +166,7 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
         <span className={treeStyles.treeActions}>
           {adds ? (
             <button type="button" className={treeStyles.iconBtn} title={t("addInsideTitle")} aria-label={t("addInside", { title })}
-              data-tree-link-add onClick={add}><Plus size="small" /></button>
+              data-tree-link-add data-types-next="" onClick={add}><Plus size="small" /></button>
           ) : null}
           <button type="button" className={treeStyles.iconBtn} data-tree-more="true" aria-label={t("openActions", { title })}
             onClick={(event) => { event.stopPropagation(); openMenu(treeMenuPoint(event)); }}>

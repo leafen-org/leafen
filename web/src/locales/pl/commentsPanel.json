@@ -110,6 +110,9 @@
     "replyKeptInPageField": "W międzyczasie tę dyskusję usunięto gdzie indziej, więc pisana przez Ciebie odpowiedź została przeniesiona do pola „Dodaj komentarz” na stronie.",
     "resolvedMeanwhile": "W międzyczasie tę dyskusję już rozwiązano gdzie indziej.",
     "reopenedMeanwhile": "W międzyczasie tę dyskusję już ponownie otwarto gdzie indziej.",
+    "changedMeanwhile": "Ten komentarz został w międzyczasie zmieniony w innym miejscu, dlatego zostaje bez zmian.",
+    "deletedStays": "Usuniętego komentarza nie można przywrócić.",
+    "settlingStays": "Strona lub ta dyskusja zmieniła się w międzyczasie, dlatego nie udało się tego cofnąć. Strona pozostaje bez zmian.",
     "failed": "Nie udało się zmienić dyskusji. Spróbuj ponownie.",
     "suggestFailed": "Nie udało się dodać sugestii. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać komentarzy. Spróbuj ponownie."

@@ -64,7 +64,7 @@ type databaseContainerPickerResponse struct {
 
 // databaseContainerPickerProblem is why a list of databases can't be read as
 // asked.
-func databaseContainerPickerProblem(workspaceID, query, adds, lead string, limit, first int) string {
+func databaseContainerPickerProblem(workspaceID, query, adds, lead, match string, limit, first int) string {
 	switch {
 	case workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength:
 		return queryPathProblem
@@ -76,8 +76,10 @@ func databaseContainerPickerProblem(workspaceID, query, adds, lead string, limit
 		return queryCountProblem("limit", databaseContainerPickerMaximumLimit, strconv.Itoa(limit))
 	case adds != "" && adds != "rows":
 		return queryChoiceProblem("adds", "rows", adds)
+	case lead != "" && lead != "held":
+		return queryChoiceProblem("lead", "held", lead)
 	}
-	return queryChoiceProblem("lead", "held", lead)
+	return queryChoiceProblem("match", "name", match)
 }
 
 func readDatabaseContainerPicker(event *core.RequestEvent) error {
@@ -124,11 +126,15 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	// "lead=held": a list that, without a search, leads with the databases
 	// held in the bodies of the pages the reader visited (databaseContainerPickerScope.held).
 	lead := strings.TrimSpace(event.Request.URL.Query().Get("lead"))
+	// "match=name": only those whose own name holds every word of the search
+	// (databaseContainerPickerScope.byName).
+	match := strings.TrimSpace(event.Request.URL.Query().Get("match"))
 	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery ||
 		len(first) > databaseContainerPickerMaximumFirst ||
-		limit < 1 || limit > databaseContainerPickerMaximumLimit || (adds != "" && adds != "rows") || (lead != "" && lead != "held") {
-		return refused(databaseContainerPickerProblem(workspaceID, query, adds, lead, limit, len(first)))
+		limit < 1 || limit > databaseContainerPickerMaximumLimit || (adds != "" && adds != "rows") || (lead != "" && lead != "held") ||
+		(match != "" && match != "name") {
+		return refused(databaseContainerPickerProblem(workspaceID, query, adds, lead, match, limit, len(first)))
 	}
 	workspace, err := authorizeWorkspace(event.App, user.Id, workspaceID, permissionWorkspaceRead)
 	if isPermissionDenied(err) {
@@ -143,6 +149,7 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	// one order (database_container_picker_order.go), one more than a page
 	// goes through.
 	scope := newDatabaseContainerPickerScope(event.App, workspace.OwnerID, workspaceID, user.Id, first, lead == "held")
+	scope.byName = match == "name"
 	// dropped read: words' language only; unread, an untitled source is searched by its English name
 	if language, err := serverTextLanguage(event.App, user.Id, event.Request); err == nil {
 		scope.untitled = databaseContainerPickerUntitledWordsIn(language)
@@ -203,13 +210,24 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 	if err := fillDatabaseContainerPickerSourceTitles(event.App, readerCloser(event.App, user.Id), &response); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
 	}
+	// The view it opens with, as its reader reads its settings.
+	sight, err := settingsSightFor(event.App, user.Id)
+	for index := range response.Items {
+		if err == nil {
+			item := &response.Items[index]
+			item.ViewConfig, _, err = sight.rawViewConfig(item.DataSourceID, item.ViewConfig)
+		}
+	}
+	if err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
+	}
 	names := newListedNames()
 	for index := range response.Items {
 		names.source(response.Items[index].DataSourceID, &response.Items[index].Title)
 		names.page(response.Items[index].PageID, &response.Items[index].PageTitle)
 	}
 	names.asRead(event.App, user.Id)
-	if err := fillDatabaseContainerPickerPreviews(event.App, readerCloser(event.App, user.Id), &response); err != nil {
+	if err := fillDatabaseContainerPickerPreviews(event.App, user.Id, readerCloser(event.App, user.Id), &response); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database preview.", err)
 	}
 	return event.JSON(http.StatusOK, response)
@@ -231,7 +249,7 @@ func databaseContainerPickerShows(
 	page, err := authorizePage(judge, readerID, candidate.PageID, permissionWorkspaceRead)
 	// dropped read: a picker's list only; unread, the database isn't offered this time, never one closed
 	if err != nil || page.Workspace.OwnerID != workspace.OwnerID ||
-		page.Workspace.WorkspaceID != workspaceID || candidate.ViewID == "" {
+		page.Workspace.WorkspaceID != workspaceID {
 		return databaseContainerPickerItem{}, false
 	}
 	// dropped read: a picker's list only; unread, the database isn't offered this time, never one closed
@@ -248,12 +266,16 @@ func databaseContainerPickerShows(
 		Type   string `db:"type"`
 		Name   string `db:"name"`
 		Config string `db:"config"`
-	}{}
-	// dropped read: a picker's list only; unread, the view isn't offered this time
-	if err := judge.DB().NewQuery(`
-		SELECT [[type]], [[name]], [[config]] FROM {{leafen_database_views}} WHERE [[id]]={:id}
-	`).Bind(dbx.Params{"id": candidate.ViewID}).One(&view); err != nil {
-		return databaseContainerPickerItem{}, false
+	}{Type: graphViewTypeTable, Config: "{}"}
+	// A source its database shows no view of, its last deleted, is linked as
+	// a new table.
+	if candidate.ViewID != "" {
+		// dropped read: a picker's list only; unread, the view isn't offered this time
+		if err := judge.DB().NewQuery(`
+			SELECT [[type]], [[name]], [[config]] FROM {{leafen_database_views}} WHERE [[id]]={:id}
+		`).Bind(dbx.Params{"id": candidate.ViewID}).One(&view); err != nil {
+			return databaseContainerPickerItem{}, false
+		}
 	}
 	return databaseContainerPickerItem{
 		ID: candidate.ID, PageID: candidate.PageID,

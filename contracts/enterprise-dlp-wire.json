@@ -60,7 +60,9 @@
         { "goName": "BlockExternalSharing", "jsonName": "blockExternalSharing", "goType": "bool", "tsType": "boolean" },
         { "goName": "BlockFileDownloads", "jsonName": "blockFileDownloads", "goType": "bool", "tsType": "boolean" },
         { "goName": "BlockExports", "jsonName": "blockExports", "goType": "bool", "tsType": "boolean" },
-        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" }
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
+        { "goName": "PublicContentKept", "jsonName": "publicContentKept", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "PublicContentOpened", "jsonName": "publicContentOpened", "goType": "*int", "tsType": "number", "optional": true }
       ]
     }
   ]

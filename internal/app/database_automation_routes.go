@@ -54,6 +54,11 @@ func writeDatabaseAutomationError(event *core.RequestEvent, err error) error {
 		})
 	case errors.Is(err, errDatabaseAutomationUnsupported):
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseAutomationUnsupported, refusalMessage("This automation isn't supported yet.", refusalReason(err)))
+	case errors.Is(err, errDatabaseAutomationPropertyHidden):
+		if fields := refusalFields(err); len(fields) > 0 {
+			apiErrorAbout(event, nil, fields...)
+		}
+		return apiError(event, http.StatusForbidden, errorCodeDatabaseAutomationPropertyHidden, refusalMessage("The automation can't run as this account.", refusalReason(err)))
 	case errors.Is(err, errDatabaseAutomationInvalid):
 		// A property it names that its database hasn't, with the ones it has
 		// (database_automation_property_refs.go).

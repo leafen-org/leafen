@@ -244,6 +244,17 @@ func (service *Service) notedEndpoint(ctx context.Context, by string, app *insta
 		From: onOff(before), To: onOff(now)})
 }
 
+// notedEndpointShort keeps the line of the short address of an app's endpoint
+// given, changed or taken back, none for one shut or opened without.
+func (service *Service) notedEndpointShort(ctx context.Context, by string, app *installed, key, before, now string) {
+	if before == now {
+		return
+	}
+	at := slices.IndexFunc(app.manifest.Endpoints, func(each endpointPart) bool { return each.Key == key })
+	service.noted(ctx, by, account.Administered{What: account.AppEndpointShort, App: app.audited(), Of: calledIn(app.manifest.Endpoints[at].Name, key),
+		From: before, To: now})
+}
+
 // notedMail keeps the lines of what the administrator set of the apps' mail:
 // how many a day, and that whom to ask changed, never to whom.
 func (service *Service) notedMail(ctx context.Context, by string, before, now mailView, unread error) {
@@ -267,6 +278,9 @@ func (service *Service) notedDeclined(ctx context.Context, by string, app *insta
 		line.To = "use"
 	case ofDoor:
 		line.To = door
+		if endpoint, declared := app.whole.endpointCalled(door); declared {
+			line.To, line.Of = "endpoints", calledIn(endpoint.Name, endpoint.Key)
+		}
 	default:
 		line.To, line.Of = "app", []map[string]string{service.otherNames(about)}
 	}
@@ -275,7 +289,7 @@ func (service *Service) notedDeclined(ctx context.Context, by string, app *insta
 
 // connected says whether a login has its tokens: the app's own, or a person's.
 func (service *Service) connected(ctx context.Context, app *installed, provider outbound.Provider, personID string) bool {
-	return service.stood(ctx, `SELECT 1 FROM oauth_tokens WHERE app_id = ? AND provider = ? AND holder = ?`, app.manifest.ID, provider.Key, holder(provider, personID))
+	return service.stood(ctx, `SELECT 1 FROM oauth_tokens WHERE app_id = ? AND provider = ? AND holder = ?`, app.manifest.ID, provider.Named(), holder(provider, personID))
 }
 
 // notedLogin keeps the line of an app's own outside login connected or

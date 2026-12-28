@@ -33,11 +33,8 @@ func (run *notionMigrationRunPlan) mergeColumn(databaseID string, source storedN
 	_, propertyID, _ := strings.Cut(source.SourceID, ":property:")
 	entry := run.columns[notionMigrationSourceKey(databaseID)][notionMigrationPropertyKey(propertyID)]
 	column := notionMergeColumn{
-		Name: strings.TrimSpace(entry.Name), Type: strings.TrimSpace(entry.Type), Source: plan.Type,
+		Name: notionMigrationPlannedName(entry.Name, source.Title), Type: strings.TrimSpace(entry.Type), Source: plan.Type,
 		Kept: entry.Action == "map" || entry.Action == "preserve", staged: source,
-	}
-	if column.Name == "" {
-		column.Name = strings.TrimSpace(source.Title)
 	}
 	if entry.Action == "preserve" {
 		column.Type = graphValueTypeRichText
@@ -232,7 +229,7 @@ func notionMergeAlongside(merges map[string]string, splits map[string][]notionMi
 // notionMergeStandsFor is the one rule the run (targetColumnApart) and the
 // plan (notion_migration_merge_computed_plan.go) judge a property by against
 // its candidates in the target, the target's own first: it stands for each of
-// the name (any case) and type the plan leaves both with, coming as the same
+// the name (any case, a space at an end or not) and type the plan leaves both with, coming as the same
 // type and relating to the same database — any title for a title — a
 // formula or rollup only for one computing as it does (same); the run joins
 // the first made. A formula or rollup none of the target's own stands for,
@@ -250,7 +247,7 @@ func notionMergeStandsFor(column notionMergeColumn, candidates []notionMergeCand
 	for index, candidate := range candidates {
 		other := candidate.column
 		if !other.Kept || other.Type != column.Type || other.Source != column.Source || other.Target != column.Target ||
-			column.Type != graphValueTypeTitle && !strings.EqualFold(other.Name, column.Name) {
+			column.Type != graphValueTypeTitle && !strings.EqualFold(strings.TrimSpace(other.Name), strings.TrimSpace(column.Name)) {
 			continue
 		}
 		if workspaceExportComputedType(column.Type) {

@@ -101,8 +101,9 @@
     "workspaceMoved": "Denne sides arbejdsområde er flyttet til en anden server, så den kan ikke redigeres her.",
     "workspaceSending": "Denne sides arbejdsområde er ved at blive flyttet til en anden server, så den kan ikke redigeres her.",
     "workspaceMoving": "Denne side flyttes til et andet arbejdsområde, så den kan ikke åbnes lige et øjeblik. Den kan åbnes igen, når den er på plads.",
-    "movingBack": "Denne side kan foreløbig kun læses, fordi blokke, der blev flyttet mellem den og en anden side, sidder fast på vej tilbage. Intet er gået tabt. Du kan redigere igen, når de er tilbage. Hvis de sidder fast i cirka et døgn, kan en serveradministrator frigive siden i Serveradmin → Backups.",
-    "workspaceMovingBack": "Denne side kan foreløbig kun læses, fordi den sidder fast på vej tilbage fra et andet arbejdsområde. Intet er gået tabt. Du kan redigere igen, når den er tilbage. Hvis den sidder fast i cirka et døgn, kan en serveradministrator frigive den i Serveradmin → Backups."
+    "movingBack": "Dette kan foreløbig kun læses, fordi blokke eller en database, der blev flyttet til en anden side, sidder fast på vej tilbage. Intet er gået tabt. Du kan redigere igen, når de er tilbage. Hvis de sidder fast i cirka et døgn, kan en serveradministrator frigive dem i Serveradmin → Backups.",
+    "workspaceMovingBack": "Denne side kan foreløbig kun læses, fordi den sidder fast på vej tilbage fra et andet arbejdsområde. Intet er gået tabt. Du kan redigere igen, når den er tilbage. Hvis den sidder fast i cirka et døgn, kan en serveradministrator frigive den i Serveradmin → Backups.",
+    "databaseMovingBack": "En database, der var ved at blive flyttet, sidder fast på vej tilbage, så den kan foreløbig ikke ændres, og denne side kan ikke flyttes, duplikeres, deles eller slettes som helhed. Intet er gået tabt, og du kan stadig redigere teksten og de andre databaser. Hvis den sidder fast i cirka et døgn, kan en serveradministrator frigive den i Serveradmin → Backups."
   },
   "offlinePill": {
     "label": "Offline",
@@ -113,6 +114,13 @@
     "retryHint": "Tryk for at prøve at oprette forbindelse nu",
     "heldLabel": "Ikke gemt",
     "heldHint": "Tryk for at se beskeden igen"
+  },
+  "liveLost": {
+    "label": "Ingen live-forbindelse",
+    "tip": "Du er forbundet til serveren, men live-forbindelser åbnes ikke. Det, du skriver på denne side, gemmes på denne enhed og sendes, når der er en. Dit netværk eller en proxy foran serveren kan blokere dem.",
+    "tipReadOnly": "Du er forbundet til serveren, men live-forbindelser åbnes ikke, så det, andre ændrer, vises ikke med det samme. Dit netværk eller en proxy foran serveren kan blokere dem.",
+    "notice": "Ingen live-forbindelse · Det, du skriver på denne side, gemmes på denne enhed og sendes, når der er en",
+    "noticeReadOnly": "Ingen live-forbindelse · Det, andre ændrer, vises ikke med det samme"
   },
   "unsavedMark": {
     "saving": "Gemmer …",

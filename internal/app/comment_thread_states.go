@@ -128,7 +128,7 @@ func setCommentThreadStateForTarget(
 		if authorization.Target != target {
 			return permissionDenied()
 		}
-		row, err := loadCommentForTarget(txApp, target, commentID)
+		row, err := loadCommentShownTo(txApp, actorID, target, commentID)
 		if err != nil {
 			return err
 		}

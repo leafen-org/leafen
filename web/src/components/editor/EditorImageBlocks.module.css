@@ -40,6 +40,17 @@
 .imageBlock[data-sized="true"] .imageFrame img {
   width: 100%;
 }
+/* One put in a wider one's place keeps to its own size at that place's start
+   (replacedPictureSize), its "ALT" and its link's shade at its own end. */
+.imageBlock[data-within-own] .imageFrame img {
+  width: auto;
+}
+.imageBlock[data-within-own] .imageLinkCover {
+  inset-inline-end: max(0px, 100% - var(--picture-own, 100%));
+}
+.imageBlock[data-within-own] .imageAltBadge {
+  inset-inline-end: calc(max(0px, 100% - var(--picture-own, 100%)) + 4px);
+}
 .imageBlock[data-align="right"]:not([data-sized="true"]) .imageFrame {
   margin-inline-end: 2px;
 }

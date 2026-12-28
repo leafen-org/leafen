@@ -5,7 +5,7 @@ import type { NativeNotionImportJob, NativeNotionMigration } from "@/notionImpor
 
 // Causes the run's job names as its own code's, which say better what
 // stopped it than the code: a page or row someone took away meanwhile, as
-// the report's first line and the inbox notice say (notionMigrationFailureReasonKo).
+// the report's first line and the inbox notice say (notionMigrationStoppedWhy).
 const causeKeys: Record<string, string> = {
   LEAFEN_DATABASE_ROW_PAGE_IN_TRASH: "trashed",
   LEAFEN_PAGE_IN_TRASH: "trashed",

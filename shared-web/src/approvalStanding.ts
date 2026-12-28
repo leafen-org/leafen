@@ -4,7 +4,7 @@
 // was approved; or one approved before, and changed since, maybe. One rule for
 // both, which each says in its own words and look.
 
-/** What it goes by of an approval (contracts/drive-approvals-wire.json), the newest first as the drive lists them. */
+/** What it goes by of an approval (leafen-drive/contracts/drive-approvals-wire.json), the newest first as the drive lists them. */
 export type ApprovalStood<Person> = {
   approvalId: string;
   status: "IN_PROGRESS" | "APPROVED" | "CANCELLED" | "DECLINED";

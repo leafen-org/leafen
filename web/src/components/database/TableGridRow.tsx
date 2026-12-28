@@ -1,4 +1,4 @@
-import { memo, useContext, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { memo, useContext, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { TFunction } from "i18next";
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { DragReorder } from "@/lib/useDragReorder";
@@ -11,6 +11,7 @@ import type { PropertyCellSnapshot } from "./propertyCellTypes";
 import { PropertyNoAccessValue } from "./PropertyAccessMarks";
 import { conditionalColorBackground } from "./conditionalColorModel";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
+import { ShownCellValue } from "./ShownCellValue";
 import { LOCAL_PROPERTY_CELL_TYPES, type PropertyCellEnvironment } from "./propertyCellTypes";
 import { TableStatusCheckbox } from "./TableStatusDisplay";
 import { WrappedTextExpand } from "./WrappedTextExpand";
@@ -18,12 +19,14 @@ import { tableRowPage, undrawnCellValue } from "./tableGridRowCells";
 import { RowCommentCount } from "./RowCommentCount";
 import { stickyPad, type TablePart } from "./tableInteractionModel";
 import { chosenCellTakesComposition } from "./chosenCellComposition";
+import { chosenCellTakesPaste } from "./chosenCellPaste";
 import {
   caretAtEndOfPressedText, cellClears, cellFills, cellOpensFromRoom, cellPressChoosesRow, cellTyping, clearsChosenCell, editChosenCellByKey,
-  enterMovesDown, fitCellEditor, keepCellChosen, openCellFromRoom, phoneCellLeavesKey, stepsPageHistory,
+  enterMovesDown, fitCellEditor, keepCellChosen, noteCellHeight, openCellFromRoom, phoneCellLeavesKey, stepsPageHistory,
   tabChoosesNextCell, typeIntoChosenCell
 } from "./tableCellKeys";
 import { undoneCellKey } from "./tableCellUndoneChoice";
+import { tabLeavesCellField } from "./tableCellEditorTab";
 import type { TableTreeRow } from "./tableViewModel";
 import type { TableProjectedRow } from "./tableGridLines";
 import type { useTableCellRange } from "./useTableCellRange";
@@ -45,7 +48,7 @@ import { TableRowHandles } from "./TableRowHandles";
 import { withNewColumnCell } from "./tableNewColumn";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
-import { takeBackShiftPressClick } from "./cellShiftPress";
+import { closesCellWritten, stopWritingElsewhere, takeBackShiftPressClick } from "./cellShiftPress";
 import { usePageBlockHalo } from "@/lib/pageBlockHalo";
 import { phoneScreen } from "@/lib/screenKind";
 import { phoneKeptValueTap } from "./tableCellFingerTap";
@@ -167,6 +170,22 @@ let fingerCell: EventTarget | null = null;
 function chooseRowAlone(table: TableRowLive, line: string) {
   table.chooseRows([line]);
   if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+
+/**
+ * A press past a row's last column, which is no cell: it chooses the row
+ * alone, chosen already or not, and with Shift the rows on from the one
+ * chosen before, as a press on a cell nobody writes does; while a value is
+ * being written it only closes that. A finger's tap chooses it, on no phone;
+ * a press with another key held does nothing.
+ */
+function pressPastColumns(event: PointerEvent<HTMLElement>, table: TableRowLive, line: string) {
+  fingerCell = null;
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.pointerType === "touch") { fingerCell = event.currentTarget; return; }
+  event.preventDefault();
+  if (closesCellWritten()) return;
+  if (event.shiftKey) { table.onSelectRow(line, true, true); stopWritingElsewhere(); } else chooseRowAlone(table, line);
 }
 
 // A row is drawn again for its own changes and the table's frame's; its
@@ -335,14 +354,15 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             data-cell-discussing={discussing?.propertyId === property.id ? discussing.kept ? "kept" : "true" : undefined}
             data-property-discussed={discussedValue(discussed, property.id) ? "true" : undefined}
             onPointerDown={(event) => {
-              // Shift and a press choose the cell's row, unless its value is being written; the value pressed opens
-              // nothing (cellShiftPress.ts).
+              // Shift and a press choose the cell's row, unless its value is being written; another cell's, and the press
+              // only closes its editor. The value pressed opens nothing (cellShiftPress.ts).
               if (event.shiftKey && event.button === 0 && !readOnly && !event.currentTarget.contains(document.activeElement)) {
                 event.preventDefault();
-                live.current.onSelectRow(line, true, true);
+                if (!closesCellWritten()) { live.current.onSelectRow(line, true, true); stopWritingElsewhere(); }
                 takeBackShiftPressClick(event.currentTarget);
                 return;
               }
+              noteCellHeight(event.currentTarget);
               if (ownValueCellPress(event)) return;
               // A value nobody writes (cellPressChoosesRow): the press chooses the row alone, the focus left nowhere so
               // the rows' keys act on it; its value's own controls keep their press. A finger's press may still become a
@@ -359,7 +379,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
               live.current.cellRange.pointerDown(event, live.current.placeOf(line), columnIndex);
             }}
             onFocus={(event) => {
-              if (event.target !== event.currentTarget) fitCellEditor(event.currentTarget);
+              if (event.target !== event.currentTarget) { fitCellEditor(event.currentTarget); chosenCellTakesPaste(event.currentTarget); }
               else {
                 live.current.cellRange.chosen(live.current.placeOf(line), columnIndex);
                 chosenCellTakesComposition(event.currentTarget);
@@ -425,8 +445,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 table.onOpenRowContextMenuFromElement(row.id, event.currentTarget);
                 return;
               }
-              // Tab on the chosen cell moves the choice on, Shift+Tab keeps it; in a control or a field in it, its own.
-              if (event.key === "Tab") { if (tabChoosesNextCell(event)) table.moveFocus(event, table.placeOf(line), columnIndex); return; }
+              // Tab on the chosen cell moves the choice on, Shift+Tab keeps it; a field written in it ends (tabLeavesCellField), a control keeps its own.
+              if (event.key === "Tab") { if (tabChoosesNextCell(event)) table.moveFocus(event, table.placeOf(line), columnIndex); else tabLeavesCellField(event); return; }
               table.moveFocus(event, table.placeOf(line), columnIndex);
             }}
           >
@@ -463,8 +483,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                   label={t("propertyCell:edit", { name: property.name })} onChange={(next) => live.current.onCellValue(row, property, next)} />
               ) : (valueLocked || (cellsReadOnly && !cellDrawn)) && valueContext ? (
                 <span data-table-typed-value>
-                  <PropValue context={valueContext} row={page} prop={dbProperty}
-                    interactive={!cellsReadOnly} titleIcon={frame.titleIcon} />
+                  <ShownCellValue context={valueContext} row={page} prop={dbProperty} interactive={!cellsReadOnly} titleIcon={frame.titleIcon}
+                    onOpenPage={(id) => live.current.onOpenRow(id)} />
                 </span>
               ) : cellDrawn ? (
                 <PropertyCell {...props.environment!} row={page} prop={dbProperty} titleIcon={frame.titleIcon} readOnly={cellsReadOnly}
@@ -491,7 +511,9 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
       }), frame.newColumnAt, () => <div key="new-column" className={styles.cell} aria-hidden="true" data-table-new-column
         style={frame.newColumnLeft ? { ...stickyPad, position: "sticky", insetInlineStart: frame.newColumnLeft, zIndex: 2, background: "var(--table-surface, var(--bg-app))" } : undefined} />)}
       {/* The row's line runs on to the table's end as the head's does: under the head's "+", or with none only over what is left. */}
-      <div className={styles.trailingGridCell} style={frame.addable ? undefined : TRAILING_LEFT_ONLY} aria-hidden="true" data-table-row-trailing />
+      <div className={styles.trailingGridCell} style={frame.addable ? undefined : TRAILING_LEFT_ONLY} aria-hidden="true" data-table-row-trailing
+        onPointerDown={readOnly ? undefined : (event) => pressPastColumns(event, live.current, line)}
+        onClick={(event) => { if (fingerCell === event.currentTarget && !phoneScreen()) chooseRowAlone(live.current, line); }} />
       {valueBox.box(page)}
     </div>
   );

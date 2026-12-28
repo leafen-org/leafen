@@ -302,6 +302,20 @@
 .slashFooter:hover .slashFooterRow {
   background: var(--bg-hover);
 }
+/* With no row to list it is the menu's one row, 4px in all round with no line
+   over it, and the chosen one. */
+.slash[data-empty="true"] .slashList {
+  padding: 0;
+}
+.slash[data-empty="true"] .slashFooter {
+  padding: 4px;
+}
+.slash[data-empty="true"] .slashFooter::before {
+  content: none;
+}
+.slash[data-empty="true"] .slashFooterRow {
+  background: var(--bg-hover);
+}
 .slashFooter kbd {
   color: var(--text-tertiary);
   font-family: inherit;
@@ -552,9 +566,10 @@
   line-height: var(--menu-row-line-height);
   text-align: start;
 }
-/* A row's name keeps to its one line. */
+/* A row's name keeps to its one line, on a phone's panel in its words' 16px (MentionPhonePanel.module.css). */
 .mentionItem .slashName {
   min-width: 0;
+  font-size: var(--mention-name-size, 14px);
   overflow: hidden;
   font-weight: 400;
   white-space: nowrap;
@@ -604,13 +619,23 @@
 .mentionLine:has(.mentionReach) {
   flex: 1 1 auto;
 }
+/* Beside a row's name, a dash 6px from the name and from its words, the
+   words in the secondary gray and the dash fainter. */
 .mentionHint {
-  overflow: hidden;
-  color: var(--text-disabled);
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.mentionHintDash {
+  color: var(--text-disabled);
+}
+.mentionHintWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mentionItem[data-active="true"],
 .mentionItem:hover,

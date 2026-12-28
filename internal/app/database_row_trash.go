@@ -267,6 +267,8 @@ func listDatabaseRowTrashWindow(
 	}
 	scan := window * 4
 	stored := []storedDatabaseRowTrash{}
+	// One past its days there that a legal hold keeps stays listed, to be
+	// restored, or deleted once the hold is released; the rest are on their way.
 	if err := app.DB().NewQuery(`
 		SELECT [[trash]].[[row_id]], [[row]].[[page_id]], [[row]].[[data_source_id]],
 			[[trash]].[[trashed_at]], [[trash]].[[trashed_by]], [[row_record]].[[icon]], [[row_record]].[[icon_type]],
@@ -278,7 +280,8 @@ func listDatabaseRowTrashWindow(
 		JOIN {{leafen_pages}} AS [[row_record]] ON [[row_record]].[[id]] = [[trash]].[[row_id]]
 		WHERE [[trash]].[[workspace_id]] = {:workspaceId} AND [[trash]].[[deleting]] = 0
 			AND [[row_record]].[[deletion_job_id]] = ''
-			AND [[trash]].[[expires_at]] > {:now} AND [[trash]].[[root_row_id]] = [[trash]].[[row_id]]
+			AND ([[trash]].[[expires_at]] > {:now} OR ` + databaseRowTrashHeldSQL("[[trash]].[[root_row_id]]") + `)
+			AND [[trash]].[[root_row_id]] = [[trash]].[[row_id]]
 			AND ` + databaseSourceNotTrashedSQL("[[row]].[[data_source_id]]") + `
 			AND ({:afterId} = '' OR [[trash]].[[trashed_at]] < {:afterAt}
 				OR ([[trash]].[[trashed_at]] = {:afterAt} AND [[trash]].[[row_id]] > {:afterId}))

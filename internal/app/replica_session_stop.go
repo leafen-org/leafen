@@ -117,6 +117,7 @@ func (session *replicationSession) close() {
 	session.stopFiles()
 	session.beating.Wait()
 	logger := session.runner.app.Logger()
+	session.sayWhatStopLeaves(ctx)
 	if err := session.litestream.Close(ctx); err != nil {
 		logger.Warn("replica: closing", "error", err)
 	}
@@ -131,6 +132,27 @@ func (session *replicationSession) close() {
 	session.files.close()
 	closeScheduledBackupStore(session.store)
 	session.ending.end()
+}
+
+// sayWhatStopLeaves says in the replica what of the databases waits as the
+// session ends, before the last of it is sent: a large change may take longer
+// than a stop has, and a restore, or a standby whose primary stays away, is
+// told then that it isn't there. What does go is there by its number.
+func (session *replicationSession) sayWhatStopLeaves(ctx context.Context) {
+	if session.handedOver {
+		return
+	}
+	if since, _ := session.noteDatabaseBehind(time.Now()); since.IsZero() {
+		return
+	}
+	err := session.guard(ctx)
+	if err == nil {
+		err = session.sayContentsBehind(0)
+	}
+	var moved errReplicaMoved
+	if err != nil && !errors.As(err, &moved) {
+		session.runner.app.Logger().Warn("replica: couldn't say what it lacks as this server stops", "error", err)
+	}
 }
 
 // sendLastFiles sends the files that still wait, while the replica is still

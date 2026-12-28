@@ -116,14 +116,25 @@ export type CardPageContent = {
   subscribe(listener: () => void): () => void;
 };
 
+/** A member's cards' pages, each read as the person's own. */
 export function createCardPageContent(session: Session, readPage: typeof readDatabaseRowPage = readDatabaseRowPage): CardPageContent {
+  return cardPageContentRead((rowId, preview) => (
+    readPage(session, rowId, preview ? { preview: true } : { firstBlock: true }).then((snapshot) => snapshot.body)
+  ), PARALLEL_READS);
+}
+
+/** The cards' pages as `readBody` reads one of them, at most `parallel` at a time. */
+export function cardPageContentRead(
+  readBody: (rowId: string, preview: boolean) => Promise<readonly DatabaseRowPageBodyBlock[]>,
+  parallel: number,
+): CardPageContent {
   const cache = new Map<string, Promise<readonly DatabaseRowPageBodyBlock[]>>();
   const changeCounts = new Map<string, number>();
   const listeners = new Set<() => void>();
   const waiting: (() => void)[] = [];
   let running = 0;
   async function inTurn<T>(run: () => Promise<T>) {
-    while (running >= PARALLEL_READS) await new Promise<void>((resolve) => waiting.push(resolve));
+    while (running >= parallel) await new Promise<void>((resolve) => waiting.push(resolve));
     running += 1;
     try {
       return await run();
@@ -137,7 +148,7 @@ export function createCardPageContent(session: Session, readPage: typeof readDat
       const key = `${rowId}:${revision ?? ""}:${changeCounts.get(rowId) ?? 0}:${preview ? "preview" : "first"}`;
       const cached = cache.get(key);
       if (cached) return cached;
-      const reading = inTurn(() => readPage(session, rowId, preview ? { preview: true } : { firstBlock: true }).then((snapshot) => snapshot.body));
+      const reading = inTurn(() => readBody(rowId, preview));
       // A page the viewer can't read, or a failed read, shows no content and is asked again next time.
       reading.catch(() => cache.delete(key));
       cache.set(key, reading);

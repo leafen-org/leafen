@@ -25,6 +25,7 @@
     "pickDate": "Pick a date",
     "untilAction": "Verify until this day",
     "verified": "Verified",
+    "expired": "Verification expired",
     "someone": "someone",
     "verifiedUntil": "Until {{date}}",
     "verifiedIndefinitelyTip": "Verified by <name>{{name}}</name> with no end date",

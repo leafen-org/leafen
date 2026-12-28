@@ -78,7 +78,7 @@ func personAppsNamedIn(ctx context.Context, userID string, apps []mcpConnectionL
 		return apps
 	}
 	names := map[string]string{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.AppNames != nil && serviceAnswers(ctx, service) {
 			for id, name := range service.AppNames(ctx, userID) {
 				names[personAppPrefix+id] = name
@@ -98,11 +98,11 @@ func personAppsNamedIn(ctx context.Context, userID string, apps []mcpConnectionL
 	return apps
 }
 
-// personAppServiceTitles are the titles of the pages and of each service an
-// app may be let use, by the service's name, whether it answers now or not.
+// personAppServiceTitles are the titles of the pages, of the invitations an
+// app sends in its person's name, and of each service an app may be let use, by the service's name, whether it answers now or not.
 func personAppServiceTitles() map[string]string {
-	titles := map[string]string{account.AppPages: "Pages"}
-	for _, service := range services {
+	titles := map[string]string{account.AppPages: "Pages", account.AppInvitations: "Invitations"}
+	for _, service := range servicesOn() {
 		if service.Apps != nil && titles[service.Name] == "" {
 			titles[service.Name] = service.Title
 		}

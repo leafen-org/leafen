@@ -155,8 +155,8 @@ function CheckboxFilterValue({ label, value, onChange }: { label: string; value:
 function PersonFilterValue({ value, onChange, label, snapshot }: {
   value: unknown; onChange: (value: unknown) => void; label: string; snapshot: DatabaseFilterSnapshot;
 }) {
-  const { leads, picks } = useFilterPeople(snapshot);
-  return <FilterPicksRuleValue label={label} leads={leads} picks={picks} value={value} onChange={onChange} />;
+  const { leads, picks, others } = useFilterPeople(snapshot, value);
+  return <FilterPicksRuleValue label={label} leads={leads} picks={picks} others={others} value={value} onChange={onChange} />;
 }
 
 /** A relation rule's pages; words no page has offer to make one in the related database, a rollup's pages not (`makes`). */

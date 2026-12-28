@@ -27,7 +27,7 @@ func (service *Service) mailsHeld(ctx context.Context) bool { return service.out
 
 // comesAgain names a run that is tried again where it fails, the same for
 // each of its tries: what is done later, a webhook's call, and a change in the
-// app's tables. "" for a run that goes once.
+// app's tables or in a database it follows. "" for a run that goes once.
 func (run performance) comesAgain() string {
 	if later := run.once(); later != "" {
 		return byJob + ":" + later
@@ -41,6 +41,10 @@ func (run performance) comesAgain() string {
 		name, err := json.Marshal(of)
 		if err != nil {
 			return ""
+		}
+		// Two people are told of one change alike: each one's run is another (follows.go).
+		if run.by == byEvent && run.person.UserID != "" {
+			return run.by + ":" + run.person.UserID + ":" + string(name)
 		}
 		return run.by + ":" + string(name)
 	}

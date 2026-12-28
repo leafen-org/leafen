@@ -2,10 +2,12 @@ import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction }
 import type { GraphBlock } from "@/contentGraph";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { chordLetter, detectKeyboardShortcutPlatform, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
-import { copyEditorBlocks, pasteBlocksAfter, pastesServerBlocks, wholeLineCopied, writeEditorBlockClipboard, readSelectionPaste } from "./blockClipboard";
+import { copyEditorBlocks, wholeLineCopied, writeEditorBlockClipboard, readSelectionPaste } from "./blockClipboard";
+import { pasteBlocksAfter } from "./pastedBlocksPut";
+import { pastesServerBlocks } from "./serverPastedBlocks";
 import {
-  allBlockSelection, arrowBlockSelection, blockStateChange, edgeBlockSelection, indentSelectedBlocks,
-  lastTopLevelBlock, outdentSelectedBlocks, selectedRootsInOrder, togglesCollapsedChange, type BlockSelectionWalk,
+  allBlockSelection, arrowBlockSelection, edgeBlockSelection, indentSelectedBlocks,
+  lastTopLevelBlock, outdentSelectedBlocks, selectedRootsInOrder, turnBlockState, turnSelectedToggles, type BlockSelectionWalk,
 } from "./blockSelectionKeyboard";
 import { wordlessBlock } from "./blockOwnComment";
 import { holdChosenBlockKeys, requestEditorBlockCommand, type EditorBlockCommand } from "./editorCommands";
@@ -16,6 +18,7 @@ import { printableTextKey, shortcutBlockType, shortcutTextMark } from "./editorI
 import { dropTextRangeIn, editorOwnsKeyboard, focusedControlPresses, notePointedEditor, windowOpenOver } from "./editorScope";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { dispatchPastedBlocksMenu } from "./textBlockClipboardModel";
+import { addressWords } from "./addressWords";
 import { internalPasteSource } from "./internalBlockPaste";
 import { EDITOR_PASTE_BOUNDS as SELECTION_PASTE_SOURCE_BOUNDS } from "./editorClipboardPolicy";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
@@ -25,6 +28,7 @@ import { confirmSyncedOriginalsRemoval, syncedOriginalsAmong } from "./syncedBlo
 import { useOptionalProductToast } from "@/lib/productToast";
 import { insertEditorFiles } from "./mediaBlockUpload";
 import { blocksTurnInto } from "./blockTurnRule";
+import { pasteOnDatabasePage, pasteTakenOnDatabasePage } from "./databasePagePaste";
 import { childPageBlockPageId } from "./pageBlock";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { lineChosenByKey } from "./nativeTiptapProductKeys";
@@ -36,6 +40,7 @@ import { enterChosenBlock, openLinkedPage } from "./chosenBlockEnter";
 import { openTabsInPlaceOf } from "./tabsOpenAfterRemoval";
 import { VIEW_CHOICE_OUT, VIEW_CHOICE_PAGE_ALL } from "../database/viewChoiceSteps";
 import { showChosen } from "./chosenBlockShown";
+import { focusedCardChoice } from "./focusedCard";
 import { chosenPlace, placeChoice } from "./blockOccurrences";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
@@ -118,9 +123,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         if (!toggles.length) return;
         event.preventDefault();
         const collapse = toggles.some((block) => block.content.collapsed !== true);
-        core.run(() => {
-          for (const block of toggles) if ((block.content.collapsed === true) !== collapse) adapter.updateBlock(block, { collapsed: collapse });
-        });
+        adapter.setToggleCollapsed(toggles.filter((block) => (block.content.collapsed === true) !== collapse), collapse);
         return;
       }
       // While typing in a block, ⌘D duplicates it and selects the copy, and
@@ -141,13 +144,13 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           requestEditorBlockCommand(typing, "copyLink");
           return;
         }
-
       }
       const current = selectionRef.current;
       if ((!current || current.size === 0) && !nested && !adapter.fixedBody) {
-        const started = startPageChoice(event, adapter.graph, rootBlockId, escaped.current);
+        const started = startPageChoice(event, adapter.graph, rootBlockId, escaped.current, rootRef.current);
         if (started) {
           event.preventDefault();
+          if (rootRef.current?.contains(document.activeElement)) { (document.activeElement as HTMLElement).blur(); notePointedEditor(rootRef.current); }
           escaped.current = null;
           walk.current = null;
           // ⌘↑ and ⌘↓ go to the page's edge as from chosen blocks, below, and ⌘A chooses them all.
@@ -156,6 +159,18 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           showChosen(rootRef.current, started.shown);
           return;
         }
+      }
+      // A card the focus is on, as it is once a file opened from it is closed, has the arrows and Escape as if it were chosen.
+      const card = current?.size ? null : focusedCardChoice(event, adapter.graph, rootRef.current);
+      const held = card ? selectedRootsInOrder(adapter.graph, card, rootBlockId) : [];
+      if (card && held[0]) {
+        (document.activeElement as HTMLElement).blur();
+        notePointedEditor(rootRef.current);
+        // Chosen first, for a key that leaves it so: Shift+↑ joins the row over it (joinViewFromBelow).
+        setSelection(card);
+        if (event.key === "Escape") event.preventDefault();
+        else core.run(() => selectedKey(event, card, held, held[0]!));
+        return;
       }
       if (!current || current.size === 0 || textFocused() || focusedControlPresses(event, rootRef.current)) return;
       // A syllable started over chosen blocks has nowhere to go.
@@ -277,8 +292,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           setSelection(selectable(allBlockSelection(adapter.graph, rootBlockId)));
         } else if (key === "enter" && !event.shiftKey) {
           handled();
-          const change = openLinkedPage(anchor) ? null : blockStateChange(adapter.graph, current);
-          if (change) adapter.changeLayout(() => change);
+          if (!openLinkedPage(anchor)) turnBlockState(adapter, current);
         } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.shiftKey) {
           // ⌘↑ and ⌘↓ choose the page's first or last block, ⌘↓ an inline
           // database's last row where it is last.
@@ -329,10 +343,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         escaped.current = walk.current?.selection === current && walk.current.ends ? walk.current.ends.focus : chosenPlace(current, anchor.id);
         setSelection(new Set());
       } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !event.shiftKey) {
-        const change = togglesCollapsedChange(adapter.graph, current, event.key === "ArrowLeft");
-        if (!change) return;
-        handled();
-        adapter.changeLayout(() => change);
+        if (turnSelectedToggles(adapter, current, event.key === "ArrowLeft")) handled();
       } else if (fieldEnter(event) && event.shiftKey) {
         // Shift+Enter does nothing to a chosen block.
         event.preventDefault();
@@ -340,11 +351,8 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         handled();
         enterChosenBlock(anchor, adapter, rootRef.current, setSelection);
       } else if (event.key === " ") {
-        const change = blockStateChange(adapter.graph, current);
-        if (change) {
-          handled();
-          adapter.changeLayout(() => change);
-        } else if (current.size === 1 && spaceShowsFullScreen(anchor) && matchesKeyboardShortcut("fullScreen", event)) {
+        if (turnBlockState(adapter, current)) handled();
+        else if (current.size === 1 && spaceShowsFullScreen(anchor) && matchesKeyboardShortcut("fullScreen", event)) {
           // Space shows a selected image, PDF or embed full screen, as its menu says.
           handled();
           requestEditorBlockCommand(anchor.id, "imageFullScreen");
@@ -383,8 +391,15 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
     function onPaste(event: ClipboardEvent) {
       if (adapter.readOnly || !adapter.isCurrent() || event.defaultPrevented || !event.clipboardData || !editorOwnsKeyboard(rootRef.current, nested)) return;
       const current = selectionRef.current;
-      if (textFocused() || !current?.size && (nested || adapter.fixedBody)) return;
       const data = event.clipboardData;
+      // A page that is its database holds nothing beside it: its view takes its own rows, and the rest is refused.
+      if (adapter.fixedBody && !nested && !current?.size) {
+        if (!data.types.length || pasteTakenOnDatabasePage(rootRef.current)) return;
+        event.preventDefault();
+        pasteOnDatabasePage(adapter, rootRef.current, data, toastRef.current);
+        return;
+      }
+      if (textFocused() || !current?.size && (nested || adapter.fixedBody)) return;
       const roots = current?.size ? selectedRootsInOrder(adapter.graph, current, rootBlockId) : [];
       const after = roots.at(-1)?.id ?? lastTopLevelBlock(adapter.graph, rootBlockId)?.id ?? null;
       const files = Array.from(data.files ?? []);
@@ -408,13 +423,13 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       if (!pasted) return;
       event.preventDefault();
       if ("blocks" in pasted && pastesServerBlocks(pasted.blocks)) {
-        core.pasteDatabases(pasted.blocks, after, false, internalPasteSource(data, SELECTION_PASTE_SOURCE_BOUNDS));
+        core.pasteDatabases(pasted.blocks, { afterId: after, source: internalPasteSource(data, SELECTION_PASTE_SOURCE_BOUNDS) });
         return;
       }
       const url = "url" in pasted ? pasted.url : "";
       let made: readonly string[] = [];
       core.run(() => { made = pasteBlocksAfter(adapter, after, url
-        ? [{ type: "paragraph", content: { rich: [{ text: url, link: url }] }, plainText: url }]
+        ? [{ type: "paragraph", content: { rich: [{ text: addressWords(url), link: url }] }, plainText: addressWords(url) }]
         : ("blocks" in pasted ? pasted.blocks : [])); });
       if (!made.length) return;
       // What is pasted over chosen blocks is chosen under them, an address's
@@ -437,10 +452,10 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       dropTextRangeIn(rootRef.current);
     }
 
-    // An inline database's view hands ↑ or ↓ on past its first or last item.
+    // An inline database's view hands ↑ or ↓ on past its first or last item; one that is its page has none to go on to.
     function onViewOut(event: Event) {
       const moved = viewOutSelection(event, adapter.graph, rootBlockId);
-      if (!moved || adapter.readOnly || !adapter.isCurrent()) return;
+      if (!moved || adapter.fixedBody || adapter.readOnly || !adapter.isCurrent()) return;
       event.preventDefault();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       notePointedEditor(rootRef.current);

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -9,20 +10,25 @@ import (
 )
 
 // Some addresses carry a credential in their query — a collaboration
-// socket's session token, an app hook's token, a one-time ticket — because
-// a browser socket or an outside service can't send a header. The request
-// log records the address after the handler has read it, so this replaces
-// those values first: the log keeps that there was a token, not the token.
-var requestLogRedactedQuery = []string{"token", "ticket"}
+// socket's session token, an app hook's token, a one-time ticket, the code and
+// state a login at another service comes back with, the signature of a file's
+// link — because a browser socket or an outside service can't send a header.
+// The request log records the address, and the one it was asked from, after
+// the handler has read them, so this replaces those values first: the log
+// keeps that there was a token, not the token. What a service says of a login
+// it refused goes too: it is whatever the address was written with.
+var requestLogRedactedQuery = []string{"token", "ticket", "code", "state", "login", "request", "access_token", "samlCompletion", "sig",
+	"error_description"}
 
 // requestLogRedactedParts are the parts of a path that carry one: a frame with
 // no origin sends nothing with what it asks for but its address
 // (frame_routes.go). The name after a file's pass goes too, a person's file's.
 var requestLogRedactedParts = map[string]bool{"{ticket}": true, "{pass}": true, "{name}": true}
 
-// redactedRoutes are the frames' routes with such parts, each by its parts.
+// redactedRoutes are the frames' routes with such parts, each by its parts, and
+// the page a device code opens, which logs a browser in.
 var redactedRoutes = sync.OnceValue(func() [][]string {
-	routes := [][]string{}
+	routes := [][]string{strings.Split(deviceCodePagePath+"{ticket}", "/")}
 	for _, route := range frameRoutes() {
 		_, path, _ := strings.Cut(route, " ")
 		parts := strings.Split(path, "/")
@@ -74,11 +80,18 @@ func redactRequestLogQuery(event *core.RequestEvent) error {
 	if event.Request == nil || event.Request.URL == nil {
 		return err
 	}
-	redactRequestLogPath(event.Request.URL)
-	if event.Request.URL.RawQuery == "" {
-		return err
+	redactRequestLogAddress(event.Request.URL)
+	redactRequestLogReferer(event.Request.Header)
+	return err
+}
+
+// redactRequestLogAddress replaces what an address carries, in its path and its query.
+func redactRequestLogAddress(address *url.URL) {
+	redactRequestLogPath(address)
+	if address.RawQuery == "" {
+		return
 	}
-	query := event.Request.URL.Query()
+	query := address.Query()
 	changed := false
 	for _, name := range requestLogRedactedQuery {
 		if query.Has(name) {
@@ -87,7 +100,23 @@ func redactRequestLogQuery(event *core.RequestEvent) error {
 		}
 	}
 	if changed {
-		event.Request.URL.RawQuery = query.Encode()
+		address.RawQuery = query.Encode()
 	}
-	return err
+}
+
+// redactRequestLogReferer does so with the page a request was made from, which
+// the log keeps beside its address: a page a login came back to asks for more
+// with its own address there.
+func redactRequestLogReferer(header http.Header) {
+	from := header.Get("Referer")
+	if from == "" {
+		return
+	}
+	address, err := url.Parse(from)
+	if err != nil {
+		header.Set("Referer", "redacted")
+		return
+	}
+	redactRequestLogAddress(address)
+	header.Set("Referer", address.String())
 }

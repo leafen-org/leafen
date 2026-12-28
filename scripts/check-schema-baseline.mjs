@@ -90,4 +90,19 @@ if (fresh.format !== format || fresh.version !== last || fresh.migrations !== di
 if (!Array.isArray(fresh.create) || fresh.create.length === 0 || !Array.isArray(fresh.replaced) || !Array.isArray(fresh.rows)) {
   fail(`internal/app/schema_baseline_fresh.json lacks what it creates: ${stampAgain}`)
 }
+// The smoke test that opens a folder from before the office's editors undoes
+// every migration since, by name (internal/smoke/office_engines_undo_test.go):
+// a new one it doesn't know stops it, minutes into the public checks.
+const smokeRoot = join(root, 'internal', 'smoke')
+const undone = new Set()
+for (const name of readdirSync(smokeRoot).filter((file) => /^office_engines_undo.*_test\.go$/u.test(file))) {
+  for (const match of readFileSync(join(smokeRoot, name), 'utf8').matchAll(/^\t"(native_\w+)":/gmu)) undone.add(match[1])
+}
+const since = migrations.findIndex((migration) => undone.has(migration.name))
+const notUndone = since < 0 ? [] : migrations.slice(since).filter((migration) => !undone.has(migration.name))
+if (since < 0) fail('internal/smoke/office_engines_undo_test.go no longer names what undoes each migration')
+if (notUndone.length > 0) {
+  fail(`undoneLater in internal/smoke/office_engines_undo_later_test.go lacks what undoes ${notUndone.map((migration) => `${migration.version} ${migration.name}`).join(', ')}: ` +
+    'add its statements at the end, or nil with why where it leaves nothing to undo')
+}
 process.stdout.write(`schema baseline ${version}: ${baseline.create.length} objects; new data folders' baseline to ${last}: ${fresh.create.length} objects\n`)

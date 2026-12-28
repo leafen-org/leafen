@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import { useTranslation } from "react-i18next";
 import type { DeadlineNotice } from "@/deadlineWire.generated";
 import { FlagIcon } from "@/icons/leafen";
@@ -20,8 +21,11 @@ function shownDays(days: string) {
   return days ? days.split(",").join(", ") : DEFAULT_DEADLINE_DAYS.split(",").join(", ");
 }
 
+/** A notice's day and time, with its year when another year's: a deadline moved on a year has its notices on the same days. */
 function moment(at: number) {
-  return new Date(at).toLocaleString(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields() });
+  const date = new Date(at);
+  return date.toLocaleString(activeDateLocale(), { month: "short", day: "numeric", ...shortTimeFields(),
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 }
 
 /**
@@ -42,11 +46,10 @@ export function PropertyDateDeadline({ deadline, disabled, rowId, propertyId, va
   onChange: (next: string) => void;
 }) {
   const { t } = useTranslation("propertyCell");
-  const [draft, setDraft] = useState(shownDays(deadline));
+  const [draft, setDraft, given] = useTypedOver(shownDays(deadline));
   const [notices, setNotices] = useState<DeadlineNotice[] | null>(null);
   const [busy, setBusy] = useState("");
   const [failed, setFailed] = useState("");
-  useEffect(() => setDraft(shownDays(deadline)), [deadline]);
   useEffect(() => {
     setNotices(null);
     if (!deadline || !rowId) return;
@@ -67,6 +70,7 @@ export function PropertyDateDeadline({ deadline, disabled, rowId, propertyId, va
       setDraft(shownDays(deadline));
       return;
     }
+    given();
     onChange(next);
   }
 
@@ -88,7 +92,7 @@ export function PropertyDateDeadline({ deadline, disabled, rowId, propertyId, va
         onChange={(on) => onChange(on ? DEFAULT_DEADLINE_DAYS : "")} />
       {deadline ? (
         <label className={styles.daysRow}>
-          <span className={editorStyles.choiceLabel}>{t("deadline.days")}</span>
+          <span className={styles.daysLabel}>{t("deadline.days")}</span>
           <input className={`${editorStyles.input} ${styles.daysInput}`} type="text" inputMode="numeric" value={draft}
             title={t("deadline.daysHint")} data-date-deadline-days={deadline}
             onChange={(event) => setDraft(event.target.value)} onBlur={commitDraft}

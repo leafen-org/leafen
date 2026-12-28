@@ -24,18 +24,26 @@ type mailView struct {
 	// Most is the highest PerDay may be set to.
 	Most int `json:"most"`
 	// Sent is how many went in the last 24 hours, or wait to go.
-	Sent        int    `json:"sent"`
-	ContactName string `json:"contactName"`
-	Contact     string `json:"contact"`
+	Sent int `json:"sent"`
+	// Left is how many there was no room for in them, that haven't gone since.
+	Left int `json:"left"`
+	// Near are the apps whose own day is near its end.
+	Near        []appMailView `json:"near"`
+	ContactName string        `json:"contactName"`
+	Contact     string        `json:"contact"`
 	// Set says the server has mail settings to send by.
 	Set bool `json:"set"`
 }
 
-func (service *Service) mailOverview(ctx context.Context) (mailView, error) {
+func (service *Service) mailOverview(ctx context.Context, language string) (mailView, error) {
 	view := mailView{Most: mostMailsADay, Set: service.mailsGo(ctx)}
 	errs := make([]error, 4)
 	view.PerDay, errs[0] = service.mailsPerDay(ctx)
-	view.Sent, errs[1] = service.mailsToday(ctx, appNow())
+	apps, unread := service.mailsByApp(ctx, appNow())
+	for _, each := range apps {
+		view.Sent, view.Left = view.Sent+each.sent, view.Left+each.left
+	}
+	view.Near, errs[1] = service.appMailsViewed(apps, view.PerDay, language), unread
 	view.ContactName, errs[2] = service.platformSetting(ctx, settingContactName)
 	view.Contact, errs[3] = service.platformSetting(ctx, settingContact)
 	return view, errors.Join(errs...)
@@ -90,14 +98,15 @@ func (service *Service) adminMail(response http.ResponseWriter, request *http.Re
 		}
 		set[key] = text
 	}
-	before, unread := service.mailOverview(request.Context())
+	language := service.language(request.Context(), identity.UserID)
+	before, unread := service.mailOverview(request.Context(), language)
 	for key, value := range set {
 		if err := service.setPlatformSetting(request.Context(), key, value, identity.UserID); err != nil {
 			refuse(response, http.StatusInternalServerError, "mail_unkept", "It wasn't kept.")
 			return
 		}
 	}
-	view, err := service.mailOverview(request.Context())
+	view, err := service.mailOverview(request.Context(), language)
 	service.notedMail(request.Context(), identity.UserID, before, view, errors.Join(unread, err))
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "mail_unread", "The apps' mail settings weren't read.")

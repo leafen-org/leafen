@@ -62,9 +62,28 @@
   width: calc(100% + 46px);
   margin-inline-end: -46px;
 }
+/* On a phone it runs 16px past the text, 8px short of the screen's edge. */
 :global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableScroller {
-  width: 100%;
-  margin-inline-end: 0;
+  width: calc(100% + 16px);
+  margin-inline-end: -16px;
+}
+/* A table cut inside the page (useSimpleTableCut) fades over its box's last
+   16px, so it shows there is more of it: one in another block, on a phone or
+   on a row's page. Any other top one goes on to the page's edge (below).
+   Nothing follows the scroll: scrolled to its end, a table stands clear of
+   the fade (--simple-table-end-clear). With keys on it, it has its ring,
+   which stands round its box, instead. As a layer that scrolls it costs a
+   long table's page nothing to scroll; without, one frame in six came late
+   at 700 rows. */
+.blockGroup:not([data-depth="0"])[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible),
+:global(:is([data-phone="true"], [data-row-page="true"])) .blockGroup[data-block-type="table"] .simpleTableScroller[data-cut]:not(:focus-visible) {
+  mask-image: linear-gradient(calc(270deg * var(--inline-sign, 1)), transparent 0, #000 16px);
+  will-change: scroll-position;
+}
+/* That layer would lie over the end of the block's handles, where its box
+   starts beside them. */
+.blockRow[data-type="table"] > .gutter {
+  z-index: 1;
 }
 /* One whose columns don't fit scrolls across the page, its first column
    where it was (usePageWideSimpleTable). */
@@ -87,14 +106,30 @@
   /* 24px of it after and under the table hold the "+" bars (padding 8px 24px
      24px 0, the line under it 32px from the table's edge in both). */
   --simple-table-add-room: 24px;
+  /* What one that is cut keeps past that to scroll out of its box's fade:
+     nothing, that room being wider than the fade is. */
+  --simple-table-end-clear: 0px;
   padding-inline-end: calc(var(--simple-table-add-room) + 1px);
   padding-bottom: calc(var(--simple-table-add-room) + 1px);
+}
+.simpleTableScroller[data-cut] .simpleTableCanvas {
+  padding-inline-end: calc(var(--simple-table-add-room) + 1px + var(--simple-table-end-clear));
 }
 /* A touch screen has no "+" bars and no room for them, on a phone or a
    tablet (the next line's middle 27.5pt under the table's edge, where it
    was 51.3). */
 :global([data-touch="true"]) .simpleTableCanvas {
   --simple-table-add-room: 0px;
+}
+/* So there its end keeps the fade's own width, and a phone's top table the
+   24px a table that fits leaves before its box's end (8px of them in the
+   text), the 1px over it among them: both end at one place, and one that
+   fits doesn't scroll. */
+:global([data-touch="true"]) :is(.blockGroup:not([data-depth="0"])[data-block-type="table"], :global([data-row-page="true"]) .blockGroup[data-block-type="table"]) .simpleTableCanvas {
+  --simple-table-end-clear: 15px;
+}
+:global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] .simpleTableCanvas {
+  --simple-table-end-clear: 23px;
 }
 :global([data-touch="true"]) .simpleTableAdd {
   display: none;

@@ -10,6 +10,7 @@
   "editProperty": "ဂုဏ်သတ္တိ တည်းဖြတ်ရန်",
   "verified": "အတည်ပြုပြီး",
   "verifiedUntil": "{{date}} အထိ",
+  "verificationExpiredAgo": "သက်တမ်းကုန်ခဲ့သည်မှာ {{ago}}",
   "verifiedForTip": "<name>{{name}}</name> က အတည်ပြုထားပါသည်၊ သက်တမ်းမှာ {{start}} မှ {{end}} ({{time}}) အထိ",
   "verifiedOnTip": "<name>{{name}}</name>က {{date}} တွင် အတည်ပြုထားပါသည်",
   "verificationFilterVerified": "အတည်ပြုပြီး",

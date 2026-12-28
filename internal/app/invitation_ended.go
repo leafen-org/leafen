@@ -32,9 +32,9 @@ import (
 //   - an invitation by name or an invite link where the server no longer
 //     lets workspaces add members;
 //   - a service's own invitation (service_invitations.go): a link turned off
-//     by its service or past its time; one to an address keeps one line of
-//     every way it may have ended, as an email invitation does, whose time
-//     is the service's to give.
+//     by its service or past its time; one to an address withdrawn, used or
+//     past its time, where its service says which, and else in one line of
+//     every way it may have ended, as an email invitation does.
 //
 // A code no invitation of its kind has says only that, in its kind's words
 // (its holder may have copied it short; a workspace's link made anew keeps

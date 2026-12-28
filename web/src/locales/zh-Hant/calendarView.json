@@ -25,6 +25,7 @@
   "phone": {
     "previousDay": "前往前一天",
     "nextDay": "前往下一天",
+    "noItems": "沒有項目",
     "newItem": "新增項目"
   }
 }

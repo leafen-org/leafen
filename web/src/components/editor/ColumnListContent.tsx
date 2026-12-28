@@ -1,5 +1,6 @@
 import {
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -11,6 +12,7 @@ import { blockItemText } from "./blockItemLabels";
 import styles from "./editorStyles.generated.module.css";
 import { inlineEndKey, inlineStartKey, readsRightToLeft } from "@/lib/readingDirection";
 import { keysFocusHolder } from "@/lib/lastPress";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 // A column whose controls the keys' focus is in is outlined (data-keys-within).
 keysFocusHolder(styles.column, { part: styles.columnControls });
@@ -84,6 +86,8 @@ export function ColumnSlot({
     <button type="button" className={styles.columnResize} contentEditable={false} data-edge={side} tabIndex={-1} aria-hidden="true"
       data-resizing={edgeResizing === side ? "true" : undefined} onPointerDown={(event) => onEdgeStart(event, side)} />
   ) : null;
+  // How many columns its blocks' marks look out over, past its end (EditorBlocks data-holds-marks).
+  const past = appReadsFromRight() ? index : count - 1 - index;
   return (<>
     {edge("start")}
     {/* The handle between two columns is the whole gap before this one,
@@ -98,7 +102,8 @@ export function ColumnSlot({
         aria-label={blockItemText("columns.resize")}
         onPointerDown={onResizeStart} onKeyDown={onResizeKey} />
     ) : null}
-    <div className={styles.column} style={{ flex: `${share} 1 0` }} data-column-id={column.id}
+    <div className={styles.column} style={{ flex: `${share} 1 0`, "--columns-past": past } as CSSProperties} data-column-id={column.id}
+      data-column-past={past > 0 ? "" : undefined}
       data-column-controls-active={manageable && (controlsHot || resizing) ? "true" : undefined}
       role="group" aria-label={blockItemText("columns.numbered", { number })}
       onMouseMove={manageable ? trackHotspot : undefined} onMouseLeave={manageable ? () => setControlsHot(false) : undefined}>

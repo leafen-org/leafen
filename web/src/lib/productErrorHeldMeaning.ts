@@ -3,7 +3,7 @@ import { administratorErrorCodes } from "@/administratorWire.generated";
 import { databaseRowPageErrorCodes } from "@/databaseRowPageWire.generated";
 import { graphWireErrorCodes } from "@/contentGraphWire.generated";
 import { errorField } from "@/lib/errorField";
-import { heldBackReason, isPageBusyRefusal, pageBusyNoticeKey } from "@/lib/pageBusy";
+import { heldBackRefusal, isPageBusyRefusal, pageBusyNoticeKey } from "@/lib/pageBusy";
 import type { ProductErrorMeaning } from "@/lib/productErrorMeaningCatalog";
 import { productErrorText } from "@/lib/productErrorText";
 import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generated";
@@ -36,6 +36,8 @@ import { workspaceSearchErrorCodes } from "@/workspaceSearchWire.generated";
 // synced block's copies, a file, a database — which this app offers nowhere
 // (blockTurnRule.ts), asked by an earlier one or kept on the device from then
 // (the server's content_graph_block_turns.go).
+// And a change of a database property, or a button's step that uses one, whose
+// values the person may not see or change (the server's database_property_access.go).
 // Any other code is the caller's.
 export type HeldRefusalClass =
   | "page-in-trash"
@@ -50,7 +52,8 @@ export type HeldRefusalClass =
   | "database-locked"
   | "database-locked-not-unlockable"
   | "server-restored"
-  | "block-kind-kept";
+  | "block-kind-kept"
+  | "property-closed";
 
 const CODES: Record<string, HeldRefusalClass> = {
   LEAFEN_PAGE_IN_TRASH: "page-in-trash",
@@ -66,6 +69,7 @@ const CODES: Record<string, HeldRefusalClass> = {
   LEAFEN_DATABASE_LOCKED_NOT_UNLOCKABLE: "database-locked-not-unlockable",
   [workspaceMembershipErrorCodes.dataEpochChanged]: "server-restored",
   [graphWireErrorCodes.blockKindKept]: "block-kind-kept",
+  [graphWireErrorCodes.propertyAccessDenied]: "property-closed",
 };
 
 export function heldRefusalClass(code: string): HeldRefusalClass | null {
@@ -88,6 +92,7 @@ const MEANINGS: Record<HeldRefusalClass, readonly [string, string, string, strin
   "database-locked-not-unlockable": ["databaseIsLocked", "databaseEditorsCanUnlock", "safeToRetryAfterDatabaseUnlocked"],
   "server-restored": ["serverRestoredSinceDeviceCopies", "takeServerContentAnew", "retryAfterTakingContentAnew", "changeKeptOnThisDeviceOnly"],
   "block-kind-kept": ["blockKindKept", "addBlockBelowInstead", "sameTurnIsRefusedAgain", "pageKeepsWhatItHadBefore"],
+  "property-closed": ["propertyClosedToYou", "askForPropertyAccess", "tryAgainOncePropertyOpened"],
 };
 
 export function heldRefusalMeaning(
@@ -129,13 +134,12 @@ export function laterChangeStandsText(error: unknown): string {
 
 /**
  * Why a change was refused on a page a move stuck on its way back holds
- * (lib/pageBusy.ts heldBackReason) — why, that nothing is lost, and what frees
+ * (lib/pageBusy.ts heldBackRefusal) — why, that nothing is lost, and what frees
  * it —, or "" for any other failure. Unlike any other hold it lasts for hours,
  * so every screen that says its own failure says this instead.
  */
 export function heldBackText(error: unknown): string {
-  const cause = errorField(error, "causeKey");
-  const reason = isPageBusyRefusal(error) && typeof cause === "string" ? heldBackReason(cause) : null;
+  const reason = heldBackRefusal(error);
   return reason ? i18next.t(pageBusyNoticeKey(reason)) : "";
 }
 

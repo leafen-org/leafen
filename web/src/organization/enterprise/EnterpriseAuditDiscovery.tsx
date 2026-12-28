@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 
 import { AppSelect } from "@/components/AppSelect";
 import dialogs from "@/components/settings/DeveloperSettings.module.css";
@@ -43,20 +44,21 @@ export function EnterpriseAuditExports({ busy, result, runAction, service, snaps
   const retention = snapshot.auditRetention.retentionDays;
   const [saved, setSaved] = useState(retention);
   const [keep, setKeep] = useState(retention === 0);
-  const [days, setDays] = useState(daysDraft(retention));
+  const [days, setDays, daysGiven] = useTypedOver(daysDraft(retention));
   const [daysError, setDaysError] = useState("");
   useEffect(() => {
     setSaved(retention);
     setKeep(retention === 0);
-    setDays(daysDraft(retention));
   }, [retention]);
 
   const save = async (retentionDays: number) => {
+    const sent = days;
+    daysGiven();
     const next = await runAction("audit", (context) => service.updateAuditRetention(context, { retentionDays }));
     if (!next) return;
     setSaved(next.retentionDays);
     setKeep(next.retentionDays === 0);
-    setDays(daysDraft(next.retentionDays));
+    setDays((now) => (now === sent ? daysDraft(next.retentionDays) : now));
     setNotice(t("enterpriseSaved"));
   };
   return (

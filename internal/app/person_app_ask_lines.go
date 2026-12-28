@@ -68,7 +68,9 @@ var mcpActionFieldLines = map[string]meant.Line{
 	"expiresAt": meant.PagesFieldEnds, "dataSourceId": meant.PagesFieldDatabase, "propertyId": meant.PagesFieldProperty,
 	"pageId": meant.PagesFieldPage, "pageIds": meant.PagesFieldPages, "navigationPageIds": meant.PagesFieldNavigationPages,
 	"parentId": meant.PagesFieldMoveUnder, "targetPageId": meant.PagesFieldMoveUnder, "targetDataSourceId": meant.PagesFieldMoveInto,
-	"destinationPageId": meant.PagesFieldMoveTo, "teamspaceName": meant.PagesFieldName, "teamspaceAccess": meant.PagesFieldWhoCanJoin,
+	"destinationPageId": meant.PagesFieldMoveTo, "destinationTeamspaceId": meant.PagesFieldMoveTo, "targetTeamspaceId": meant.PagesFieldMoveTo,
+	"teamspaceName": meant.PagesFieldName, "teamspaceAccess": meant.PagesFieldWhoCanJoin, "defaultTeamspaceIds": meant.PagesFieldDefaultTeamspaces,
+	"defaultTeamspaceId": meant.PagesFieldNewDefaultTeamspace, "replacementDefaultTeamspaceId": meant.PagesFieldNewDefaultTeamspace,
 	"groupId": meant.PagesFieldGroup, "slug": meant.PagesFieldAddress, "title": meant.PagesFieldTitle, "inviteMessage": meant.PagesFieldInviteMessage,
 	"workspaceId": meant.PagesFieldWorkspace, "workspaceIds": meant.PagesFieldWorkspaces,
 }
@@ -209,6 +211,9 @@ func personAppPageQuestion(described mcpActionWords, operation, kind string, bod
 	}
 	if changesWeb {
 		says := web(body)
+		if described.Database && mcpActionBodyAction(body) == publicMutationActionPublishSite {
+			says.seen = meant.PagesSharesDatabaseToWebMore
+		}
 		described.Action, details = says.does, append(details, says.seen)
 	}
 	if kind == "" {

@@ -328,6 +328,12 @@ div.smallChoice:hover {
   font-size: 13px;
 }
 
+.liveNote {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .error {
   margin: 0;
   padding: 0 24px 18px;

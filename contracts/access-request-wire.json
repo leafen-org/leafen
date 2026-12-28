@@ -207,13 +207,15 @@
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
         { "goName": "Role", "jsonName": "role", "goType": "string", "tsType": "\"edit\" | \"comment\" | \"view\"" },
         { "goName": "Pages", "jsonName": "pages", "goType": "[]pageGuestLinkPage", "tsType": "PageGuestLinkPage[]" },
+        { "goName": "ClosedPages", "jsonName": "closedPages", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "ExpiresAt", "jsonName": "expiresAt", "goType": "int64", "tsType": "number" },
         { "goName": "Reusable", "jsonName": "reusable", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Uses", "jsonName": "uses", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "CreatedBy", "jsonName": "createdBy", "goType": "string", "tsType": "string" },
         { "goName": "CreatedByName", "jsonName": "createdByName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Revocable", "jsonName": "revocable", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Revocable", "jsonName": "revocable", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Stopped", "jsonName": "stopped", "goType": "string", "tsType": "\"guestsOff\" | \"makerCannotInvite\" | \"noPages\"", "optional": true }
       ]
     },
     {

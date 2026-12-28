@@ -235,6 +235,9 @@ func (conversion *databasePropertyConversion) Convert(raw json.RawMessage) (json
 	if _, stored := databasePropertyConversionStoredTypes[conversion.to]; !stored {
 		return nil, nil
 	}
+	if databasePropertyConversionMentionedByText(conversion.from) && conversion.to != conversion.from && conversion.to != graphValueTypeRichText {
+		return nil, nil
+	}
 	if conversion.listed {
 		return conversion.listedValue(raw)
 	}
@@ -289,9 +292,6 @@ func (conversion *databasePropertyConversion) convertDirect(raw json.RawMessage)
 		}
 		value, err := json.Marshal(known[0])
 		return value, true, err
-	case conversion.from == graphValueTypeDate && conversion.to == graphValueTypeNumber:
-		// A date reads as no number (2026-11-03 leaves the number empty).
-		return nil, true, nil
 	}
 	return nil, false, nil
 }
@@ -372,7 +372,8 @@ func (conversion *databasePropertyConversion) sourceText(raw json.RawMessage) (s
 		}
 		texts := make([]string, 0, len(items))
 		for _, item := range items {
-			if text := item.text(); text != "" {
+			// A linked file's name says no number ("그림0.svg").
+			if text := item.text(); text != "" && (conversion.to != graphValueTypeNumber || item.address() == "") {
 				texts = append(texts, text)
 			}
 		}
@@ -465,6 +466,15 @@ func (conversion *databasePropertyConversion) fromText(text string) (json.RawMes
 	return nil, nil
 }
 
+// databasePropertyConversionMentionedByText is whether text alone keeps a
+// value of this type, as mentions of it: a date and people name no option,
+// number, URL, email or phone, whose cells they leave empty — before, an
+// option was made of a person's name and of how a date is stored
+// ("2026-12-05T09:00:00+09:00 → …"). Changed back, a cell has its value again.
+func databasePropertyConversionMentionedByText(valueType string) bool {
+	return valueType == graphValueTypeDate || valueType == graphValueTypePerson
+}
+
 // optionFor finds the target option with this name or makes it, however
 // many the target has, in a new option's color.
 func (conversion *databasePropertyConversion) optionFor(name string) string {
@@ -492,10 +502,10 @@ func (conversion *databasePropertyConversion) optionFor(name string) string {
 	return id
 }
 
-// A file in a files cell, as converting the cell reads it: a file added by
-// its link is that link (a cell made text keeps
-// "https://example.com/sample-image.png" as an underlined link, not the
-// file's name); an uploaded one is its name.
+// A file in a files cell, as converting the cell reads it: its name, which
+// for one added by its link is that link unless it was given another
+// ("logo.svg" at "https://example.com/images/a1b2.svg"). A cell made text
+// links a linked one's name to its address.
 type databasePropertyConversionFile struct {
 	Name   string `json:"name"`
 	URL    string `json:"url"`
@@ -519,10 +529,10 @@ func (file databasePropertyConversionFile) address() string {
 }
 
 func (file databasePropertyConversionFile) text() string {
-	if address := file.address(); address != "" {
-		return address
+	if strings.TrimSpace(file.Name) != "" {
+		return file.Name
 	}
-	return file.Name
+	return file.address()
 }
 
 func databasePropertyConversionFiles(raw json.RawMessage) ([]databasePropertyConversionFile, bool) {
@@ -531,7 +541,7 @@ func databasePropertyConversionFiles(raw json.RawMessage) ([]databasePropertyCon
 }
 
 // databasePropertyConversionFileSpans writes a files cell made text as its
-// files' texts, a linked file's as a link to it, apart by commas.
+// files' names, a linked file's as a link to it, apart by commas.
 func databasePropertyConversionFileSpans(raw json.RawMessage) []graphTextSpan {
 	items, ok := databasePropertyConversionFiles(raw)
 	if !ok {

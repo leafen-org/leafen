@@ -41,7 +41,7 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 			}
 			return title
 		},
-		SyncedPage: func(blockID string) string {
+		SyncedPage: askedOnce(func(blockID string) string {
 			pageID := ""
 			if err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_blocks}} WHERE [[id]] = {:id}`). // dropped read: a read's words only; unread, the synced block is read as one the reader can't open
 															Bind(dbx.Params{"id": blockID}).Row(&pageID); err != nil || pageID == "" || !readable(pageID) {
@@ -54,7 +54,7 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 				return publicID
 			}
 			return ""
-		},
+		}),
 		SyncedBlocks: func(blockID string) ([]workspaceExportMarkdownBlock, bool) {
 			return notionMarkdownSyncedBlocks(app, blockID, readable, reader)
 		},
@@ -142,7 +142,7 @@ func (reader notionMarkdownReader) mentions(app core.App, workspaceID string, fa
 			if len(names) == 0 {
 				return "", false
 			}
-			return names[0], true
+			return customEmojiMarkdownName(emojiID, names[0]), true
 		},
 		// One the workspace hasn't reads by its workspace's public ID and its own, as Notion's (notion_missing_custom_emoji.go).
 		MissingCustomEmoji: func(emojiID string) string {
@@ -411,22 +411,15 @@ func notionMarkdownSpanFields(operations []graphOperation) ([]graphTextUpdate, f
 // page into a mention of the workspace's custom emoji with that name; a name
 // no custom emoji has stays text.
 func resolveNotionMarkdownCustomEmoji(app core.App, workspaceID string, span *graphTextSpan) error {
-	emojis := []struct {
-		ID   string `db:"id"`
-		Name string `db:"name"`
-	}{}
-	if _, key, err := normalizeCustomEmojiName(strings.TrimSuffix(strings.TrimPrefix(span.Text, ":"), ":")); err == nil {
-		if err := app.DB().NewQuery(`SELECT [[id]], [[name]] FROM {{leafen_custom_emojis}}
-			WHERE [[workspace_id]]={:workspaceId} AND [[name_key]]={:key} AND [[workspace_import_job_id]]='' LIMIT 1`).
-			Bind(dbx.Params{"workspaceId": workspaceID, "key": key}).All(&emojis); err != nil {
-			return err
-		}
+	emojiID, name, err := customEmojiNamed(app, workspaceID, strings.TrimSuffix(strings.TrimPrefix(span.Text, ":"), ":"))
+	if err != nil {
+		return err
 	}
-	if len(emojis) == 0 {
+	if emojiID == "" {
 		span.Mention = ""
 		return nil
 	}
-	span.CustomEmojiID, span.Text = emojis[0].ID, ":"+emojis[0].Name+":"
+	span.CustomEmojiID, span.Text = emojiID, ":"+name+":"
 	return nil
 }
 

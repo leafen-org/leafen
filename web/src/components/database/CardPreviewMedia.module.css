@@ -1,13 +1,11 @@
-/* A card's "페이지 콘텐츠": its page's first block at 12px on a faint tint,
-   8px in from its top and sides (148px on a medium board card; a gallery
-   card's 8px 8px 0, the block's own room inside that, CardPreviewBlocks). */
+/* A card's "페이지 콘텐츠": its page's first block at 12px, a little faint, on
+   its card's preview ground, 8px in from its top and sides (the block's own
+   room inside that, FeedPostBlocks). */
 div.pageContent {
   display: block;
   box-sizing: border-box;
   overflow: hidden;
   padding: 8px 8px 0;
-  background: color-mix(in srgb, var(--text-default) 4%, var(--bg-app));
-  background-image: none;
 }
 
 div.blocks {
@@ -17,6 +15,7 @@ div.blocks {
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
+  opacity: 0.8;
   pointer-events: none;
 }
 

@@ -1,6 +1,7 @@
 import { holdTypingAfterPress, stopWaitingToHold, takesTyping, waitingToHold } from "./holdTypingAfterPress";
 import { type HeldKey, type HeldPiece, heldKey, playHeldTyping, playHeldTypingOnceReady, pressHeldKeys } from "./heldTypingPlayback";
 import { fullPageDatabasePage } from "./inlineDatabaseAddress";
+import { heldKeptInPlace } from "./heldInPlace";
 import { shutBehindModal } from "./modalFocus";
 import { pageBodyIn, pageTextUnder } from "./pagePlacesDrawn";
 import { pagesPageAt } from "./pagesAddressSpace.mjs";
@@ -56,7 +57,8 @@ export function requestPageTitleFocus(pageId: string, keep?: (text: string) => v
     const shown = named && (fullPageDatabasePage(named) ?? named);
     if (shown !== pageId) {
       cancel();
-      if (holdingTyping() && !giveHeldTo(pageId, keep)) dropHeldTyping();
+      // Kept in its title's place, it is the title's to save (heldInPlace.ts).
+      if (holdingTyping() && !giveHeldTo(pageId, keep) && !heldKeptInPlace()) dropHeldTyping();
     }
   };
   pending = { pageId, cancel };
@@ -142,6 +144,11 @@ export function whenPageTitleCanTakeFocus(pageId: string, title: () => HTMLEleme
 let held: HTMLTextAreaElement | null = null;
 // Whether a press went elsewhere while something was held, and whether it waits for a place in the page shown (holdingTypingForAnotherPage).
 let heldLeft = false, heldForPlace = false;
+// Which hold this is, the same field holding for one after another.
+let hold = 0;
+// The hold a press began, its click not come yet: what the click opens takes it over as it is (heldFromPress.ts).
+let pressHold = 0;
+const fromPress = () => held !== null && pressHold === hold;
 function noteLeftHeld(event: PointerEvent) { if (held && event.target !== held) heldLeft = true; }
 // What a paste into the field brought, or a key pressed there that is no
 // typing (heldKey: a shortcut, Escape, Tab, an arrow), and where among what
@@ -196,6 +203,11 @@ export function holdTypingForNewPage(focus = true) {
   if (typeof document === "undefined") return;
   stopWaitingForFocus?.();
   stopWaitingToHold();
+  if (fromPress()) {
+    pressHold = 0;
+    heldForPlace = false;
+    return;
+  }
   if (!held) {
     held = document.createElement("textarea");
     held.setAttribute("aria-hidden", "true");
@@ -210,6 +222,7 @@ export function holdTypingForNewPage(focus = true) {
     document.body.append(held);
   }
   held.value = "";
+  hold += 1;
   heldPastes = []; heldLeft = false; heldForPlace = false; untaken = null;
   document.addEventListener("pointerdown", noteLeftHeld, true);
   if (focus) held.focus({ preventScroll: true });
@@ -236,7 +249,7 @@ export async function holdTypingWhile<T>(make: () => Promise<T>, focus = true): 
       // A body pressed meanwhile is asked now that it is the page's.
       askAgain?.();
     }
-    if (field && held === field && !stopWaitingForFocus && !untaken && (!pending || pending === before)) dropHeldTyping();
+    if (field && held === field && !stopWaitingForFocus && !untaken && !heldKeptInPlace() && (!pending || pending === before)) dropHeldTyping();
   }
 }
 
@@ -379,6 +392,35 @@ export function waitForHeldComposition(then: () => void) {
   return true;
 }
 
+/** Holds what is typed from a press on what opens a title or a field on (heldFromPress.ts), which types it there. */
+export function holdTypingFromPress() {
+  holdTypingUntilFocus();
+  pressHold = hold;
+}
+
+/** The press over, what it began to hold and nothing it opened took is let go; says whether it was. */
+export function dropHeldFromPress() {
+  if (!fromPress()) return false;
+  dropHeldTyping();
+  return true;
+}
+
+/** What holds the typing now, for what keeps it in its title's place (heldInPlace.ts): its field, which hold it is, whether
+ * a syllable is being made in it and since when it is as it is, and how many keys and pastes it has that are no typing. */
+export function heldTyping() { return held && { field: held, hold, composing, composedAt, keys: heldPastes.length }; }
+
+/** The words held are where they go already: what was pressed or pasted after them alone is left. Says whether it is so,
+ * nothing pressed or pasted having come among them. */
+export function letGoHeldWords() {
+  if (!held || heldPastes.some(({ at }) => at < held!.value.length)) return false;
+  held.value = "";
+  heldPastes = heldPastes.map((paste) => ({ ...paste, at: 0 }));
+  return true;
+}
+
+/** The syllable being made in what is held is done as it stands: its title takes it now. */
+export function endHeldComposition() { composing = false; }
+
 /** Calls then now, or once a syllable being made in what is held is done. */
 export function afterHeldComposition(then: () => void) {
   if (!waitForHeldComposition(then)) then();
@@ -409,6 +451,14 @@ export function takeHeldTyping(): HeldPiece[] {
 export function dropHeldTyping() {
   stopWaitingToHold();
   pressHeldKeys(takeHeldTyping());
+}
+
+/** What is held still, its title's turn over with the title gone (its page shut meanwhile), is let go; not while a title
+ * is asked for or a field waited for. */
+export function dropHeldUnasked() {
+  const unasked = held !== null && !pending && !stopWaitingForFocus && !untaken;
+  if (unasked) dropHeldTyping();
+  return unasked;
 }
 
 // How long a field that was to take the focus is waited for, and how long at
@@ -445,10 +495,12 @@ function afterFocusWait(then: () => void, stillComing?: () => boolean) {
  * came from, at its end.
  */
 function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry?: () => void, stillComing?: () => boolean, focus = true) {
+  const kept = fromPress() && !start;
   holdTypingForNewPage(focus);
   const field = held;
   if (!field) return;
-  field.value = start; heldForPlace = true;
+  if (!kept) field.value = start;
+  heldForPlace = true;
   const stop = () => {
     document.removeEventListener("focusin", deliver, true);
     field.removeEventListener("compositionend", askPastKey);
@@ -502,9 +554,16 @@ function holdTypingUntilFocus(start = "", from: HTMLElement | null = null, retry
 export async function holdTypingForField<T>(make: () => Promise<T>, back?: () => void, madeNow = false, inPlace = false): Promise<T> {
   let field: HTMLTextAreaElement | null = null;
   const begin = () => { holdTypingUntilFocus(); field = held; };
-  const stopWaiting = madeNow || takesTyping(document.activeElement)
+  // The field holding for something asked before is no text being written: it begins anew now. Begun after the first frame,
+  // it left the title that took its turn in that frame waiting on the hold before, and what was typed was let go.
+  const active = document.activeElement, holding = held !== null && active === held;
+  const stopWaiting = !fromPress() && !holding && (madeNow || takesTyping(active))
     ? holdTypingAfterPress(begin, (target) => target === held, (text) => { if (held) held.value += text; }, keepHeldKey) : (begin(), () => {});
-  const letGo = () => { if (field && held === field) dropHeldTyping(); };
+  // What is being typed in its title's place is let go no sooner than it rests (heldInPlace.ts).
+  const letGo = () => {
+    if (!field || held !== field) return;
+    if (heldKeptInPlace()) window.setTimeout(letGo, FOCUS_WAIT_MS); else dropHeldTyping();
+  };
   try {
     const made = await make();
     if (made) { if (inPlace) stopWaiting(); window.setTimeout(letGo, FOCUS_WAIT_MS); } else {
@@ -530,15 +589,15 @@ export function typeHeldTypingIntoTitle() {
 
 /**
  * Where a title sends the caret in its body: the first line ("start", an
- * arrow key), the first line selected ("select", select-all), or a new first
- * line ("new", Enter: typed above the lines already there; "room", a press on an empty body's room: no step of the page's
+ * arrow key), or a new first line ("new", Enter: typed above the lines
+ * already there; "room", a press on an empty body's room: no step of the page's
  * history while nothing is written on it, unwrittenFirstLine.ts), made with no caret in a body kept unseen ("unseen",
  * pageBodyFrame.ts). "again" is that Enter asking once more while what is
  * typed waits for the body: it goes to the line the Enter made, made now only
  * if the body had none to give it then (2026-11-07: on a busy machine each
  * ask made one more empty line, a letter in one and the rest in another).
  */
-export type BodyFocus = "start" | "select" | "new" | "room" | "again" | "unseen";
+export type BodyFocus = "start" | "new" | "room" | "again" | "unseen";
 
 /**
  * A title's Enter goes to the body of its page, which may still be opening:

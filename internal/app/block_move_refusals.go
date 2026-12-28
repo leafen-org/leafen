@@ -79,6 +79,9 @@ func blockMoveFollowingProblem(sourcePageID, blockID string, input blockMoveInpu
 			return problem
 		}
 	}
+	if len(input.CarriedBlockIDs) > 1+len(input.FollowingBlockIDs) {
+		return "carriedBlockIds names those of the blocks copied, the path's or followingBlockIds', whose copies keep their names"
+	}
 	return blockMoveRequestProblem(sourcePageID, blockID, input)
 }
 

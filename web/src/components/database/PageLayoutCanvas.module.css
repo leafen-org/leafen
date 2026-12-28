@@ -95,12 +95,16 @@
   padding-inline-start: 8px;
 }
 /* Its empty table's box the box's width from 8 before that column, its
-   sideways bar 27 under it. */
+   sideways bar 27 under it, or 12 where scrollbars take no room, as in a
+   page's text. */
 .tabView :global([data-table-no-results]) > :global([data-view-no-results]) {
   width: 100cqi;
 }
 .tabView :global([data-database-view] [data-view-type="table"] [data-table-scroll]) {
   padding-bottom: 27px;
+}
+:global([data-overlay-scrollbars="true"]) .tabView :global([data-database-view] [data-view-type="table"] [data-table-scroll]) {
+  padding-bottom: 12px;
 }
 /* Its calendar keeps to the box, not out to a page's margins, its days from
    9 in to 8 short of its end, the canvas never scrolling sideways. */

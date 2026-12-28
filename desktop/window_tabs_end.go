@@ -97,13 +97,15 @@ func tabsGoOn() {
 
 // Words keeps the words of the question asked before the app ends, in the
 // person's language: the row gives them as it starts and as that changes.
-func (*Tabs) Words(ctx context.Context, ending TabAsk) error {
+func (*Tabs) Words(ctx context.Context, ending TabAsk, turn int) error {
 	if _, err := tabsWindow(ctx); err != nil {
 		return err
 	}
 	tabsEnding.mu.Lock()
 	defer tabsEnding.mu.Unlock()
-	tabsEnding.words = ending
+	if tabs.inTurn("words", turn) {
+		tabsEnding.words = ending
+	}
 	return nil
 }
 

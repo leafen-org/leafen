@@ -237,7 +237,7 @@ func (runner *slackNotificationRunner) deliver(ctx context.Context, delivery sto
 	if !found || item.ReadAt > 0 || item.ArchivedAt > 0 {
 		return runner.settle(ctx, delivery, "skipped", "", now)
 	}
-	if err := authorizeNotificationSubject(app, delivery.UserID, item.PageID, item.Target); err != nil {
+	if err := authorizeStoredNotice(app, delivery.UserID, notificationSubjectRef{ID: item.ID, PageID: item.PageID, Target: item.Target}); err != nil {
 		if isPermissionDenied(err) {
 			return runner.settle(ctx, delivery, "skipped", "", now)
 		}

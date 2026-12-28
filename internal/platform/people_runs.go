@@ -3,6 +3,8 @@ package platform
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 )
@@ -18,8 +20,9 @@ import (
 // What no one waits for is held back in its line (waitingLine.hold).
 type peoplesRuns struct {
 	mu sync.Mutex
-	// under is how many there are, and changing how many of them may change something.
-	under, changing int
+	// under is how many there are, and changing what is closed as each ends of those that may change something.
+	under    int
+	changing map[chan struct{}]struct{}
 	// shut is there while another version is put in, and closed as it is.
 	shut chan struct{}
 }
@@ -33,13 +36,8 @@ func (runs *peoplesRuns) enter(ctx context.Context, reads bool, wait time.Durati
 		runs.mu.Lock()
 		shut := runs.shut
 		if shut == nil || reads {
-			runs.count(1, reads)
-			runs.mu.Unlock()
-			return func() {
-				runs.mu.Lock()
-				defer runs.mu.Unlock()
-				runs.count(-1, reads)
-			}, nil
+			defer runs.mu.Unlock()
+			return runs.count(reads), nil
 		}
 		runs.mu.Unlock()
 		select {
@@ -52,11 +50,48 @@ func (runs *peoplesRuns) enter(ctx context.Context, reads bool, wait time.Durati
 	}
 }
 
-func (runs *peoplesRuns) count(more int, reads bool) {
-	runs.under += more
+// shuts says another version is being put in now, and what is closed as it is:
+// what the app keeps running begins as that one (version_runs.go).
+func (runs *peoplesRuns) shuts() (<-chan struct{}, bool) {
+	runs.mu.Lock()
+	defer runs.mu.Unlock()
+	return runs.shut, runs.shut != nil
+}
+
+// count counts a run until left; the caller holds mu.
+func (runs *peoplesRuns) count(reads bool) (left func()) {
+	ended := make(chan struct{})
+	runs.under++
 	if !reads {
-		runs.changing += more
+		if runs.changing == nil {
+			runs.changing = map[chan struct{}]struct{}{}
+		}
+		runs.changing[ended] = struct{}{}
 	}
+	return func() {
+		runs.mu.Lock()
+		defer runs.mu.Unlock()
+		runs.under--
+		delete(runs.changing, ended)
+		close(ended)
+	}
+}
+
+// rest waits, while ctx lasts, for those under way now that may change
+// something to end, and says whether they did; those that begin meanwhile are
+// not waited for.
+func (runs *peoplesRuns) rest(ctx context.Context) bool {
+	runs.mu.Lock()
+	under := slices.Collect(maps.Keys(runs.changing))
+	runs.mu.Unlock()
+	for _, ended := range under {
+		select {
+		case <-ended:
+		case <-ctx.Done():
+			return false
+		}
+	}
+	return true
 }
 
 // none says no one waits for a run of the app now.
@@ -87,15 +122,11 @@ func (app *installed) shutOut(rests bool) (open func(), err error) {
 		runs.shut = nil
 		close(shut)
 	})
-	for over := time.Now().Add(behindWait); rests; {
-		runs.mu.Lock()
-		rests = runs.changing > 0
-		runs.mu.Unlock()
-		if rests && !time.Now().Before(over) {
+	if rests {
+		over, stop := context.WithTimeout(context.Background(), behindWait)
+		defer stop()
+		if !runs.rest(over) {
 			return open, errInUse
-		}
-		if rests {
-			time.Sleep(idleLook)
 		}
 	}
 	return open, nil

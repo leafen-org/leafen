@@ -160,8 +160,8 @@ func endTabComposing(window *application.WebviewWindow, id string) {
 // ---- What a tab's web view tells (window_tab_hears.go) ----
 
 //export leafenTabGoes
-func leafenTabGoes(id, address *C.char, link, newTab, redirected C.int) C.int {
-	if tabGoes(C.GoString(id), C.GoString(address), link != 0, newTab != 0, redirected != 0) {
+func leafenTabGoes(id, address *C.char, link, newTab, redirected, script C.int) C.int {
+	if tabGoes(C.GoString(id), C.GoString(address), link != 0, newTab != 0, redirected != 0, script != 0) {
 		return 1
 	}
 	return 0
@@ -223,7 +223,7 @@ func leafenTabKey(key *C.char, control, alt, shift, pageLetBy C.int) C.int {
 		}
 		for _, known := range keys {
 			if known == pressed {
-				tabKeyPressed(each.does)
+				keyOfTableDoes(each.does)
 				return 1
 			}
 		}

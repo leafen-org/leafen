@@ -11,12 +11,12 @@ import styles from "./AdministratorSettingsPage.module.css";
 import { formatFileSize } from "../database/files";
 import { ReadFailed } from "../ReadFailed";
 
-/** A count older than this is counted again when the page opens. */
-const STALE_MS = 60 * 60_000;
+/** A count older than this is counted again when the page opens: the server keeps what it counts as it changes. */
+const STALE_MS = 60_000;
 
 /**
- * 설정 › 서버 › 일반's usage: what the server holds, one row each, counted
- * again as the page opens when the last count is an hour old (2026-11-05: a
+ * 설정 › 서버 › 일반's usage: what the server holds, its services together, one row each, counted
+ * again as the page opens when the last count is a minute old (2026-11-05: a
  * "server report" with a big blue refresh button of its own, on the backup page).
  */
 export function AdministratorServerUsage({ session }: { session: Session }) {

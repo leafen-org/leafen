@@ -17,6 +17,7 @@ import { styles } from "./workspaceSettingsOverviewStyles";
 import analyticsStyles from "./WorkspaceAnalytics.module.css";
 import tabStyles from "./WorkspaceSharingSecurity.module.css";
 import { AppSelect } from "@/components/AppSelect";
+import { mayReopenPublicContent } from "./publicReopeningQuestion";
 import {
   GUEST_INVITERS, guestInvitersOf, MEMBER_ADDERS, MEMBERSHIP_ASKERS, RESTRICTED_PAGE_ADDERS, RESTRICTED_TEAMSPACE_ADDERS,
 } from "./inviteChoices";
@@ -146,6 +147,17 @@ export function WorkspaceSharingSecurity({
     setBusy(key);
     setError("");
     try {
+      if (change.publicWebSharing) {
+        const allowed = await mayReopenPublicContent(async () => {
+          setBusy(key);
+          const { publicContentKept } = await service.readSharingSecurity(context);
+          // Free while the person is asked: locked, the switch says the server isn't answering (lib/switchTurns.ts).
+          setBusy("");
+          return publicContentKept;
+        });
+        if (!allowed || !isCurrent(context)) return;
+        setBusy(key);
+      }
       const next = await service.updateSharingSecurity(context, {
         expectedPolicyVersion: current.policyVersion,
         publicWebSharing: current.publicWebSharing,

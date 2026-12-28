@@ -212,13 +212,24 @@ func (service *Service) runFirstLater(ctx context.Context, appID string, row int
 	if err == nil {
 		run.line, run.placed = kind, true
 		err = service.performLater(ctx, run)
-	} else if !errors.Is(err, errPersonMayNot) {
+	} else if !errors.Is(err, errPersonMayNot) && !errors.Is(err, errAskedAnew) {
 		return true, true
+	}
+	keeping, kept := toSettle(ctx)
+	defer kept()
+	settled := func(err error) bool {
+		if err != nil {
+			unsettled("the later "+each.Action+"'s", appID, err)
+		}
+		return err == nil
 	}
 	stopped := appPaused{}
 	switch {
 	case err == nil, errors.Is(err, errPersonMayNot):
-		return app.data.dropLater(ctx, each) == nil, false
+		return settled(app.data.dropLater(keeping, each)), false
+	case errors.Is(err, errAskedAnew):
+		// It waits for its person's answer, with all else that came due for them, and no try of it is counted.
+		return settled(app.data.putOffLater(keeping, each.Person, appNow())), false
 	case errors.Is(err, errLaterGone):
 		return true, false
 	case errors.Is(err, errAppGone), errors.As(err, &stopped), ctx.Err() != nil:
@@ -227,7 +238,7 @@ func (service *Service) runFirstLater(ctx context.Context, appID string, row int
 	case tooBusy(err):
 		return true, true
 	}
-	return app.data.failLater(ctx, each, runFailureCode(err), appNow()) == nil, false
+	return settled(app.data.failLater(keeping, each, runFailureCode(err), appNow())), false
 }
 
 // performLater runs a line's action; one that panics is a try of it that
@@ -286,17 +297,21 @@ func (service *Service) laterRun(ctx context.Context, app *installed, each later
 
 // laterAs is the person a line runs as, with the grade of the agent that set
 // it going: one who may act, whom the app is given to, and who has taken back
-// nothing of what they let it do as it was set (errPersonMayNot).
+// nothing of what they let it do as it was set (errPersonMayNot), nor is to be
+// asked for it again first (errAskedAnew).
 func (service *Service) laterAs(ctx context.Context, app *installed, each laterRow) (account.Identity, error) {
 	may, err := service.mayStay(ctx, app, each.Person)
 	if err != nil {
 		return account.Identity{}, err
 	}
-	held, err := service.allowed(ctx, app, each.Person)
+	held, outgrown, err := service.letNow(ctx, app, each.Person)
 	if err != nil {
 		return account.Identity{}, err
 	}
 	let := account.AppAccess{}
+	if may && outgrown && each.Allowed != "" && json.Unmarshal([]byte(each.Allowed), &let) == nil && len(let) > 0 {
+		return account.Identity{}, errAskedAnew
+	}
 	if each.Allowed != "" && json.Unmarshal([]byte(each.Allowed), &let) != nil || !may || !held.Covers(let) || service.checks.Accounts == nil {
 		return account.Identity{}, errPersonMayNot
 	}

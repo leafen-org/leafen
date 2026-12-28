@@ -8,8 +8,8 @@ import { forgetServicesLeft } from "./keptByServices";
 import { followPassingOver, passedOver } from "./passedOver";
 import { publishSessionGenerationReset } from "./sessionGeneration";
 import { OTHER_SESSIONS_KEY, SESSION_KEY } from "./sessionsOfProfiles";
-import { sessionWriteDatabase } from "./sessionWriteDatabase";
-import { settleSignInsNotKept, standsIn, watchSignInsNotKept } from "./signInsNotKept";
+import { sessionWriteDatabase, writeInTurn } from "./sessionWriteDatabase";
+import { keptInstead, settleSignInsNotKept, standsIn, watchSignInsNotKept } from "./signInsNotKept";
 import { sameSessionSignIn, sameSignIn, sessionFromStored, tokenGeneration } from "./signInTokens";
 import { goesToArrivingSignIns } from "./signInsArriving";
 import { endSignInsLeftOpen } from "./signInsEnding";
@@ -88,9 +88,7 @@ export function signInsRead(whole = false): Promise<void> {
   return whole ? fromDisk.then(() => signInsUnread() ?? undefined) : fromDisk;
 }
 
-function storedValue(): string | null {
-  return memory ? memory.get(sessionKey()) ?? null : localStorage.getItem(sessionKey());
-}
+const storedValue = (): string | null => (memory ? memory.get(sessionKey()) ?? null : localStorage.getItem(sessionKey()));
 
 function storeNamed(name: string, value: string | null): void {
   if (memory) {
@@ -100,9 +98,7 @@ function storeNamed(name: string, value: string | null): void {
   else localStorage.setItem(name, value);
 }
 
-function storeValue(value: string | null): void {
-  storeNamed(sessionKey(), value);
-}
+const storeValue = (value: string | null): void => storeNamed(sessionKey(), value);
 
 /** The other accounts signed in on the active server, the one used last at the end. */
 export function otherSessions(): Session[] {
@@ -114,9 +110,7 @@ export function otherSessions(): Session[] {
   }
 }
 
-function storeOthers(others: Session[]): void {
-  storeNamed(otherSessionsKey(), others.length ? JSON.stringify(others) : null);
-}
+const storeOthers = (others: Session[]): void => storeNamed(otherSessionsKey(), others.length ? JSON.stringify(others) : null);
 
 // What the app keeps of this window's sign-ins: the account used last, with the others in it, the one used before it at
 // their end. That is this window's own (one used last stands in for an active one signed out), or the one given, where a
@@ -134,9 +128,17 @@ function keptValue(usedLast?: string, now?: string): string | null {
 // What the app keeps changed elsewhere — in another of its tabs, or by an agent's sign-in: this window goes on in its
 // own account, with every account kept there beside it. Read for the `first` time only now, the accounts this window was
 // signed in to meanwhile stay beside those too: it says whether there are any, which aren't kept yet.
+// Signed out of its account in another window and in again there, it goes on in the sign-in kept since, as a browser's tabs
+// do: held on to, the ended one took the new one with it, here and on the server, as this window learned of its end.
 function takeKept(now: string, first: boolean): boolean {
-  const active = loadSession();
   const all = keptIn(now);
+  const own = loadSession();
+  const instead = own && !first ? keptInstead(own, all) : undefined;
+  if (instead) {
+    storeValue(JSON.stringify(instead));
+    queueMicrotask(() => { for (const take of [...insteadWatchers]) take(); });
+  }
+  const active = instead ?? own;
   const meanwhile = first ? otherSessions().filter((other) => !all.some(({ user }) => user.id === other.user.id)) : [];
   storeOthers([...all, ...meanwhile].filter((other) => other.user.id !== active?.user.id));
   // Its own sign-in renewed in another window takes the newer token, as a browser's tabs do (followSessionRenewals):
@@ -149,7 +151,7 @@ function takeKept(now: string, first: boolean): boolean {
   return meanwhile.length > 0 || (first && active !== null && !all.some(({ user }) => user.id === active.user.id));
 }
 
-const othersWatchers = new Set<() => void>();
+const insteadWatchers = new Set<() => void>(), othersWatchers = new Set<() => void>();
 
 /** Calls `change` when the accounts beside this window's change from another tab or window of the app; returns the way to stop. */
 export function followOtherSessions(change: () => void): () => void {
@@ -269,18 +271,7 @@ async function withSessionWrite(write: () => boolean): Promise<boolean> {
   }
   const database = await sessionWriteDatabase(), before = held();
   if (!database) return apply();
-  const done = await new Promise<boolean>((resolve, reject) => {
-    const transaction = database.transaction("write", "readwrite");
-    let result = false;
-    const request = transaction.objectStore("write").get(scope);
-    request.onsuccess = () => {
-      try { result = applied(); }
-      catch (error) { transaction.abort(); reject(error); }
-    };
-    transaction.oncomplete = () => resolve(result);
-    transaction.onabort = () => reject(transaction.error ?? new Error("Session storage unavailable."));
-  });
-  return done && (await toDisk(before), true);
+  return await writeInTurn(database, scope, applied) && (await toDisk(before), true);
 }
 
 export function saveSession(session: Session | null, isCurrent: () => boolean = () => true): Promise<boolean> {
@@ -340,9 +331,12 @@ export async function keepSessionInApp(): Promise<void> {
   await writeKept(() => true, true);
 }
 
-/** Makes another account signed in on this server the active one, keeping this one beside it. */
-export function switchToOtherSession(userId: string): Promise<boolean> {
-  return withSessionWrite(() => {
+/**
+ * Makes another account signed in on this server the active one, keeping this one beside it; `here`, in this window of
+ * the app alone, whose page goes on in it at once (followStoredSession): the app still keeps the one it did as used last.
+ */
+export async function switchToOtherSession(userId: string, here = false): Promise<boolean> {
+  const switches = () => {
     const others = otherSessions();
     const target = others.find((other) => other.user.id === userId);
     if (!target) return false;
@@ -350,7 +344,11 @@ export function switchToOtherSession(userId: string): Promise<boolean> {
     storeOthers([...others.filter((other) => other !== target), ...(current ? [current] : [])]);
     saveSessionValue(target);
     return true;
-  });
+  };
+  if (!here || !memory) return withSessionWrite(switches);
+  const switched = switches();
+  if (switched) for (const take of [...insteadWatchers]) take();
+  return switched;
 }
 
 /**
@@ -365,12 +363,18 @@ export async function takeSignInMadeElsewhere(userId: string): Promise<Session |
   return await switchToOtherSession(userId) && loadSession()?.user.id === userId ? loadSession() : null;
 }
 
-/** Forgets another account's sign-in here. */
-export function dropOtherSession(userId: string): Promise<boolean> {
+/** Forgets another account's sign-in here, but not one that account made since. */
+export function dropOtherSession(session: Session): Promise<boolean> {
   return withSessionWrite(() => {
-    storeOthers(otherSessions().filter((other) => other.user.id !== userId));
+    storeOthers(otherSessions().filter((other) => !sameSessionSignIn(other, session)));
     return true;
   });
+}
+
+/** Whether the account of a sign-in that ended has another held here by now, what the app keeps read again. */
+export async function signedInAgain(session: Session): Promise<boolean> {
+  if (memory) await writeKept(() => false);
+  return [loadSession(), ...otherSessions()].some((held) => held?.user.id === session.user.id && !sameSessionSignIn(held, session));
 }
 
 const SESSION_RENEWED_EVENT = "leafen:session-renewed";
@@ -404,8 +408,9 @@ export function saveSessionIfCurrent(previous: Session, next: Session | null): P
  * A page the browser kept whole and shows again, by Back, heard nothing while
  * it was away, so it reads it too: signed out from that screen since, it
  * doesn't show the account's things again.
- * The app's window keeps its own instead, with the accounts beside it
- * following the others' (followOtherSessions).
+ * The app's window keeps its own instead, but one another window signed in
+ * again (takeKept), with the accounts beside it following the others'
+ * (followOtherSessions).
  */
 export function followStoredSession(
   heldSession: () => Session | null,
@@ -426,7 +431,10 @@ export function followStoredSession(
     onChange(next);
   };
   const stop = followPassingOver(takeCurrent);
-  if (memory) return stop;
+  if (memory) {
+    insteadWatchers.add(takeCurrent);
+    return () => { insteadWatchers.delete(takeCurrent); stop(); };
+  }
   const onStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === sessionKey()) takeCurrent();
   };

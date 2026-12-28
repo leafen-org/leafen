@@ -29,6 +29,7 @@
     "pickDate": "Wybierz datę",
     "untilAction": "Zweryfikuj do tego dnia",
     "verified": "Zweryfikowano",
+    "expired": "Zweryfikowana – ważność wygasła",
     "someone": "ktoś",
     "verifiedUntil": "Do {{date}}",
     "verifiedIndefinitelyTip": "Zweryfikowane przez <name>{{name}}</name> bezterminowo",

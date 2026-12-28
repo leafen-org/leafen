@@ -3,11 +3,11 @@
 import type { Page } from "@/lib/types";
 import { TimelineCreateLane } from "./TimelineCreateLane";
 
-/** An undated row's lane beside the table: `line` names which of its groups' lines it is (viewGroupLines.ts). */
+/** An undated row's lane, beside the table or in its group: `line` names which of its groups' lines it is (viewGroupLines.ts). */
 export type TimelineUndatedLane = { row: Page; lane: number; line?: string };
 
 /**
- * An undated row's line across the days beside the table: pointed at, it shows
+ * An undated row's line across the days, beside the table or in its group: pointed at, it shows
  * the bar the row would take from the column under the pointer — as long as a
  * new row's, its title in it, a crosshair over it, its days marked over the
  * bars — and pressed, the row takes those dates there.

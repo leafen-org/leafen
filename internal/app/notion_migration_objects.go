@@ -151,10 +151,7 @@ func (linker *notionImportLinker) objectColumn(source storedNotionSource, entry 
 	if err != nil || target == "" {
 		return "", err
 	}
-	name := strings.TrimSpace(entry.Name)
-	if name == "" {
-		name = strings.TrimSpace(source.Title)
-	}
+	name := notionMigrationPlannedName(entry.Name, source.Title)
 	into, err := linker.objectInto(source, key, dataSourceID)
 	if err != nil {
 		return "", err
@@ -431,10 +428,7 @@ func (linker *notionImportLinker) objectValues(
 		rowValues[keptID] = graphRowValue{Type: graphValueTypeRichText, Value: graphRowValueCleared}
 	}
 	if len(kept) > 0 {
-		name := strings.TrimSpace(entry.Name)
-		if name == "" {
-			name = strings.TrimSpace(staged.Title)
-		}
+		name := notionMigrationPlannedName(entry.Name, staged.Title)
 		keptID, keptValue, err := linker.keptObjectNames(key, dataSourceID, name, kept)
 		if err != nil {
 			return err

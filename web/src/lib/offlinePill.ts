@@ -22,6 +22,12 @@ export interface OfflinePill {
    */
   addressGone: boolean;
   /**
+   * Only the page's live connection is lost, the server answering the rest:
+   * a network, or a proxy in front of the server, stops it. It isn't
+   * offline, and nothing but what is typed in the page waits.
+   */
+  liveLost?: boolean;
+  /**
    * The page's text waits here for a term the organization blocks, its
    * connection holding (lib/dlpHeldText.ts): the start of the line that
    * holds it, which the words name; pressed, it says the page's notice again.

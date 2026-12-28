@@ -14,6 +14,7 @@ import (
 func registerPublicContentRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/public-content", dispatchPublicContentRequest).
 		Bind(requestBodyLimit(maxPublicContentRequestBytes))
+	event.Router.GET(apiRoot+publicContentFollowPath, servePublicContentFollow)
 	event.Router.GET(apiRoot+"/page-login-wall/{pageId}", servePageLoginWall)
 	event.Router.GET(apiRoot+"/form-login-wall/{token}", serveFormLoginWall)
 }
@@ -80,6 +81,12 @@ func dispatchPublicContentRequest(event *core.RequestEvent) error {
 		if err == nil {
 			response, err = readPublicContentDiscussions(event.App, input, viewSecret)
 		}
+	case publicContentActionCards:
+		var input publicContentCardsRequest
+		if err := json.Unmarshal(body, &input); err != nil {
+			return publicContentInvalidRequest(event, bodyRefusal(errPublicContentInvalid, "public page request", err))
+		}
+		response, err = readPublicContentCards(event.App, input)
 	case publicContentActionSearchSite:
 		var input publicContentSearchRequest
 		if err := json.Unmarshal(body, &input); err != nil {
@@ -87,8 +94,9 @@ func dispatchPublicContentRequest(event *core.RequestEvent) error {
 		}
 		response, err = searchPublicSiteContent(event.App, input)
 	default:
-		return publicContentInvalidRequest(event, refuse(errPublicContentInvalid, "action is %s, %s, %s or %s, not %q",
-			publicContentActionSnapshot, publicContentActionCheck, publicContentActionDiscussions, publicContentActionSearchSite, envelope.Action))
+		return publicContentInvalidRequest(event, refuse(errPublicContentInvalid, "action is %s, %s, %s, %s or %s, not %q",
+			publicContentActionSnapshot, publicContentActionCheck, publicContentActionDiscussions, publicContentActionCards,
+			publicContentActionSearchSite, envelope.Action))
 	}
 	if errors.Is(err, errPublicContentInvalid) {
 		return publicContentInvalidRequest(event, err)

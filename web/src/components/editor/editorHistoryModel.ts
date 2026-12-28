@@ -274,14 +274,15 @@ export function remoteGraphRebase(history: EditorHistory, remote: ContentGraph):
 
 /**
  * What the app read for a block on its own (a bookmark's preview, a video's
- * size: no step of the history) goes into every step that holds the block as
- * that kind of block, as if it had been there from the first: an Undo then
- * finds the block as its step left it, and takes back the block it made
- * rather than keep it as a peer's (2026-11-11: a bookmark a pasted address
- * made after its line stayed through ⌘Z).
+ * size) and how a person left a toggle, open or closed, are no step of the
+ * history: they go into every step that holds the block as one of these
+ * kinds, as if it had been there from the first. An Undo then finds the block
+ * as its step left it, and takes back the block it made rather than keep it
+ * as a peer's (2026-11-11: a bookmark a pasted address made after its line
+ * stayed through ⌘Z).
  */
-export function fillEditorHistory(history: EditorHistory, blockId: string, type: string, content: Record<string, unknown>): EditorHistory {
-  const fill = (block: GraphBlock | null) => block?.id === blockId && block.type === type
+export function fillEditorHistory(history: EditorHistory, blockId: string, kinds: ReadonlySet<string>, content: Record<string, unknown>): EditorHistory {
+  const fill = (block: GraphBlock | null) => block?.id === blockId && kinds.has(block.type)
     ? { ...block, content: { ...block.content, ...content } } : block;
   const edits = (list: EditorGraphEdit[]) => list.map((edit) => edit.blocks.some((change) => change.id === blockId)
     ? { blocks: edit.blocks.map((change) => change.id === blockId ? { ...change, before: fill(change.before), after: fill(change.after) } : change) }

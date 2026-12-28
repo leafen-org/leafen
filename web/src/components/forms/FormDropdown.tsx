@@ -8,6 +8,7 @@ import { inlineStartX } from "@/lib/readingDirection";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { ReadOwnWay } from "@/components/ReadOwnWay";
+import { optionsFound } from "@/components/database/optionSearch";
 
 type Option = { id: string; name: string };
 
@@ -42,7 +43,7 @@ export function FormDropdown({ label, placeholder, options, values, multiple, ma
   const byId = new Map(options.map((option) => [option.id, option]));
   // A chosen value no longer an option keeps its chip, as a removed option's id.
   const chosen = values.map((id) => byId.get(id) ?? { id, name: id });
-  const shown = options.filter((option) => option.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const shown = optionsFound(options, query);
 
   function close(back = true) {
     setOpen(false);

@@ -302,7 +302,8 @@ export type RowMenuPhoneSidebarActions = {
   onDuplicate(): void;
   /** "옮기기"; none under a page locked for the reader (parentLockHolds). */
   onMove?: () => void;
-  onTrash(): void;
+  /** None at the top of a teamspace a member may not edit in (offersPageTrash). */
+  onTrash?: () => void;
   archive?: { label: string; onToggle(): void };
   wiki?: { label: string; onToggle(): void };
   foot?: ReactNode;
@@ -340,7 +341,7 @@ export function RowMenuPhoneSidebarSheet({ actions, onClose }: { actions: RowMen
         ) : null],
         ["archive", canEdit && actions.archive && !guestRows ? <PhoneSheetRow more={false} icon={<ArchiveIcon size="regular" />} label={actions.archive.label}
           onPress={press(actions.archive.onToggle)} /> : null],
-        ["trash", canEdit && !favoritesList ? (
+        ["trash", canEdit && !favoritesList && actions.onTrash ? (
           <PhoneSheetRow more={false} danger icon={<Trash size="regular" />} label={t("rowMenu:actions.moveToTrash")}
             disabled={lockedForMe || aboveClosed || (guestRows ? !guestRows.trash : false)} onPress={press(actions.onTrash)} />
         ) : null],

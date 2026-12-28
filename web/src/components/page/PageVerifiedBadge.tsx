@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { HoverTip } from "@/components/IconTipButton";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ReadFailed } from "@/components/ReadFailed";
-import { VerifiedIcon } from "@/icons/leafen";
+import { VerificationExpiredIcon, VerifiedIcon } from "@/icons/leafen";
 import { personName } from "@/lib/peopleDirectory";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { useOverlayLayer } from "@/lib/overlayLayer";
@@ -13,7 +13,7 @@ import type { Session } from "@/types";
 import type { PageVerification } from "@/wikiWire.generated";
 import styles from "./PageVerification.module.css";
 import {
-  type PageVerificationChange, type PageVerificationFields, type PageVerificationValues, readVerification, useVerificationWrite, verifiedNow,
+  type PageVerificationChange, type PageVerificationFields, type PageVerificationValues, readVerification, usePageVerificationStanding, useVerificationWrite,
 } from "./pageVerificationWrite";
 import { PageVerificationOwners } from "./PageVerificationOwners";
 import { VerifiedDateView, VerifiedExpiryView, VerifiedMainView, type VerifiedMenuView, VerifiedViewHead } from "./PageVerifiedMenu";
@@ -38,10 +38,12 @@ const VERIFIED_WORDS_MIN_BAR_WIDTH = 783;
  * verification reminds, and taking it away. A page its database's
  * Verification property verifies — a wiki's, or another database's — reads
  * and changes that value and its Owner's (`values`), its menu as live as any
- * page's. A page in the trash keeps
- * the tip alone — "인증됨" there is a dimmed button whose press opens
- * nothing, the tip staying. Escape closing the menu
- * rings the badge and shows the tip, the pointer away.
+ * page's. Once the verification ran out the page says so there, "인증
+ * 만료됨" behind a dashed mark in the bar's faint gray, its tip and its menu
+ * as they were, no period checked: a period picked verifies it again. A page
+ * in the trash keeps the tip alone — "인증됨" there is a dimmed button whose
+ * press opens nothing, the tip staying. Escape closing the menu rings the
+ * badge and shows the tip, the pointer away.
  */
 export function PageVerifiedBadge({
   page,
@@ -76,7 +78,8 @@ export function PageVerifiedBadge({
   const badgeRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { failed, write } = useVerificationWrite(session, page, onChange);
-  const verified = verifiedNow(page);
+  const standing = usePageVerificationStanding(page);
+  const held = standing !== "none";
   const opened = open && !inTrash;
 
   useEffect(() => {
@@ -92,12 +95,12 @@ export function PageVerifiedBadge({
   }, [attempt, opened, page.databaseBlockId, page.id, page.verifiedAt, session]);
 
   const close = () => { setOpen(false); setView("main"); };
-  const layer = useOverlayLayer(opened && verified, { kind: "menu", ref: menuRef, inside: () => [wrapRef.current],
+  const layer = useOverlayLayer(opened && held, { kind: "menu", ref: menuRef, inside: () => [wrapRef.current],
     onEscape: close, onOutsidePress: close });
   // Out of the bar, whose path cuts what spills over it: right under the badge.
-  const place = usePopoverPlacement(menuRef, opened && verified ? (size, viewport) => placeAround(
+  const place = usePopoverPlacement(menuRef, opened && held ? (size, viewport) => placeAround(
     popoverRectOf(badgeRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 0 }) : null,
-  [opened, verified, view], undefined, false);
+  [opened, held, view], undefined, false);
   // Changeable by one who may edit it — a page its property verifies where
   // that value can be written; its rows don't wait for the read, so its first
   // row is lit from the start.
@@ -129,7 +132,9 @@ export function PageVerifiedBadge({
       wikiRevision: revision, verifiedAt: new Date().toISOString(), verifiedBy: session.user.id, verificationExpiresAt: expiresAt ?? "",
     }).then((result) => { if (result) setState(result); });
   };
-  if (!verified) return null;
+  if (!held) return null;
+  const expired = standing === "expired";
+  const words = t(expired ? "verify.expired" : "verify.verified");
   // The one who verified, an owner or not, by the name the people here know
   // (2026-11-10: one who wasn't an owner read "누군가").
   const verifier = owners.find((owner) => owner.userId === page.verifiedBy);
@@ -146,16 +151,17 @@ export function PageVerifiedBadge({
   return (
     <div ref={holdWrap} className={styles.badgeWrap} data-compact={roomy ? undefined : ""}>
       <HoverTip label={<span className={styles.tipSentence}>{tip}</span>} widest keepOnPress={inTrash} keys className={styles.badgeTip}>
-        <button ref={badgeRef} type="button" className={styles.badge} data-page-verified aria-label={t("verify.verified")}
+        <button ref={badgeRef} type="button" className={styles.badge} data-page-verified={standing} aria-label={words}
           aria-haspopup={inTrash ? undefined : "dialog"}
           aria-expanded={inTrash ? undefined : open} aria-disabled={inTrash || undefined}
           onClick={() => { if (!inTrash) { setView("main"); setOpen((current) => !current); } }}>
-          <VerifiedIcon size="small" weight="fill" aria-hidden="true" />
-          <span>{t("verify.verified")}</span>
+          {expired ? <VerificationExpiredIcon size="small" aria-hidden="true" />
+            : <VerifiedIcon size="small" weight="fill" aria-hidden="true" />}
+          <span>{words}</span>
         </button>
       </HoverTip>
       {opened && typeof document !== "undefined" ? createPortal((
-        <div ref={menuRef} className={`${styles.menu} ${styles.configMenu}`} role="dialog" aria-label={t("verify.verified")}
+        <div ref={menuRef} className={`${styles.menu} ${styles.configMenu}`} role="dialog" aria-label={words}
           style={{ position: "fixed", ...popoverPlacementStyle(place), zIndex: layer.zIndex }} onKeyDown={layer.onKeyDown}
           data-page-verified-menu data-view={view}>
           {view === "main" ? (

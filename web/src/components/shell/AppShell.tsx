@@ -319,9 +319,8 @@ export function AppShell({
   }, [drawerOpen]);
   // All beside the drawer is shut while it is open, Tab going round it; Android's back closes it (usePhoneDrawerShut).
   usePhoneDrawerShut(drawerOpen, mobileSidebarSlot, setSidebarOpen);
-  // A phone's window stays at the top, the page scrolling under its top bar.
-  const phone = isMobile && touchPhone;
-  useEffect(() => phone && mainRef.current ? holdPhoneWindow(mainRef.current) : undefined, [phone]);
+  // A touch screen's window stays at the top, the page scrolling under its top bar.
+  useEffect(() => touchPhone && mainRef.current ? holdPhoneWindow(mainRef.current) : undefined, [touchPhone]);
   // Sheets, windows and menus drawn into the body, outside the shell, are
   // reached by the body's phone and touch marks (screenKind.ts).
   // How the sidebar stands is told to those that read it (sidebarLayout.tsx), not handed down with the layout.

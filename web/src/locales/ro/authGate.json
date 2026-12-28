@@ -22,7 +22,8 @@
     "wiki": "O pagină partajată prin acest link de invitație pentru invitați este convertită în wiki sau din wiki, așa că nu poți intra chiar acum. Linkul nu a fost folosit: deschide-l din nou după ce se termină.",
     "other": "O pagină partajată prin acest link de invitație pentru invitați este ocupată cu o altă modificare, așa că nu poți intra chiar acum. Linkul nu a fost folosit: deschide-l din nou după ce se termină.",
     "movingBack": "Blocurile mutate între o pagină partajată prin acest link de invitație pentru invitați și altă pagină s-au blocat la revenire, așa că nu poți intra chiar acum. Linkul nu a fost folosit. Serverul încearcă din nou la fiecare 5 minute, deci deschide-l din nou mai târziu; dacă rămâne așa, anunță persoana care l-a trimis.",
-    "workspaceMovingBack": "O pagină partajată prin acest link de invitație pentru invitați s-a blocat la revenirea din alt spațiu de lucru, așa că nu poți intra chiar acum. Linkul nu a fost folosit. Serverul încearcă din nou la fiecare 5 minute, deci deschide-l din nou mai târziu; dacă rămâne așa, anunță persoana care l-a trimis."
+    "workspaceMovingBack": "O pagină partajată prin acest link de invitație pentru invitați s-a blocat la revenirea din alt spațiu de lucru, așa că nu poți intra chiar acum. Linkul nu a fost folosit. Serverul încearcă din nou la fiecare 5 minute, deci deschide-l din nou mai târziu; dacă rămâne așa, anunță persoana care l-a trimis.",
+    "databaseMovingBack": "O bază de date mutată între o pagină partajată prin acest link de invitație pentru invitați și alta s-a blocat la revenire, așa că nu poți intra chiar acum. Linkul nu a fost folosit. Serverul încearcă din nou la fiecare 5 minute, deci deschide-l mai târziu; dacă rămâne așa, spune-i persoanei care l-a trimis."
   },
   "nameInvitationUsed": "Această invitație a fost deja folosită. Cere o invitație nouă de la persoana care te-a invitat.",
   "nameInvitationWithdrawn": "Această invitație a fost retrasă. Cere o invitație nouă de la persoana care te-a invitat.",
@@ -325,6 +326,7 @@
   "invitationTitle": "Ai o invitație",
   "invitationLeadBy": "{{inviter}} te-a invitat să faci parte din {{place}}.",
   "invitationLeadPageBy": "{{inviter}} te-a invitat la pagina {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} a partajat {{place}} cu tine în {{service}}.",
   "invitationLeadTo": "O invitație de la {{place}}.",
   "invitationBody": "Alege un nume și intri.",
   "invitationBodyAsks": "Alege un nume, apoi cere să te alături acestui spațiu de lucru.",
@@ -399,6 +401,7 @@
   "phoneDeviceBody": "Serverul are o adresă publică, așa că îl poți deschide și pe telefon.",
   "signedInLink": {
     "invitationTitle": "Această invitație creează un cont nou",
+    "invitationOverTitle": "Această invitație nu poate fi folosită",
     "guestLinkTitle": "Link de invitație pentru invitați",
     "guestLinkNotTaken": "Contul {{account}} nu a putut accepta acest link de invitație pentru invitați. Deschide-l din nou și, dacă tot nu funcționează, anunță persoana care l-a trimis.",
     "invitationBodyFor": "Este invitația pentru {{invited}} de a crea un cont și de a se alătura. Acest browser este conectat cu contul {{account}}, așa că invitația nu a fost folosită aici. Deschide-o pe dispozitivul persoanei invitate sau într-un alt browser ori într-o fereastră privată.",

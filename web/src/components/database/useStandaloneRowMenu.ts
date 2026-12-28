@@ -5,6 +5,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
 import { moveRowPageAsking } from "./rowPagesMove";
 import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService";
+import { chosenViewHref } from "@/lib/databaseViewChoice";
 import { pageHref } from "@/lib/navigation";
 import { openInPlaceOf } from "@/lib/pagePeek";
 import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
@@ -86,6 +87,18 @@ export function useRowPathDatabase(session: Session, pageId: string, dataSourceI
  */
 export function rowPathSourceTitle(database: RowPathDatabase | undefined) {
   return database?.several ? database.source?.title : database?.title;
+}
+
+/**
+ * Where a page at its own address goes once it is gone: the piece its path
+ * has right over it — its inline database's, at the view its reader last
+ * chose there, or its source's while that holds several — and the page
+ * holding them where the path names none, a full-page database's among them,
+ * or where its source is in the trash too.
+ */
+export function rowPageLeavesTo(row: DatabaseRowPageSnapshot["row"], database: RowPathDatabase | undefined, userId: string) {
+  if (!database || row.sourceInTrash) return pageHref(row.containerPageId);
+  return database.several && database.source ? database.source.href : chosenViewHref(database.href, database.blockId, userId);
 }
 
 /**

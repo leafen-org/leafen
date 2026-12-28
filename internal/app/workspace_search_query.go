@@ -158,6 +158,12 @@ func findWorkspaceSearchWithin(
 	if indexCursor.CheckedPageID != "" {
 		from = workspaceSearchCandidate{Score: indexCursor.CheckedScore, PageID: indexCursor.CheckedPageID, Row: indexCursor.CheckedRow}
 	}
+	// What it finds is the reader's as they read it
+	// (workspace_search_reader.go).
+	reading, err := newWorkspaceSearchReading(app, reader, authorization.WorkspaceID, match, queryFolded, tiered)
+	if err != nil {
+		return workspaceSearchQueryStep{}, err
+	}
 	// A batch's filter keeps to titles by the title scores a time sort has
 	// already given its own scores in place of.
 	batchFilter := filter
@@ -172,8 +178,7 @@ func findWorkspaceSearchWithin(
 	// kept to it already (workspace_search_time_narrow.go).
 	narrowed := tiered && filter.narrowsPages()
 	if tiered {
-		tiers := newWorkspaceSearchTiers(app, authorization.WorkspaceID, queryFolded, match, filter.TitleOnly)
-		tiers.rows = sets
+		tiers := newWorkspaceSearchTiers(app, reading, queryFolded, match, filter.TitleOnly, sets)
 		next = tiers.after
 		if narrowed {
 			next = newWorkspaceSearchNarrowed(tiers, reader, filter).after
@@ -183,7 +188,7 @@ func findWorkspaceSearchWithin(
 	} else {
 		// A time sort reads its matches by their times
 		// (workspace_search_time_order.go).
-		byTime, err := workspaceSearchByTime(app, authorization, queryFolded, match, filter, sets)
+		byTime, err := workspaceSearchByTime(app, authorization, reading, queryFolded, match, filter, sets)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
@@ -195,13 +200,6 @@ func findWorkspaceSearchWithin(
 			return batch, batch[len(batch)-1], true, nil
 		}
 	}
-	// Matches certainly closed to the reader are left out first; a match
-	// is the reader's as they read it (workspace_search_reader.go).
-	closed, err := newWorkspaceSearchHiddenReader(app, authorization.WorkspaceID, reader.principalID)
-	if err != nil {
-		return workspaceSearchQueryStep{}, err
-	}
-	reading := newWorkspaceSearchReading(reader, authorization.WorkspaceID, match, queryFolded, tiered)
 	// What an earlier call found comes back in its cursor, which anyone may
 	// write: it is checked again before it is shown.
 	found := workspaceSearchCursorCandidates(indexCursor)
@@ -258,7 +256,7 @@ func findWorkspaceSearchWithin(
 		for _, candidate := range kept {
 			ids = append(ids, candidate.PageID)
 		}
-		hidden, err := closed.hidden(app, ids)
+		hidden, err := reading.closed.hidden(app, ids)
 		if err != nil {
 			return workspaceSearchQueryStep{}, err
 		}

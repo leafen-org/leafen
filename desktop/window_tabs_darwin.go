@@ -320,8 +320,8 @@ func leafenTabAsked(asked C.int, yes C.bool) {
 // ---- What a tab's web view tells (window_tab_hears.go) ----
 
 //export leafenTabGoes
-func leafenTabGoes(id, address *C.char, link, newTab, redirected C.bool) C.bool {
-	return C.bool(tabGoes(C.GoString(id), C.GoString(address), bool(link), bool(newTab), bool(redirected)))
+func leafenTabGoes(id, address *C.char, link, newTab, redirected, script C.bool) C.bool {
+	return C.bool(tabGoes(C.GoString(id), C.GoString(address), bool(link), bool(newTab), bool(redirected), bool(script)))
 }
 
 //export leafenTabAsksWindow

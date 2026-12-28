@@ -98,14 +98,19 @@
   line-height: 24px;
 }
 
-/* Questions 30 apart, the first 30 under what comes before. */
+/* Questions 30 apart, the first 30 under what comes before; with none to
+   ask, or none of them asked for now, the button comes 32 under it instead. */
 .questions {
   display: grid;
   gap: 30px;
   margin-top: 30px;
 }
+.questions:empty {
+  display: none;
+}
 
 .question {
+  position: relative; /* Whatever of it is kept out of sight stays by it (.dropdownRequired). */
   padding: 0;
 }
 
@@ -199,6 +204,7 @@
 }
 
 .choice {
+  position: relative; /* Its input stands in it (.choiceInput). */
   display: flex;
   align-items: center;
   gap: 12px;
@@ -218,11 +224,16 @@
 /* A phone's choices are boxes across the column, 4 apart, the mark 8 in. */
 :global([data-phone="true"]) .choiceList { gap: 4px; margin-inline: 0; }
 
+/* As large as its choice and in it, so that taking the focus it scrolls
+   nothing where the choice is in view: placed by the window, it stayed where
+   the form was before it was scrolled, and the browser went there. */
 .choice input,
 .checkboxAnswer input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -267,7 +278,7 @@
 }
 
 .checkboxAnswer { /* Its label 12px after the box on the box's line, 16px on 24. */
-  display: inline-flex; align-items: center; gap: 12px;
+  position: relative; display: inline-flex; align-items: center; gap: 12px;
   margin-top: 14px;
   cursor: pointer;
 }
@@ -296,6 +307,7 @@
 /* The other nine colors are the ten tones a chart's reference lines take,
    each its own on either page (globals.css --chart-line-*; "azure" is their
    blue), under the same light words as the default's. */
+.questions:empty ~ .submit { margin-top: 32px; }
 .submit[data-color="gray"] { background: var(--chart-line-gray); }
 .submit[data-color="brown"] { background: var(--chart-line-brown); }
 .submit[data-color="yellow"] { background: var(--chart-line-yellow); }

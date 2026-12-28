@@ -21,7 +21,8 @@ import (
 // templates among its rows, 241 of Notion's 239):
 //
 //   - a page is one of Notion's, not the page Leafen makes to hold a
-//     full-page database;
+//     full-page database, nor one whose blocks Notion didn't give the
+//     connection, which the report names (notion_import_not_given.go);
 //   - a database is one of Notion's, its other data sources with it, as the
 //     scan counts it;
 //   - a row is one of a database's: one in Notion's trash, which comes to
@@ -30,7 +31,8 @@ import (
 //     were (notionImportKeptTemplatesSQL), not one Notion no longer gives;
 //   - a block is one of a page's, not a page's, database's or block's icon or
 //     cover nor a file in a files property, which go with what holds them,
-//     nor the line Leafen takes a callout's words out into, nor a sub-page or
+//     nor the line Leafen takes a callout's words out into, nor the one it
+//     leaves where Notion didn't give what stood there, nor a sub-page or
 //     a database in a body, or the link standing for one held elsewhere
 //     (notion_import_listed_places.go), which counts as that page or database — the
 //     scan counts a body's blocks so too (notionImportBlockCounted), so the
@@ -67,7 +69,7 @@ const (
 func notionImportCountedKind(kind, sourceID, parentKind, text string) string {
 	switch kind {
 	case "page":
-		if strings.HasPrefix(sourceID, notionDatabaseRootPageSourceID("")) {
+		if strings.HasPrefix(sourceID, notionDatabaseRootPageSourceID("")) || strings.HasPrefix(text, notionImportNotGivenPageMark) {
 			return ""
 		}
 		return notionImportCountedPage
@@ -87,7 +89,7 @@ func notionImportCountedKind(kind, sourceID, parentKind, text string) string {
 	case "property", "view", "issue":
 		return ""
 	}
-	if strings.HasSuffix(sourceID, notionImportCalloutFirstLineSuffix) || notionImportListed(sourceID) ||
+	if strings.HasSuffix(sourceID, notionImportCalloutFirstLineSuffix) || notionImportListed(sourceID) || notionImportNotGivenLine(sourceID) ||
 		kind == graphBlockTypeFile && notionImportOwnedFileSource(sourceID) {
 		return ""
 	}
@@ -105,7 +107,8 @@ func notionImportBlockCounted(notionType string) bool {
 // leafen_notion_import_sources, read alone, with notionImportCountedParams
 // bound.
 var notionImportCountedKindSQL = `CASE
-	WHEN [[kind]] = 'page' THEN CASE WHEN substr([[source_id]], 1, length({:countedHolder})) = {:countedHolder} THEN '' ELSE 'page' END
+	WHEN [[kind]] = 'page' THEN CASE WHEN substr([[source_id]], 1, length({:countedHolder})) = {:countedHolder}
+		OR substr([[text]], 1, length({:countedNotGivenPage})) = {:countedNotGivenPage} THEN '' ELSE 'page' END
 	WHEN [[kind]] = 'database' THEN CASE WHEN [[parent_kind]] = {:countedDataSource} THEN '' ELSE 'database' END
 	WHEN [[kind]] = 'row' THEN CASE
 		WHEN instr([[text]], {:countedTemplate}) > 0 THEN 'template'
@@ -113,7 +116,8 @@ var notionImportCountedKindSQL = `CASE
 		ELSE 'row' END
 	WHEN [[kind]] IN ('property', 'view', 'issue') THEN ''
 	WHEN substr([[source_id]], -length({:countedCalloutLine})) = {:countedCalloutLine}
-		OR substr([[source_id]], -length({:countedListed})) = {:countedListed} THEN ''
+		OR substr([[source_id]], -length({:countedListed})) = {:countedListed}
+		OR substr([[source_id]], -length({:countedNotGiven})) = {:countedNotGiven} THEN ''
 	WHEN [[kind]] = 'file' AND (instr([[source_id]], {:countedPropertyFile}) > 0 OR ` + notionImportOwnedPresentationSQL() + `) THEN ''
 	ELSE 'block' END`
 
@@ -463,6 +467,8 @@ func notionImportCountedParams(params dbx.Params) dbx.Params {
 	params["countedTrashed"] = `"` + notionImportRowArchivedKey + `"`
 	params["countedCalloutLine"] = notionImportCalloutFirstLineSuffix
 	params["countedListed"] = notionImportListedSuffix
+	params["countedNotGiven"] = notionImportNotGivenSuffix
+	params["countedNotGivenPage"] = notionImportNotGivenPageMark
 	params["countedPropertyFile"] = notionImportPropertyFileMarker
 	params["countedLedgerTemplate"] = notionMigrationLedgerTemplate
 	params["countedLedgerTemplateBody"] = notionMigrationLedgerTemplateBody

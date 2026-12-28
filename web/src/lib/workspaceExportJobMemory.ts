@@ -24,6 +24,8 @@ export interface RememberedWorkspaceExportStartIntent {
   format: WorkspaceExportFormat;
   scope: WorkspaceExportScope;
   options: Record<string, boolean>;
+  /** Tells the views it named apart from another export's (workspaceExportViewsMark); left out when it named none. */
+  viewsMark?: string;
 }
 
 function validWorkspaceExportFormat(value: unknown): value is WorkspaceExportFormat {
@@ -101,6 +103,7 @@ function validRememberedWorkspaceExportStartIntent(
     && validWorkspaceExportFormat(record.format)
     && validWorkspaceExportScope(record.scope)
     && validWorkspaceExportOptions(record.options)
+    && (record.viewsMark === undefined || typeof record.viewsMark === "string" && record.viewsMark.length <= 32)
   );
 }
 
@@ -177,6 +180,7 @@ export function rememberWorkspaceExportStartIntent(
     format: intent.format,
     scope: { ...intent.scope },
     options: { ...intent.options },
+    ...(intent.viewsMark ? { viewsMark: intent.viewsMark } : {}),
   };
   if (workspaceExportStartIntentMemory.remember([actorId, workspaceId], remembered)) {
     volatileWorkspaceExportStartIntents.delete(key);

@@ -1,5 +1,6 @@
 import { SwitchInput } from "@/components/Switch";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useTypedOver } from "../../../../shared-web/src/typedOver";
 import { useTranslation } from "react-i18next";
 import { storePersonValue } from "@/lib/browserStorage";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
@@ -36,9 +37,11 @@ const KINDS: readonly NumberDisplayKind[] = ["number", "bar", "ring"];
  * "속성 편집" its format and places are rows of the type's group and "표시
  * 옵션" a section under it.
  */
-export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote = true }: {
+export function NumberPropertyConfig({ prop, onConfig, takenFormat, shows = "all", viewsNote = true }: {
   prop: DbProperty;
   onConfig(config: PropertyConfig): void;
+  /** The format a rollup takes from what it rolls up (shownNumberConfig), shown as its own until one is chosen. */
+  takenFormat?: unknown;
   /** "이 속성을 보여 주는 모든 보기에 함께 적용됩니다." under the display options, which a page layout's settings leave out. */
   viewsNote?: boolean;
   /** A count or percentage rollup sets only how its numbers show; a
@@ -48,9 +51,8 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
 }) {
   const { t } = useTranslation(["propertyTypeConfig"]);
   const choicesRef = useRef<HTMLDivElement>(null);
-  const display = numberDisplayForProperty({ config: (prop.config ?? {}) as Record<string, unknown> });
-  const [divideBy, setDivideBy] = useState(String(display.divideBy));
-  useEffect(() => setDivideBy(String(display.divideBy)), [display.divideBy]);
+  const display = numberDisplayForProperty({ config: { ...(takenFormat ? { numberFormat: takenFormat } : {}), ...prop.config } });
+  const [divideBy, setDivideBy, dividesNow] = useTypedOver(String(display.divideBy));
   function update(patch: Partial<PropertyConfig>) {
     const next: Record<string, unknown> = { ...prop.config, ...patch };
     for (const [key, value] of Object.entries(patch)) if (value === undefined) delete next[key];
@@ -59,7 +61,10 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
   function keepDivideBy() {
     const value = Number(asciiDigitsText(divideBy).trim());
     if (!Number.isFinite(value) || value <= 0) setDivideBy(String(display.divideBy));
-    else if (value !== display.divideBy) update({ numberDivideBy: value === 100 ? undefined : value });
+    else if (value !== display.divideBy) {
+      dividesNow();
+      update({ numberDivideBy: value === 100 ? undefined : value });
+    }
   }
   const formatRows = shows === "all" || shows === "format display";
   const percent = shows === "percent display" || display.format === "percent";

@@ -12,7 +12,9 @@
 //     the guide, and each field of its call in the sections headed by its
 //     name, or anywhere where it has none; and the guide names no other;
 //   - each function of the SDK, the screen's (sdk/platform/ui/leafen.js) and
-//     the worker's (sdk/platform/worker/host.go.txt), is in the guide;
+//     the worker's (sdk/platform/worker/*.go.txt), is in the guide;
+//   - each name a screen is refused by (platform-web's words of them) is in the
+//     guide;
 //   - each address of the pages' API the guide gives (POST /api/leafen/v1/…) is
 //     one the server has: its path is written in internal/app;
 //   - the kinds of file that aren't kept from an app's screen are the same on
@@ -25,6 +27,7 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -41,21 +44,32 @@ import (
 const (
 	guidePath    = "docs/platform-apps.md"
 	screenPath   = "sdk/platform/ui/leafen.js"
-	workerPath   = "sdk/platform/worker/host.go.txt"
+	workerPaths  = "sdk/platform/worker/*.go.txt"
 	keptPath     = "internal/platform/file_save_names.go"
 	keptPagePath = "platform-web/src/savedNames.ts"
+	refusalsPath = "platform-web/src/locales/en/platform.json"
 )
 
 // leftOut are names the guide doesn't say, and why.
 var leftOut = map[string]string{
-	"leafen_operations":       "a tool of the server's for agents, not a worker's",
-	"the worker's hostFree":   "ask gives back what it read, and store and load say when it is called",
-	"the screen's connection": "leafen-doc.js's own, which joinDoc is made with",
+	"leafen_operations":            "a tool of the server's for agents, not a worker's",
+	"the worker's hostFree":        "ask gives back what it read, and store and load say when it is called",
+	"the screen's connection":      "leafen-doc.js's own, which joinDoc is made with",
+	"a screen's only_here":         "what stands beside a link the page shows, no refusal",
+	"a screen's only_here_ask":     "as only_here, to someone who may ask the administrator",
+	"a screen's guest_link_gone":   "said by the page to whoever opened the link: no screen is open",
+	"a screen's guest_link_closed": "as guest_link_gone",
+	"a screen's guest_no_files":    "the words for upload where a guest hears guests",
+	"a screen's save_kind_drive":   "the words for save_kind of a file the drive has",
+	"a screen's save_name_none":    "the words for save_name of a file whose own name has no extension",
+	"a screen's room_doc_full":     "the words onSaved has beside takes: false",
+	"a screen's room_doc_unsaved":  "the words onSaved has beside saved: false",
+	"a screen's room_renewed":      "leafen-doc.js goes by it: it opens the screen anew",
 }
 
 // plumbing are the worker's functions between the SDK's others and the
 // platform: an app calls what is made of them.
-var plumbing = regexp.MustCompile(`^(input|output|error|store|load|length|alloc|leafen)[A-Z0-9]|^(alloc|length|store|load|ask|sqlExec|sqlQuery|relayCarrying|roomSays|driveEscaped)$`)
+var plumbing = regexp.MustCompile(`^(input|output|error|store|load|length|alloc|leafen)[A-Z0-9]|^(alloc|length|store|load|ask|answerOf|refusalIn|sqlExec|sqlQuery|relayCarrying|roomSays|driveEscaped)$`)
 
 var failures []string
 
@@ -67,6 +81,7 @@ func main() {
 	manifest(guide, source)
 	functions(guide, source)
 	sdk(guide)
+	refusals(guide)
 	addresses(guide)
 	kept()
 	if len(failures) > 0 {
@@ -197,16 +212,36 @@ var (
 )
 
 func sdk(guide string) {
-	for _, each := range []struct {
-		whose, path string
-		names       *regexp.Regexp
-	}{{"the screen's", screenPath, screenName}, {"the worker's", workerPath, workerName}} {
-		for _, found := range each.names.FindAllStringSubmatch(read(each.path), -1) {
+	named := func(whose, path string, names, plumbing *regexp.Regexp) {
+		for _, found := range names.FindAllStringSubmatch(read(path), -1) {
 			name := found[1]
-			if each.path == workerPath && plumbing.MatchString(name) || leftOut[each.whose+" "+name] != "" || says(guide, name) || strings.Contains(guide, name+"(") {
+			if plumbing != nil && plumbing.MatchString(name) || leftOut[whose+" "+name] != "" || says(guide, name) || strings.Contains(guide, name+"(") {
 				continue
 			}
-			fails("the guide never names %s %s (%s)", each.whose, name, each.path)
+			fails("the guide never names %s %s (%s)", whose, name, path)
+		}
+	}
+	named("the screen's", screenPath, screenName, nil)
+	paths, err := filepath.Glob(workerPaths)
+	if err != nil || len(paths) == 0 {
+		fails("%s has no files to read", workerPaths)
+	}
+	for _, path := range paths {
+		named("the worker's", path, workerName, plumbing)
+	}
+}
+
+// refusals holds the guide to the names the page around a screen has words for.
+func refusals(guide string) {
+	words := struct {
+		Refusals map[string]string `json:"refusals"`
+	}{}
+	if err := json.Unmarshal([]byte(read(refusalsPath)), &words); err != nil || len(words.Refusals) == 0 {
+		fails("%s has no refusals to read", refusalsPath)
+	}
+	for name := range words.Refusals {
+		if leftOut["a screen's "+name] == "" && !strings.Contains(guide, "`"+name+"`") {
+			fails("the guide never names %s, which a screen may be refused by (%s)", name, refusalsPath)
 		}
 	}
 }

@@ -25,6 +25,7 @@
   "phone": {
     "previousDay": "이전 날로 이동",
     "nextDay": "다음 날로 이동",
+    "noItems": "항목 없음",
     "newItem": "새 항목"
   }
 }

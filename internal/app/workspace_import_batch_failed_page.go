@@ -36,7 +36,7 @@ func (r *durableJobRunner) takeBackWorkspaceImportBatchEmptyPage(
 	if page, err := r.takeWorkspaceImportBatchRowBack(ctx, job, payload, item); err != nil || !page {
 		return err
 	}
-	return r.app.RunInTransaction(func(txApp core.App) error {
+	err := r.app.RunInTransaction(func(txApp core.App) error {
 		page, untouched, err := workspaceImportBatchPageUntouched(txApp, job, item)
 		if err != nil || !untouched {
 			return err
@@ -69,6 +69,12 @@ func (r *durableJobRunner) takeBackWorkspaceImportBatchEmptyPage(
 		`).Bind(dbx.Params{"jobId": job.ID, "position": item.Position}).Execute()
 		return err
 	})
+	// One a legal hold keeps, as those under a held page, stays as it is too:
+	// the batch goes on, where the refusal had it ask again every turn.
+	if errors.Is(err, errLegalHoldPreventsPermanentDelete) {
+		return nil
+	}
+	return err
 }
 
 // workspaceImportBatchPageUntouched reports whether a document's page is

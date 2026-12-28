@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Lisää tiedosto tai kuva",
   "buttonExecutionFailed": "Painikkeen suorittaminen epäonnistui",
+  "buttonExecutionPropertyClosed": "Tämä painike käyttää ominaisuutta, jota et voi nähdä tai muuttaa, joten sitä ei suoritettu. Pyydä henkilöä, jolla on tietokantaan täydet käyttöoikeudet, avaamaan ominaisuus sinulle.",
   "buttonExecutionRefused": "Tässä painikeominaisuudessa on toiminto, jota ei voi suorittaa. Tarkista se kohdassa Muokkaa ominaisuutta.",
   "buttonExecutionTargetMissing": "Tietokanta tai sivu, johon tämän painikeominaisuuden toiminto viittaa, ei ole täällä. Valitse se uudelleen kohdassa Muokkaa ominaisuutta.",
   "calendarWeekdays": {

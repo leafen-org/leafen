@@ -131,6 +131,7 @@
     "pdfNoText": "PDF này không có văn bản để nhập, chẳng hạn như tài liệu đã quét.",
     "pdfUnreadable": "Không thể đọc văn bản của PDF này.",
     "pdfOmitted_other": "{{count}} phần của PDF này quá dày đặc hoặc lồng quá sâu để đọc nên đã bị bỏ qua.",
+    "pdfUnreadPages_other": "Trên các trang {{pages}}, không thể đọc được những từ mà phông chữ không cho biết đó là chữ cái nào, nên chúng đã không được đưa vào.",
     "filesLeftOut_other": "Không thể nhập {{count}} tệp mà nội dung này sử dụng: {{names}}",
     "moreNames_other": "{{names}} và {{count}} tệp khác",
     "filesMissing_other": "Không nhập được {{count}} tệp mà các trang sử dụng: {{names}}. Vị trí của chúng được để trống trên các trang để có thể thêm lại vào đó.",
@@ -228,6 +229,22 @@
       "morePages_other": "và {{count}} mục nữa",
       "template": "Mẫu “{{name}}”",
       "templateUnnamed": "Mẫu",
+      "page_other": "{{count}} trang — {{why}}",
+      "page_or_database_other": "{{count}} trang hoặc cơ sở dữ liệu — {{why}}",
+      "moved_other": "{{count}} trang đã chuyển trước đây — {{why}}",
+      "synced_block_other": "{{count}} khối đồng bộ — {{why}}",
+      "page_link_other": "{{count}} liên kết trang — {{why}}",
+      "database_template_other": "{{count}} mẫu cơ sở dữ liệu — {{why}}",
+      "what": {
+        "page": "Trang",
+        "page_or_database": "Trang hoặc cơ sở dữ liệu",
+        "database": "Cơ sở dữ liệu",
+        "linked_database": "Cơ sở dữ liệu được liên kết",
+        "synced_block": "Khối đồng bộ",
+        "page_link": "Liên kết trang",
+        "database_template": "Mẫu cơ sở dữ liệu",
+        "block": "Khối"
+      },
       "why": {
         "unsupported_block_type": "loại khối Leafen không có, đã bỏ qua",
         "block_not_given": "khối mà Notion không cung cấp nội dung cho kết nối, nên đã bỏ qua",
@@ -267,9 +284,19 @@
         "stale_hidden_view_property_setting_ignored": "đã bỏ qua cài đặt ẩn của một thuộc tính không còn tồn tại",
         "view_row_order_unavailable": "Notion không cung cấp thứ tự do người dùng đặt thủ công",
         "view_subitems_relation_unknown": "Notion không cho biết quan hệ nào lồng mục con — hãy bật Mục con trong Cài đặt khác của cơ sở dữ liệu trong Leafen và chọn quan hệ đó",
-        "property_values_preserved": "giữ dưới dạng văn bản như Notion đã hiển thị, theo lựa chọn trong kế hoạch"
+        "property_values_preserved": "giữ dưới dạng văn bản như Notion đã hiển thị, theo lựa chọn trong kế hoạch",
+        "page_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này",
+        "content_not_given": "để trống vì Notion không cung cấp nội dung bên trong cho kết nối này",
+        "moved_not_given": "lần này Notion không cung cấp cho kết nối này; giữ nguyên như khi đã chuyển",
+        "synced_block_not_given": "bị bỏ qua vì Notion không cung cấp khối gốc cho kết nối này",
+        "link_target_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này trang mà liên kết trỏ đến",
+        "template_not_given": "bị bỏ qua vì Notion không cung cấp cho kết nối này"
       }
-    }
+    },
+    "notGiven_other": "Notion không cung cấp cho kết nối này: {{count}} mục — hãy xem lại trước khi bạn ngừng dùng Notion.",
+    "notGivenHint": "Trong Notion, hãy thêm kết nối này ở phần Kết nối của trang đó (với khối đồng bộ là trang gốc của khối) rồi nhập lại, các mục này sẽ xuất hiện đúng vị trí ban đầu.",
+    "mentionedIn": "được nhắc đến trong “{{line}}”",
+    "openInNotion": "Mở trong Notion"
   },
   "job": {
     "completed": "Nhập hoàn tất",
@@ -285,6 +312,21 @@
     "goToImport": "Đến phần nhập",
     "fileTooLarge": "Tệp {{kind}} phải có dung lượng từ 50 MiB trở xuống",
     "requestTooLarge": "Tệp {{kind}} này quá lớn để gửi. Hãy tách tệp và thử lại."
+  },
+  "leftOutKinds": {
+    "refusedFiles_other": "{{count}} tệp không thể tải lên: vị trí của chúng đã được để trống",
+    "absentFiles_other": "{{count}} hình ảnh và tệp không nằm trong số tệp.",
+    "brokenLinks_other": "{{count}} liên kết đến nội dung nào đó không nằm trong số tệp: giữ dưới dạng chữ.",
+    "footnotes_other": "{{count}} cước chú và chú thích cuối tài liệu không được nhập.",
+    "footnoteMarks_other": "{{count}} dấu cước chú: giữ dưới dạng chữ.",
+    "comments_other": "{{count}} bình luận không được nhập",
+    "headers_other": "{{count}} đầu trang và chân trang không được nhập",
+    "textBoxes_other": "{{count}} hộp văn bản không được nhập",
+    "charts_other": "{{count}} biểu đồ và hình vẽ không được nhập",
+    "media_other": "{{count}} video, âm thanh và nội dung nhúng không được nhập",
+    "drawings_other": "{{count}} bản vẽ không được nhập",
+    "formValues_other": "{{count}} giá trị điền trong trường biểu mẫu không được nhập",
+    "pdfParts_other": "{{count}} phần của PDF không thể đọc được"
   },
   "archive": {
     "targetNotFresh": "Chỉ có thể nhập tệp Leafen vào một không gian làm việc trống. Trong menu không gian làm việc, chọn “Tạo không gian làm việc”, sau đó chọn “Nhập từ một Leafen khác” và tệp sẽ được nhập vào đó.",
@@ -372,6 +414,8 @@
     "dayOrderMixedMonth": "“{{column}}” có cả giá trị viết ngày trước lẫn giá trị viết tháng trước. Mỗi giá trị được đọc theo cách duy nhất phù hợp với nó, còn giá trị khớp cả hai cách được đọc theo thứ tự tháng trước.",
     "dayOrderHint": "Định dạng ngày Ngày/Tháng/Năm hoặc Tháng/Ngày/Năm sẽ đọc chúng theo đúng thứ tự đó.",
     "numbersUnread_other": "{{count}} ô trong “{{column}}” không đọc được thành số nên sẽ được để trống.",
+    "datesUnread_other": "{{count}} ô trong “{{column}}” không đọc được thành ngày, nên sẽ để trống.",
+    "checkboxesUnread_other": "{{count}} ô trong “{{column}}” không đọc được thành hộp kiểm, nên sẽ để chưa tích.",
     "automationsNotRun_other": "Tệp CSV này có nhiều hơn {{count}} hàng nên các quy trình tự động hóa của cơ sở dữ liệu sẽ không chạy cho những hàng được thêm vào."
   },
   "tabs": {
@@ -498,7 +542,7 @@
     "scanStoppedAgent": "Hãy cho trợ lý biết những trang hoặc cơ sở dữ liệu cần chuyển: trợ lý sẽ bắt đầu lại chỉ với những mục đó, và quá trình quét chỉ đọc chúng.",
     "reading": "Đang đọc bản nháp…",
     "draftTitle": "Nhập nguyên trạng",
-    "draftLead": "Mọi thứ được nhập đúng như trong Notion. Hãy kiểm tra những gì sẽ được chuyển và chuyển đến đâu.",
+    "draftLead": "Các trang và cơ sở dữ liệu của bạn được chuyển cùng nội dung. Phần chia sẻ, lịch sử phiên bản và các tự động hóa không được chuyển, và báo cáo nhập liệt kê mọi thứ khác không được chuyển nguyên trạng. Hãy kiểm tra những gì sẽ được chuyển và chuyển đến đâu.",
     "moving": "Di chuyển: trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}",
     "rowsCapped": "(hàng được tính đến giới hạn)",
     "place": "Vị trí nhập",
@@ -603,7 +647,7 @@
     "moved": "Đã chuyển trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}",
     "movedPlanned": "Kế hoạch có trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}.",
     "movedFewer": "Phần ít hơn kế hoạch là những gì Notion không cung cấp cho lượt chạy: đã bị xóa hoặc di chuyển trong Notion sau lần quét, hoặc nguồn chưa được chia sẻ với kết nối này.",
-    "movedMore": "Con số nhiều hơn kế hoạch là nhờ lượt chạy đọc vào phần thân của các hàng, nơi nó tìm thấy những trang và cơ sở dữ liệu mà bước quét không tìm ra, hoặc chúng được tạo trong Notion sau khi quét.",
+    "movedMore": "Con số nhiều hơn kế hoạch là những gì lượt chạy tìm thấy ngoài bước quét: lượt chạy đọc vào phần thân của các hàng, nơi nó tìm thấy những trang và cơ sở dữ liệu mà bước quét không tìm ra, hoặc chúng được tạo trong Notion hay được thêm vào kết nối này sau khi quét.",
     "commentsUnavailable": "Notion không cung cấp bình luận nên bình luận không được chuyển.",
     "commentsUnreadable_other": "Notion không cung cấp bình luận của {{count}} trang hoặc khối nên các bình luận này không được chuyển.",
     "filesSkipped_other": "Đã để lại {{count}} tệp trong Notion.",
@@ -631,7 +675,7 @@
     "agentWorking": "Trợ lý của bạn đang thực hiện. Bạn có thể đóng cửa sổ này.",
     "agentRunning": "Leafen đang tự chuyển. Bạn có thể đóng cửa sổ này và cả trợ lý. Hộp thư đến sẽ báo cho bạn khi xong; sau đó hãy nói với trợ lý “Xong rồi”, và trợ lý sẽ kiểm tra kết quả rồi báo lại.",
     "agentDone": "Hãy nói với trợ lý “Xong rồi”, và trợ lý sẽ kiểm tra kết quả rồi báo lại.",
-    "afterDone": "Nếu bạn vẫn viết trong Notion, mục Đã hoàn tất › “Nhập lại các thay đổi” chỉ mang về những gì mới hoặc đã thay đổi. Khi mọi thứ đã được chuyển, hãy đặt Notion ở chế độ chỉ đọc hoặc ngừng sử dụng — những gì bạn viết trong Leafen sẽ không quay lại Notion.",
+    "afterDone": "Nếu bạn vẫn viết trong Notion, mục Đã hoàn tất → “Nhập lại các thay đổi” chỉ mang về những gì mới hoặc đã thay đổi. Khi mọi thứ đã được chuyển, hãy đặt Notion ở chế độ chỉ đọc hoặc ngừng sử dụng — những gì bạn viết trong Leafen sẽ không quay lại Notion.",
     "agentPlanning": "Đang lập kế hoạch với trợ lý của bạn",
     "agentPlanningLead": "Trợ lý của bạn hiển thị kế hoạch trong cuộc trò chuyện, và Leafen sẽ chuyển khi bạn phê duyệt.",
     "stopComments": "Dừng chuyển bình luận",
@@ -640,7 +684,9 @@
     "phaseBodies_other": "Đã đọc {{read}}/{{count}} nội dung",
     "phaseInner_other": "Đã đọc {{read}}/khoảng {{count}} khối bên trong",
     "phaseTrashedRows_other": "{{count}} hàng trong thùng rác của Notion",
-    "phaseTemplates_other": "{{count}} mẫu, không tính vào số hàng"
+    "phaseTemplates_other": "{{count}} mẫu, không tính vào số hàng",
+    "notGiven_other": "Notion không cung cấp cho kết nối này: {{count}} mục",
+    "notGivenHint": "Trước khi nhập, hãy thêm kết nối này ở phần Kết nối của trang đó trong Notion (với khối đồng bộ là trang gốc của khối), các mục này sẽ được nhập cùng."
   },
   "useAnotherToken": "Dùng token khác",
   "window": {
@@ -731,7 +777,7 @@
     "scanning": "Đang đọc gói {{name}}…",
     "scanContinues": "Bạn có thể đóng cửa sổ này. Leafen tiếp tục đọc gói {{name}}; hãy mở lại để xem những gì sẽ được chuyển.",
     "scanFailed": "Quá trình đọc gói đã dừng. Hãy gửi lại gói từ plugin.",
-    "draftLead": "Chuyển mọi thứ đúng như khi lấy từ {{name}}. Hãy kiểm tra những gì sẽ được chuyển và chuyển đến đâu.",
+    "draftLead": "Chuyển những gì lấy từ {{name}}. Báo cáo nhập liệt kê mọi thứ không được chuyển nguyên trạng. Hãy kiểm tra những gì sẽ được chuyển và chuyển đến đâu.",
     "filesSkipped_other": "Không thể chuyển {{count}} tệp.",
     "phaseReading": "Đang đọc {{name}}…",
     "phaseCopying_other": "đang sao chép {{count}} tệp từ {{name}}",

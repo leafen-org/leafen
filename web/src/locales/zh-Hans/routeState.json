@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "此工作空间由应用管理。可使用该应用的人可以看到此页面，具体人员由组织所有者或 IT 管理员选择。",
   "noAccessOpenApp": "打开插件",
   "noAccessOpenPlatform": "打开应用",
+  "noAccessUnproven": "<name>{{account}}</name> 尚未确认为你的地址，因此发给该地址的邀请不会为你打开页面。请通过你收到的邀请链接进入，或请分享页面的人按姓名与你分享。",
   "noAccessAccount": "以<name>{{account}}</name>身份登录",
   "noAccessAddAccount": "添加其他账号",
   "requestAccess": "申请访问权限",

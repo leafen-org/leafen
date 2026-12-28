@@ -383,12 +383,24 @@ func (background *Background) Open() {
 	})
 }
 
-// SetLanguage takes the window's language, for the tray's words.
+// SetLanguage takes the window's language, for the tray's words, and has the
+// services' pages in its tabs go on in another one chosen.
 func (background *Background) SetLanguage(language string) {
 	background.mu.Lock()
+	before := background.language
 	background.language = language
 	background.mu.Unlock()
 	background.poke()
+	if before != "" && before != language {
+		tellTabsLanguage()
+	}
+}
+
+// speaks is the window's language, "" till its page has said it.
+func (background *Background) speaks() string {
+	background.mu.Lock()
+	defer background.mu.Unlock()
+	return background.language
 }
 
 // State says what the settings are and what the app does now.

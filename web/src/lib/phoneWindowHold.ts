@@ -4,7 +4,7 @@ import { bringLineOver } from "@/lib/phoneLineInSight";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 
 /**
- * A phone's window stays at the top: the page scrolls under its top bar, the
+ * A touch screen's window stays at the top: the page scrolls under its top bar, the
  * window never does. Its document is the screen's height and doesn't scroll
  * by itself, but with a soft keyboard up the window can be scrolled by the
  * keyboard's height, and it is, to show what lies under the keyboard: iPhone
@@ -38,6 +38,12 @@ import { softKeyboardShown } from "@/lib/softKeyboard";
  * a keyboard is up such a scroll takes room at its foot, as much as its field
  * lacks, and lets it go as the keyboard goes: the window stays put as before,
  * and the screen's foot comes up over the keyboard.
+ *
+ * A tablet's is held as a phone's: an iPad's Safari moved the window up to a
+ * line pressed low in a page, and took as much of that back as the page then
+ * brought the line up over the tools, so the line went back under them until
+ * a letter was typed. A value low in a row's page stayed under its keyboard,
+ * and the top bar was out of sight over all of them.
  */
 export function holdPhoneWindow(page: HTMLElement) {
   const viewport = window.visualViewport;

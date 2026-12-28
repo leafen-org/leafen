@@ -1,13 +1,13 @@
 # Differences from Google Workspace
 
 <!-- guide-sources:
-drive-web/src/locales/en/drive.json
-office-web/src/locales/en/office.json
-drive-web/src/shell/Chrome.tsx
-drive-web/src/admin/consoleOpen.ts
-office-web/src/ShareButton.tsx
-internal/drive/engine_packages.go
-internal/drive/v3/console_final.go
+leafen-drive/drive-web/src/locales/en/drive.json
+leafen-office/office-web/src/locales/en/office.json
+leafen-drive/drive-web/src/shell/Chrome.tsx
+leafen-drive/drive-web/src/admin/consoleOpen.ts
+leafen-office/office-web/src/ShareButton.tsx
+leafen-drive/drive/engine_packages.go
+leafen-drive/drive/v3/console_final.go
 -->
 
 Leafen's drive, at `/drive/` on your server, and its office editors, at

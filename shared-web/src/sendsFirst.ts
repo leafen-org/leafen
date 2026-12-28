@@ -19,6 +19,7 @@ import { inAppWindow } from "./appWindow";
 import { loadSession } from "./authSessionStore";
 import { saysWhatStays } from "./earlierAddressCards";
 import { unsentByService, type KeepsHere } from "./keptByServices";
+import { frameOutOfSight } from "./outOfSight";
 import { answersHere, goesOnNow } from "./sendsFirstHere";
 import { mayOpenAnew, readTabRest, TAB_REST_MARK, TAB_RESTS_EVENT } from "./tabRest";
 
@@ -52,13 +53,7 @@ function goesOn(): void {
 
 /** A part of Leafen opened out of sight, for its screen to send what it keeps. */
 function opensBeside(place: Keeps): HTMLIFrameElement {
-  const frame = document.createElement("iframe");
-  frame.src = OPENS[place];
-  frame.title = "";
-  frame.tabIndex = -1;
-  frame.inert = true;
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;left:-2000px;top:0;width:1000px;height:700px;border:0;visibility:hidden";
+  const frame = frameOutOfSight(OPENS[place]);
   document.body.append(frame);
   return frame;
 }

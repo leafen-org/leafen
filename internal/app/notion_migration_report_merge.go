@@ -9,6 +9,7 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
+	"github.com/reearth/ygo/crdt"
 )
 
 // The report page is the run's, written again by a run again, a check
@@ -77,7 +78,7 @@ func (r *durableJobRunner) writeNotionMigrationReportStep(
 	lines := []notionMigrationReportLine{}
 	result, err := r.ygo.replacePageMarkdown(ctx, r.app, pageMarkdownReplacement{
 		PrincipalID: job.Owner, PublicPageID: pageID, MutationID: "notion-migration-report:" + job.ID + ":" + hex.EncodeToString(digest[:6]),
-		Reader: principalMarkdownReader(job.Owner), PrepareInput: principalMarkdownMentionInput(job.Owner),
+		Reader: principalMarkdownReader(job.Owner), PrepareInput: notionMigrationReportInput(job.Owner),
 		// The page isn't read back after each step: the run keeps its report
 		// from the lines it merged.
 		RequestHash: hex.EncodeToString(digest[:]), AfterUnread: true,
@@ -107,6 +108,29 @@ func (r *durableJobRunner) writeNotionMigrationReportStep(
 	_, err = r.app.DB().NewQuery(`UPDATE {{leafen_notion_migrations}} SET [[report_markdown]]={:markdown} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"markdown": runs, "id": migrationID}).Execute()
 	return runs, err
+}
+
+// notionMigrationReportInput prepares the report's Markdown as any a person
+// writes, but leaves its links to Notion as they are: each opens what Notion
+// holds, for the person to share or look at there, where another writer's
+// points at the page a move made of it (notion_address_links_here.go).
+func notionMigrationReportInput(ownerID string) func(core.App, pageAuthorization, *crdt.Doc, graphMutationInput) (graphMutationInput, error) {
+	prepare := principalMarkdownMentionInput(ownerID)
+	return func(app core.App, current pageAuthorization, doc *crdt.Doc, input graphMutationInput) (graphMutationInput, error) {
+		written := map[*graphTextSpan]string{}
+		for _, update := range input.TextUpdates {
+			for index := range update.Spans {
+				if span := &update.Spans[index]; span.Mention == "" && notionMarkdownNotionWebAddress(span.Link) != "" {
+					written[span] = span.Link
+				}
+			}
+		}
+		input, err := prepare(app, current, doc, input)
+		for span, link := range written {
+			span.Link = link
+		}
+		return input, err
+	}
 }
 
 // notionMigrationReportRuns is the run's own report after a write: its

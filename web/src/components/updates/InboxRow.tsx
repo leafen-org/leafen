@@ -23,6 +23,7 @@ import { SuggestionSummary } from "../comments/SuggestionSummary";
 import { suggestionFacts } from "../comments/suggestionModel";
 import { PropertyTypeIcon } from "../database/PropertyTypeIcon";
 import { listedPageIcon, PageIconGlyph, WorkspaceIconGlyph, workspaceIconKind } from "../page/PageIcon";
+import { noticeSaidLine, noticeSaidTitle } from "./noticeSaid";
 import type { useAccessRequestDecisions } from "./useAccessRequestDecisions";
 import { InboxAccessRequest } from "./InboxAccessRequest";
 import { InboxGuestAsk } from "./InboxGuestAsk";
@@ -239,13 +240,15 @@ export function InboxRow({
   // read for its reader: "@〈name〉", one closed to them "@찾을 수 없음" (closedMentions.ts).
   // A guest's request for a page closed to its reader names none: the server keeps its title for those who may open
   // it alone, a closed mark for the rest (access_request_guest_notices.go).
+  // One of Leafen's own says itself in the screen's language, whichever it came in (noticeSaid.ts).
+  const ownTitle = noticeSaidTitle(notification.said) || notification.title;
   const title = closed || (sentence === "guestRequest" && isClosedMentionText(notification.title)) ? closedMentionLabel()
-    : pageNames.listed(named, notification.title, notification.titleSpans, listedPageNameKind(notification));
+    : pageNames.listed(named, ownTitle, notification.titleSpans, listedPageNameKind(notification));
   // Leafen's own notice about a page or the workspace — a Notion move's stages and end — reads its own title, and a page
   // it opens goes under it (2026-11-16: only the page's title showed, and nobody could tell what had ended; one about
   // the workspace took its mark's letter from the notice's words). One about an app or the agents names it as before.
   const noticeTitle = sentence === "system" && (!isPagelessNotice(notification) || isWorkspaceNotice(notification))
-    ? notification.title.trim() : "";
+    ? ownTitle.trim() : "";
   const label = noticeTitle || title;
   const requestId = accessRequestIdOf(notification);
   const guestAskId = guestAskIdOf(notification);
@@ -264,7 +267,7 @@ export function InboxRow({
     : sentence === "quickAddressChanged" ? t("rows.quickAddressCut")
     : sentence === "addressCut" ? t("rows.addressCut")
     // What a replica was found to lack, sent again or not to be had.
-    : sentence === "replicaRefilled" || sentence === "replicaLost" || sentence === "standbyHeld" || sentence === "takeoverWithout" ? t(`rows.${sentence}`)
+    : sentence === "replicaRefilled" || sentence === "replicaLost" || sentence === "standbyHeld" || sentence === "takeoverWithout" || sentence === "takeoverUntold" || sentence === "accountsUnplaced" ? t(`rows.${sentence}`)
     : sentence === "startAddressUnreached" ? t(notification.preview === "railway" ? "rows.startAddressUnreachedRailway" : "rows.startAddressUnreached")
     : sentence === "wikiExpired" || sentence === "pageEdit" || sentence === "propertyEdit" ? ""
     // The apps that take most of a disk almost full, as the server names them for its reader.
@@ -274,6 +277,8 @@ export function InboxRow({
     // How much an app had planned wasn't run after a restore, or waits for the administrator's word.
     : sentence === "appLaterMissed" ? t("rows.appLaterMissed", { count: Number(notification.preview) })
     : sentence === "appLaterHeld" ? t("rows.appLaterHeld", { count: Number(notification.preview) })
+    // How many mails the apps' day had no room for.
+    : sentence === "appMailLow" || sentence === "appsMailLow" ? notification.preview ? t("rows.appMailsLeft", { count: Number(notification.preview) }) : ""
     // Which other app a notice about an app's use of one is about.
     : sentence.startsWith("appLink") || sentence === "appManageLinks" ? t("rows.otherApp", { name: notification.preview })
     // What went with an address an app its reader manages connected to, and what no one managing one means.
@@ -281,7 +286,7 @@ export function InboxRow({
     : sentence === "appManageNobody" ? t("rows.appManageNobody")
     // A stopped automation's line says why, as its list does.
     : sentence === "automationPaused" ? t(`databaseView:automationPausedReason.${notification.preview}`, { defaultValue: t("databaseView:automationPausedReason.unknown") })
-    : lineAsItStands(notification) || lineWithClosedMentions(notification.preview);
+    : noticeSaidLine(notification.said) || lineAsItStands(notification) || lineWithClosedMentions(notification.preview);
   // An automation's message names people, pages and dates as mentions,
   // and a reminder's line its date as the page does now.
   const previewSpans = (sentence === "automation" || sentence === "reminder") && lineAsItStands(notification)
@@ -298,7 +303,7 @@ export function InboxRow({
   // app's own lines (a request's role, an address's fixes) read the screen's.
   const theirWords = ownWords();
   const appLine = sentence === "accessRequest" || sentence === "guestRequest" || sentence === "addressChanged" || sentence === "quickAddressChanged"
-    || sentence === "addressCut" || sentence === "startAddressUnreached" || sentence === "automationPaused";
+    || sentence === "addressCut" || sentence === "startAddressUnreached" || sentence === "automationPaused" || Boolean(notification.said?.line);
   // It says who sent it, the automation or the button by name, and while its
   // message names the page it ran for, "1개 보기" opens that page.
   // One left unnamed reads as its maker's, whom the server names as its actor.

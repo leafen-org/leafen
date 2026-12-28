@@ -13,6 +13,7 @@ import type { NativeNotionImportJob, NativeNotionImportRoot, NativeNotionMigrati
 import type { Session } from "../../types";
 import { MigrationReconnecting, NotionMigrationApprove, NotionMigrationDraftView } from "./NotionMigrationDraftView";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
+import { ImportEnded } from "./ImportLeftOutKinds";
 import { NotionMigrationMoved } from "./NotionMigrationMoved";
 import { notionMigrationTallyAgain, notionMigrationTallyText } from "@/lib/notionMigrationProgress";
 import { UploadProgressBar } from "./UploadProgressBar";
@@ -225,6 +226,7 @@ function ToolMigrationAgain({ migration: initial, added, session, workspaceId, o
       ) : null}
       {!done ? <p>{t("importDialog:tools.againLead", { name: tool })}</p> : null}
       {done && job ? <NotionMigrationMoved report={report} job={job} source={tool} /> : null}
+      {done ? <ImportEnded ended={migration.ended} tool={tool} /> : null}
       {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
       {done && report.filesSkipped > 0 ? <p>{t("importDialog:tools.filesSkipped", { count: report.filesSkipped })}</p> : null}
       {done && report.reportPageId ? (

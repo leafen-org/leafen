@@ -8,6 +8,7 @@ import { formBuilderHolds } from "@/lib/formDraftsHeld";
 import { dlpHeldNoticeWords } from "@/lib/dlpHeldText";
 import { FORM_WORDS, keptChangeWords } from "@/lib/keptChangeWords";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
+import { keptChangeHeldOffReason } from "@/lib/nativePageMutationFailure";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
 import { useProductToast } from "@/lib/productToast";
 import type { RefusedEditsHeard } from "@/lib/refusedTextLetGo";
@@ -111,10 +112,10 @@ function sayLockRefused(notify: Notify, pageId: string, reason: string, words: I
 }
 
 /**
- * Says that a page's or a database's lock refused changes kept on this
- * device for the page shown — kept while away, say, as someone locked it —
- * which were let go and not kept waiting for an unlock, and offers what they
- * wrote to copy, as text let go when the page turned read-only is
+ * Says that a page's or a database's lock, or a move stuck on its way back,
+ * refused changes kept on this device for the page shown — kept while away,
+ * say, as someone locked it — which were let go and not kept waiting for an
+ * unlock, and offers what they wrote to copy, as text let go when the page turned read-only is
  * (useRefusedEditsNotice): the page then shows what the server holds. A
  * form changed in its builder on the screen is let go by the outbox alone:
  * the builder holds it still, which is said instead.
@@ -137,7 +138,7 @@ export function useLockRefusedKeptNotice(outbox: NativeGraphMutationOutbox | nul
     };
     const stop = outbox.subscribeGraphLane((event) => {
       if (event.kind !== "rejected" || event.pageId !== pageId) return;
-      const reason = productLockRefusalReason(event.error);
+      const reason = keptChangeHeldOffReason(event.error, event.written);
       if (!reason) return;
       if (refused) window.clearTimeout(refused.timer);
       refused ??= { reason, words: new Map(), timer: 0, only: true };

@@ -14,7 +14,9 @@ import (
 // a cloud drive's folder): the app shows its administrators a band to turn
 // them on, until one of them turns backups on or dismisses it. Worth keeping
 // is a page of one's own a week after the first workspace, pages brought in
-// from Notion among them: the first week is for finding one's way, without a
+// from Notion among them, or anything in the services beside the pages — a
+// message, a file in the drive — a week after the first account, which a server
+// used without pages has: the first week is for finding one's way, without a
 // band over every page (a day after ten pages would show it the day after
 // an import). Migration 544 keeps when the
 // suggestion was dismissed.
@@ -29,19 +31,20 @@ func scheduledBackupTurnOnSuggested(app core.App, stored storedScheduledBackup, 
 	if stored.Enabled || stored.SetByEnvironment || stored.SuggestionDismissedAt > 0 || stored.StandbyEnabled {
 		return false
 	}
-	// Two pages are the welcome page and one of one's own, counted as the
-	// server's pages are shown (serverHoldsCounts): People's pages, which
-	// the server makes with every workspace, are none of them.
-	var oldWorkspaces int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_workspaces}} WHERE [[created]] <= {:cutoff}`).Bind(dbx.Params{
+	var oldWorkspace, oldAccount bool
+	err := app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{leafen_workspaces}} WHERE [[created]] <= {:cutoff}),
+		EXISTS (SELECT 1 FROM {{users}} WHERE [[created]] <= {:cutoff})`).Bind(dbx.Params{
 		"cutoff": now.Add(-scheduledBackupSuggestionAge).UTC().Format("2006-01-02 15:04:05.000Z"),
-	}).Row(&oldWorkspaces)
+	}).Row(&oldWorkspace, &oldAccount)
 	// dropped read: a suggestion only; unread, it isn't suggested this time
-	if err != nil || oldWorkspaces == 0 {
+	if err != nil || !oldWorkspace && !oldAccount {
 		return false
 	}
-	pages, _ := serverHoldsCounts(app)
-	return pages >= 2
+	// Two pages are the welcome page and one of one's own, counted as the
+	// server's pages are shown (serverHolds): People's pages, which
+	// the server makes with every workspace, are none of them.
+	held := serverHolds(app)
+	return oldWorkspace && held.pages >= 2 || oldAccount && held.beside
 }
 
 // dismissScheduledBackupSuggestion keeps the band from showing again, for

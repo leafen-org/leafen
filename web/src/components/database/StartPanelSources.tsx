@@ -17,24 +17,30 @@ import styles from "./DatabaseStartPanel.module.css";
  * which shows `most` and stops there, searched or not — a waiting view's "새 데이터베이스" and a new
  * chart's alike.
  */
-export function ExistingSources({ query, first, most, busy, failed, load, own, foot, onChoose, onShown }: {
+export function ExistingSources({ query, first, most, busy, failed, load, own, searched = false, foot, onChoose, onShown }: {
   query: string; first: number; busy: boolean; failed: boolean; own: string;
   /** All "자세히 표시" shows (LINK_MOST_SHOWN). */
   most: number;
   load: EditorDatabaseStartActions["loadDatabaseSources"]; onChoose(source: DatabaseContainerSource): void;
-  /** Drawn after them, told whether a search found any; a search that found none shows no heading. */
+  /** Searched, finding none shows no heading. */
+  searched?: boolean;
+  /** Drawn after them, told whether a search found any. */
   foot?(found: boolean): React.ReactNode;
   /** Told the key of the first source shown (`sourceRowKey`) as a search's sources come in, and that search. */
   onShown?(first: string | null, query: string): void;
 }) {
   const { t } = useTranslation(["databaseView", "editor", "propertyTypeConfig"]);
   const { sources, loading, failed: loadFailed, shownFor } = useLinkableSources(load, query, own, most);
-  const { lit, check } = useContext(StartRowLit);
+  const { lit, check, unanswered } = useContext(StartRowLit);
   useLayoutEffect(check);
   useEffect(() => {
     if (shownFor !== undefined) onShown?.(sources[0] ? sourceRowKey(sources[0]) : null, shownFor);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownFor, sources]);
+  useEffect(() => {
+    if (loadFailed) unanswered();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadFailed]);
   const [all, setAll] = useState(false);
   const pages = useProductPages()?.pages;
   const pagesById = pagesByIdOf(pages ?? []);
@@ -43,7 +49,7 @@ export function ExistingSources({ query, first, most, busy, failed, load, own, f
   const more = shown.length < sources.length;
   const found = sources.length > 0;
   return <>
-    {found || !foot ? <div className={`${styles.heading} ${styles.listHeading}`}>{t("propertyTypeConfig:existingDataSources")}</div> : null}
+    {found || !searched ? <div className={`${styles.heading} ${styles.listHeading}`}>{t("propertyTypeConfig:existingDataSources")}</div> : null}
     {shown.map((source) => <DataSourceListRow key={`${source.id}:${source.dataSourceId}`} className={styles.source}
       disabled={busy} data-start-source={source.dataSourceId} data-key={sourceRowKey(source)}
       data-active={lit === sourceRowKey(source) ? "true" : undefined} onClick={() => onChoose(source)}
@@ -58,26 +64,29 @@ export function ExistingSources({ query, first, most, busy, failed, load, own, f
 }
 
 /**
- * What the search a database opened alone starts with finds: "기존 데이터 소스"
- * with three before "자세히 표시", then in a band of the menu's ground, 4px
- * under them or 8px under the search where none is found, "+ 새 '〈search〉'
- * 데이터 소스" and "CSV 가져오기", the search drawn in its place.
+ * What a new database's search shows, the name typed in it first: "+ 새
+ * '〈search〉' 데이터베이스" where "빈 데이터베이스로 시작" stood and "CSV 가져오기"
+ * under it, neither moved by what is read after them, then the "기존 데이터 소스"
+ * already of that name (`load`), three before "자세히 표시", no heading where
+ * there is none.
  */
-export function StartSearchFound({ query, name, busy, failed, load, own, lit, onShown, onChoose, onNamed, onCsv }: {
+export function StartSearchFound({ query, name, busy, failed, load, own, lit, onChoose, onNamed, onCsv }: {
   query: string; name: string; busy: boolean; failed: boolean; own: string;
   load: EditorDatabaseStartActions["loadDatabaseSources"];
   /** The row its list lights (`useStartPanelRows`). */
   lit: string | null;
-  onShown(first: string | null, query: string): void;
   onChoose(source: DatabaseContainerSource): void; onNamed(): void; onCsv(): void;
 }) {
   const { t } = useTranslation("databaseView");
   const row = (key: string) => ({ "data-key": key, "data-active": lit === key ? "true" : undefined });
-  return <ExistingSources query={query} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={own}
-    onChoose={onChoose} onShown={onShown} foot={() => <div className={styles.foot}>
-      <button type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} disabled={busy} data-start-blank-named="" {...row("named")} onClick={onNamed}>
-        <span className={styles.mark} aria-hidden="true"><Plus size="regular" /></span><span className={styles.blankName}>{t("startPanel.blankNamed", { name })}</span></button>
-      <button type="button" className={`${styles.item} ${styles.start}`} disabled={busy} {...row("csv")} onClick={onCsv}>
-        <ImportIcon size="regular" aria-hidden="true" />{t("startPanel.csv")}</button>
-    </div>} />;
+  return <>
+    <button type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} disabled={busy} data-start-blank-named="" {...row("named")} onClick={onNamed}>
+      <span className={styles.mark} aria-hidden="true"><Plus size="regular" /></span><span className={styles.blankName}>{t("startPanel.blankNamed", { name })}</span></button>
+    <button type="button" className={`${styles.item} ${styles.start}`} disabled={busy} {...row("csv")} onClick={onCsv}>
+      <ImportIcon size="regular" aria-hidden="true" />{t("startPanel.csv")}</button>
+    {/* Read after the rows over it show: a window with no room under them keeps them where they stand (popoverSteady.ts). */}
+    <div className={styles.rows} data-popover-fills-later="">
+      <ExistingSources query={query} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={own}
+        searched onChoose={onChoose} /></div>
+  </>;
 }

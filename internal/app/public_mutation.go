@@ -88,6 +88,11 @@ func mutatePublicVisibility(event *core.RequestEvent) error {
 		return publicMutationRouteError(event, bodyRefusal(errPublicMutationInvalid, "sharing change", err), "mutation-input")
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
+	normalizePublicMutationInput(&input)
+	ctx, err := withPublicSiteFieldsSent(withServerPersonShared(event, user.Id, input), event, input)
+	if err != nil {
+		return publicMutationRouteError(event, err, "mutation-input")
+	}
 	// A key's call asks its person only for a change that would be made,
 	// made once and taken back under the page's sharing lock
 	// (user_key_acting_ask.go).
@@ -95,7 +100,7 @@ func mutatePublicVisibility(event *core.RequestEvent) error {
 		release, err := lockPublicMutation(event.App, user.Id, pageID, &input)
 		if err == nil {
 			err = rehearseBeforeAsking(event, func(txApp core.App) error {
-				_, _, err := executePublicMutationTransaction(event.Request.Context(), txApp, user.Id, pageID, input)
+				_, _, err := executePublicMutationTransaction(ctx, txApp, user.Id, pageID, input)
 				return err
 			})
 			release()
@@ -107,7 +112,7 @@ func mutatePublicVisibility(event *core.RequestEvent) error {
 			return err
 		}
 	}
-	response, fresh, err := executePublicMutation(event.Request.Context(), event.App, user.Id, pageID, input)
+	response, fresh, err := executePublicMutation(ctx, event.App, user.Id, pageID, input)
 	if err != nil {
 		return publicMutationRouteError(event, err, "mutation")
 	}
@@ -170,10 +175,7 @@ func applyPublicMutation(
 	case publicMutationActionRotateShareToken:
 		result.State, result.Token, err = rotatePublicMutationShareToken(app, result.State, revision, now)
 	case publicMutationActionPublishSite:
-		result.State, result.Token, err = publishPublicMutationSite(app, result.State, input, revision, now)
-		if err == nil {
-			err = applyPublicSitePreview(app, result.State, input)
-		}
+		result.State, result.Token, err = publishPageSite(ctx, app, result.State, input, revision, now)
 	case publicMutationActionUnpublishSite:
 		err = unpublishPublicMutationSite(app, result.State, revision, now)
 	case publicMutationActionGrantPermission:
@@ -318,8 +320,10 @@ func updatePublicMutationPermission(
 	return nil
 }
 
+// removePublicMutationPermission takes a share away, as held before, and
+// with it whatever else the page has with its person (settlePersonShares).
 func removePublicMutationPermission(
-	app core.App, state storedPublicMutationState, input publicMutationInput,
+	app core.App, state storedPublicMutationState, input publicMutationInput, before storedPublicMutationPermission, actorID string, now time.Time,
 ) error {
 	result, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_page_permissions}}
@@ -332,6 +336,9 @@ func removePublicMutationPermission(
 	}
 	if changed, _ := result.RowsAffected(); changed != 1 {
 		return errPublicMutationNoSuchShare
+	}
+	if err := settlePersonShares(app, pageShareHolder, state.WorkspaceID, state.PageID, actorID, before.PrincipalType, before.PrincipalID, "", now); err != nil {
+		return err
 	}
 	// A rule that names the person gives its share back.
 	return reconcileDatabasePageRuleGrantsOfPage(app, state.PageID)

@@ -11,14 +11,16 @@ import { Plus } from "@/icons/leafen";
 import { displayDateTime } from "@/lib/displayDate";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { onServerSettingsChanged, ownServerSettingsChangeJustMade } from "@/lib/serverSettingsEvents";
+import { joinSentences } from "@/lib/sentenceGap";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { CompanyGroupChangesDialog } from "./CompanyGroupChangesDialog";
+import { groupGuestsSaid } from "./companyGroupGuests";
 import { ServerSSOEmailsDialog, ServerSSONameDialog } from "./ServerSSODialogs";
 import css from "./enterprise/ssoDirectory.module.css";
 import { ServerSSOGroupsClaim } from "./ServerSSOGroupsClaim";
-import { ssoConnectionsApi } from "./ssoConnectionsApi";
-import { EmailListRefused } from "./ssoEmailListRefusal";
+import { SERVER_COMPANY_GROUPS, ssoConnectionsApi } from "./ssoConnectionsApi";
+import { type EmailListChange, EmailListRefused } from "./ssoEmailListRefusal";
 
 const sourceWords: Record<CompanyGroupSource, string> = {
   scim: "ssoDirectory.byScim",
@@ -26,11 +28,16 @@ const sourceWords: Record<CompanyGroupSource, string> = {
   admin: "ssoDirectory.byAdministrator",
 };
 
+/** The page's part that is the server's own groups, which the drive's console leads to (?part=groups). */
+const SERVER_GROUPS_PART = "groups";
+
 /**
- * A connection's company groups: lists of people, not permissions — the
+ * A connection's company groups, or the server's own: lists of people, not permissions — the
  * ones its directory sends or its logins' groups claim fills, whose people
  * are the identity provider's, and the ones its administrators make here of
- * the connection's people. The documents use them as the groups of the
+ * the connection's people. The server's own, with no connection, are its
+ * administrator's lists of any of the server's accounts, so a server whose
+ * people simply log in to it has groups too. The documents use them as the groups of the
  * organization taking the connection's people. Each says what fills it, when
  * that last matched it, and what changed it.
  * A read that fails says so with a way to read again — never as no groups,
@@ -38,10 +45,12 @@ const sourceWords: Record<CompanyGroupSource, string> = {
  */
 export function ServerSSOCompanyGroups({ session, connection, reread }: {
   session: Session;
-  connection: SSOConnection;
+  /** The connection whose groups these are; the server's own without one. */
+  connection?: SSOConnection;
   /** Reads the connection again, as its claim's settings were saved. */
-  reread: () => void;
+  reread?: () => void;
 }) {
+  const heldBy = connection?.id ?? SERVER_COMPANY_GROUPS;
   const { t } = useTranslation("workspaceSettingsDialog");
   const toast = useOptionalProductToast();
   const [groups, setGroups] = useState<CompanyGroup[] | null>(null);
@@ -55,14 +64,14 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    ssoConnectionsApi.listGroups(session, connection.id, controller.signal).then((list) => {
+    ssoConnectionsApi.listGroups(session, heldBy, controller.signal).then((list) => {
       setGroups(list.groups);
       setFailed("");
     }, (error: unknown) => {
       if (!controller.signal.aborted) setFailed(settingsErrorMessage(error, t("serverSSO.groupsReadFailed")));
     });
     return () => controller.abort();
-  }, [session, connection.id, connection.companyGroups, connection.scim.check.lastReceivedAt, connection.groupsClaim.lastReceivedAt, reads, t]);
+  }, [session, heldBy, connection?.companyGroups, connection?.scim.check.lastReceivedAt, connection?.groupsClaim.lastReceivedAt, reads, t]);
   const readAgain = useCallback(() => setReads((value) => value + 1), []);
   // The groups are read again once the server's settings changed elsewhere —
   // another administrator saved a group's people, an agent made one — and
@@ -90,28 +99,39 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
   }, [t, toast]);
 
   // The dialog opens at once and reads every one of the group's people itself.
-  const readMembers = useCallback((signal: AbortSignal) => ssoConnectionsApi.readGroupMembers(session, choosing?.id ?? "", signal)
-    .then((people) => people.map((person) => person.email)), [session, choosing?.id]);
+  const readMembers = useCallback((signal: AbortSignal) => ssoConnectionsApi.readGroupMembers(session, choosing?.id ?? "", signal), [session, choosing?.id]);
+  const findPeople = useCallback((words: string, signal: AbortSignal) =>
+    ssoConnectionsApi.findGroupPeople(session, choosing?.id ?? "", words, signal), [session, choosing?.id]);
+  // A save says who of those it put on the list is a guest, where the dialog
+  // couldn't: one pasted by email is known as a guest only once saved.
+  const saveMembers = async (group: CompanyGroup, change: EmailListChange) => {
+    const saved = await ssoConnectionsApi.setGroupMembers(session, group, change);
+    const told = new Set((change.known ?? []).flatMap((person) => person.guest ? person.userId : []));
+    const guests = (saved.addedGuests ?? []).filter((person) => !told.has(person.userId));
+    if (guests.length) toast?.notify(groupGuestsSaid(guests));
+  };
   const remove = async (group: CompanyGroup) => {
     if (!await confirmAction({ message: t("serverSSO.groupRemoveConfirm", { name: group.name }),
-      detail: group.source === "claim" ? t("ssoDirectory.claimGroupRemoveDetail") : undefined, confirmLabel: t("remove"), danger: true })) return;
+      detail: joinSentences([t(group.source === "claim" ? "ssoDirectory.claimGroupRemoveDetail" : "serverSSO.groupRemoveShared"), t("serverSSO.groupRemoveStays")]),
+      confirmLabel: t("remove"), danger: true })) return;
     await run(`remove:${group.id}`, () => ssoConnectionsApi.removeGroup(session, group.id));
   };
 
   return (
-    <section className={styles.section} role="region" aria-label={t("serverSSO.groupsTitle")} data-server-sso-groups={connection.id}>
+    <section className={styles.section} role="region" aria-label={t("serverSSO.groupsTitle")} data-server-sso-groups={heldBy}
+      data-settings-part={connection ? undefined : SERVER_GROUPS_PART}>
       <div className={styles.sectionTitle}>{t("serverSSO.groupsTitle")}</div>
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>
           <strong>{t("serverSSO.groupsLead")}</strong>
-          <span>{t("serverSSO.groupsDescription")}</span>
+          <span>{t(connection ? "serverSSO.groupsDescription" : "serverSSO.ownGroupsDescription")}</span>
         </div>
         <button type="button" className={local.addLink} data-server-sso-group-add onClick={() => setMaking(true)}>
           <Plus size="small" aria-hidden="true" />{t("serverSSO.addGroup")}
         </button>
       </div>
-      <ServerSSOGroupsClaim claim={connection.groupsClaim} scimOn={connection.scim.enabled} busy={busy === "claim"}
-        onSave={(input, say) => run("claim", () => ssoConnectionsApi.setGroupsClaim(session, connection.id, input).then(reread), say)} />
+      {connection ? <ServerSSOGroupsClaim claim={connection.groupsClaim} scimOn={connection.scim.enabled} busy={busy === "claim"}
+        onSave={(input, say) => run("claim", () => ssoConnectionsApi.setGroupsClaim(session, connection.id, input).then(() => reread?.()), say)} /> : null}
       {failed ? <ListNotice role="alert" onRetry={readAgain} data-server-sso-groups-read-failed>{failed}</ListNotice> : null}
       {groups || !failed ? <table className={local.table}>
         <thead>
@@ -144,7 +164,7 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
       </table> : null}
       {making ? (
         <ServerSSONameDialog title={t("serverSSO.addGroup")} initial="" busy={busy === "make"} onClose={() => setMaking(false)}
-          onSave={(name, say) => run("make", () => ssoConnectionsApi.createGroup(session, connection.id, name), say)} />
+          onSave={(name, say) => run("make", () => ssoConnectionsApi.createGroup(session, heldBy, name), say)} />
       ) : null}
       {renaming ? (
         <ServerSSONameDialog title={t("serverSSO.rename")} initial={renaming.name} busy={busy === `rename:${renaming.id}`}
@@ -153,10 +173,10 @@ export function ServerSSOCompanyGroups({ session, connection, reread }: {
       ) : null}
       {changesOf ? <CompanyGroupChangesDialog session={session} group={changesOf} onClose={() => setChangesOf(null)} /> : null}
       {choosing ? (
-        <ServerSSOEmailsDialog title={t("serverSSO.groupEditMembers")} note={t("serverSSO.groupMembersNote")} read={readMembers}
+        <ServerSSOEmailsDialog title={t("serverSSO.groupEditMembers")} note={t(connection ? "serverSSO.groupMembersNote" : "serverSSO.ownGroupMembersNote")} read={readMembers} find={findPeople}
           version={groups?.find((group) => group.id === choosing.id)?.syncedAt}
           readFailed={t("serverSSO.groupMembersReadFailed")} busy={busy === `members:${choosing.id}`} onClose={() => setChoosing(null)}
-          onSave={(change, say) => run(`members:${choosing.id}`, () => ssoConnectionsApi.setGroupMembers(session, choosing.id, change), say)} />
+          onSave={(change, say) => run(`members:${choosing.id}`, () => saveMembers(choosing, change), say)} />
       ) : null}
     </section>
   );

@@ -16,6 +16,7 @@ import { CLIENT_CODES, serviceError, serviceName } from "./MCPServices";
 import { openServiceSignInWindow, serviceSignInFailure, serviceSignInWord } from "./mcpServiceSignIn";
 import { hearSignIn } from "@/lib/signInWindow";
 import { AppSelect } from "@/components/AppSelect";
+import { sendTabOn } from "../../../../shared-web/src/tabAhead";
 
 // Answers after which the service is connected with headers the person gives.
 const TOKEN_CODES = new Set(["LEAFEN_MCP_SERVICE_TOKEN_NEEDED", "LEAFEN_MCP_SERVICE_TOKEN_REFUSED", "LEAFEN_MCP_SERVICE_UNSAFE_SIGN_IN"]);
@@ -205,7 +206,7 @@ export function MCPServiceAddDialog({ session, again, onChanged, onClose }: {
         return;
       }
       setSigning({ service: answer.service, authorizeUrl: answer.authorizeUrl });
-      if (popup) popup.location.href = answer.authorizeUrl;
+      if (popup) sendTabOn(popup, answer.authorizeUrl);
     } catch (failure) {
       popup?.close();
       if (failure instanceof LeafenApiError && TOKEN_CODES.has(failure.code)) setHeadersInstead(true);

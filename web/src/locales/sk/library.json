@@ -145,6 +145,7 @@
     "partial": {
       "length": "Prehľadáva sa iba začiatok – zvyšok presahuje dĺžku, ktorú vyhľadávanie pokrýva",
       "size": "Obsah sa nedá prehľadať – súbor je väčší ako 64 MB",
+      "letters": "Niektoré slová sa nedajú vyhľadať – ich písmo neudáva, ktoré písmená to sú",
       "unread": "V obsahu sa nedá vyhľadávať – súbor sa nepodarilo prečítať"
     },
     "table": "Dokumenty",

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -25,7 +26,7 @@ const workspaceExportFilesGoneTimes = 5
 // buildWorkspaceExportOfFilesHere writes the export's file of the files that
 // are still here, noting in payload those that aren't.
 func (r *durableJobRunner) buildWorkspaceExportOfFilesHere(
-	job storedJob, payload *workspaceExportJobPayload,
+	ctx context.Context, job storedJob, payload *workspaceExportJobPayload,
 ) (storedWorkspaceExportArtifact, string, error) {
 	for again := 0; ; again++ {
 		gone, err := leaveOutGoneWorkspaceExportFiles(r.app, job.ID, payload)
@@ -36,12 +37,12 @@ func (r *durableJobRunner) buildWorkspaceExportOfFilesHere(
 			// Nothing went meanwhile: what stopped it wasn't a file.
 			break
 		}
-		artifact, path, err := buildWorkspaceExportArtifact(r.app, job, *payload)
-		if err == nil || storageFailure(err) || again == workspaceExportFilesGoneTimes {
+		artifact, path, err := buildWorkspaceExportArtifact(ctx, r.app, job, *payload)
+		if err == nil || storageFailure(err) || workspaceExportDrawingOver(err) || again == workspaceExportFilesGoneTimes {
 			return artifact, path, err
 		}
 	}
-	return buildWorkspaceExportArtifact(r.app, job, *payload)
+	return buildWorkspaceExportArtifact(ctx, r.app, job, *payload)
 }
 
 // leaveOutGoneWorkspaceExportFiles takes the files no longer here out of what

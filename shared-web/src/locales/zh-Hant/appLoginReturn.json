@@ -1,0 +1,18 @@
+{
+  "title": "要連接至此伺服器嗎？",
+  "body": "此伺服器將能夠使用你剛才登入的帳號。",
+  "help": "只有在你是於這部電腦的 Leafen 應用程式中、在該伺服器上開始此次登入時，才進行連接。如果不是，請選取「取消」。Leafen 不會再於這部電腦上針對此伺服器詢問你。",
+  "connect": "連接",
+  "cancel": "取消",
+  "doneTitle": "你可以返回 Leafen 了",
+  "doneBody": "已將 {account} 連接至 {app}。",
+  "doneUnnamed": "已將你的帳號連接至 {app}。",
+  "doneServer": "伺服器：{server}",
+  "heldTitle": "請返回 Leafen 選擇帳號",
+  "heldBody": "你以 {account} 登入，但 {app} 已連接至另一個帳號。請在 Leafen 中選擇要使用哪一個。",
+  "heldUnnamed": "你登入的帳號與 {app} 所連接的帳號不同。請在 Leafen 中選擇要使用哪一個。",
+  "failedTitle": "未連接",
+  "failedBody": "請返回 Leafen 查看原因。",
+  "canceledTitle": "已取消",
+  "canceledBody": "沒有新增任何連接。你可以關閉此頁面。"
+}

@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Dosya veya görsel ekle",
   "buttonExecutionFailed": "Düğme çalıştırılamadı",
+  "buttonExecutionPropertyClosed": "Bu düğme göremediğiniz veya değiştiremediğiniz bir özelliği kullandığı için çalışmadı. Veritabanına tam erişimi olan birinden özelliği size açmasını isteyin.",
   "buttonExecutionRefused": "Bu düğme özelliğinde çalıştırılamayan bir eylem var. Özelliği düzenle bölümünden kontrol edin.",
   "buttonExecutionTargetMissing": "Bu düğme özelliğindeki eylemin hedeflediği veritabanı veya sayfa burada değil. Özelliği düzenle bölümünden yeniden seçin.",
   "calendarWeekdays": {

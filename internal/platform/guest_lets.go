@@ -126,7 +126,7 @@ const (
 	guestsPersonOnly     = "guests_person_only"
 	guestsPersonOnlySaid = "Only the server's administrator, pressing it on a Leafen screen, lets an app take guests: a key or an app doesn't."
 	guestsBlockedCode    = "guests_blocked"
-	guestsBlockedSaid    = "The server's administrator blocks invite links in every app."
+	guestsBlockedSaid    = "The server's administrator keeps people without an account out of every app."
 )
 
 // executor runs a statement: platform.db, or a transaction on it.
@@ -155,6 +155,7 @@ func (service *Service) guestsChanged(ctx context.Context, app *installed, let g
 	ctx = context.WithoutCancel(ctx)
 	if let.Links && service.guestsOn(ctx, app) {
 		service.answerAsks(ctx, app, "", guestsAskAllowed, by)
+		service.doorsAnswered(ctx, app, by)
 	}
 	if !let.Links {
 		// dropped write: a session left is refused while guests are off (visitStands), and the rooms end below
@@ -337,6 +338,7 @@ func (service *Service) adminGuestBlock(response http.ResponseWriter, request *h
 				service.answerAsks(context.WithoutCancel(ctx), app, "", guestsAskAllowed, identity.UserID)
 			}
 		}
+		service.ServerSet(context.WithoutCancel(ctx), identity.UserID)
 	}
 	service.appsChanged()
 	answer(response, map[string]any{"ok": true, "blocked": *asked.Blocked})

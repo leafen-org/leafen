@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,7 @@ func registerAppRelayRoutes(event *core.ServeEvent) {
 		}
 	}
 	outbound.SetOwnName(func(host string) bool { return serverOwnHost(event.App, host) })
+	outbound.SetOwnAddress(measuredOwnAddress)
 	event.Router.PUT(apiRoot+appPlatformSettingsUpdatePath, updateAppPlatformSettingsRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
 	event.Router.GET(apiRoot+appPlatformSecretsListPath, listAppSecretsRoute)
 	registerAppSettingRoutes(event)
@@ -51,6 +53,14 @@ func registerAppRelayRoutes(event *core.ServeEvent) {
 	event.Router.DELETE(apiRoot+appPlatformHookOrgRemovePath, removeAppHookOrgRoute)
 	event.Router.GET(apiRoot+appPlatformJobsListPath, listAppJobsRoute)
 	event.Router.PUT(apiRoot+appPlatformScheduleSetPath, setAppScheduleRoute).Bind(requestBodyLimit(appPlatformInputMaxBytes))
+}
+
+// measuredOwnAddress says an address is where this server is seen from outside,
+// or its router says it is, by the last measure of its reach
+// (server_tunnel_reach.go): none is taken for an app's sake.
+func measuredOwnAddress(address netip.Addr) bool {
+	last, asked := reachLast.Load(), address.String()
+	return last != nil && (asked == last.PublicIPv4 || asked == last.OwnDomain.RouterExternalIP)
 }
 
 func updateAppPlatformSettingsRoute(event *core.RequestEvent) error {
@@ -84,6 +94,7 @@ func updateAppPlatformSettingsRoute(event *core.RequestEvent) error {
 		return appPlatformFailure(event, err)
 	}
 	notePluginSettings(event, before, saved, user.Id)
+	tellServerSet(event.App, user.Id)
 	// Turned on, the versions out by now come now rather than at the next look.
 	if !saved.AutoUpdateOff {
 		lookForAppUpdates()
@@ -283,11 +294,12 @@ func startAppOAuthRoute(event *core.RequestEvent) error {
 	if !ok {
 		return failure
 	}
-	origin, err := publicServerOrigin(event.Request)
+	key := event.Request.PathValue("provider")
+	origin, err := appOAuthOrigin(event, install, key)
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
-	address, err := startAppOAuth(event.App, install, manifest, event.Request.PathValue("provider"), personID, origin)
+	address, err := startAppOAuth(event.App, install, manifest, key, personID, origin)
 	if errors.Is(err, errAppOAuthNotReady) {
 		return apiError(event, http.StatusConflict, errorCodeAppOAuthNotReady, "The administrator hasn't set this login up yet.")
 	}

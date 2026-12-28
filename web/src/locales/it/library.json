@@ -141,6 +141,7 @@
     "partial": {
       "length": "Solo l'inizio è ricercabile: il resto supera la lunghezza inclusa nella ricerca",
       "size": "I contenuti non sono ricercabili: il file è di dimensioni superiori a 64 MB",
+      "letters": "Alcune parole non sono ricercabili — il loro carattere non indica quali lettere sono",
       "unread": "I contenuti non sono ricercabili — impossibile leggere il file"
     },
     "table": "Documenti",

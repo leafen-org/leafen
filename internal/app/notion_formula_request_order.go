@@ -60,7 +60,7 @@ func notionJSONObjectKeys(decoder *json.Decoder, path []string) []string {
 // checkNewNotionSourceFormulaTypes keeps the formulas a new source's
 // operations write, each checked against what it reads: the request's keys
 // in its order (order), each key's property ID in ids.
-func checkNewNotionSourceFormulaTypes(operations []graphOperation, order []string, ids map[string]string, own string, related notionFormulaRelated) error {
+func checkNewNotionSourceFormulaTypes(operations []graphOperation, order []string, ids map[string]string, own string, writer *notionFormulaWriter) error {
 	scope := notionFormulaNewSourceScope(operations)
 	at := map[string]int{}
 	for _, key := range order {
@@ -99,8 +99,8 @@ func checkNewNotionSourceFormulaTypes(operations []graphOperation, order []strin
 			}
 			visible = append(visible, property)
 		}
-		properties, pages := notionFormulaScopeTypes(visible, own, related)
-		if err := keepNotionFormulaRequest(&operations[operation[id]], properties, pages); err != nil {
+		properties, pages := notionFormulaScopeTypes(visible, own, writer)
+		if err := writer.checked(keepNotionFormulaRequest(&operations[operation[id]], properties, pages)); err != nil {
 			return err
 		}
 	}

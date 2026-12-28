@@ -294,7 +294,7 @@ func queryMCPDataSourceRows(
 			return err
 		}
 		mcpRowsAsRead(txApp, authority, workspace.WorkspaceID, turn.Response.Rows)
-		properties, _, err := loadMCPDataSourceSchema(txApp, location, authority.PrincipalID)
+		properties, _, err := loadMCPDataSourceSchema(txApp, location, authority)
 		if err != nil {
 			return err
 		}
@@ -389,12 +389,12 @@ func parseMCPDataSourceURL(raw string) (string, bool) {
 }
 
 // loadMCPDataSourceSchema reads a data source's properties and views as
-// the principal sees them: a property no row shows them under its access
-// rule leaves the schema.
+// the authority sees them: a property no row shows its account under its
+// access rule leaves the schema.
 func loadMCPDataSourceSchema(
 	app core.App,
 	location mcpDataSourceLocation,
-	principalID string,
+	authority mcpAuthority,
 ) ([]notionMCPDataSourceProperty, []notionMCPDataSourceView, error) {
 	storedProperties := []storedMCPDataSourceProperty{}
 	if err := app.DB().NewQuery(`
@@ -429,10 +429,11 @@ func loadMCPDataSourceSchema(
 	if len(storedProperties) > maxDatabaseQueryProperties || len(storedViews) > maxGraphMutationOperations {
 		return nil, nil, errMCPToolFailed
 	}
-	reader, err := newDatabasePropertyAccessReader(app, principalID, []string{location.ID})
+	reader, err := newDatabasePropertyAccessReader(app, authority.PrincipalID, []string{location.ID})
 	if err != nil {
 		return nil, nil, err
 	}
+	settings := agentSettingsSight(app, authority)
 	properties := make([]notionMCPDataSourceProperty, 0, len(storedProperties))
 	for _, stored := range storedProperties {
 		if hidden, err := notionSchemaPropertyHidden(reader, location.ID, stored.ID); err != nil {
@@ -443,6 +444,9 @@ func loadMCPDataSourceSchema(
 		config := map[string]any{}
 		if err := json.Unmarshal([]byte(stored.Config), &config); err != nil || config == nil {
 			return nil, nil, errors.New(errorCodeGraphReadFailed)
+		}
+		if _, err := settings.propertyConfig(location.ID, stored.Type, config); err != nil {
+			return nil, nil, err
 		}
 		properties = append(properties, notionMCPDataSourceProperty{
 			ID: stored.ID, Name: stored.Name, Type: stored.Type, Config: config,

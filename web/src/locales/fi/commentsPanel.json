@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Tämä keskustelu on poistettu sillä välin muualla, joten kirjoittamasi vastaus siirrettiin sivun ”Lisää kommentti” -kenttään.",
     "resolvedMeanwhile": "Tämä keskustelu on jo ratkaistu muualla sillä välin.",
     "reopenedMeanwhile": "Tämä keskustelu on jo avattu uudelleen muualla sillä välin.",
+    "changedMeanwhile": "Tätä kommenttia on muutettu muualla sillä välin, joten se pysyy sellaisenaan.",
+    "deletedStays": "Poistettua kommenttia ei voi palauttaa.",
+    "settlingStays": "Sivu tai tämä keskustelu muuttui sillä välin, joten tätä ei voitu kumota. Sivu on ennallaan.",
     "failed": "Keskustelun muuttaminen epäonnistui. Yritä uudelleen.",
     "suggestFailed": "Ehdotuksen jättäminen epäonnistui. Yritä uudelleen.",
     "loadFailed": "Kommentteja ei voitu ladata. Yritä uudelleen."

@@ -20,6 +20,7 @@
 //   --copy-by-hand-hint    the words under it
 
 import { readClipboard } from "./clipboardRead";
+import { fieldEscape } from "./fieldKeyBoundary";
 
 export type CopyTextWays = {
   /** A way to copy after the page's own, such as the desktop app's clipboard; whether it copied. */
@@ -161,7 +162,7 @@ export function showTextToCopy(text: string, opener: HTMLElement | null = null):
   // window under it, which closes on them too, stays open (the press's own
   // mouse events don't follow a pointer press held back).
   const onKey = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.isComposing) return;
+    if (!fieldEscape(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     close();

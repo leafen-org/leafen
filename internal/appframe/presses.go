@@ -16,6 +16,15 @@ package appframe
 // browser kept as the person went elsewhere, and shows again as they come back
 // (Back and Forward), is the very one that said it went: it says it is here.
 //
+// A press is told of as often as the browser tells of it — as the pointer goes
+// down, as the mouse does, and as it was a click —, so its first word comes with
+// another, that it is one more (new): by that the page around knows how many
+// were made, and has a press open one page and no more (appPress.ts). A key held
+// down is one. A click by itself is told of only where nothing stood before it
+// and a press does by the browser's word: an app's code can have the browser
+// make one, of what a label is of, and whoever has the screen read out presses
+// with the mouse's words before it.
+//
 // Not every key is one a person asks for something by. Shift and its like, the
 // keys that change what a keyboard writes, those of the sound or the screen do
 // nothing in a page by themselves; and one still held may have been pressed on
@@ -31,19 +40,22 @@ var Presses = []byte(`// Leafen: the page around this app's is told of the perso
   const tell = port1.postMessage.bind(port1), now = performance.now.bind(performance), activation = navigator.userActivation;
   const read = activation && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(activation), "isActive")?.get?.bind(activation);
   const { apply } = Reflect, { getOwnPropertyDescriptor: of } = Object, about = (name) => of(KeyboardEvent.prototype, name).get;
-  const keyOf = about("key"), repeats = about("repeat"), acts = { __proto__: null };
+  const keyOf = about("key"), repeats = about("repeat"), codeOf = about("code"), acts = { __proto__: null }, idles = { __proto__: null };
   // The keys with a name that count; every other name's is idle, and what a key writes is no name.
   for (const key of ["Enter", "Tab", "Backspace", "Delete", "Insert", "Clear", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "ContextMenu",
     "Copy", "Cut", "Paste", "Undo", "Redo", "Find", "Select", "Help", "Accept", "Execute", "Again", "Dead", "Process", "Unidentified", "Separator"]) acts[key] = true;
   for (let n = 1; n < 25; n++) acts["F" + n] = true;
+  // Every key is named "Process" while a word is being composed: these, by where they stand, ask for nothing then either.
+  for (const code of ["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight", "CapsLock", "Escape",
+    "Lang1", "Lang2", "Lang3", "Lang4", "Lang5", "Convert", "NonConvert", "KanaMode"]) idles[code] = true;
   // The key held down since it was pressed here.
   let held = null;
   const keyed = (event) => {
-    let key, repeat;
+    let key, repeat, code;
     // An event named so that is no key's, as a browser filling a form in makes, is none.
-    try { key = apply(keyOf, event, []); repeat = apply(repeats, event, []); } catch { return ""; }
+    try { key = apply(keyOf, event, []); repeat = apply(repeats, event, []); code = apply(codeOf, event, []); } catch { return ""; }
     if (!event.isTrusted || key === "Escape") return "";
-    const counts = !(key.length > 1 && key[0] >= "A" && key[0] <= "Z") || key in acts;
+    const counts = key === "Process" ? !(code in idles) : !(key.length > 1 && key[0] >= "A" && key[0] <= "Z") || key in acts;
     if (repeat) return counts && held === key ? "key" : "idle";
     held = counts ? key : null;
     return counts ? "key" : "idle";
@@ -53,22 +65,44 @@ var Presses = []byte(`// Leafen: the page around this app's is told of the perso
   // Asked whether a press stands, by a number, it answers by the same; asked whether it is there, that it is.
   port1.onmessage = ({ data }) => tell(typeof data === "number" ? [data, stands()] : "here");
   window.parent.postMessage({ leafen: "presses" }, "*", [port2]);
-  const says = (word) => { last = now(); tell(word); };
+  // When a press that a click may come of was over, Infinity while it is under way, and when a key that asks for nothing was told of.
+  let led = -Infinity, idled = -Infinity;
+  const leads = () => { led = Infinity; }, ends = () => { if (led === Infinity) led = now(); }, follows = () => now() - led < 700;
+  const says = (word, anew) => { last = now(); if (anew) tell(["new"]); tell(word); };
+  const press = (kind, trusted) => {
+    if (!trusted) return;
+    const anew = kind === "pointerdown" || !follows();
+    if (kind === "click" && anew && (now() - last < 5000 || now() - idled < 5000 || read && !read())) return;
+    says("press", anew);
+    if (kind !== "click") leads();
+  };
   for (const kind of ["pointerdown", "mousedown", "touchstart", "click"]) {
-    addEventListener(kind, (event) => { if (event.isTrusted) says("press"); }, { capture: true, passive: true });
+    addEventListener(kind, (event) => press(kind, event.isTrusted), { capture: true, passive: true });
+  }
+  for (const kind of ["pointerup", "pointercancel", "mouseup", "touchend", "keyup"]) {
+    addEventListener(kind, (event) => { if (event.isTrusted) ends(); }, { capture: true, passive: true });
   }
   addEventListener("keydown", (event) => {
     const word = keyed(event);
-    if (word === "key") says(word);
-    else if (word && stands()) tell(word);
+    if (word === "key") {
+      says(word, !apply(repeats, event, []));
+      leads();
+    } else if (word && stands()) {
+      idled = now();
+      tell(word);
+    }
   }, { capture: true, passive: true });
   addEventListener("keyup", (event) => { try { if (event.isTrusted && apply(keyOf, event, []) === held) held = null; } catch { held = null; } }, { capture: true, passive: true });
-  addEventListener("blur", (event) => { if (event.target === window) held = null; }, { capture: true, passive: true });
+  addEventListener("blur", (event) => {
+    if (event.target !== window) return;
+    held = null;
+    ends();
+  }, { capture: true, passive: true });
   addEventListener("pagehide", (event) => { if (event.isTrusted) tell("gone"); }, true);
   addEventListener("pageshow", (event) => {
     if (!event.isTrusted || !event.persisted) return;
     held = null;
-    last = -Infinity;
+    last = led = idled = -Infinity;
     tell("here");
   }, true);
 })();

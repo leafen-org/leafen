@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -24,9 +23,9 @@ import (
 // those beside it, each account signed in there — what came since it last
 // asked (notices_fetch.go), the pages' and every other service's — a
 // messenger's direct message, a drive's share, an installed app's notice —
-// alike, every twenty seconds and as soon as a sign-in
-// changes, shows each as the system's notification and keeps the unread
-// count of them all on the app's icon. Its first ask of an account only
+// alike, shows each as the system's notification and keeps the unread
+// count of them all on the app's icon (notices_follow_desktop.go says when it
+// asks). Its first ask of an account only
 // learns where to start: what came before the app started stays in the
 // inbox. While the app can show them — the system lets it, and its last
 // notification went up — each ask names the app's mark for this computer on
@@ -55,6 +54,8 @@ type menuBarAccount struct {
 	// through is where the next ask goes on from; 0 before the first.
 	through int64
 	unread  int
+	// holds says its server holds an ask with nothing to say till it has something.
+	holds bool
 }
 
 // keptAccount is a sign-in as the window keeps it (authSessionStore.ts):
@@ -87,9 +88,8 @@ func keptAccounts(secret string) []keptAccount {
 func (n *DesktopNotices) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	application.Get().Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		n.startOnce.Do(func() {
-			n.showUnreadOnWindows()
 			watchComputerSleep()
-			go n.askFromMenuBar(ctx)
+			go newMenuBarFollows(n).run(ctx)
 		})
 	})
 	application.Get().Event.OnApplicationEvent(events.Common.SystemDidWake, func(*application.ApplicationEvent) {
@@ -103,82 +103,6 @@ func (n *DesktopNotices) ServiceStartup(ctx context.Context, _ application.Servi
 func (n *DesktopNotices) ServiceShutdown() error {
 	menuBarComputer.ends(computerEndTellWait)
 	return nil
-}
-
-func (n *DesktopNotices) askFromMenuBar(ctx context.Context) {
-	accounts := map[string]*menuBarAccount{}
-	ticker := time.NewTicker(menuBarNoticesEvery)
-	defer ticker.Stop()
-	shownUnread := -1
-	for {
-		// Not while the computer goes to sleep, nor as the app ends.
-		if menuBarComputer.startTurn() {
-			total := n.menuBarTurn(ctx, accounts)
-			menuBarComputer.endTurn()
-			if total != shownUnread {
-				if n.SetUnread(total) == nil {
-					shownUnread = total
-				}
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		case <-menuBarSignIns.changed:
-		}
-	}
-}
-
-// menuBarTurn asks every account at once and answers their unread count.
-func (n *DesktopNotices) menuBarTurn(ctx context.Context, accounts map[string]*menuBarAccount) int {
-	seen := map[string]bool{}
-	turn := []*menuBarAccount{}
-	for _, profile := range menuBarSignIns.profiles() {
-		for _, kept := range keptAccounts(menuBarSignIns.secret(profile)) {
-			key := profile + " " + kept.User.ID
-			if seen[key] || menuBarSignIns.quiet(profile, kept.User.ID) {
-				continue
-			}
-			seen[key] = true
-			account := accounts[key]
-			if account == nil {
-				account = &menuBarAccount{profile: profile, userID: kept.User.ID}
-				accounts[key] = account
-			}
-			// A new sign-in of the same account goes on from where the last
-			// ask got to, its workspaces read again.
-			if account.token != kept.Token {
-				account.token, account.workspacesAt, account.walk = kept.Token, time.Time{}, workspaceWalk{}
-			}
-			turn = append(turn, account)
-		}
-	}
-	for key := range accounts {
-		if !seen[key] {
-			delete(accounts, key)
-			menuBarComputer.gone(key)
-		}
-	}
-	showsHere := false
-	if len(turn) > 0 {
-		n.allowOnce()
-		showsHere = n.showsHere()
-	}
-	var wait sync.WaitGroup
-	for _, account := range turn {
-		wait.Add(1)
-		go func() {
-			defer wait.Done()
-			n.askAccount(ctx, account, showsHere)
-		}()
-	}
-	wait.Wait()
-	total := 0
-	for _, account := range turn {
-		total += account.unread
-	}
-	return total
 }
 
 // allowOnce asks the system once in the app's run to let it show
@@ -252,10 +176,10 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 		}
 	}
 	if len(account.workspaces) == 0 && !account.services {
-		account.unread = 0
+		account.unread, account.holds = 0, false
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, menuBarAskWait)
+	ctx, cancel := context.WithTimeout(ctx, menuBarAskWait+menuBarNoticesEvery)
 	defer cancel()
 	computer := ""
 	if showsHere {
@@ -266,16 +190,17 @@ func (n *DesktopNotices) askAccount(ctx context.Context, account *menuBarAccount
 	})
 	answer, err := fetchNotices(ctx, noticeWatch{
 		Profile: origin, Workspaces: account.workspaces, Through: account.through, Identity: identity, Computer: computer,
-		Services: account.services,
+		Services: account.services, Wait: menuBarNoticesEvery, Unread: account.unread,
 	}, account.token)
 	if err != nil {
-		if unreached := (*url.Error)(nil); !errors.As(err, &unreached) {
+		account.holds = false
+		if unreached := (*url.Error)(nil); ctx.Err() == nil && !errors.As(err, &unreached) {
 			tellServerGoesOn(ctx, account.profile, origin, identity)
 		}
 		return
 	}
 	starting := account.through == 0
-	account.through, account.unread = answer.Through, answer.UnreadCount
+	account.through, account.unread, account.holds = answer.Through, answer.UnreadCount, answer.Held
 	if starting {
 		return
 	}

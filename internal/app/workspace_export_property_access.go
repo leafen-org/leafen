@@ -3,6 +3,8 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"maps"
+	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -12,15 +14,25 @@ import (
 // An export holds what the person exporting may see under the databases'
 // property access rules (database_property_access.go): a property shown to
 // nobody in their place leaves its database, and a value they may not see —
-// or a formula or rollup reading one — is left out of each row. A view
-// filtering or sorting by such a property shows every row, as one the
-// query rules reject does (viewRows).
+// or a formula or rollup reading one — is left out of each row, and a
+// discussion on one out of its page's (comment_closed_values.go). A view
+// filtering, sorting or grouping by such a property shows no rows, as its
+// screen shows them none (viewRows): every row in its place told the file's
+// readers more than the view does.
 
-// applyPropertyAccess takes from the document what its principal may not see.
+// applyPropertyAccess takes from the document what its principal may not see:
+// of every database it holds a property or a row of, a single page's of a
+// database it holds nothing else of too. Rules that can't be read fail the
+// export, which then writes nothing.
 func (document *workspaceExportDocument) applyPropertyAccess(app core.App) error {
-	sources := make([]string, 0, len(document.DataSources))
-	for id := range document.DataSources {
-		sources = append(sources, id)
+	if err := document.withoutClosedComments(app); err != nil {
+		return err
+	}
+	sources := workspaceExportSortedKeys(document.Properties)
+	for _, source := range workspaceExportSortedKeys(document.Rows) {
+		if _, known := document.Properties[source]; !known {
+			sources = append(sources, source)
+		}
 	}
 	sort.Strings(sources)
 	reader, err := newDatabasePropertyAccessReader(app, document.Principal, sources)
@@ -74,6 +86,29 @@ func (document *workspaceExportDocument) applyPropertyAccess(app core.App) error
 	return nil
 }
 
+// withoutClosedComments takes from the document the discussions on values its
+// principal may not see.
+func (document *workspaceExportDocument) withoutClosedComments(app core.App) error {
+	sight := newDatabaseValueSight(app, document.Principal)
+	for pageID, comments := range document.Comments {
+		closed := map[string]bool{}
+		for _, comment := range comments {
+			body, _ := comment.Body.(map[string]any)
+			if propertyID := mapString(body, "propertyId"); propertyID != "" && comment.ParentID == "" {
+				shown, err := sight.shows(comment.RowID, propertyID)
+				if err != nil {
+					return err
+				}
+				closed[comment.ID] = !shown
+			}
+		}
+		document.Comments[pageID] = slices.DeleteFunc(comments, func(comment *workspaceExportDocComment) bool {
+			return closed[comment.ID] || closed[comment.ParentID]
+		})
+	}
+	return nil
+}
+
 // withoutHiddenRows takes from the document the unlinked items its
 // principal has no role in (database_row_unlinked_access.go), with their
 // pages' bodies and comments.
@@ -87,13 +122,17 @@ func (document *workspaceExportDocument) withoutHiddenRows(app core.App) error {
 	if err != nil || access == nil {
 		return err
 	}
+	for pageID, comments := range document.Comments {
+		document.Comments[pageID] = slices.DeleteFunc(comments, func(comment *workspaceExportDocComment) bool {
+			return access.hides(comment.RowID)
+		})
+	}
 	for source, rows := range document.Rows {
 		kept := rows[:0]
 		for _, row := range rows {
 			if access.hides(row.ID) {
 				delete(document.RowByID, row.ID)
 				delete(document.RowBlocks, row.ID)
-				delete(document.Comments, row.ID)
 				continue
 			}
 			kept = append(kept, row)
@@ -105,7 +144,8 @@ func (document *workspaceExportDocument) withoutHiddenRows(app core.App) error {
 
 // workspaceExportArchiveAccess filters a native archive's items the same
 // way, and leaves out every item of an unlinked item its principal has no
-// role in: the item, its page's body and document, and its comments.
+// role in: the item, its page's body and document, and its comments. A file
+// only what it leaves out names stays out with it (files).
 type workspaceExportArchiveAccess struct {
 	app       core.App
 	principal string
@@ -114,14 +154,32 @@ type workspaceExportArchiveAccess struct {
 	// was decided of each page or item seen.
 	rows   map[string]*databaseRowAccess
 	hidden map[string]bool
+	// settings tells the settings as the principal reads them (settings_as_shown.go).
+	settings *settingsSight
 	// closes is the principal's closer for the mentions the archive holds
 	// (workspace_export_archive_mentions.go).
 	closes func() searchMentionCloser
+	files  workspaceExportArchiveFiles
+}
+
+// workspaceExportArchiveFiles are the files the archive's items name, and
+// those named by what it leaves out, by ID.
+type workspaceExportArchiveFiles struct{ named, closed map[string]struct{} }
+
+// leavesOut is whether the archive holds neither the file nor its name: only
+// what its principal may not see names it.
+func (files workspaceExportArchiveFiles) leavesOut(fileID string) bool {
+	if _, closed := files.closed[fileID]; !closed {
+		return false
+	}
+	_, named := files.named[fileID]
+	return !named
 }
 
 func newWorkspaceExportArchiveAccess(app core.App, principal string) *workspaceExportArchiveAccess {
 	return &workspaceExportArchiveAccess{app: app, principal: principal, readers: map[string]*databasePropertyAccessReader{},
-		rows: map[string]*databaseRowAccess{}, hidden: map[string]bool{}, closes: readerCloser(app, principal)}
+		rows: map[string]*databaseRowAccess{}, hidden: map[string]bool{}, closes: readerCloser(app, principal),
+		files: workspaceExportArchiveFiles{named: map[string]struct{}{}, closed: map[string]struct{}{}}}
 }
 
 // rowHidden is whether the page or item is an unlinked item the principal
@@ -167,21 +225,43 @@ func (access *workspaceExportArchiveAccess) reader(dataSourceID string) (*databa
 }
 
 // keep is whether the archive keeps the item, taking from a row what the
-// principal may not see.
+// principal may not see, and noting the files that leaves unnamed.
 func (access *workspaceExportArchiveAccess) keep(item workspaceExportInventoryItem) (bool, error) {
+	kept, err := access.keeps(item)
+	if err == nil && !kept {
+		workspaceFileIDsNamed(item.Value, access.files.closed)
+	}
+	return kept, err
+}
+
+func (access *workspaceExportArchiveAccess) keeps(item workspaceExportInventoryItem) (bool, error) {
 	owner := ""
 	switch item.Kind {
 	case workspaceExportItemRow:
 		owner = mapString(item.Value, "id")
 	case workspaceExportItemRowPageBlock, workspaceExportItemRowBlockTrash:
 		owner = mapString(item.Value, "rowId")
-	case workspaceExportItemYgo, workspaceExportItemComment:
+	case workspaceExportItemYgo:
 		owner = mapString(item.Value, "pageId")
+	case workspaceExportItemComment:
+		// A database page's is kept on the page holding its database.
+		owner = mapString(item.Value, "targetId")
 	}
 	if hidden, err := access.rowHidden(owner); err != nil || hidden {
 		return false, err
 	}
-	if item.Kind != workspaceExportItemProperty && item.Kind != workspaceExportItemRow {
+	if item.Kind == workspaceExportItemComment {
+		// The export of a discussion on a value is of that value (comment_closed_values.go).
+		err := refuseClosedComment(access.app, access.principal, mapString(item.Value, "id"))
+		if errors.Is(err, errCommentNotFound) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	if shown, err := access.settingsAsShown(item); err != nil || !shown {
+		return false, err
+	}
+	if item.Kind != workspaceExportItemProperty && item.Kind != workspaceExportItemRow && item.Kind != workspaceExportItemTemplate {
 		return true, nil
 	}
 	source := mapString(item.Value, "dataSourceId")
@@ -196,13 +276,81 @@ func (access *workspaceExportArchiveAccess) keep(item workspaceExportInventoryIt
 		}
 		return reader.propertyShown(source, propertyID)
 	}
+	if item.Kind == workspaceExportItemTemplate {
+		return true, access.templateAsShown(reader, source, item.Value)
+	}
+	values, _ := item.Value["values"].(map[string]any)
+	before := maps.Clone(values)
 	if err := reader.redactRowItem(source, item.Value); err != nil {
 		return false, err
+	}
+	for propertyID, value := range before {
+		if _, shown := values[propertyID]; !shown {
+			workspaceFileIDsNamed(map[string]any{propertyID: value}, access.files.closed)
+		}
 	}
 	// The archive keeps a row's stored shape; what was hidden is just absent.
 	delete(item.Value, "hiddenValues")
 	delete(item.Value, "readOnlyValues")
 	return true, nil
+}
+
+// settingsAsShown puts the settings an item holds as the principal reads them
+// (settings_as_shown.go): a button goes without the steps closed to them, and
+// an automation that waits on such a property or has such a step, which
+// brought back would do something else, isn't kept.
+func (access *workspaceExportArchiveAccess) settingsAsShown(item workspaceExportInventoryItem) (bool, error) {
+	if access.settings == nil {
+		access.settings = newSettingsSight(access.app, access.principal)
+	}
+	source := mapString(item.Value, "dataSourceId")
+	switch item.Kind {
+	case workspaceExportItemBlock, workspaceExportItemRowPageBlock:
+		content, _ := item.Value["content"].(map[string]any)
+		return true, access.settings.withoutClosedSteps(content, buttonBlockStepsKey, "")
+	case workspaceExportItemProperty:
+		config, _ := item.Value["config"].(map[string]any)
+		if mapString(item.Value, "type") == graphValueTypeButton {
+			return true, access.settings.withoutClosedSteps(config, buttonPropertyStepsKey, source)
+		}
+		_, err := access.settings.propertyConfig(source, mapString(item.Value, "type"), config)
+		delete(config, formulaClosedReadsKey)
+		return true, err
+	case workspaceExportItemView:
+		err := access.settings.view(item.Value)
+		delete(item.Value, settingsUseClosedKey)
+		return true, err
+	case workspaceExportItemDatabaseAutomation:
+		if closed, err := access.settings.closed(item.Value["trigger"], source, unnamed); err != nil || closed {
+			return false, err
+		}
+		steps, _ := item.Value["actionDocument"].(map[string]any)
+		closed, err := access.settings.steps(steps, source)
+		return !closed, err
+	}
+	return true, nil
+}
+
+// templateAsShown takes from a database template the values it gives its new
+// pages in properties whose values the principal may not see.
+func (access *workspaceExportArchiveAccess) templateAsShown(reader *databasePropertyAccessReader, source string, template map[string]any) error {
+	given, _ := template["properties"].(map[string]any)
+	spans, _ := template["propertySpans"].(map[string]any)
+	for propertyID, value := range given {
+		if !reader.restricted(source, propertyID) {
+			continue
+		}
+		level, err := reader.level(source, propertyID, nil)
+		if err != nil {
+			return err
+		}
+		if !propertyAccessShowsValues(level) {
+			workspaceFileIDsNamed(map[string]any{propertyID: value}, access.files.closed)
+			delete(given, propertyID)
+			delete(spans, propertyID)
+		}
+	}
+	return nil
 }
 
 // hides is whether the row's value is one the principal may not see.

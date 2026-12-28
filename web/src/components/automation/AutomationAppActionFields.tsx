@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { NumberBox } from "../../../../shared-web/src/numberBox";
 import type { UsableApp, UsableAppInputField } from "@/appPlatformWire.generated";
 import { appText } from "@/components/admin/administratorAppsApi";
 import type { RunAppActionAutomationAction } from "@/lib/types";
@@ -62,9 +63,8 @@ export function AutomationAppActionFields({ action, apps, number, onChange }: {
           return (
             <label key={field.key} className={styles.fieldLabel}>
               <span aria-hidden="true">{label(field)}</span>
-              <input type="number" step={field.type === "integer" ? 1 : "any"} aria-label={label(field)}
-                data-automation-app-field={field.key} value={typeof value === "number" ? value : ""}
-                onChange={(event) => set(field.key, event.target.value === "" ? undefined : Number(event.target.value))} />
+              <NumberBox optional={!field.required} whole={field.type === "integer"} language={i18n.language} aria-label={label(field)}
+                data-automation-app-field={field.key} value={typeof value === "number" ? value : null} onNumber={(typed, text) => set(field.key, typed ?? (text.trim() ? NaN : undefined))} />
             </label>
           );
         }

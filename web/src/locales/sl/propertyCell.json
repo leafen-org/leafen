@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Dodaj datoteko ali sliko",
   "buttonExecutionFailed": "Dejanja gumba ni bilo mogoče izvesti",
+  "buttonExecutionPropertyClosed": "Ta gumb uporablja lastnost, ki je ne vidite ali ne morete spreminjati, zato se ni izvedel. Prosite osebo s polnim dostopom do zbirke podatkov, naj vam omogoči dostop do lastnosti.",
   "buttonExecutionRefused": "Ta lastnost gumba ima dejanje, ki ga ni mogoče izvesti. Preverite jo v možnosti »Uredi lastnost«.",
   "buttonExecutionTargetMissing": "Zbirka podatkov ali stran, na katero kaže dejanje te lastnosti gumba, ni na voljo. Znova jo izberite v možnosti »Uredi lastnost«.",
   "calendarWeekdays": {

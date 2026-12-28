@@ -10,6 +10,7 @@
   "editProperty": "แก้ไขพร็อพเพอร์ตี้",
   "verified": "ยืนยันแล้ว",
   "verifiedUntil": "ถึง {{date}}",
+  "verificationExpiredAgo": "หมดอายุ {{ago}}",
   "verifiedForTip": "ยืนยันโดย <name>{{name}}</name> มีผลตั้งแต่ {{start}} ถึง {{end}} ({{time}})",
   "verifiedOnTip": "ยืนยันโดย <name>{{name}}</name> เมื่อ {{date}}",
   "verificationFilterVerified": "ยืนยันแล้ว",

@@ -1,6 +1,5 @@
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { GraphProperty } from "@/contentGraph";
 import { ArrowsExpandHorizontal, Copy, EyeIcon, LockIcon, Pencil, Trash, WrapIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
 import { propertyAccessRestrictable, requestPropertyAccessDialog } from "@/lib/propertyAccess";
@@ -13,15 +12,15 @@ import { PhonePropertyTypeScreen } from "./PhonePropertyTypeScreen";
 import { PhoneButtonAutomationScreen } from "./PhoneButtonAutomationScreen";
 import phoneStyles from "./PhonePropertySettings.module.css";
 import { propertyTypeKept } from "./propertyTypeKept";
-import { usePropertyTypeChangeConfirm } from "./PropertyTypeChangeConfirm";
+import { usePropertyTypeChoice } from "./usePropertyTypeChoice";
 import { propertyTypeHasConfig } from "./PropertyTypeConfig";
 import { PropertyAppEditorChoice } from "./PropertyAppEditorChoice";
-import { configWithDescription, propertyDescription } from "./propertyDescription";
-import { duplicatedProperty, propertyAfterTypeChange } from "./propertyEditModel";
+import { duplicatedProperty } from "./propertyEditModel";
 import { localizedPropertyTypeLabel, propertyTypeLabel } from "./propertyTypes";
 import { canDuplicateProperty } from "./rowPropertiesModel";
 import { pageShowsStatusCheckbox, propertyAfterPageStatusDisplay } from "./rowPageStatusDisplay";
-import { TablePropertyMenuHead, type TablePropertyHeadChange } from "./TablePropertyMenuHead";
+import { TablePropertyMenuHead } from "./TablePropertyMenuHead";
+import { usePropertyHeadChange } from "./propertyHeadChange";
 import { StatusShowAsIcon } from "./TableStatusDisplay";
 import { PhoneSheetChoices } from "./PhoneSheetChoices";
 import {
@@ -30,6 +29,7 @@ import {
 import { DatabaseTaskRolePropertiesContext } from "./untitledRowName";
 import { SheetGuideGroup } from "@/components/GuideHelp";
 import { propertyGuidePlace } from "@/lib/guideSections";
+import { deletedWithVerification } from "@/lib/databaseDeletedProperties";
 
 /**
  * A property's settings on a phone: its icon, name and "i" in a white group of
@@ -44,7 +44,7 @@ import { propertyGuidePlace } from "@/lib/guideSections";
  * The desktop's settings are DatabasePropertyEditScreen; this takes its props.
  */
 export function DatabasePropertyPhoneEditScreen({
-  property, properties, view, dataSourceId, writable, manageAccess = false, typeSettings, popover = false, onUpdate, onUpdateView, onDuplicate,
+  property, properties, view, dataSourceId, writable, manageAccess = false, typeSettings, popover = false, relationCreation, onUpdate, onUpdateView, onDuplicate,
   onDelete,
 }: Parameters<typeof DatabasePropertyEditScreen>[0]) {
   const { t } = useTranslation(["tableView", "databaseView"]);
@@ -53,27 +53,12 @@ export function DatabasePropertyPhoneEditScreen({
   const [sheet, setSheet] = useState<"type" | "statusDisplay" | "automation" | null>(null);
   const live = useRef(properties);
   live.current = properties;
-  const { confirmPropertyTypeChange, typeChangeConfirmDialog } = usePropertyTypeChangeConfirm();
+  const { chooseType, windows: typeWindows } = usePropertyTypeChoice({ property, dataSourceId, relationCreation, onUpdate });
   const presentation = { ...property, databaseId: property.dataSourceId, position: 0, config: property.config as PropertyConfig } as DbProperty;
   const fixedType = property.type === "title";
   const taskRole = useContext(DatabaseTaskRolePropertiesContext).has(property.id);
   const typeLocked = taskRole || propertyTypeKept(property);
-  // The name and description go in one change, so neither undoes the other.
-  const sent = useRef({ name: property.name, description: propertyDescription(property) });
-  function changeHead(change: TablePropertyHeadChange) {
-    let next: GraphProperty = property;
-    const name = change.name?.trim();
-    if (name && name !== property.name && name !== sent.current.name) {
-      sent.current.name = name;
-      next = { ...next, name };
-    }
-    const description = change.description?.trim();
-    if (description !== undefined && description !== propertyDescription(property) && description !== sent.current.description) {
-      sent.current.description = description;
-      next = { ...next, config: configWithDescription(next.config, description) };
-    }
-    if (next !== property) onUpdate(next);
-  }
+  const changeHead = usePropertyHeadChange(property, onUpdate);
   // A title's "유형" shows too, grey with a lock.
   const typeRows = property.config.rollupLocked !== true;
   const typeFixed = fixedType || typeLocked;
@@ -105,11 +90,8 @@ export function DatabasePropertyPhoneEditScreen({
   if (sheet === "type") return (
     <div data-property-edit={property.id} data-phone-property-edit="">
       <PhonePropertyTypeScreen property={property} onBack={() => setSheet(null)}
-        onChoose={(type) => confirmPropertyTypeChange(presentation, type, () => {
-          onUpdate(propertyAfterTypeChange(property, type, dataSourceId));
-          setSheet(null);
-        })} />
-      {typeChangeConfirmDialog}
+        onChoose={(type) => chooseType(type, null, () => setSheet(null))} />
+      {typeWindows}
     </div>
   );
   return (
@@ -144,7 +126,8 @@ export function DatabasePropertyPhoneEditScreen({
             { more: true, value: statusCheckbox ? t("statusShowAsCheckbox") : t("statusShowAsSelect") }) : null}
           {duplicate ? row("duplicate", <Copy size="regular" />, t("duplicateProperty"),
             () => onDuplicate?.(duplicatedProperty(property, properties, t))) : null}
-          {onDelete && !fixedType && !taskRole ? row("delete", <Trash size="regular" />, t("deleteProperty"), () => onDelete(property.id)) : null}
+          {onDelete && !fixedType && !taskRole ? row("delete", <Trash size="regular" />, t("deleteProperty"), () => onDelete(property.id),
+            { disabled: !writable || deletedWithVerification(property.id, properties) }) : null}
           {onDelete && taskRole ? row("delete", <LockIcon size="regular" />, t("deleteProperty"), () => {}, { disabled: true }) : null}
         </PhoneSheetGroup>
       ) : null}
@@ -161,7 +144,7 @@ export function DatabasePropertyPhoneEditScreen({
             else onUpdate(propertyAfterPageStatusDisplay(property, key === "checkbox", properties));
           }} />
       ) : null}
-      {typeChangeConfirmDialog}
+      {typeWindows}
     </div>
   );
 }

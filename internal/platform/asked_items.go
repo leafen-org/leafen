@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -119,6 +120,9 @@ func (from askedFrom) guestReaches() []askedItem {
 			items = append(items, each)
 		}
 	}
+	if hooks := by[reachesHooks]; hooks != nil && len(from.network().Hooks) > 0 {
+		items = append(items, askedItem{Key: reachesHooks, Name: worded{"the webhooks people add", "사람들이 추가한 웹훅"}.in(from.language), of: hooks})
+	}
 	return items
 }
 
@@ -228,9 +232,12 @@ var readsWords = map[string]worded{"pages": {"pages", "페이지"}, "messenger":
 func (manifest Manifest) readsOf() []string {
 	reads := []string{}
 	for _, service := range sortedKeys(manifest.Uses.Services) {
-		reads = append(reads, string(service))
+		// An invitation goes in the person's name, and reads nothing.
+		if service != account.AppInvitations {
+			reads = append(reads, string(service))
+		}
 	}
-	for name, holds := range map[string]bool{readsUnits: manifest.Units != "", readsTables: len(manifest.Tables)+len(manifest.Events) > 0, readsApps: len(manifest.Uses.Apps) > 0} {
+	for name, holds := range map[string]bool{readsUnits: manifest.Units != "", readsTables: manifest.keepsPlaces(), readsApps: len(manifest.Uses.Apps) > 0} {
 		if holds {
 			reads = append(reads, name)
 		}
@@ -242,10 +249,17 @@ func (manifest Manifest) readsOf() []string {
 	return reads
 }
 
+// heard are the changes the app hears of: those of its own places, or with
+// follows those of the databases its people chose (perPerson).
+func (from askedFrom) heard(follows bool) []askedItem {
+	events := slices.DeleteFunc(slices.Clone(from.Events), func(each eventPart) bool { return each.PerPerson != follows })
+	return itemsOf(events, func(each eventPart) askedItem { return askedItem{Key: each.Key, Name: each.Key, of: each} })
+}
+
 // carried is what an app reads of Leafen's, where it has a way out to send it by.
 func (from askedFrom) carried() []askedItem {
 	network := from.network()
-	if !from.keepsWebRTC() && !network.Web && network.Mail == nil && network.Outside.IsZero() &&
+	if !from.keepsWebRTC() && !network.Web && network.Mail == nil && network.Outside.IsZero() && len(network.Hooks) == 0 &&
 		len(network.Relay)+len(network.Sockets)+len(network.Direct)+len(from.Endpoints)+len(from.through()) == 0 {
 		return nil
 	}
@@ -315,13 +329,26 @@ func (from askedFrom) credentials(keys []string) []string {
 
 // relays are the addresses its worker reaches through Leafen.
 func (from askedFrom) relays() []askedItem {
-	return itemsOf(from.network().Relay, func(entry relayEntry) askedItem {
+	named := slices.DeleteFunc(slices.Clone(from.network().Relay), from.isList) // told by a line of their own (lists)
+	return itemsOf(named, func(entry relayEntry) askedItem {
 		item := askedItem{Key: entry.URL, Name: entry.URL, Private: entry.PrivateNetwork, Secrets: entry.Secrets,
 			Carries: append(from.credentials(entry.Credentials), entry.OAuth...), of: entry}
 		if key, named := outbound.SettingName(entry.URL); named {
 			item.Over, item.Setting, item.of = "https", oneLine(nameIn(from.setting(key).Name, from.language)), []any{entry, from.setting(key)}
 		}
 		return item
+	})
+}
+
+// lists are the lists of addresses the administrator keeps for it, with what
+// they may let it do at each address there.
+func (from askedFrom) lists() []askedItem {
+	kept := slices.DeleteFunc(slices.Clone(from.network().Relay), func(entry relayEntry) bool { return !from.isList(entry) })
+	return itemsOf(kept, func(entry relayEntry) askedItem {
+		key, _ := outbound.SettingName(entry.URL)
+		setting := from.setting(key)
+		return askedItem{Key: key, Name: oneLine(nameIn(setting.Name, from.language)), theirs: true, of: setting,
+			May: slices.DeleteFunc(slices.Clone(outbound.Mays), func(may string) bool { return !slices.Contains(setting.Allow, may) })}
 	})
 }
 
@@ -332,8 +359,46 @@ func (from askedFrom) logins() []askedItem {
 		if at, err := url.Parse(provider.AuthorizeURL); err == nil {
 			item.Host = at.Host
 		}
+		if at, err := url.Parse(provider.TokenURL); err == nil && at.Host != item.Host {
+			item.Trades = at.Host
+		}
 		return item
 	})
+}
+
+// carriedLogins are those that go by a registration the app carries, which
+// the administrator has nothing to give for.
+func (from askedFrom) carriedLogins() []askedItem {
+	items := []askedItem{}
+	for _, provider := range from.network().OAuth {
+		if provider.Client == nil {
+			continue
+		}
+		item := askedItem{Key: provider.Key, Name: provider.Key, Client: provider.Client.ID, Same: from.sameClient(provider.Client.ID), of: provider.Client}
+		if at, err := url.Parse(provider.AuthorizeURL); err == nil {
+			item.Host = at.Host
+		}
+		if at, err := url.Parse(provider.TokenURL); err == nil {
+			item.Trades = at.Host
+		}
+		items = append(items, item)
+	}
+	return items
+}
+
+// sameClient names the other apps installed whose logins carry a registration:
+// its service says one name for them all, and nothing proves whose it is.
+func (from askedFrom) sameClient(id string) []string {
+	names := []string{}
+	if from.service == nil {
+		return names
+	}
+	for _, app := range from.service.installedApps() {
+		if app.manifest.ID != from.ID && slices.ContainsFunc(partOf(app.whole.Network).OAuth, func(each outbound.Provider) bool { return each.Client != nil && each.Client.ID == id }) {
+			names = append(names, oneLine(app.manifest.NameIn(from.language)))
+		}
+	}
+	return names
 }
 
 // endpoints are where programs outside Leafen reach it, or those of them that answer anyone once opened.

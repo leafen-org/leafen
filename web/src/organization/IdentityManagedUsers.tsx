@@ -23,6 +23,7 @@ import type { OrganizationManagedUsersProps } from "@/lib/organizationModule";
 import { ArrowUpRightIcon } from "@/icons/leafen";
 import { useServerSignInReach } from "./IdentityServerSignIn";
 import { listed as inList, noted } from "@/lib/sentenceGap";
+import { useRuntimeConfig } from "@/lib/useRuntimeConfig";
 
 /**
  * The Identity item's "사용자 관리", for the managed users: it applies to
@@ -42,6 +43,8 @@ import { listed as inList, noted } from "@/lib/sentenceGap";
  */
 export function IdentityManagedUsers({ session, organizationId, place = "identity", account, openOnServer }: OrganizationManagedUsersProps) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  // Only where the server sends mail does it say that a password reset is told of by mail.
+  const mailed = { context: useRuntimeConfig()?.emailRecoveryAvailable === false ? "noMail" : undefined };
   const onServer = place === "server";
   // The managed people are the server's: in "신원", one who keeps none of
   // its SSO connections reads that its administrators keep them.
@@ -277,7 +280,7 @@ export function IdentityManagedUsers({ session, organizationId, place = "identit
           <div key={kind} className={settingsStyles.securityRow}>
             <div className={settingsStyles.securityInstruction}>
               <strong>{t(title)}</strong>
-              <span>{t(description)}</span>
+              <span>{t(description, mailed)}</span>
             </div>
             {confirmingAll === kind ? (
               <span className={table.actions}>

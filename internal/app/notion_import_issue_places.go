@@ -24,6 +24,10 @@ import (
 // all are counted.
 const notionImportNotWholePagesShown = 3
 
+// notionImportNotGivenShown is how many they name of what Notion didn't give
+// the connection, which the person goes through before closing Notion.
+const notionImportNotGivenShown = 10
+
 // notionImportIssuePlaces are an item's places — each a page its problems
 // were on, what they were about there and how many (a list by page's
 // storedNotionImportBlockIssue) — the first of them, and how many in all.
@@ -97,7 +101,7 @@ var (
 // with no page to link: its row page is about to go.
 func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown int) ([]storedNotionImportBlockIssue, error) {
 	params := dbx.Params{
-		"jobId": jobID, "migrationId": migrationID, "shown": shown, "outside": notionImportIssueLinkedSourceOutside,
+		"jobId": jobID, "migrationId": migrationID, "shown": shown, "notGivenShown": max(shown, notionImportNotGivenShown), "outside": notionImportIssueLinkedSourceOutside,
 		"propertyParent": notionImportPropertyIssueParentKind, "viewParent": notionImportViewIssueParentKind,
 		"file": notionMigrationFileIssueKind, "template": notionMigrationLedgerTemplate,
 		"templateName": `$."` + notionImportRowTemplateKey + `".value.name`, "databaseHolder": notionDatabaseRootPageSourceID(""),
@@ -111,19 +115,19 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 	}
 	placed := `
 		WITH RECURSIVE [[issue]] AS (
-			SELECT [[sequence]], [[parent_kind]] AS [[issue_kind]], [[parent_source_id]] AS [[ancestor_id]],
+			SELECT [[sequence]], [[source_id]] AS [[issue_id]], [[parent_kind]] AS [[issue_kind]], [[parent_source_id]] AS [[ancestor_id]],
 				[[parent_kind]] AS [[ancestor_kind]], COALESCE([[title]], '') AS [[subject]], COALESCE([[text]], '') AS [[reason]]
 			FROM {{leafen_notion_import_sources}}
 			WHERE [[job_id]]={:jobId} AND [[kind]]='issue'
 			UNION
-			SELECT [[issue]].[[sequence]], [[issue]].[[issue_kind]], [[parent]].[[parent_source_id]], [[parent]].[[parent_kind]],
+			SELECT [[issue]].[[sequence]], [[issue]].[[issue_id]], [[issue]].[[issue_kind]], [[parent]].[[parent_source_id]], [[parent]].[[parent_kind]],
 				[[issue]].[[subject]], [[issue]].[[reason]]
 			FROM [[issue]]
 			JOIN {{leafen_notion_import_sources}} AS [[parent]]
 				ON [[parent]].[[job_id]]={:jobId} AND [[parent]].[[source_id]]=[[issue]].[[ancestor_id]]
 			WHERE ` + notionImportIssueWalkOnSQL + `
 		), [[problem]] AS (
-			SELECT [[issue_kind]], [[reason]], [[subject]], [[ancestor_id]] AS [[page_source_id]]
+			SELECT [[issue_id]], [[issue_kind]], [[reason]], [[subject]], [[ancestor_id]] AS [[page_source_id]]
 			FROM [[issue]] WHERE ` + notionImportIssueOnPageSQL + `
 		), [[placed]] AS (
 			SELECT [[problem]].*, COALESCE([[mapping]].[[native_id]], '') AS [[page_id]], COALESCE([[page]].[[title]], '') AS [[page_title]]
@@ -137,18 +141,20 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 	if settled {
 		placed = `
 		WITH [[placed]] AS (
-			SELECT [[kind]] AS [[issue_kind]], [[reason]], [[subject]], [[page_source_id]], [[page_id]], [[page_title]]
+			SELECT [[issue_id]], [[kind]] AS [[issue_kind]], [[reason]], [[subject]], [[page_source_id]], [[page_id]], [[page_title]]
 			FROM {{leafen_notion_migration_issues}} WHERE [[migration_id]]={:migrationId} AND [[kind]] <> {:file}
 		)`
 	}
 	rows := []storedNotionImportBlockIssue{}
-	err := app.DB().NewQuery(placed + `, [[counted]] AS (
-			SELECT CASE [[issue_kind]] WHEN {:propertyParent} THEN 'property' WHEN {:viewParent} THEN 'view' ELSE 'block' END AS [[item_kind]],
-				[[reason]], CASE [[reason]] WHEN {:outside} THEN [[subject]] ELSE '' END AS [[source]],
+	// Each thing Notion didn't give is a place of its own, with its address.
+	err := app.DB().NewQuery(placed + `, [[kinds]] AS (
+			SELECT [[placed]].*, ` + notionImportNotWholeKindSQL(app, migrationID) + ` AS [[item_kind]] FROM [[placed]]
+		), [[counted]] AS (
+			SELECT [[item_kind]], [[reason]], CASE [[reason]] WHEN {:outside} THEN [[subject]] ELSE '' END AS [[source]],
 				[[page_source_id]], MAX([[page_id]]) AS [[page_id]], MAX([[page_title]]) AS [[page_title]], [[subject]],
-				COUNT(*) AS [[issue_count]]
-			FROM [[placed]]
-			GROUP BY 1, 2, 3, [[page_source_id]], [[subject]]
+				CASE [[item_kind]] WHEN 'not_given' THEN [[issue_id]] ELSE '' END AS [[object]], COUNT(*) AS [[issue_count]]
+			FROM [[kinds]]
+			GROUP BY 1, 2, 3, [[page_source_id]], [[subject]], [[object]]
 		), [[templated]] AS (
 			SELECT [[counted]].*, [[template]].[[id]] AS [[template_id]], [[template]].[[name]] AS [[template_name]],
 				CASE WHEN json_valid([[staged]].[[text]]) THEN json_extract([[staged]].[[text]], {:templateName}) END AS [[staged_template]]
@@ -167,20 +173,20 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 					THEN COALESCE(NULLIF([[leafen_page]].[[title]], ''), [[templated]].[[page_title]])
 					ELSE COALESCE([[template_name]], [[staged_template]], '') END AS [[page_title]],
 				[[template_id]] IS NOT NULL OR [[staged_template]] IS NOT NULL AS [[in_template]],
-				[[templated]].[[subject]], [[templated]].[[issue_count]]
+				[[templated]].[[subject]], [[templated]].[[object]], [[templated]].[[issue_count]]
 			FROM [[templated]]
 			LEFT JOIN {{leafen_pages}} AS [[leafen_page]] ON [[leafen_page]].[[id]]=[[templated]].[[page_id]]
 		), [[ranked]] AS (
 			SELECT [[titled]].*,
 				ROW_NUMBER() OVER (PARTITION BY [[item_kind]], [[reason]], [[source]]
-					ORDER BY [[issue_count]] DESC, [[page_title]], [[page_source_id]], [[subject]]) AS [[place]],
+					ORDER BY [[issue_count]] DESC, [[page_title]], [[page_source_id]], [[subject]], [[object]]) AS [[place]],
 				COUNT(*) OVER (PARTITION BY [[item_kind]], [[reason]], [[source]]) AS [[places]]
 			FROM [[titled]]
 		)
 		SELECT [[item_kind]], [[reason]], [[page_id]], [[page_title]], [[in_template]],
 			CASE WHEN ` + notionImportIssueOnItselfSQL + ` THEN '' ELSE [[subject]] END AS [[block_type]],
-			` + notionImportIssueOnItselfSQL + ` AS [[on_itself]], [[issue_count]], [[places]]
-		FROM [[ranked]] WHERE [[place]] <= {:shown}
+			` + notionImportIssueOnItselfSQL + ` AS [[on_itself]], [[issue_count]], [[places]], [[object]], [[page_source_id]]
+		FROM [[ranked]] WHERE [[place]] <= CASE [[item_kind]] WHEN 'not_given' THEN {:notGivenShown} ELSE {:shown} END
 		ORDER BY [[item_kind]], [[reason]], [[source]], [[place]]
 	`).Bind(params).All(&rows)
 	// What the tally leaves to another list has no places here either, so
@@ -236,6 +242,7 @@ func notionImportNotWholeWithPages(app core.App, readerID, jobID, migrationID st
 				PageID: place.PageID, PageTitle: place.PageTitle, PageKind: kind.Kind, ViewBlock: kind.ViewBlock,
 				SourceTitles: kind.SourceTitles, Template: place.InTemplate,
 				Subject: notionImportIssueSubject(*item, place.BlockType), Count: place.Count,
+				Address: place.notionImportNotGivenAddress(),
 			})
 		}
 	}
@@ -254,6 +261,8 @@ func notionImportIssueSubject(item notionImportNotWhole, subject string) string 
 	}
 	name := strings.TrimSpace(subject)
 	switch notionImportNotWholeUnitOf(item) {
+	case "synced_block", "page_link":
+		return ""
 	case "database", "data_source", "linked_database":
 		if name == notionUnnamedLinkedDatabaseTitle || item.Reason == notionImportIssueLinkedSourceOutside {
 			return ""
@@ -289,6 +298,9 @@ func notionImportIssueWhat(language string, text map[string]string, item notionI
 		return notionMigrationReportSubject(text, storedNotionImportBlockIssue{BlockType: subject, Reason: item.Reason})
 	}
 	if subject = notionImportIssueSubject(item, subject); subject != "" {
+		if item.Reason == notionImportIssuePageNotGiven {
+			return notionImportNotGivenMentioned(text, subject)
+		}
 		return subject
 	}
 	words := notionImportIssueWhatWords[language]

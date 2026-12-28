@@ -66,6 +66,14 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return koreanNoticeSubject(actor) + " 회원님을 " + quotedEmailWorkspaceName(language, subject.Name) + "에 추가했습니다"
 	case has(workspaceMemberAddedActivityPrefix):
 		return actor + " added you to " + quotedEmailWorkspaceName(language, subject.Name)
+	case has(messengerGroupedActivityPrefix) && ko:
+		return "회원님이 메신저의 " + quotedEmailWorkspaceName(language, subject.Name) + "에 추가되었습니다"
+	case has(messengerAddedActivityPrefix) && ko:
+		return koreanNoticeSubject(actor) + " 회원님을 메신저의 " + quotedEmailWorkspaceName(language, subject.Name) + "에 추가했습니다"
+	case has(messengerGroupedActivityPrefix):
+		return "You were added to " + quotedEmailWorkspaceName(language, subject.Name) + " in Messenger"
+	case has(messengerAddedActivityPrefix):
+		return actor + " added you to " + quotedEmailWorkspaceName(language, subject.Name) + " in Messenger"
 	case has(pagePermissionNoticePrefix) && ko:
 		return koreanNoticeSubject(actor) + " " + title + "의 권한을 바꿨습니다"
 	case has(pagePermissionNoticePrefix):
@@ -106,6 +114,15 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return title + "이(가) 예정한 일을 이 서버가 맡을지 정해 주세요"
 	case has("app-later-held:"):
 		return "Choose whether this server runs what " + title + " had planned"
+	// The day's mail of one app, or, naming none, of them all.
+	case has("app-mail-low:") && subject.Name != "" && ko:
+		return title + "이(가) 하루에 보낼 수 있는 메일의 80% 이상을 보냈습니다"
+	case has("app-mail-low:") && subject.Name != "":
+		return title + " has sent 80% or more of its mails for the day"
+	case has("app-mail-low:") && ko:
+		return "앱들이 하루에 보낼 수 있는 메일의 80% 이상을 보냈습니다"
+	case has("app-mail-low:"):
+		return "Apps have sent 80% or more of the day’s mails"
 	case has(appGuestsAskedActivityPrefix) && ko:
 		return koreanNoticeSubject(actor) + " " + title + " 앱의 초대 링크를 허용해 달라고 요청했습니다"
 	case has(appGuestsAskedActivityPrefix):
@@ -292,6 +309,10 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return "전환할 때 오지 않은 데이터가 있습니다: " + plain + "개"
 	case has(takeoverWithoutActivityPrefix):
 		return "Data that didn’t come when this server took over: " + plain
+	case has(takeoverUntoldActivityPrefix) && ko:
+		return "옛 주 서버(" + plain + ")가 마지막 변경을 다 보냈는지 알 수 없습니다"
+	case has(takeoverUntoldActivityPrefix):
+		return "Whether the old primary (" + plain + ") had sent its last changes isn’t known"
 	case has(standbyHeldActivityPrefix) && ko:
 		return "주 서버 " + plain + "가 응답하지 않지만 예비 서버가 전환하지 않았습니다"
 	case has(standbyHeldActivityPrefix):
@@ -312,6 +333,10 @@ func systemNoticeHeadline(language, activityKey string, subject systemNoticeSubj
 		return "파일을 두는 서버 디스크가 거의 가득 찼습니다(남은 공간 " + plain + ") — 공간이 생길 때까지 파일 업로드를 멈춥니다"
 	case has("server-files-disk:"):
 		return "The disk the server keeps files on is almost full, with " + plain + " left: file uploads are paused until space is freed"
+	case has(accountsUnplacedActivityPrefix) && ko:
+		return "조직 사람인지 확인할 계정이 " + plain + "개 있습니다 — 서버 관리 → 사용자에서 선택하세요"
+	case has(accountsUnplacedActivityPrefix):
+		return "Accounts to confirm as in the organization or outside: " + plain + ". Choose in Server admin → Users"
 	case has(undoHeldActivityPrefix) && ko:
 		return title + " 이동의 되돌리기가 하루 넘게 막혀 있습니다 — 서버 관리 → 백업에서 계속 기다릴지, 갈라진 채 놓을지 선택하세요"
 	case has(undoHeldActivityPrefix):
@@ -349,6 +374,10 @@ func systemNoticeLine(language, activityKey, preview string) string {
 		return "옛 주 서버에만 있을 수 있습니다. 그 서버의 데이터 폴더를 지우지 말고, 서버 관리 → 복원 및 옮기기에서 무엇인지 보세요."
 	case strings.HasPrefix(activityKey, takeoverWithoutActivityPrefix):
 		return "It may be only on the old primary. Don’t delete that server’s data folder, and see what it is in Server admin → Restore and move."
+	case strings.HasPrefix(activityKey, takeoverUntoldActivityPrefix) && ko:
+		return "이전 버전이라 말해 주지 않습니다. 서버 관리 → 복원 및 옮기기에서 서비스마다 언제의 변경까지 왔는지 보세요. 빠진 것이 있으면 옛 주 서버의 데이터 폴더에 있으니 지우지 마세요."
+	case strings.HasPrefix(activityKey, takeoverUntoldActivityPrefix):
+		return "Its earlier version doesn’t say. See in Server admin → Restore and move how far each service goes. Anything missing is in the old primary’s data folder: don’t delete it."
 	case strings.HasPrefix(activityKey, standbyHeldActivityPrefix) && ko:
 		return "아직 다 받지 못한 것이 있습니다. 서버 관리 → 예비 서버에서 무엇이 없는지 보고, 있는 것만으로 전환할지 선택하세요."
 	case strings.HasPrefix(activityKey, standbyHeldActivityPrefix):
@@ -357,6 +386,10 @@ func systemNoticeLine(language, activityKey, preview string) string {
 		return "복제본으로 복원하면 이 파일만 빠집니다. 가진 사람이 있으면 다시 업로드하세요."
 	case strings.HasPrefix(activityKey, replicaLostActivityPrefix):
 		return "A restore from the replica leaves these out. If someone has them, upload them again."
+	case strings.HasPrefix(activityKey, accountsUnplacedActivityPrefix) && ko:
+		return "페이지를 공유받았거나 조직 밖 사람이 멤버로 넣어서, 조직 사람인지 분명하지 않은 계정입니다."
+	case strings.HasPrefix(activityKey, accountsUnplacedActivityPrefix):
+		return "A page was shared with these accounts, or someone outside the organization made them members, so it isn’t clear whether they’re in it."
 	case strings.HasPrefix(activityKey, startAddressUnreachedActivityPrefix):
 		return startAddressUnreachedLine(ko, preview == setupPlatformRailway)
 	// The apps that take most of a disk almost full (largestAppsLine).
@@ -377,6 +410,11 @@ func systemNoticeLine(language, activityKey, preview string) string {
 		return "멈춰 둔 일 " + preview + "개"
 	case strings.HasPrefix(activityKey, "app-later-held:"):
 		return "On hold: " + preview
+	case strings.HasPrefix(activityKey, "app-mail-low:") && preview != "":
+		if ko {
+			return "하루 수가 다 차서 보내지 못한 메일: " + preview + "통"
+		}
+		return "Not sent, as the day’s number is reached: " + preview
 	case strings.HasPrefix(activityKey, "app-manage-address:") && preview != "":
 		if ko {
 			return "넣어 둔 비밀이나 계정이 지워졌습니다. 다시 넣어야 앱이 연결합니다."

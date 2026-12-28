@@ -210,6 +210,9 @@ func keepDefaultTeamspaceMembers(
 			"workspaceId": authority.Workspace.WorkspaceID, "teamspaceId": teamspaceID,
 			"actorId": authority.Workspace.PrincipalID, "now": now,
 		}).Execute()
+		if err == nil {
+			err = settleMetJoinRequests(app, teamspaceID, authority.Workspace.PrincipalID, now)
+		}
 		if err != nil {
 			return err
 		}

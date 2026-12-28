@@ -57,7 +57,7 @@
     "appPlaces": {
       "viewOnly": "{{name}} · leesalleen",
       "shared": "Gedeelde data",
-      "kept": "Data wat die app hou",
+      "kept": "Data wat die inprop bewaar",
       "mine": "{{name}} · my data"
     },
     "wikiNames": {
@@ -165,6 +165,8 @@
     "retry": "Probeer weer",
     "openLink": "Die inprop wil {{host}} oopmaak, 'n webwerf buite Leafen. Maak dit oop?",
     "openLinkAction": "Maak oop",
+    "openSignIn": "Die inprop wil ’n aanmeldvenster oopmaak om ’n rekening te koppel. Maak dit oop?",
+    "openTab": "Die inprop wil ’n bladsy in ’n nuwe oortjie oopmaak. Maak dit oop?",
     "by": "Deur {{developer}}",
     "openWorkspace": "Maak die inprop se werkruimte oop",
     "more": "Meer",

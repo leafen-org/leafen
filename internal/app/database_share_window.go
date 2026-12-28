@@ -37,6 +37,10 @@ func readPublicMutationStateOrDatabase(event *core.RequestEvent) error {
 // mutatePublicVisibilityOrDatabase changes a page's sharing, or its
 // database's when the window asks for one.
 func mutatePublicVisibilityOrDatabase(event *core.RequestEvent) error {
+	// Read twice, into the change and into which of a site's fields it sent (withPublicSiteFieldsSent).
+	if err := rereadableRequestBody(event); err != nil {
+		return publicMutationRouteError(event, bodyRefusal(errPublicMutationInvalid, "sharing change", err), "mutation-input")
+	}
 	if containerID := strings.TrimSpace(event.Request.URL.Query().Get("database")); containerID != "" {
 		return mutateDatabaseShare(event, containerID)
 	}
@@ -195,10 +199,14 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 		return publicMutationRouteError(event, err, "mutation-input")
 	}
 	input.Role = role
+	ctx, err := withPublicSiteFieldsSent(withServerPersonShared(event, user.Id, input), event, input)
+	if err != nil {
+		return publicMutationRouteError(event, err, "mutation-input")
+	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	now := time.Now().UTC()
 	var authorization pageAuthorization
-	err := event.App.RunInTransaction(func(txApp core.App) error {
+	change := func(txApp core.App) error {
 		app := withAccessMemo(txApp)
 		var err error
 		authorization, err = authorizeInlineDatabase(app, user.Id, pageID, containerID, pageAccessRoleFullAccess)
@@ -213,8 +221,17 @@ func mutateDatabaseShare(event *core.RequestEvent, containerID string) error {
 		if held != input.ExpectedRevision {
 			return errPublicMutationRevisionConflict
 		}
-		return applyDatabaseShare(event.Request.Context(), app, authorization, containerID, input, now)
-	})
+		return applyDatabaseShare(ctx, app, authorization, containerID, input, now)
+	}
+	// A key's call, an agent's or an app's, asks its person first, as one that
+	// changes a page's sharing does (user_key_acting_ask.go).
+	if err := rehearseBeforeAsking(event, change); err != nil {
+		return publicMutationRouteError(event, err, "mutation")
+	}
+	if asked, err := askBeforeActing(event); asked {
+		return err
+	}
+	err = event.App.RunInTransaction(change)
 	if err != nil {
 		return publicMutationRouteError(event, err, "mutation")
 	}
@@ -259,7 +276,7 @@ func applyDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 	}
 	switch input.Action {
 	case publicMutationActionPublishSite, publicMutationActionUnpublishSite:
-		return applyDatabasePublish(app, authorization, containerID, input, now)
+		return applyDatabasePublish(ctx, app, authorization, containerID, input, now)
 	case publicMutationActionGrantPermission:
 		switch {
 		case shareRoleRank(role) == 0:
@@ -273,42 +290,56 @@ func applyDatabaseShare(ctx context.Context, app core.App, authorization pageAut
 		if shareRoleRank(role) == 0 {
 			return errDatabaseShareRole
 		}
-		if err := enforceDatabaseShareUpdate(app, authorization, containerID, input.PermissionID); err != nil {
+		held, err := loadDatabaseShareHeld(app, authorization, containerID, input.PermissionID)
+		if err != nil {
+			return err
+		}
+		if err := enforcePublicMutationDLP(app, authorization, held, dlpOutboundExternalSharing); err != nil {
 			return err
 		}
 		result, err := app.DB().NewQuery(`UPDATE {{leafen_database_shares}} SET [[role]]={:role},[[updated_at]]=MAX([[created_at]],{:now})
 			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
-		return databaseShareChanged(result, err)
+		if err := databaseShareChanged(result, err); err != nil {
+			return err
+		}
+		return settleDatabasePersonShares(app, authorization, containerID, held, role, now)
 	case publicMutationActionRemovePermission:
+		held, err := loadDatabaseShareHeld(app, authorization, containerID, input.PermissionID)
+		if err != nil {
+			return err
+		}
 		result, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_shares}}
 			WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(params).Execute()
-		return databaseShareChanged(result, err)
+		if err := databaseShareChanged(result, err); err != nil {
+			return err
+		}
+		return settleDatabasePersonShares(app, authorization, containerID, held, "", now)
 	default:
 		return publicMutationRefused("a database's own sharing gives, changes or takes away a share, or publishes it")
 	}
 }
 
-// enforceDatabaseShareUpdate checks a change of a database share's role as a
-// page's share's is (enforcePublicMutationPolicies): one held by someone
-// outside the organization is sharing outside it, which its data loss
-// prevention policy may keep out.
-func enforceDatabaseShareUpdate(app core.App, authorization pageAuthorization, containerID, shareID string) error {
-	held := struct {
-		Type string `db:"principal_type"`
-		ID   string `db:"principal_id"`
-	}{}
+// loadDatabaseShareHeld is whom a database's share names, as a change's
+// input names them. A change of its role is checked as a page's share's is
+// (enforcePublicMutationPolicies): one held by someone outside the
+// organization is sharing outside it, which its data loss prevention policy
+// may keep out.
+func loadDatabaseShareHeld(app core.App, authorization pageAuthorization, containerID, shareID string) (publicMutationInput, error) {
+	held := publicMutationInput{}
 	err := app.DB().NewQuery(`SELECT [[principal_type]],[[principal_id]] FROM {{leafen_database_shares}}
 		WHERE [[id]]={:id} AND [[container_id]]={:containerId} AND [[page_id]]={:pageId}`).Bind(dbx.Params{
 		"id": shareID, "containerId": containerID, "pageId": authorization.Page.Id,
-	}).One(&held)
+	}).Row(&held.PrincipalType, &held.PrincipalID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return errPublicMutationNotFound
+		return held, errPublicMutationNotFound
 	}
-	if err != nil {
-		return err
-	}
-	return enforcePublicMutationDLP(app, authorization, publicMutationInput{PrincipalType: held.Type, PrincipalID: held.ID},
-		dlpOutboundExternalSharing)
+	return held, err
+}
+
+// settleDatabasePersonShares is settlePersonShares for a database's share.
+func settleDatabasePersonShares(app core.App, authorization pageAuthorization, containerID string, held publicMutationInput, role string, now time.Time) error {
+	return settlePersonShares(app, databaseShareHolder, authorization.Workspace.WorkspaceID, containerID, authorization.Workspace.PrincipalID,
+		held.PrincipalType, held.PrincipalID, role, now)
 }
 
 // databaseSharePrincipal tells whom a database's own share names: a person,

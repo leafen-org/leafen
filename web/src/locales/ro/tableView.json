@@ -10,6 +10,7 @@
   "editProperty": "Editează proprietatea",
   "verified": "Verificată",
   "verifiedUntil": "Până la {{date}}",
+  "verificationExpiredAgo": "Expirat {{ago}}",
   "verifiedForTip": "Verificată de <name>{{name}}</name>, valabilă de la {{start}} până la {{end}} ({{time}})",
   "verifiedOnTip": "Verificată pe {{date}} de <name>{{name}}</name>",
   "verificationFilterVerified": "Verificată",

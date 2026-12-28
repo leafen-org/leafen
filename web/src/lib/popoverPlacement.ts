@@ -11,7 +11,7 @@ import { popoverAnchorOf, popoverRectOf, type PopoverAnchor } from "./popoverAnc
 import { naturalSize } from "./popoverNaturalSize";
 import { pressedBox } from "./pressedPoint";
 import { readsRightToLeft } from "./readingDirection";
-import { keyboardPush, keyboardShortening, softKeyboardShown } from "./softKeyboard";
+import { keyboardPush, keyboardShortening, softKeyboardShown, windowHeight } from "./softKeyboard";
 import type { PlaceAroundOptions, PlaceBesideOptions, PopoverOptions, PopoverPlacement, PopoverRect, PopoverRequest, PopoverSide, PopoverSize,
   PopoverViewport } from "./popoverRequest";
 export type { PlaceAroundOptions, PlaceBesideOptions, PopoverPlacement, PopoverRect, PopoverRequest, PopoverSide, PopoverSize, PopoverViewport };
@@ -89,12 +89,13 @@ export function placeBesideRow(row: HTMLElement | null, size: PopoverSize, viewp
     : placeAround(at, size, viewport, { gap: 0, align: "end", alignFallback: true });
 }
 export function placeRowTip(row: PopoverRect, measured: PopoverSize, viewport: PopoverViewport, gap = 4): PopoverRequest {
-  // Beside the actual option when either side fits; otherwise below its
-  // centre, as a narrow menu. Floating UI can flip upward at the foot.
-  if (Math.max(row.left - POPOVER_MARGIN, viewport.width - POPOVER_MARGIN - row.right) < measured.width + gap) {
-    return { anchor: row, placement: "bottom", gap: 6, options: {} };
-  }
-  return placeBeside(row, measured, viewport, { gap, offsetTop: (row.bottom - row.top - measured.height) / 2 });
+  // Beside the actual option when either side holds it, against the
+  // window's edge where the room is short of the usual margin; otherwise
+  // below its centre, as a narrow menu. Floating UI can flip upward at the foot.
+  const room = Math.max(row.left, viewport.width - row.right) - measured.width;
+  if (room < gap) return { anchor: row, placement: "bottom", gap: 6, options: {} };
+  const offsetTop = (row.bottom - row.top - measured.height) / 2;
+  return placeBeside(row, measured, viewport, room < gap + POPOVER_MARGIN ? { gap: room, offsetTop, margin: 0, marginY: POPOVER_MARGIN } : { gap, offsetTop });
 }
 /** Its top start at the point: its top left, or its top right where the screen reads from the right, so a menu at a press opens away
  * from the pointer the way the screen reads, and one at its opener's start edge (`inlineStartX`) mirrors with it; a press's, whole
@@ -196,7 +197,7 @@ function phoneLineEdges(anchor: PopoverRect, opener: Element | undefined, paddin
  * (Android Chrome with Leafen's resizes-content) or none shows. */
 function windowFootPadding() {
   const shown = window.visualViewport;
-  return shown ? shown.offsetTop + shown.height - window.innerHeight : 0;
+  return shown ? shown.offsetTop + shown.height - windowHeight() : 0;
 }
 
 /** Floating UI owns geometry and DOM measurement. Native options only set
@@ -274,8 +275,8 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
     // cut at it, over one it came over low. Where under it less than
     // its least height would show over the tools or keyboard, it is over its line.
     const push = keyboardPush((from.contextElement ?? opener)?.closest("[data-page-scroll]"));
-    const over = from.top + push - (window.visualViewport?.offsetTop ?? 0) - head;
-    const under = window.innerHeight + keyboardShortening() - from.bottom - push;
+    const over = from.top + push - shownTop() - head;
+    const under = shownFoot() - windowFootPadding() + keyboardShortening() - from.bottom - push;
     let below = phoneLine ? under >= needs || over < needs
       : popoverViewport().height - from.bottom >= needs || from.top < needs;
     if (below && phoneLine && phoneLine.floor - from.bottom - request.gap < (request.minHeight ?? 120)) below = false;

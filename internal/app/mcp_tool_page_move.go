@@ -266,6 +266,9 @@ func moveMCPPages(
 			)
 			if err != nil || status != pageMetadataApplied {
 				failure := &mcpPageMoveFailure{err: err, status: status}
+				if isPageInTrashRefusal(err) {
+					failure.answer = mcpPageMoveInTrash(txApp, pageID, written[index])
+				}
 				if status == pageMetadataParentConflict {
 					failure.refusal = pageParentConflictReason(txApp, authority.PrincipalID, pageID, metadataInput, pageLockIgnored)
 				}
@@ -287,6 +290,9 @@ func moveMCPPages(
 	if err != nil {
 		failure := &mcpPageMoveFailure{}
 		if errors.As(err, &failure) {
+			if failure.answer != nil {
+				return nil, notionMCPMovePagesOutput{}, failure.answer
+			}
 			return nil, notionMCPMovePagesOutput{}, mcpPageMoveError(failure.err, failure.status, failure.refusal)
 		}
 		return nil, notionMCPMovePagesOutput{}, mcpPageMoveError(err, pageMetadataApplied, nil)
@@ -324,6 +330,8 @@ type mcpPageMoveFailure struct {
 	err     error
 	status  pageMetadataMutationStatus
 	refusal *pageParentRefusal
+	// answer is the refusal in the tool's own words, when it is said already.
+	answer error
 }
 
 func (failure *mcpPageMoveFailure) Error() string {
@@ -344,6 +352,21 @@ func mcpPageMoveBatchHash(parentID string, pageIDs []string) string {
 	}
 	digest := sha256.Sum256([]byte(payload))
 	return hex.EncodeToString(digest[:])
+}
+
+// mcpPageMoveInTrash is why the trash refuses a page its move
+// (placePageMetadataInputAgainstTrash), and what to do first: the page is in
+// the trash itself, named as the agent wrote it, or its new parent is.
+// Answered as a failure to try once more, the same call failed each time.
+func mcpPageMoveInTrash(app core.App, pageID, written string) error {
+	page, err := app.FindRecordById(pagesCollection, pageID)
+	if err != nil {
+		return mcpRefusedUnlessStorage(errMCPCantMovePage, err)
+	}
+	if page.GetBool("in_trash") {
+		return mcpInvalid("%s is in the trash: restore it first (notion-restore-pages), then move it", written)
+	}
+	return errMCPMoveParentInTrash
 }
 
 func mcpPageMoveError(err error, status pageMetadataMutationStatus, refusal *pageParentRefusal) error {

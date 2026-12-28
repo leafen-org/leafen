@@ -11,6 +11,8 @@ import { galleryPresentationProperty } from "./galleryViewModel";
 import { CalculationMenu } from "./TableCalculationMenu";
 import { tableCalculation, tableCalculationGroups, tableCalculationResult, type TableCalculation, type TableCalculationGroup } from "./tableCalculationModel";
 import { tableRowPage } from "./tableGridRowCells";
+import { computedWaits } from "./computedReach";
+import { useDatabasesComing } from "@/lib/databasesComing";
 import sheet from "./databaseSheet";
 import styles from "./boardGroupCalculation.module.css";
 
@@ -61,12 +63,14 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
   const { t } = useTranslation("tableView");
   const chosen = groupCalculationKey(config, properties), whole = config.groupCountsWhole === true;
   // Worked out behind the press that changed what it counts, as the table's foot is (TableSummaryRow).
-  const counting = useDeferredValue(useMemo(() => ({ chosen, columns, properties, pagesById, propertiesByDatabaseId, whole }),
-    [chosen, columns, properties, pagesById, propertiesByDatabaseId, whole]));
+  const coming = useDatabasesComing();
+  const counting = useDeferredValue(useMemo(() => ({ chosen, columns, properties, pagesById, propertiesByDatabaseId, whole, coming }),
+    [chosen, columns, coming, properties, pagesById, propertiesByDatabaseId, whole]));
   const values = useMemo(() => {
     const byKey = new Map<string, string>(), at = counting.chosen.indexOf(":");
     const property = at < 0 ? undefined : counting.properties.find(({ id }) => id === counting.chosen.slice(at + 1));
     if (!property) return byKey;
+    const shown = galleryPresentationProperty(property, 0);
     const environment = { properties: counting.properties.map(galleryPresentationProperty), bounds: summaryBounds,
       propertiesByDatabaseId: counting.propertiesByDatabaseId, pagesById: counting.pagesById as Record<string, Page>, limitLargeCounts: !counting.whole };
     const calculation = counting.chosen.slice(0, at) as TableCalculation, percent = calculation.startsWith("percent_");
@@ -74,6 +78,9 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
       // A percent of no cards is none: an empty group shows nothing there.
       if (percent && column.rows.length === 0) { byKey.set(column.key, ""); continue; }
       const pages = column.rows.map((row) => tableRowPage(row, counting.properties, workspaceId));
+      // Nor does one whose cards wait for a database the property began to read, till it comes.
+      if (counting.coming.size > 0 && pages.some((page) => computedWaits(page, shown, counting.propertiesByDatabaseId as Record<string, DbProperty[]>,
+        counting.coming, summaryBounds.projection))) { byKey.set(column.key, ""); continue; }
       byKey.set(column.key, tableCalculationResult(calculation, property, pages, environment)?.value ?? "");
     }
     return byKey;

@@ -36,6 +36,7 @@
     "ownAway": "Server komputer ini tidak merespons",
     "server": "Terhubung ke {{server}}",
     "serverAway": "{{server}} tidak merespons. Setelah merespons, Anda dapat membukanya.",
+    "serverAwayFiles": "{{server}} tidak merespons. Di Drive dan Office, file di perangkat ini tetap dapat dibuka.",
     "thisComputer": "Komputer ini",
     "addServer": "Tambahkan server lain",
     "openOwnSpace": "Buka ruang saya sendiri di komputer ini",
@@ -53,9 +54,7 @@
     "updates_other": "{{count}} pembaruan",
     "more": "Lainnya",
     "addApp": "Tambahkan aplikasi",
-    "featuredInstall": "Instal",
-    "featuredAbout": "Setelah terinstal, aplikasi ini ada di layar awal semua orang di server ini. Hanya administrator yang melihat ini.",
-    "setAside": "Singkirkan",
+    "offeredAbout": "Masih nonaktif. Hanya administrator yang melihatnya.",
     "praise": {
       "title": "Tinggalkan pesan hangat",
       "about": "Ini sangat berarti bagi kami",
@@ -84,6 +83,7 @@
     "about": "Detail dan izin aplikasi",
     "update": "Perbarui",
     "hide": "Sembunyikan dari layar saya",
+    "turnOn": "Aktifkan…",
     "show": "Tampilkan lagi",
     "turnOff": "Nonaktifkan di server ini…",
     "removeApp": "Hapus dari server ini…",
@@ -104,6 +104,29 @@
       "apps": "Aplikasi berikut tidak dapat menggunakan filenya sampai Drive aktif lagi: {{names}}",
       "restarts": "Server akan dimulai ulang sebentar.",
       "manual": "Berlaku saat server dimulai ulang."
+    },
+    "on": {
+      "title": {
+        "messenger": "Aktifkan Messenger?",
+        "drive": "Aktifkan Drive?",
+        "office": "Aktifkan Office?"
+      },
+      "messenger": "Mengobrol di saluran dan pesan langsung, serta berbagi file.",
+      "drive": "Menyimpan file dan folder di satu tempat dan membagikannya.",
+      "office": "Membuat dan mengedit dokumen, spreadsheet, dan slide di browser.",
+      "withDrive": "Drive juga diaktifkan.",
+      "turning": "Mengaktifkan…",
+      "slow": "Datanya sedang diperbarui ke versi ini, yang memerlukan waktu. Prosesnya tetap berjalan jika Anda menutup jendela ini.",
+      "failed": {
+        "staysOff": "Tidak dapat mengaktifkannya. Masih nonaktif seperti sebelumnya.",
+        "noRoom": "Tidak ada ruang di disk server untuknya.",
+        "noWrite": "Server tidak dapat menulis ke folder datanya.",
+        "noCopy": "Server tidak dapat menyimpan salinan datanya dari sebelum pembaruan.",
+        "newer": "Versi Leafen yang lebih baru telah memperbarui datanya. Perbarui server ini terlebih dahulu.",
+        "step": "Datanya tidak dapat diperbarui ke versi ini.",
+        "accounts": "Tidak dapat memasukkan akun yang berubah selama nonaktif.",
+        "stopping": "Server sedang berhenti atau memulai ulang. Aktifkan kembali sebentar lagi."
+      }
     },
     "remove": {
       "title": "Hapus {{name}}?",
@@ -132,6 +155,7 @@
     "installedApp": "Aplikasi terinstal",
     "on": "Aktif",
     "off": "Nonaktif",
+    "neverOn": "Belum pernah diaktifkan",
     "alwaysOn": "Selalu aktif",
     "everyone": "Semua orang",
     "everyoneAndGuests": "Semua orang, termasuk tamu",
@@ -142,7 +166,7 @@
     "remove": "Hapus",
     "update": "Perbarui",
     "bySettings": "Dinonaktifkan oleh pengaturan server",
-    "needsDrive": "Tersedia setelah drive diaktifkan",
+    "withDrive": "Drive ikut diaktifkan",
     "keptMessenger": "percakapannya tetap tersimpan",
     "keptDrive": "filenya tetap tersimpan",
     "keptOffice": "dokumennya tetap tersimpan di drive",

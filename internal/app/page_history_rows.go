@@ -55,6 +55,36 @@ type pageHistoryRowCapture struct {
 	ids            []string
 	before         map[string]map[string]pageHistoryCapturedRowValue
 	activityBefore map[string]workspaceActivityRowState
+	// sources is the data source each was in, and touched, once it is
+	// finished, the rows changed of each data source, as the apps that follow
+	// one hear of them (noteFollowedRows).
+	sources map[string]string
+	touched map[string]map[string][]string
+}
+
+// touch notes that a row's change is one of a data source it was or is in.
+func (capture *pageHistoryRowCapture) touch(source, id string, properties []string) {
+	if source == "" {
+		return
+	}
+	if capture.touched == nil {
+		capture.touched = map[string]map[string][]string{}
+	}
+	if capture.touched[source] == nil {
+		capture.touched[source] = map[string][]string{}
+	}
+	capture.touched[source][id] = properties
+}
+
+// tellFollowers tells the apps that follow a data source of the rows the
+// finished change touched in it.
+func (capture *pageHistoryRowCapture) tellFollowers(app core.App) {
+	if capture == nil {
+		return
+	}
+	for source, rows := range capture.touched {
+		noteFollowedRows(app, source, rows)
+	}
 }
 
 // The rows a change touches outside its operations — a row put in the
@@ -77,7 +107,7 @@ func beginPageHistoryRowCapture(app core.App, pageID string, operations []graphO
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	before, err := loadPageHistoryRowValues(app, pageID, ids)
+	before, sources, err := loadPageHistoryRowValues(app, pageID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +115,7 @@ func beginPageHistoryRowCapture(app core.App, pageID string, operations []graphO
 	if err != nil {
 		return nil, err
 	}
-	return &pageHistoryRowCapture{pageID: pageID, ids: ids, before: before, activityBefore: activityBefore}, nil
+	return &pageHistoryRowCapture{pageID: pageID, ids: ids, before: before, activityBefore: activityBefore, sources: sources}, nil
 }
 
 // finish names the rows the change added, edited or removed, in the order
@@ -94,7 +124,7 @@ func (capture *pageHistoryRowCapture) finish(app core.App) ([]pageHistoryRowChan
 	if capture == nil {
 		return nil, nil
 	}
-	after, err := loadPageHistoryRowValues(app, capture.pageID, capture.ids)
+	after, sources, err := loadPageHistoryRowValues(app, capture.pageID, capture.ids)
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +133,10 @@ func (capture *pageHistoryRowCapture) finish(app core.App) ([]pageHistoryRowChan
 	for _, id := range capture.ids {
 		was, existed := capture.before[id]
 		now, exists := after[id]
+		if from, to := capture.sources[id], sources[id]; from != to {
+			capture.touch(from, id, nil)
+			capture.touch(to, id, nil)
+		}
 		switch {
 		case !existed && exists:
 			changes = append(changes, pageHistoryRowChange{ID: id, Change: pageHistoryChangeRowAdded})
@@ -117,6 +151,9 @@ func (capture *pageHistoryRowCapture) finish(app core.App) ([]pageHistoryRowChan
 			}
 			if len(properties) > 0 {
 				edited[id] = properties
+				if capture.sources[id] == sources[id] {
+					capture.touch(sources[id], id, properties)
+				}
 				changes = append(changes, pageHistoryRowChange{ID: id, Change: pageHistoryChangeRowEdited})
 			}
 		}
@@ -183,29 +220,32 @@ func pageHistoryRowValueKeys(maps ...map[string]pageHistoryCapturedRowValue) map
 }
 
 // loadPageHistoryRowValues reads the page's rows of the given IDs that
-// exist, each with its stored values. The rows are found by their IDs, the
-// page only checked: by the page first, every change of a big database read
+// exist, each with its stored values, and the data source each is in. The
+// rows are found by their IDs, the page only checked: by the page first, every change of a big database read
 // all its rows and values (2026-10-15: a 50,000-row CSV import, a turn of
 // 50 rows took longer as the database grew, holding the one write
 // connection while people's edits waited).
 func loadPageHistoryRowValues(
 	app core.App, pageID string, ids []string,
-) (map[string]map[string]pageHistoryCapturedRowValue, error) {
+) (map[string]map[string]pageHistoryCapturedRowValue, map[string]string, error) {
 	encoded, err := json.Marshal(ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	params := dbx.Params{"pageId": pageID, "rowIDs": string(encoded)}
 	in := "SELECT value FROM json_each({:rowIDs})"
-	rows := []string{}
+	rows := []struct {
+		ID     string `db:"id"`
+		Source string `db:"data_source_id"`
+	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_database_rows}} WHERE +[[page_id]]={:pageId} AND [[id]] IN (` + in + `)
-	`).Bind(params).Column(&rows); err != nil {
-		return nil, err
+		SELECT [[id]],[[data_source_id]] FROM {{leafen_database_rows}} WHERE +[[page_id]]={:pageId} AND [[id]] IN (` + in + `)
+	`).Bind(params).All(&rows); err != nil {
+		return nil, nil, err
 	}
-	result := make(map[string]map[string]pageHistoryCapturedRowValue, len(rows))
-	for _, id := range rows {
-		result[id] = map[string]pageHistoryCapturedRowValue{}
+	result, sources := make(map[string]map[string]pageHistoryCapturedRowValue, len(rows)), make(map[string]string, len(rows))
+	for _, row := range rows {
+		result[row.ID], sources[row.ID] = map[string]pageHistoryCapturedRowValue{}, row.Source
 	}
 	values := []struct {
 		RowID      string `db:"row_id"`
@@ -216,14 +256,14 @@ func loadPageHistoryRowValues(
 		SELECT [[row_id]],[[property_id]],[[type]],[[value]],[[spans]] FROM {{leafen_database_row_values}}
 		WHERE +[[page_id]]={:pageId} AND [[row_id]] IN (` + in + `)
 	`).Bind(params).All(&values); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, value := range values {
 		if row, found := result[value.RowID]; found {
 			row[value.PropertyID] = value.pageHistoryCapturedRowValue
 		}
 	}
-	return result, nil
+	return result, sources, nil
 }
 
 type pageHistoryRowProperty struct {

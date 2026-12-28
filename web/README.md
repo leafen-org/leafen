@@ -11,12 +11,14 @@ persistence, auth, transport, and collaboration adapters.
 From the product repository root:
 
 ```sh
+sh scripts/apps.sh
 npm --prefix web ci --ignore-scripts
 npm --prefix web run build
 go build -trimpath -buildvcs=false -o dist/leafen ./desktop
 ```
 
-On Windows, the [development guide](../docs/development.md#build) gives the
+The first line, once after cloning, fetches the messenger, the drive and the
+office. On Windows, the [development guide](../docs/development.md#build) gives the
 same steps for Command Prompt and PowerShell.
 
 `npm run build` verifies the generated Go/TypeScript wire contracts, runs the

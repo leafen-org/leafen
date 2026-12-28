@@ -186,14 +186,27 @@
 /* The groups as a table, on the member table's parts (WorkspaceMemberTable): 그룹 299 wide and
    pinned at the start with a line after it, 그룹 유형 and 그룹 소유자 at least
    164, 멤버 and 연결된 팀스페이스 at least 124, each growing toward its share
-   and the table scrolling sideways under 875; the column names 12px, the rows
-   52px over their lines, a row opening its group's window. */
+   and the table scrolling sideways under 875; 그룹 유형 grows with its tag's
+   words, which stood over the next column in a language of longer ones; the
+   column names 12px, the rows 52px over their lines, a row opening its
+   group's window. */
 .groups .table {
+  display: grid;
+  grid-template-columns: 299px minmax(max-content, 224px) minmax(164px, 264px) minmax(124px, 224px) minmax(124px, 224px);
   min-width: 875px;
 }
 
 .groups .tableRow {
-  grid-template-columns: 299px minmax(164px, 224px) minmax(164px, 264px) minmax(124px, 224px) minmax(124px, 224px);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.groups .tableRow > :nth-child(2) {
+  min-width: 164px;
+}
+
+.groups [role="columnheader"] {
+  contain: inline-size;
 }
 
 .headLabel {
@@ -293,6 +306,7 @@
    page that way. */
 .pager {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 4px;
   min-height: 31px;

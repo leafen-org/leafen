@@ -33,11 +33,6 @@ const (
 )
 
 var (
-	mcpKeyEndNoticeTitle = mcpWords{"에이전트 연결 키가 곧 끝남: %s", "An agent’s key ends soon: %s"}
-	mcpKeyEndNoticeLine  = mcpWords{
-		"%s에 끝납니다. 계속 쓰려면 키 페이지에서 키를 새로 만들어 에이전트에 주거나 에이전트를 다시 연결하세요.",
-		"It ends on %s. To keep using it, make its key again on its page and give the agent the new one, or connect the agent again.",
-	}
 	mcpKeyEndAgentLine = "This connection’s key ends on %s (%s). Its person makes its key again on its page, %s at Leafen’s " +
 		"address (Developer tools › MCP tokens), and gives you the new one, or connects you again. Left to do before then: that to " +
 		"your person. Until then, nothing changes."
@@ -119,16 +114,15 @@ func noticeEndingMCPToken(app core.App, row endingMCPToken, now time.Time) error
 		if err != nil {
 			language = accountLanguageEn
 		}
-		ends := mcpKeyEndDate(time.UnixMilli(row.ExpiresAt).In(accountLocation(app, row.OwnerID)), language)
+		ends := saidDay(time.UnixMilli(row.ExpiresAt).In(accountLocation(app, row.OwnerID)), false)
 		at := now.UnixMilli()
 		stamp := fmt.Sprint(row.ExpiresAt)
-		if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
+		if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{productNotificationProjection{
 			ID: appNoticeID("agent-key-ends", row.ID, stamp, row.OwnerID), EventID: appNoticeID("agent-key-ends-event", row.ID, stamp),
 			WorkspaceID: workspaceID, UserID: row.OwnerID, ActivityKey: "agent-key-ends:" + row.ID + ":" + stamp, Kind: "system",
-			PageID: mcpKeyEndNoticePage, Title: fmt.Sprintf(mcpKeyEndNoticeTitle.in(language), appOneLine(row.ClientName, 80)),
-			Preview: fmt.Sprintf(mcpKeyEndNoticeLine.in(language), ends), Target: developerMcpTokenPath(row.ID),
+			PageID: mcpKeyEndNoticePage, Target: developerMcpTokenPath(row.ID),
 			OccurredAt: at, Personal: true,
-		}}, at); err != nil {
+		}.saying(language, saysKeyEnds(saidText(appOneLine(row.ClientName, 80))), saysKeyEndsLine(ends), "")}, at); err != nil {
 			return err
 		}
 	}

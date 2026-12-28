@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { everyContract } from './app-repositories.mjs'
 import { relativeSlashPath } from './source-paths.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -48,12 +49,11 @@ function wordsOf(tsType, enums) {
 
 const files = goFiles(root).map((path) => ({ path, source: readFileSync(path, 'utf8') }))
 
-// The contracts by the SHA-256 their generated files name, and the records
-// each declares in each package folder.
+// The contracts, Leafen's own and the apps', by the SHA-256 their generated
+// files name, and the records each declares in each package folder.
 const contractFiles = new Map()
-for (const entry of readdirSync(join(root, 'contracts'))) {
-  if (!entry.endsWith('.json')) continue
-  const source = readFileSync(join(root, 'contracts', entry))
+for (const { path: entry } of everyContract()) {
+  const source = readFileSync(join(root, entry))
   contractFiles.set(createHash('sha256').update(source).digest('hex'), { entry, source })
 }
 const declared = new Map()
@@ -198,7 +198,7 @@ for (const { path, source } of files) {
         if (word === undefined || field.words.has(word)) continue
         const line = source.slice(0, start).split('\n').length
         problems.push(`${relativeSlashPath(root, path)}:${line} ${name}.${keyed[1]} is written "${word}", ` +
-          `which contracts/${field.contract} doesn't name: add it to the field's type there`)
+          `which ${field.contract} doesn't name: add it to the field's type there`)
       }
     }
   }

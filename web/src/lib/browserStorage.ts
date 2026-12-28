@@ -112,6 +112,20 @@ export function storePersonValue(name: string, value: string | null, options: Pe
   if (key) write(key, value);
 }
 
+/** One name's values of a person by their parts, in no order: every view they picked, by the database's block. */
+export function personValues(name: string, userId: string): Record<string, string> {
+  const storage = local(), whole = personKey(name, { userId }), values: Record<string, string> = {};
+  if (!storage || !whole) return values;
+  try {
+    for (const key of Object.keys(storage)) {
+      if (key.startsWith(`${whole}:`)) values[key.slice(whole.length + 1)] = storage.getItem(key) ?? "";
+    }
+  } catch {
+    // Without storage nothing was kept.
+  }
+  return values;
+}
+
 /** Takes out one name's values of a person, each part's: what this browser keeps of what they read, not of how they like it. */
 export function forgetPersonValues(name: string, userId: string): void {
   const storage = local(), whole = personKey(name, { userId });

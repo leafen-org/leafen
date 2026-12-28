@@ -459,11 +459,18 @@ func (document *workspaceExportDocument) orderedProperties(dataSourceID string) 
 // style="margin-inline-end:6px"><a href="…"><img
 // style="width:20px;max-height:24px" src="…" alt="a.png"/></a></span> — one
 // beside the next with nothing between; one the export leaves out is its
-// name.
+// name. A printable export, which has no file to link to, holds an uploaded
+// picture's thumbnail alone.
 func (renderer *workspaceExportRenderer) filePartHTML(part workspaceExportCellPart) string {
 	name := workspaceExportEscape(part.Text)
 	inner := name
-	if href := renderer.filePartHref(part); href != "" {
+	if part.FileID != "" && renderer.mode == workspaceExportModePrint {
+		if workspaceExportPictureName(part.Text) {
+			if source := renderer.pictureHref(part.FileID, "", true); source != "" {
+				inner = `<img style="width:20px;max-height:24px" src="` + workspaceExportEscape(source) + `" alt="` + name + `"/>`
+			}
+		}
+	} else if href := renderer.filePartHref(part); href != "" {
 		escaped := workspaceExportEscape(href)
 		if workspaceExportPictureName(part.Text) || part.FileID == "" && workspaceExportPictureName(part.Href) {
 			inner = `<img style="width:20px;max-height:24px" src="` + escaped + `" alt="` + name + `"/>`

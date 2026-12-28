@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -39,7 +40,9 @@ func checkUses(uses account.AppAccess) error {
 }
 
 // use is a service an app asks to use, as the screens show it. Here says
-// whether the server has it now: what it hasn't is asked of no one.
+// whether the server has it now: what it hasn't is asked of no one. In an
+// install's review it says so too of the drive the install turns on
+// (usesOnceIn).
 // Says is what the service says letting it means, in Korean or English by who
 // reads it, and SaysMeans the same by its meaning, for a screen that says it
 // in its own language.
@@ -65,7 +68,7 @@ type use struct {
 // usesOf are the services an app asks to use, and the other apps' actions,
 // with why it says it uses each, in the language of who reads them.
 func (service *Service) usesOf(ctx context.Context, manifest Manifest, language string) []use {
-	uses := append(service.uses(ctx, manifest.Uses.Services, language), service.appUses(ctx, manifest, language)...)
+	uses := append(service.uses(ctx, manifest, language), service.appUses(ctx, manifest, language)...)
 	for index, each := range uses {
 		if each.App != nil {
 			uses[index].Why = nameIn(manifest.Why[each.App.ID], language)
@@ -76,31 +79,76 @@ func (service *Service) usesOf(ctx context.Context, manifest Manifest, language 
 	return uses
 }
 
+// usesOnceIn are an app's uses as the review of its install says them: the
+// drive the install turns on (drive_comes.go) is one the server has. Said to
+// be missing, a new server's first app read as one whose drive wouldn't work,
+// a line above the one that says the drive comes on.
+func (service *Service) usesOnceIn(manifest Manifest, uses []use, language string) []use {
+	if service.driveFor(manifest) != account.ServiceTurnsOn {
+		return uses
+	}
+	for index, each := range uses {
+		if each.Service == driveService && !each.Here {
+			uses[index].Here = true
+			if known, off := service.off(driveService); off {
+				uses[index].say(known, language)
+			}
+		}
+	}
+	return uses
+}
+
+// off is a service of the server's that is off, as people call it.
+func (service *Service) off(name string) (account.AppService, bool) {
+	if name == account.AppInvitations {
+		return invitations, true
+	}
+	if service.checks.Apps.Off == nil {
+		return account.AppService{}, false
+	}
+	return service.checks.Apps.Off(name)
+}
+
+// say is what a service says letting the app use it means, in the language of
+// who reads it; "" leaves it out.
+func (each *use) say(known account.AppService, language string) {
+	if known.Says == nil || language == "" {
+		return
+	}
+	if says := known.Says(each.May); says.Known() {
+		each.Says, each.SaysMeans = says.In(language), &says
+	}
+}
+
 // asked is what an app asks a person for now (asking).
 func (service *Service) asked(ctx context.Context, manifest Manifest) account.AppAccess {
-	return asking(append(service.uses(ctx, manifest.Uses.Services, ""), service.appUses(ctx, manifest, "")...))
+	return asking(append(service.uses(ctx, manifest, ""), service.appUses(ctx, manifest, "")...))
 }
 
 // uses are the services an app asks to use, the pages first, in the
 // language of who reads them; "" leaves out what the services say.
-func (service *Service) uses(ctx context.Context, asked account.AppAccess, language string) []use {
+func (service *Service) uses(ctx context.Context, manifest Manifest, language string) []use {
 	offered := map[string]account.AppService{}
 	if service.checks.Apps.Services != nil {
 		for _, each := range service.checks.Apps.Services(ctx) {
 			offered[each.Name] = each
 		}
 	}
+	// Invitations are asked of no one where no mail of the app's goes: the
+	// server sends none, or the administrator keeps the app's closed.
+	if manifest.invites() && partOf(manifest.Network).Mail != nil && service.mailsGo(ctx) {
+		offered[account.AppInvitations] = invitations
+	}
 	uses := []use{}
-	for name, may := range asked {
+	for name, may := range manifest.Uses.Services {
 		known, here := offered[name]
 		listed := use{Service: name, Title: known.Title, May: may, Here: here}
-		if !here {
+		if here {
+			listed.say(known, language)
+		} else if known, off := service.off(name); off {
+			listed.Title = known.Title
+		} else {
 			listed.Title = name
-		}
-		if here && known.Says != nil && language != "" {
-			if says := known.Says(may); says.Known() {
-				listed.Says, listed.SaysMeans = says.In(language), &says
-			}
 		}
 		uses = append(uses, listed)
 	}
@@ -149,12 +197,10 @@ func (service *Service) AppNames(ctx context.Context, userID string) map[string]
 	return names
 }
 
-// allowed is what a person lets an app do.
+// allowed is what a person lets an app do now: nothing once it outgrew what
+// they let it (out_consent.go), till they let it again.
 func (service *Service) allowed(ctx context.Context, app *installed, userID string) (account.AppAccess, error) {
-	if service.checks.Apps.Allowed == nil {
-		return account.AppAccess{}, nil
-	}
-	access, _, err := service.checks.Apps.Allowed(ctx, actorID(app.manifest.ID), userID)
+	access, _, err := service.letNow(ctx, app, userID)
 	return access, err
 }
 
@@ -199,7 +245,9 @@ func (service *Service) allower(response http.ResponseWriter, request *http.Requ
 }
 
 // allow lets an app do as the person what their screen showed them it asks
-// for: {"uses": {"pages": "read"}}. One whose version changed meanwhile asks again.
+// for, and where it said what it sees could go: {"uses": {"pages": "read"},
+// "out": {"to": "none"}}, as info gave them; no out is nowhere. One of either
+// changed meanwhile asks again.
 func (service *Service) allow(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.allower(response, request)
 	if !ok {
@@ -207,20 +255,36 @@ func (service *Service) allow(response http.ResponseWriter, request *http.Reques
 	}
 	shown := struct {
 		Uses account.AppAccess `json:"uses"`
-	}{}
+		Out  outTold           `json:"out"`
+	}{Out: outTo{}.line(outTo{})}
 	if err := readJSON(request, &shown); err != nil || len(shown.Uses) == 0 {
-		refuse(response, http.StatusBadRequest, "uses_invalid", `Letting an app takes {"uses": {"pages": "read"}}, as its page showed them.`)
+		refuse(response, http.StatusBadRequest, "uses_invalid",
+			`Letting an app takes {"uses": {"pages": "read"}, "out": {"to": "none"}}, as its page showed them.`)
 		return
 	}
 	ctx := request.Context()
-	if asked := service.asked(ctx, app.manifest); asked.String() != shown.Uses.String() {
+	told, err := service.toldOut(ctx, app.manifest.ID, identity.UserID)
+	_, outgrown, unread := service.letNow(ctx, app, identity.UserID)
+	if err = errors.Join(err, unread); err != nil {
+		refuse(response, http.StatusInternalServerError, "app_unread", "What you let the app do couldn't be read.")
+		return
+	}
+	now := service.outTo(ctx, app)
+	if asked := service.asked(ctx, app.manifest); asked.String() != shown.Uses.String() || !now.line(told).same(shown.Out) {
 		refuse(response, http.StatusConflict, "uses_changed", "What the app asks for changed since this page opened. Read it again.")
 		return
 	}
-	err := service.checks.Apps.Allow(ctx, actor(app, service.language(ctx, identity.UserID)), identity.UserID, shown.Uses)
+	// What they were told first: let without it, it would stand as let nothing.
+	if err = service.keepToldOut(ctx, app.manifest.ID, identity.UserID, now); err == nil {
+		err = service.checks.Apps.Allow(ctx, actor(app, service.language(ctx, identity.UserID)), identity.UserID, shown.Uses)
+	}
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "allow_failed", "What you let the app do wasn't kept.")
 		return
+	}
+	if outgrown && app.data != nil && app.data.keepsLater.Load() {
+		// dropped write: what waited for them is looked at again in a while all the same (later_runs.go)
+		_ = app.data.takeUpPutOff(context.WithoutCancel(ctx), identity.UserID, appNow())
 	}
 	answer(response, map[string]any{"ok": true})
 }
@@ -249,13 +313,18 @@ func (service *Service) disallow(response http.ResponseWriter, request *http.Req
 		// dropped write: each would find they let it no more as its time comes
 		_ = app.data.endPersonLater(request.Context(), identity.UserID)
 	}
+	// dropped write: told anew as they let it again
+	_ = service.dropToldOut(context.WithoutCancel(request.Context()), app.manifest.ID, identity.UserID)
+	// And the databases it follows for them (follows.go).
+	// dropped write: nothing is told of one while the person lets it read no pages
+	_ = service.dropFollows(context.WithoutCancel(request.Context()), app.manifest.ID, identity.UserID)
 	answer(response, map[string]any{"ok": true})
 }
 
 // disallowOne takes back what the person let an app do in one service, or in another app.
 func (service *Service) disallowOne(response http.ResponseWriter, request *http.Request, app *installed, identity account.Identity, one string) {
 	ctx := request.Context()
-	held, err := service.allowed(ctx, app, identity.UserID)
+	held, outgrown, err := service.letNow(ctx, app, identity.UserID)
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "app_unread", "What you let the app do couldn't be read.")
 		return
@@ -266,7 +335,8 @@ func (service *Service) disallowOne(response http.ResponseWriter, request *http.
 			kept[name] = may
 		}
 	}
-	if len(kept) == len(held) {
+	// What stands as let nothing until they are asked again ends whole: they are asked for the rest anew all the same.
+	if len(kept) == len(held) && !outgrown {
 		answer(response, map[string]any{"ok": true})
 		return
 	}
@@ -278,6 +348,10 @@ func (service *Service) disallowOne(response http.ResponseWriter, request *http.
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "disallow_failed", "It wasn't revoked.")
 		return
+	}
+	if kept[account.AppPages] == "" {
+		// dropped write: nothing is told of a database while the person lets it read no pages
+		_ = service.dropFollows(context.WithoutCancel(ctx), app.manifest.ID, identity.UserID)
 	}
 	answer(response, map[string]any{"ok": true})
 }

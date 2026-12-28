@@ -51,15 +51,15 @@ func (syntax *databaseFormulaSyntax) methods(node *databaseFormulaNode) (*databa
 			return nil, errDatabaseFormulaMember
 		}
 		syntax.index++
-		arguments := []*databaseFormulaNode{}
-		if syntax.match(databaseFormulaTokenParen, "(") {
+		arguments, called := []*databaseFormulaNode{}, syntax.match(databaseFormulaTokenParen, "(")
+		if called {
 			var err error
 			if arguments, err = syntax.sequence(databaseFormulaTokenParen, ")"); err != nil {
 				return nil, err
 			}
 		}
 		node = &databaseFormulaNode{
-			kind: databaseFormulaNodeMethod, text: method.value,
+			kind: databaseFormulaNodeMethod, text: method.value, bare: !called,
 			children: append([]*databaseFormulaNode{node}, arguments...),
 		}
 	}

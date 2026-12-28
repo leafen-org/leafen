@@ -39,6 +39,7 @@ import {
   ArrowUpRight,
   ArrowUUpLeft,
   Bell,
+  BellRinging,
   Buildings,
   CalendarBlank,
   CaretDown,
@@ -149,6 +150,8 @@ export const SettingsIcon: LeafenIcon = (props) => draw(GearSix, "settings", pro
 export const HomeIcon: LeafenIcon = (props) => draw(House, "home", props);
 /** Notifications and activity, a bell. */
 export const NotificationsIcon: LeafenIcon = (props) => draw(Bell, "notifications", props);
+/** Notified of everything there, a bell that rings. */
+export const NotifyAllIcon: LeafenIcon = (props) => draw(BellRinging, "notify-all", props);
 /** Notifications paused, a moon. */
 export const DoNotDisturbIcon: LeafenIcon = (props) => draw(Moon, "do-not-disturb", props);
 /** Recent, a later time, a schedule. */

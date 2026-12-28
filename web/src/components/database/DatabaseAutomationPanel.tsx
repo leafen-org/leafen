@@ -37,7 +37,7 @@ import { automationPersonName } from "../automation/automationPersonName";
 import {
   databaseAutomationBroken,
   databaseAutomationDraftBroken,
-  databaseAutomationPausedText, databaseAutomationSummary,
+  automationUsesClosed, databaseAutomationPausedText, databaseAutomationSummary,
   type DatabaseAutomationReferences,
 } from "./databaseAutomationSummary";
 import { confirmAction } from "../ConfirmActionDialog";
@@ -63,6 +63,7 @@ export function DatabaseAutomationPanel({
   databaseName = "",
   databaseIcon,
   databaseId,
+  pageId,
   automationCount,
   editorPages,
   properties,
@@ -80,6 +81,8 @@ export function DatabaseAutomationPanel({
 }: {
   /** A reader's: the list with its search, each opened unchangeable. */
   readOnly?: boolean;
+  /** The page holding the database. */
+  pageId?: string;
   /** On a phone: the list and the editor (DatabaseAutomationPhone). */
   phone?: boolean;
   /** The database's name, which a phone's editor says it applies to. */
@@ -299,6 +302,7 @@ export function DatabaseAutomationPanel({
   automationCountRef.current = useDatabaseAutomationCount(databaseId, automationCount);
 
   function beginEdit(automation: DatabaseAutomationDefinition) {
+    if (automationUsesClosed(automation)) return setError(t("databaseView:automationUsesClosed"));
     const trigger = triggerDraftFromAutomation(automation);
     const actions = automationDocumentActions(automation.actionDocument, databaseAutomationEditorBounds);
     setEditing(automation);
@@ -480,7 +484,7 @@ export function DatabaseAutomationPanel({
   return (<>
     {list}
     <AutomationGonePropertiesContext.Provider value={gone}>
-      <DatabaseAutomationDialog isNew={editing === "new"} changed={changed} readOnly={readOnly} broken={draftBroken} busy={busyId !== null}
+      <DatabaseAutomationDialog isNew={editing === "new"} changed={changed} readOnly={readOnly} pageId={pageId} broken={draftBroken} busy={busyId !== null}
         invalid={editing !== "new" && databaseAutomationBroken(editing, references)}
         error={error} databaseName={databaseName} databaseIcon={databaseIcon} draftActions={draftActions} draftName={draftName} namePlaceholder={draftPlaceholder}
         draftSurface={draftSurface} draftTrigger={draftTrigger} draftScope={draftScope} setDraftScope={setDraftScope}

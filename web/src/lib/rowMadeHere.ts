@@ -204,32 +204,47 @@ function answered(rowIds: readonly string[], made = true) {
  */
 export function makeRowHere(row: GraphRow, principalId: string | undefined, persist: () => Promise<boolean>, refused: () => void,
   template = nextRowFrom) {
+  return makeRowsHere([row], principalId, persist, refused, template);
+}
+
+/**
+ * Makes rows on this device first as makeRowHere makes one, all by the one
+ * change `persist` sends — a paste's rows: each sent by itself, 117 rows
+ * stood in the line of changes for half a minute on a slow network, and what
+ * was done next, the ⌘Z of the paste too, waited behind them.
+ */
+export function makeRowsHere(rows: readonly GraphRow[], principalId: string | undefined, persist: () => Promise<boolean>, refused: () => void,
+  template = nextRowFrom) {
   nextRowFrom = undefined;
-  making.set(row.id, null);
-  rowsMade.set(row.id, row);
-  arrivals.set(row.id, () => {});
-  // What is typed for its title while it opens is kept as typed meanwhile (heldRowTitleKept.ts).
-  keepHeldTypingAsTitle(row.id, Object.entries(row.values).find(([, value]) => value?.type === "title")?.[0]);
-  if (template) {
-    startsFrom.set(row.id, { ...template, rowId: row.id });
-    namedFrom.set(row.id, template.templateId ? { templateId: template.templateId } : { dataSourceId: row.dataSourceId });
+  for (const row of rows) {
+    making.set(row.id, null);
+    rowsMade.set(row.id, row);
+    arrivals.set(row.id, () => {});
+    // What is typed for its title while it opens is kept as typed meanwhile (heldRowTitleKept.ts).
+    keepHeldTypingAsTitle(row.id, Object.entries(row.values).find(([, value]) => value?.type === "title")?.[0]);
+    if (template) {
+      startsFrom.set(row.id, { ...template, rowId: row.id });
+      namedFrom.set(row.id, template.templateId ? { templateId: template.templateId } : { dataSourceId: row.dataSourceId });
+    }
   }
   announce();
-  if (principalId) holdShownGraph(principalId, row.id, pageCopy([]));
+  if (principalId) for (const row of rows) holdShownGraph(principalId, row.id, pageCopy([]));
   const saved = persist().catch(() => false).then((ok) => {
-    saves.delete(row.id);
+    for (const row of rows) saves.delete(row.id);
     if (!ok) {
-      answered([row.id], false);
-      if (principalId) forgetShownGraph(principalId, row.id);
+      answered(rows.map(({ id }) => id), false);
+      if (principalId) for (const row of rows) forgetShownGraph(principalId, row.id);
       refused();
     }
     return ok;
   });
-  saves.set(row.id, saved);
-  const kept = principalId ? localFirstProductCache.graph.writeCache({
-    complete: true, key: row.id, principalId, serverKey: serverIdentity(), version: 1, value: pageCopy([]),
-  }).then(() => undefined, () => undefined) : Promise.resolve();
-  copiesKept.set(row.id, kept);
+  for (const row of rows) {
+    saves.set(row.id, saved);
+    const kept = principalId ? localFirstProductCache.graph.writeCache({
+      complete: true, key: row.id, principalId, serverKey: serverIdentity(), version: 1, value: pageCopy([]),
+    }).then(() => undefined, () => undefined) : Promise.resolve();
+    copiesKept.set(row.id, kept);
+  }
   const pageReady = new Promise<void>((done) => { globalThis.setTimeout(done, 0); });
   return { saved, pageReady };
 }
@@ -402,7 +417,7 @@ export function rowPageMadeHere(session: Session, row: GraphRow, properties: rea
       icon: row.icon ?? "", iconType: (row.iconType ?? "none") as DatabaseRowPageSnapshot["row"]["iconType"],
       cover: "", coverPosition: 50, font: "default", smallText: false, fullWidth: false, tableOfContentsDisplay: "default",
       favorite: false, locked: false, unlockedForMe: false, archivedAt: "", archivedBy: "", trashedAt: "", trashedBy: "",
-      createdAt: row.createdAt ?? now, createdBy: row.createdBy ?? session.user.id,
+      createdAt: row.madeAt ?? row.createdAt ?? now, createdBy: row.createdBy ?? session.user.id,
       updatedAt: row.updatedAt ?? now, lastEditedBy: row.lastEditedBy ?? session.user.id, authorityRevision: 0,
     },
     body: rowPageBody(bodiesMadeHere.get(row.id) ?? []),

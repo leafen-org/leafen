@@ -27,8 +27,13 @@ func handleDatabaseQuery(event *core.RequestEvent) error {
 	}
 	pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
 	input := databaseQueryRequest{}
+	// Read again below, which says what it can't read of it.
+	body, _ := readUserKeyBody(event.Request)
 	if err := event.BindBody(&input); pageID == "" || err != nil {
 		return writeDatabaseQueryError(event, databaseQueryRefused("%s", firstNonempty(requestBodyProblem("database query", err), queryPathProblem)))
+	}
+	if problem := databaseQueryNamesProblem(body); problem != "" { // database_query_names.go
+		return writeDatabaseQueryError(event, databaseQueryRefused("%s", problem))
 	}
 	// Read as its asker means it (database_query_asked.go); a linked view reads its source's rows.
 	pageID, err := databaseQuerySourcePageAsAsked(event, user.Id, pageID, &input)

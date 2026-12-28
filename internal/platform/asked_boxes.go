@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
 )
 
@@ -79,6 +80,7 @@ func (manifest Manifest) anywhere() []string {
 		{"network.web", network.Web},
 		{"network.mail", partOf(network.Mail).To == mailAnyone},
 		{"network.outside", network.Outside.Anywhere},
+		{hooksDoor, len(network.Hooks) > 0},
 		{"network.sockets", slices.ContainsFunc(network.Sockets, manifest.mails)},
 	} {
 		if each.has {
@@ -192,7 +194,9 @@ func (service *Service) linksBox(manifest Manifest, from source, next askedFrom)
 func (service *Service) linesOfDoor(ctx context.Context, from askedFrom, door string) []askedLine {
 	without := from
 	without.Manifest = from.without(door)
-	without.uses = service.uses(ctx, without.Uses.Services, from.language)
+	if without.uses = service.uses(ctx, without.Manifest, from.language); from.installs {
+		without.uses = service.usesOnceIn(from.Manifest, without.uses, from.language)
+	}
 	lines := []askedLine{}
 	for _, row := range askedRows {
 		if row.kind == askedCarries {
@@ -323,6 +327,10 @@ func (service *Service) unready(ctx context.Context, pack Package, next askedFro
 			why = reasonNotHere
 		case each.ready != nil:
 			why = each.ready(ctx, service, app)
+		}
+		// The drive comes on as the app is installed, and its files have their place then.
+		if why == reasonNotSet && each.name == "files" && service.driveFor(pack.Manifest) == account.ServiceTurnsOn {
+			why = ""
 		}
 		if why == "" {
 			continue

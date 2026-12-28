@@ -7,16 +7,17 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"time"
 
-	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/agenttools"
 	"leafen.org/leafen/internal/appupdate"
-	"leafen.org/leafen/internal/datafiles"
+	"leafen.org/leafen/internal/bugreport"
 	"leafen.org/leafen/internal/delivery"
 	"leafen.org/leafen/internal/handover"
 	"leafen.org/leafen/internal/meant"
+	"leafen.org/leafen/internal/servicelinks"
 )
 
 // A service beside the documents — its own Go packages, which never import
@@ -69,6 +70,11 @@ type Service struct {
 	// Needs, when set, names the service it runs on: it is off while that
 	// one is, as the office is with the drive its files are kept in.
 	Needs string
+	// WhenOff, when set, is where a browser that opens an address of the
+	// service's is led while it is off and the service it Needs is on, as an
+	// office file's to the drive's page of it; "" where the address leads
+	// nowhere then.
+	WhenOff func(path string) string
 	// Prefix is the path its routes answer under, one of the paths kept for
 	// services (servicePrefixes); its handler sees the whole path.
 	Prefix string
@@ -97,6 +103,20 @@ type Service struct {
 	// whether each of theirs still holds (account.Checks.SessionAlive),
 	// rather than at its next look (sign_ins_ended_tell.go).
 	SignInsEnded func(userIDs []string)
+	// SignInNews, when set, is told that somebody logged in, was refused or
+	// logged out, once saved: a service whose administrators read what its
+	// people did writes it there (sign_in_news.go).
+	SignInNews func(ctx context.Context, userID string, news account.SignInNews, at time.Time)
+	// ServerSet, when set, is told that an administrator, by, set something of
+	// the server's own its people may wait for (server_set_tell.go).
+	ServerSet func(ctx context.Context, by string)
+	// AddressAtOutside, when set, is what of the service's keeps the server's
+	// address at outside services, asked as that changes, and CalledFromOutside
+	// says a request is one outside programs make with no app password, a
+	// webhook's or with a key of the service's own: an earlier address
+	// answers it itself (service_address_change.go).
+	AddressAtOutside  func(ctx context.Context) (account.AddressAtOutside, error)
+	CalledFromOutside func(*http.Request) bool
 	// Invitations is what the service is asked and told about the
 	// invitations it makes links for (account.Checks.InviteAddress,
 	// service_invitations.go); one that makes none leaves it empty.
@@ -106,6 +126,10 @@ type Service struct {
 	// (account.Account.Guest, service_account_guests.go); one without leaves
 	// it empty.
 	Standings account.Standings
+	// Uses, when set, says whether an account uses the service and may open it
+	// now, which another service that took the account out of itself tells its
+	// administrator (account.Checks.StillUsed, service_still_used.go).
+	Uses func(ctx context.Context, userID string) (bool, error)
 	// FileOpeners are the kinds of the pages' files the service opens, and
 	// the blank files it starts, which the documents offer beside the apps
 	// installed for them (service_file_openers.go).
@@ -154,6 +178,11 @@ type Service struct {
 	// administrator opened: no app password is asked there, and a browser's
 	// preflight reaches the service, which answers it.
 	OpenToAnyone func(request *http.Request) bool
+	// ShortAddress, when set, is the path a name right under the server's
+	// address leads on to, "" for one it has none at — an app's public
+	// endpoint its administrator gave a short address (root_names.go): asked
+	// for a path nothing of Leafen's answers alone.
+	ShortAddress func(ctx context.Context, name string) string
 	// FrameRoutes are the routes of the service's that a frame with no
 	// origin of its own reads its files and opens its rooms at, each a GET
 	// of a path under its prefix as an http.ServeMux pattern names it — an
@@ -232,8 +261,22 @@ type Service struct {
 	// the apps working as them gives each, as they read Leafen now
 	// (mcp_connection_list_apps.go).
 	AppNames func(ctx context.Context, userID string) map[string]string
+	// AppOutgrown, when set, says that an app the service installs, by the id
+	// a person's connection to it has, could send what it sees further now
+	// than they were told as they let it act as them: it does nothing as them
+	// until they are asked again (person_apps.go).
+	AppOutgrown func(ctx context.Context, appID, userID string) (bool, error)
+	// AppPictures, when set, says why an app the service installs, acting as
+	// someone, may not have whoever reads what it writes in another service
+	// read pictures at addresses outside, "" where it may
+	// (account.Checks.AppPictures).
+	AppPictures func(ctx context.Context, person account.Identity, addresses []string) (string, error)
 	// LargestApps, when set, are its apps that take most of the disk, for the notice of one almost full (data_disk_floor.go).
 	LargestApps func(ctx context.Context, userID string, most int) []ServiceAppUse
+	// AppsReported, when set, are the apps the service installs that a report
+	// of a problem may be of, each with where its reports go: those userID may
+	// use, or with all every one (bug_report_apps.go).
+	AppsReported func(ctx context.Context, userID string, all bool) []bugreport.InstalledApp
 	// AppSlugs, when set, are its installed apps' slugs by manifest id: "Open app" on an app's own workspace goes to Prefix+slug+"/" (workspace_app_slug.go).
 	AppSlugs func(ctx context.Context) map[string]string
 	// PagesApps, when set, are the apps the service installs that show in
@@ -270,9 +313,11 @@ type Service struct {
 
 // ServiceLine is a line among the server's services on the server's page:
 // its id, its name and mark (an address of the service's own), where its
-// "Open" goes, how many people use it and what it keeps. The service's own
-// line (ID its Name) is named by the server from the service's Names, and
-// leaves Name empty.
+// "Open" goes, how many people use it and what it keeps, in bytes and files.
+// The service's own line (ID its Name) is named by the server from the
+// service's Names, and leaves Name empty. One whose bytes and files are among
+// another line's, as the office's documents are the drive's files, says
+// whose: Within.
 type ServiceLine struct {
 	ID           string
 	Name         string
@@ -280,6 +325,8 @@ type ServiceLine struct {
 	Icon         string
 	People       int64
 	StorageBytes int64
+	Files        int64
+	Within       string
 }
 
 // ServicePagesApp is an app a service installs that shows in Leafen's pages,
@@ -296,9 +343,6 @@ type ServiceStartApp struct {
 	ID, Name string
 	Unread   int
 }
-
-// services are the mounted services on at this start (service_switches.go).
-var services []Service
 
 // servicePrefixes are the paths kept for services, under which the documents
 // register no route and draw no page: a service answering anywhere else
@@ -343,10 +387,7 @@ func RegisterService(service Service) {
 	checkServiceFileOpeners(service)
 	service.Names = serviceNamesFilled(service)
 	// On until a start of the server reads it is off (service_switches.go).
-	mountedServices = append(mountedServices, service)
-	if ServiceOn(service.Name) {
-		services = append(services, service)
-	}
+	mountService(service)
 }
 
 // handServicesDelivery hands each service the server's delivery: every one
@@ -364,7 +405,7 @@ func handServicesDelivery(server *delivery.Server) {
 // for the screens (the runtime settings' services).
 func answeringServices(ctx context.Context) []string {
 	names := []string{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if !slices.Contains(names, service.Name) && (service.Answers == nil || service.Answers(ctx)) {
 			names = append(names, service.Name)
 		}
@@ -395,33 +436,15 @@ func serviceRoute(path string) bool {
 	return mounted
 }
 
-// registerServiceRoutes mounts each service's handler under its prefix, for
-// each method a request comes with: the app's page answers every GET the
-// server's own routes don't (web_app_route.go), and a route of no method
-// would match some of those as well.
-func registerServiceRoutes(event *core.ServeEvent) {
-	// The large-file folder, as the services keep their files' bytes in it (stored_files.go).
-	serveStoredFiles(event)
-	checks := accountChecks(event.App)
-	for _, service := range services {
-		// While its file couldn't be upgraded, it says it is under maintenance (datafiles.Upgrade).
-		routes := datafiles.Guard(service.Name, service.Routes(serviceWindows(event.App, checks, service.Name)))
-		// The documents' requests to it inside the server reach the same (service_inner_routes.go).
-		keepServiceRoutes(event.App, service.Prefix, routes)
-		handler := serveService(service, routes)
-		for _, method := range slices.Concat(serviceMethods, service.Methods) {
-			route := event.Router.Route(method, service.Prefix+"{path...}", handler)
-			// A WebDAV client's OPTIONS reaches the service (service_methods.go).
-			if method == http.MethodOptions && len(service.Methods) > 0 {
-				route.Unbind(apis.DefaultCorsMiddlewareId).Bind(serviceOptionsCORS(event.Router, service))
-			}
-		}
-		registerServiceBodyLimits(event, service, routes)
-		handServiceTakeover(event.App, service)
-	}
-	// A service on again hears what happened to accounts while it was off (service_switch_waits.go).
-	app := event.App
-	serverBackgroundOf(app).run("services told what waited while they were off", func(ctx context.Context) { tellServicesWhatWaited(ctx, app) })
+// signInCheckedHere is whether a request goes past only with a sign-in or a
+// key that stands (validateBrowserSession, authenticateUserKey): one of the
+// API's own, or of a service beside the documents, which admits a sign-in
+// here too (service_routes.go).
+func signInCheckedHere(event *core.RequestEvent) bool {
+	path := event.Request.URL.Path
+	return (strings.HasPrefix(path, apiRoot+"/") || serviceRoute(path)) &&
+		!strings.HasPrefix(path, apiRoot+"/auth/") && !strings.HasPrefix(path, apiRoot+"/setup/") &&
+		event.Auth != nil && event.Auth.Collection().Name == "users"
 }
 
 // serviceMethods are the methods every service's routes answer.
@@ -449,6 +472,11 @@ func serveService(service Service, handler http.Handler) func(*core.RequestEvent
 				})
 			}
 		}()
+		// A link at the address this came in at is the server's own, told of it or not.
+		if at, err := requestArrivalOrigin(event.Request); err == nil {
+			event.Request = event.Request.WithContext(servicelinks.CameAt(event.Request.Context(), at))
+		}
+		event.Request = event.Request.WithContext(account.WithAddress(event.Request.Context(), requestCameFrom(event.Request)))
 		request := event.Request
 		identity, ok := accountIdentity(event)
 		if !ok {

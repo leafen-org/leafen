@@ -2,8 +2,9 @@
 // server could skip the one switch that keeps it to its network
 // (internal/app/outward_connections.go, LEAFEN_OUTWARD_CONNECTIONS): every
 // HTTP request passes it as its transport's Proxy, netproxy.ForRequest, and
-// every other connection before it dials. It reads the server's Go source
-// and refuses:
+// every other connection before it dials. It reads the server's Go source,
+// the messenger's and the drive's in their repositories with it
+// (scripts/apprepositories), and refuses:
 //
 //   - an http.Transport whose Proxy isn't set, or is set to something that
 //     doesn't go by netproxy.ForRequest (outboundPublicProxy does, and what
@@ -31,8 +32,11 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"leafen.org/leafen/scripts/apprepositories"
 )
 
+// sources are Leafen's own folders of the server's code; the apps' servers join them.
 var sources = []string{"internal", "cmd", "organization"}
 
 // proxies are the Proxy values that pass the boundary.
@@ -50,12 +54,19 @@ var dials = map[string]bool{
 }
 
 func main() {
+	repositories, err := apprepositories.Read()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "check-outward-connections:", err)
+		os.Exit(1)
+	}
+	for _, repository := range repositories {
+		if repository.Server != "" {
+			sources = append(sources, repository.Server)
+		}
+	}
 	failures := []string{}
 	for _, root := range sources {
-		if _, err := os.Stat(root); err != nil {
-			continue
-		}
-		_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -71,6 +82,10 @@ func main() {
 			failures = append(failures, checkFile(path)...)
 			return nil
 		})
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "check-outward-connections:", err)
+			os.Exit(1)
+		}
 	}
 	if len(failures) > 0 {
 		sort.Strings(failures)

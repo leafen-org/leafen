@@ -12,6 +12,25 @@
   position: relative;
   z-index: var(--sticky-head-layer, 7);
 }
+/* A slid head can stand a part of a pixel off the screen's own, where its
+   edge lets that part of what goes under it through, as two boxes do that
+   only meet there: up to a whole one of the screen's, over 1px of a page
+   zoomed out. So its ground goes on 2px over it as one strip with the head's
+   own top, drawn under its words: past what stands over it first
+   (--sticky-head-over), from where its ground starts (--sticky-head-start).
+   A head laid over another ("over": a timeline's month and controls) stands
+   on that one's. */
+.box [data-sticky-head]:not([data-sticky-head="over"])::before {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(-2px - var(--sticky-head-over, 0px));
+  inset-inline: var(--sticky-head-start, 0px) 0;
+  height: var(--sticky-head-strip, calc(var(--sticky-head-over, 0px) + 3px));
+  background: var(--sticky-head-ground, var(--table-surface, var(--bg-app)));
+  pointer-events: none;
+}
 @supports (animation-timeline: view()) {
   .box [data-sticky-head] {
     animation: slide linear both;

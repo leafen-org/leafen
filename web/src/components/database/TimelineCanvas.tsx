@@ -35,7 +35,7 @@ import type { TimelineAddLane, TimelineAwayLane, TimelineBarLane, TimelineGroupL
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import { useOwnPageViewFill } from "./useOwnPageViewFill";
 import { useTextWidthsVersion } from "@/lib/textWidth";
-import { timelineBarNarrow } from "./timelineBarFit";
+import { timelineBarNarrow, timelineToggleNameRoom } from "./timelineBarFit";
 import { arrowAlongRow, inlineScrolled, readsRightToLeft } from "@/lib/readingDirection";
 import { useTimelineHeldPlace } from "./timelineHeldPlace";
 import { TimelineDayHeads } from "./TimelineDayHeads";
@@ -475,9 +475,10 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
             const icon = props.pageIcons !== false && barShowsPageIcon(item.row), width = (item.last - item.first + 1) * props.dayWidth;
             const narrowWith = (values: number) => timelineBarNarrow({ title: titleAt >= 0 ? title : "", icon: icon && titleAt >= 0, values, width, toggle: item.hasChildren });
             narrowAt.current.set(item.row.id, narrowWith);
+            const values = valueWidths.current.get(item.row.id) ?? timelineBarValuesWidth(item.row, barFrame.before, barFrame.after);
             const parent = props.flattenedSubtasks && item.row.subitemParentId ? props.pagesById[item.row.subitemParentId] : undefined;
             return <TimelineBar key={(item as TimelineBarLane).line ?? item.row.id} item={item} title={title} dateStart={dates.start} dateEnd={dates.end}
-              narrow={narrowWith(valueWidths.current.get(item.row.id) ?? timelineBarValuesWidth(item.row, barFrame.before, barFrame.after))} moving={preview?.mode === "move" ? "whole" : edge ?? false}
+              narrow={narrowWith(values)} nameRoom={item.hasChildren ? timelineToggleNameRoom({ icon, values, width }) : undefined} moving={preview?.mode === "move" ? "whole" : edge ?? false}
               tint={props.barColor?.(item.row)?.color ?? undefined} parentTitle={parent ? props.rowTitle(parent) : ""}
               expanded={props.expandedRows?.has(item.row.id) ?? false} editingNew={props.newRowId === item.row.id}
               dependencyFrom={successor.from} barRef={barRef(item.row.id)} frame={barFrame} context={props.propertyValueContext} ways={barWays} />;

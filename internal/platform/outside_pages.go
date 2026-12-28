@@ -25,7 +25,7 @@ func (service *Service) outsidePageRoutes(mux *http.ServeMux) {
 
 // openOutsidePage answers whether the app's screen may open an address: POST
 // /a/<slug>/_/outside {"url", "tab"}, the tab being the one opened for it
-// (pressed_tabs.go), which then goes there.
+// (internal/pressedtabs), which then goes there.
 func (service *Service) openOutsidePage(response http.ResponseWriter, request *http.Request) {
 	app, identity, ok := service.openApp(response, request)
 	if !ok {
@@ -68,7 +68,7 @@ func (service *Service) answerOutsidePage(response http.ResponseWriter, request 
 	} else {
 		var target *url.URL
 		if target, err = service.outsidePage(ctx, app, person.UserID, asked.URL); target != nil {
-			record.Host, record.Path, record.RequestBytes = target.Host, target.EscapedPath(), len(asked.URL)
+			record.Host, record.Path, record.RequestBytes = target.Host, outbound.KeptPath(target.EscapedPath()), len(asked.URL)
 			asked.URL = target.String()
 		}
 	}
@@ -77,16 +77,19 @@ func (service *Service) answerOutsidePage(response http.ResponseWriter, request 
 	}
 	service.recordRelay(context.WithoutCancel(ctx), app.manifest.ID, person, record)
 	if no := (*hostNo)(nil); err != nil {
-		no = relayNo(err)
+		no = relayNo(err, "")
 		refuse(response, http.StatusForbidden, no.Reason, no.Message)
 		return
 	}
-	answer(response, map[string]any{"ok": true, "url": asked.URL, "sent": service.tabs.sends(app.manifest.Slug, asked.Tab, asked.URL)})
+	answer(response, map[string]any{"ok": true, "url": asked.URL, "sent": service.tabs.Sends(request, app.manifest.Slug, asked.Tab, asked.URL)})
 }
 
 // outsidePage is an address a screen may open, or why it may not, with the address where it could be read.
 func (service *Service) outsidePage(ctx context.Context, app *installed, userID, address string) (*url.URL, error) {
 	if err := service.doorOpen(ctx, app, "network.outside"); err != nil {
+		return nil, err
+	}
+	if err := service.carriesOut(ctx, app, userID); err != nil {
 		return nil, err
 	}
 	target, err := partOf(app.manifest.Network).Outside.opensPage(address)
@@ -108,13 +111,11 @@ func (pages outsidePages) opensPage(address string) (*url.URL, error) {
 	case pages.Anywhere:
 		return target, nil
 	}
-	bare := *target
-	bare.Fragment, bare.RawFragment = "", ""
 	entries := []outbound.Entry{}
 	for _, each := range pages.Under {
 		entries = append(entries, outbound.Entry{URL: each})
 	}
-	if _, under := outbound.EntryFor(entries, &bare); !under {
+	if _, under := outbound.EntryFor(entries, target); !under {
 		return nil, saysNo(reasonNotDeclared, "The manifest doesn't list this address (network.outside).")
 	}
 	return target, nil

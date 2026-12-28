@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -54,6 +56,8 @@ type desktopNoticesResponse struct {
 	UnreadCount int             `json:"unreadCount"`
 	// What came up to here is answered; the app asks after it next.
 	Through int64 `json:"through"`
+	// The ask waited for something to say, or would have (desktop_notice_hold.go).
+	Held bool `json:"held,omitzero"`
 	// What the two say, for whoever reads the answer without the app
 	// (2026-11-16: an agent read unreadCount 1 beside no notices as a fault).
 	About string `json:"about"`
@@ -65,6 +69,8 @@ const desktopNoticesAbout = "notices are the unread personal notifications that 
 	"shows in those workspaces, where one page's comments are one line however many came — not how many notifications came. " +
 	"A notice's workspaceId is where POST /workspaces/{workspaceId}/notifications/read (mode selected) and …/archive take its id; " +
 	"a comment's notice has reply, the comments path a reply goes to with parentId. " +
+	"With wait=N, in seconds, 25 at most, and unread=N, the unreadCount answered last, an ask after a time with no notices and that same count " +
+	"is answered once something changes for the person, or once it has waited; held says it may wait. " +
 	"With services=1 the other services' notices come too (the messenger's, the drive's, installed apps'), as their pushes read, " +
 	"the newest 20 and a more- notice; they have no workspaceId, and url opens their place in the service. " +
 	"So do those of the inbox of someone in no workspace, with workspaceId own. " +
@@ -108,39 +114,60 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return err
 	}
-	now, inboxes := time.Now(), workspaceIDs
+	inboxes := workspaceIDs
 	settledOwnNotices(event.App, user.Id)
 	if services {
 		// The person's own inbox is no workspace's to name (notification_own_inbox.go).
 		inboxes = append(slices.Clone(workspaceIDs), ownNoticeInbox)
 	}
-	response, err := readDesktopNotices(event.App, user.Id, language, inboxes, after, now)
+	mark, asked := desktopComputerMark(query.Get("computer")), false
+	read := func(now time.Time) (desktopNoticesResponse, error) {
+		response, err := readDesktopNoticesAsked(event.Request.Context(), event.App, user.Id, language, inboxes, services, after, now)
+		if err != nil || asked {
+			return response, err
+		}
+		asked = true
+		// The desktop app names the computer it asks from, so that computer's
+		// browsers leave these workspaces' notices to it (desktop_notice_watches.go),
+		// and the services' when it asks for them.
+		desktopNoticeWatchesOf(event.App).note(user.Id, mark, workspaceIDs, now)
+		if services {
+			desktopNoticeWatchesOf(event.App).noteServices(user.Id, mark, now)
+		}
+		return response, nil
+	}
+	// One with nothing to say may wait for it (desktop_notice_hold.go).
+	hold := desktopNoticeHoldOf(query.Get("wait"), query.Get("unread"))
+	response, err := holdDesktopNotices(event, user.Id, hold, read)
+	if errors.Is(err, errDesktopNoticesBusy) {
+		return serverBusy(event)
+	}
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
-	if services {
-		unread, err := desktopServiceUnread(event.Request.Context(), event.App, user.Id)
-		if err != nil {
-			return notificationInboxAPIError(event, err)
-		}
-		response.UnreadCount += unread
-	}
-	if services && after >= 0 {
-		notices, err := desktopServiceNotices(event.Request.Context(), event.App, user.Id, language, after, response.Through, now)
-		if err != nil {
-			return notificationInboxAPIError(event, err)
-		}
-		response.Notices = append(response.Notices, notices...)
-	}
-	// The desktop app names the computer it asks from, so that computer's
-	// browsers leave these workspaces' notices to it (desktop_notice_watches.go),
-	// and the services' when it asks for them.
-	mark := desktopComputerMark(query.Get("computer"))
-	desktopNoticeWatchesOf(event.App).note(user.Id, mark, workspaceIDs, now)
-	if services {
-		desktopNoticeWatchesOf(event.App).noteServices(user.Id, mark, now)
-	}
 	return event.JSON(http.StatusOK, response)
+}
+
+// readDesktopNoticesAsked is what an ask is answered: the documents' notices
+// and count, and the other services' where it asks for them.
+func readDesktopNoticesAsked(
+	ctx context.Context, app core.App, userID, language string, inboxes []string, services bool, after int64, now time.Time,
+) (desktopNoticesResponse, error) {
+	response, err := readDesktopNotices(app, userID, language, inboxes, after, now)
+	if err != nil || !services {
+		return response, err
+	}
+	unread, err := desktopServiceUnread(ctx, app, userID)
+	if err != nil {
+		return response, err
+	}
+	response.UnreadCount += unread
+	if after < 0 {
+		return response, nil
+	}
+	notices, err := desktopServiceNotices(ctx, app, userID, language, after, response.Through, now)
+	response.Notices = append(response.Notices, notices...)
+	return response, err
 }
 
 func readDesktopNotices(
@@ -277,7 +304,7 @@ func desktopNoticesOpen(app core.App, userID, workspaceID string, after, due int
 		}
 		notices := make([]notificationSubjectRef, 0, len(rows))
 		for _, row := range rows {
-			notices = append(notices, notificationSubjectRef{PageID: row.PageID, Target: row.Target})
+			notices = append(notices, notificationSubjectRef{ID: row.ID, PageID: row.PageID, Target: row.Target})
 		}
 		open, err := shownNotificationSubjects(app, userID, workspaceID, notices)
 		if err != nil {

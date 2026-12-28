@@ -21,6 +21,9 @@ type Told = {
   /** When a press in it was last told of, and a press or a key. */
   at: number;
   workedAt: number;
+  /** When each press and key it told of lately was made, one by one; and whether it tells of them so, as an earlier server's script doesn't. */
+  made: number[];
+  counts: boolean;
   /** When a key was last told of that asks for nothing, for which a browser may let a press stand all the same. */
   idleAt: number;
   /** When that last was in the page it had before the one now. */
@@ -40,7 +43,7 @@ const frameOf = (source: MessageEventSource | null): HTMLIFrameElement | null =>
   source ? [...document.querySelectorAll("iframe")].find((frame) => frame.contentWindow === source) ?? null : null;
 
 function toldOf(frame: HTMLIFrameElement): Told {
-  const of = told.get(frame) ?? { presses: null, gone: false, at: never, workedAt: never, idleAt: never, before: never, asked: new Map() };
+  const of = told.get(frame) ?? { presses: null, gone: false, at: never, workedAt: never, made: [], counts: false, idleAt: never, before: never, asked: new Map() };
   told.set(frame, of);
   return of;
 }
@@ -48,6 +51,22 @@ function toldOf(frame: HTMLIFrameElement): Told {
 function pressed(frame: HTMLIFrameElement, of: Told): void {
   of.at = of.workedAt = performance.now();
   for (const listener of heard) listener(frame);
+  // The places of apps in this page, pages of Leafen's own, hear of it too (appPress.ts).
+  window.dispatchEvent(new CustomEvent(framePressed, { detail: frame }));
+}
+
+/** What a page's window tells as a frame of it told of a press, the frame its detail: for the pages of this very server's within it. */
+export const framePressed = "leafen:frame-pressed";
+
+/** How long the browser goes on telling of one press, as a rule: as the pointer goes down, and as it was a click. */
+const pressLastsMs = 700;
+
+/** Counts a press or a key made in a frame; one it doesn't tell of by itself, by when it told of the one before. */
+function counted(of: Told, itself: boolean): void {
+  const now = performance.now();
+  if (itself) of.counts = true;
+  else if (of.counts || now - of.workedAt < pressLastsMs) return;
+  of.made = [...of.made.filter((at) => now - at < 2 * pressStandsMs), now];
 }
 
 function take(frame: HTMLIFrameElement, port: MessagePort): void {
@@ -62,10 +81,12 @@ function take(frame: HTMLIFrameElement, port: MessagePort): void {
   port.onmessage = ({ data }) => {
     if (data === "here" && of.gone) mine();
     if (of.presses !== port) return;
+    if (data === "press" || data === "key") counted(of, false);
     if (data === "press") pressed(frame, of);
     else if (data === "key") of.workedAt = performance.now();
     else if (data === "idle") of.idleAt = performance.now();
     else if (data === "gone") of.gone = true;
+    else if (Array.isArray(data) && data[0] === "new") counted(of, true);
     else if (Array.isArray(data)) of.asked.get(data[0])?.(data[1] === true);
   };
   if (of.gone) port.postMessage("there?");
@@ -107,6 +128,12 @@ export const pressedInAt = (frame: HTMLIFrameElement): number | undefined => tol
 /** When a frame last told of a press or a key in it. */
 export const workedInAt = (frame: HTMLIFrameElement): number => told.get(frame)?.workedAt ?? never;
 
+/** When it last told of anything a press may stand by, a key that asks for nothing too. */
+export const touchedInAt = (frame: HTMLIFrameElement): number => Math.max(workedInAt(frame), told.get(frame)?.idleAt ?? never);
+
+/** When each press and key a frame told of lately was made, the first first: the browser tells of one several times. */
+export const pressesIn = (frame: HTMLIFrameElement): readonly number[] => told.get(frame)?.made ?? [];
+
 /**
  * Whether what stands in a frame may stand by a key that asks for nothing: one
  * came since the last press or key that does, which is over with; or by a press
@@ -133,16 +160,30 @@ export function standsIn(frame: HTMLIFrameElement): Promise<boolean | undefined>
   const of = toldOf(frame);
   if (!of.presses) return Promise.resolve(undefined);
   return new Promise((done) => {
-    const question = questions += 1;
-    const answer = (stands: boolean) => {
-      clearTimeout(late);
-      of.asked.delete(question);
-      done(stands && !idles(frame) || performance.now() - of.before < pressStandsMs);
-    };
-    const late = setTimeout(answer, answersMs, false);
-    of.asked.set(question, answer);
-    if (!of.gone) of.presses?.postMessage(question);
+    asks(of, (stands = false) => done(stands && !idles(frame) || performance.now() - of.before < pressStandsMs));
   });
+}
+
+/** Whether a frame itself says that none stands in it any more, for the page it has and for the one before; false where it says nothing in time. */
+export function standsNoMore(frame: HTMLIFrameElement): Promise<boolean> {
+  const of = toldOf(frame);
+  if (!of.presses) return Promise.resolve(false);
+  return new Promise((done) => {
+    asks(of, (stands) => done(stands === false && performance.now() - of.before >= pressStandsMs));
+  });
+}
+
+/** Asks a frame whether a press stands in it, and hears its answer once: none where it doesn't come in time. */
+function asks(of: Told, hears: (stands?: boolean) => void): void {
+  const question = questions += 1;
+  const answer = (stands?: boolean) => {
+    clearTimeout(late);
+    of.asked.delete(question);
+    hears(stands);
+  };
+  const late = setTimeout(answer, answersMs);
+  of.asked.set(question, answer);
+  if (!of.gone) of.presses?.postMessage(question);
 }
 
 /** Whether the browser itself keeps a frame's code from the focus: a sealed frame's, and another's where its `allow` says so (typingKept.ts). */

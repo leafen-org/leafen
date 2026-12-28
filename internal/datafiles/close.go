@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -44,6 +45,25 @@ func Close(dataDir string, limit time.Duration) error {
 	closing := opened[dataDir]
 	delete(opened, dataDir)
 	openedMu.Unlock()
+	return closeOpened(dataDir, closing, limit)
+}
+
+// closeAgain closes the files of some services opened while the server
+// serves, those of them the server's stop hasn't closed already.
+func closeAgain(dataDir string, services []string, limit time.Duration) error {
+	openedMu.Lock()
+	closing := map[string]bool{}
+	for _, service := range services {
+		if opened[dataDir][service] {
+			closing[service] = true
+			delete(opened[dataDir], service)
+		}
+	}
+	openedMu.Unlock()
+	return closeOpened(dataDir, closing, limit)
+}
+
+func closeOpened(dataDir string, closing map[string]bool, limit time.Duration) error {
 	if len(closing) == 0 {
 		return nil
 	}
@@ -70,6 +90,7 @@ func Close(dataDir string, limit time.Duration) error {
 				}
 				done <- one
 			}()
+			leaveLargeLog(ctx, filepath.Join(dataDir, file.Name))
 			one.err = file.Close(ctx)
 		}()
 	}

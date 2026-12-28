@@ -19,17 +19,21 @@ import (
 // documents and Apache-2.0 code, the same in every server of a version.
 
 // sdkFiles are the SDK's files by the path a new app keeps them at.
-var sdkFiles = map[string]string{"AGENTS.md": "AGENTS.md", "LICENSE": "LICENSE", "worker/host.go": "worker/host.go.txt",
-	"ui/leafen.js": "ui/leafen.js", "ui/leafen-doc.js": "ui/leafen-doc.js"}
+var sdkFiles = platformsdk.Paths()
 
 // sdkIndex says what each file is.
 const sdkIndex = `The app platform's SDK (Apache-2.0, LICENSE). Its guide: /a/_platform/guide.
 
-AGENTS.md        the short guide, for an agent that writes an app (a new app's folder keeps it)
-worker/host.go   the worker's helper: put it beside the worker's main.go
-ui/leafen.js     the screen's module: put it in the app's ui/
-ui/leafen-doc.js beside it, for a document people change together (joinDoc)
-LICENSE          the SDK's license; keep it as SDK-LICENSE
+AGENTS.md             the short guide, for an agent that writes an app (a new app's folder keeps it)
+worker/host.go        the worker's helper: put it and the four below beside the worker's main.go,
+                      all five together, in place of the host.go an app from before 1.0.0 has
+worker/host_net.go    ... calls outside, and sockets
+worker/host_rooms.go  ... rooms, passes and links
+worker/host_mail.go   ... people, notices, mail, what is done later, and databases it follows
+worker/host_drive.go  ... the app's files, and code others wrote
+ui/leafen.js          the screen's module: put it in the app's ui/
+ui/leafen-doc.js      beside it, for a document people change together (joinDoc)
+LICENSE               the SDK's license; keep it as SDK-LICENSE
 `
 
 // guide serves the guide.

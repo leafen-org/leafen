@@ -80,3 +80,8 @@ export function selectionColorChange(token: string): { kind: "color" | "backgrou
   const kind = token.endsWith("_background") ? "background" : "color";
   return { kind, value: token === "default" || token === "default_background" ? null : token };
 }
+
+/** What takes a color off again: its kind's default. */
+export function colorTakenOff(token: string) {
+  return token.endsWith("_background") ? "default_background" : "default";
+}

@@ -18,6 +18,9 @@ export type DatabaseToolbarMenu =
   | "view"
   | "newView";
 
+/** The screen the view settings open at when something else asks for them, "sprints" and "subitems" at their part of "추가 설정". */
+export type ViewSettingsStartScreen = "layout" | "properties" | "editProperties" | "sprints" | "subitems" | "group" | "subGroup" | "filter" | "database";
+
 /**
  * What the toolbar lends the rest of its database view: opening one of its
  * menus beside another control, as a table header's "⋯" opens the
@@ -25,6 +28,8 @@ export type DatabaseToolbarMenu =
  */
 export type DatabaseToolbarCommands = {
   openMenu(menu: DatabaseToolbarMenu, trigger: HTMLElement): void;
+  /** Opens the view settings beside a view's tab, at `screen` (its menu's "소스 ›" at the sources) or their first; open already, they turn to it. */
+  openViewSettingsBeside(trigger: HTMLElement, screen?: ViewSettingsStartScreen): void;
   /** Opens the view settings at this property's "속성 편집". */
   openPropertySettings(propertyId: string): void;
   /**
@@ -32,7 +37,7 @@ export type DatabaseToolbarCommands = {
    * sub-groups, docked at the side: a group's "그룹 편집하기" and an empty board's open them
    * at "그룹화".
    */
-  openViewSettings(screen?: "layout" | "properties" | "editProperties" | "subitems" | "group" | "subGroup" | "filter", choosePagesIn?: boolean): void;
+  openViewSettings(screen?: Exclude<ViewSettingsStartScreen, "sprints">, choosePagesIn?: boolean): void;
   /** On a phone, opens the filter sheet at a property's filter: true when it did, the filter bar's to do otherwise. */
   openFilter?(propertyId: string): boolean;
   /** On a phone, keeps its open filters or sorts sheet to come back under the view settings opened next. */

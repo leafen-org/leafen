@@ -112,6 +112,14 @@ function markdownLines(markdown: string) {
   });
 }
 
+/** Each line of a Markdown document that is no code block, its inline code left out, and the links and pictures in it. */
+export function markdownWords(markdown: string) {
+  return markdownLines(markdown).filter(({ code }) => !code).map(({ line }) => {
+    const words = line.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, " ");
+    return { words, links: Array.from(words.matchAll(MARKDOWN_LINK), (match) => ({ image: match[1] === "!", href: match[3]! })) };
+  });
+}
+
 /** The relative links and images a Markdown document refers to. */
 export function markdownReferenceHrefs(markdown: string) {
   const hrefs = new Set<string>();

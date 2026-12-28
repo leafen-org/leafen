@@ -10,9 +10,10 @@ import (
 
 // A move reads a page's "v2" Markdown, one request, for what Notion's block
 // API doesn't tell: whether a plain heading holds blocks
-// (notion_import_heading_children.go) and the data source mentions its
-// lines hold (notion_import_data_source_mentions.go). One reading serves
-// both, remembered for the next listings of that page in the same job or
+// (notion_import_heading_children.go), the data source mentions its lines
+// hold (notion_import_data_source_mentions.go) and the pages the connection
+// isn't on (notion_import_not_given_search.go). One reading serves all,
+// remembered for the next listings of that page in the same job or
 // scan; a page whose Markdown Notion refuses is not remembered.
 
 // notionImportPageReading is what one reading of a page's Markdown tells.
@@ -22,6 +23,9 @@ type notionImportPageReading struct {
 	Holds bool
 	// Mentions are its lines' data source mentions, nil when it names none.
 	Mentions *notionImportMarkdownMentions
+	// NotGiven are the blocks it names without words or kind, nil when it
+	// names none (notion_import_not_given_search.go).
+	NotGiven *notionImportNotGivenReading
 }
 
 // notionImportPageMarkdown reads a page's "v2" Markdown, or remembers its
@@ -52,13 +56,15 @@ func notionImportPageMarkdown(
 	if strings.Contains(answer.Markdown, notionMarkdownDataSourceAddress) {
 		reading.Mentions = readNotionImportMarkdownMentions(answer.Markdown)
 	}
+	reading.NotGiven = readNotionImportNotGiven(answer.Markdown, answer.UnknownBlockIDs)
 	notionImportPageReadings.put(key, reading)
 	return reading, true, nil
 }
 
 // notionImportPageReadings remembers the readings of the pages read last: a
 // page's listings follow one another, its blocks' and sub-pages' soon after.
-// It holds so many pages, and so many lines of those naming data sources;
+// It holds so many pages, and so many lines of those naming data sources or
+// pages not given;
 // past either the oldest go.
 var notionImportPageReadings = &notionImportPageReadingMemo{readings: map[string]notionImportPageReading{}}
 
@@ -99,8 +105,12 @@ func (memo *notionImportPageReadingMemo) put(key string, reading notionImportPag
 }
 
 func (reading notionImportPageReading) lineCount() int {
-	if reading.Mentions == nil {
-		return 0
+	lines := 0
+	if reading.Mentions != nil {
+		lines += len(reading.Mentions.Lines)
 	}
-	return len(reading.Mentions.Lines)
+	if reading.NotGiven != nil {
+		lines += len(reading.NotGiven.Lines)
+	}
+	return lines
 }

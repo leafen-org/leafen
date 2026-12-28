@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 	"sort"
 	"time"
@@ -103,6 +104,13 @@ type workspaceExportDocView struct {
 	Name         string
 	Position     string
 	Config       map[string]any
+	// Closed marks a view that filters, sorts or groups by a property closed
+	// to the person exporting: its screen shows them no rows, and the export
+	// none (loadViewSettings).
+	Closed bool
+	// CSVPath is a dashboard widget's own CSV in a Markdown & CSV export
+	// (workspace_export_document_dashboards.go).
+	CSVPath string
 }
 
 type workspaceExportDocRow struct {
@@ -124,6 +132,9 @@ type workspaceExportDocRow struct {
 	// ParentRowID is the database page it sits under as a sub-item: for a
 	// page of a wiki, the page above it in the wiki.
 	ParentRowID string
+	// RowCreated is when the row itself was made, in milliseconds, which a
+	// view's own order goes by (databaseNaturalOrder).
+	RowCreated int64
 	// Created and Updated are the row page's times in milliseconds.
 	Created      int64
 	Updated      int64
@@ -135,8 +146,10 @@ type workspaceExportDocRow struct {
 }
 
 type workspaceExportDocComment struct {
-	ID        string
-	PageID    string
+	ID     string
+	PageID string
+	// RowID is the database page it is on, kept on the page holding its database.
+	RowID     string
 	BlockID   string
 	ParentID  string
 	AuthorID  string
@@ -184,12 +197,23 @@ type workspaceExportDocument struct {
 	// (workspaceExportSourceFolder).
 	SourceFolder string
 	// Principal is the person exporting, whom "me" filters of views mean.
-	Principal  string
+	Principal string
+	// Linked is the linked database an export was asked for by, with its views
+	// (loadLinkedDatabaseViews).
+	Linked     *workspaceExportDocContainer
 	ViewTables map[string]workspaceExportViewTable
 	QueryRows  map[string]storedDatabaseQueryRow
 	// Computed holds each row's formula and rollup values by property, for ComputedSources' databases.
 	Computed        map[string]map[string]databaseComputedValue
 	ComputedSources map[string]bool
+	// Subitems are the databases whose sub-items are on, Sprints reads which
+	// sprint is the current one, and WeekStart is the day Principal's weeks
+	// start on, as their screen's views read them (loadViewSettings).
+	Subitems map[string]bool
+	Sprints  *databaseRelativeSprints
+	// TextOrder is the order the exporter's screen puts a view's text in.
+	TextOrder *databaseReaderTextOrder
+	WeekStart time.Weekday
 	// Access applies the databases' property access rules for Principal.
 	Access *databasePropertyAccessReader
 	// closes is Principal's closer: a page or database mention closed to
@@ -201,6 +225,8 @@ type workspaceExportDocument struct {
 	// names names the pages and people the text mentions now
 	// (workspace_export_document_mention_names.go).
 	names *workspaceExportMentionNames
+	// drawing is the drawing of its pages (drawn).
+	drawing *workspaceExportDrawing
 }
 
 func mapString(value map[string]any, key string) string {
@@ -220,6 +246,7 @@ func mapStrings(value map[string]any, key string) []string {
 }
 
 func collectWorkspaceExportDocument(
+	ctx context.Context,
 	app core.App,
 	job storedJob,
 	payload workspaceExportJobPayload,
@@ -238,10 +265,14 @@ func collectWorkspaceExportDocument(
 		Principal: job.Owner, ViewTables: map[string]workspaceExportViewTable{}, WorkspaceID: job.WorkspaceID,
 		Language: language, TimeZone: zone, Location: location,
 		Origin: workspaceExportServerOrigin(app), workdays: newWorkspaceWorkdays(app, job.WorkspaceID),
-		closes: readerCloser(app, job.Owner),
-		names:  newWorkspaceExportMentionNames(app, job, language),
+		closes:  readerCloser(app, job.Owner),
+		drawing: newWorkspaceExportDrawing(ctx, app, job.ID, workspaceExportDocumentMode(payload)),
+		names:   newWorkspaceExportMentionNames(app, job, language),
 	}
 	err := walkWorkspaceExportChunks(app, job, func(chunk workspaceExportInventoryChunk) error {
+		if err := document.drawing.wanted(); err != nil {
+			return err
+		}
 		for _, file := range chunk.Files {
 			document.Files[file.RecordID] = file
 		}
@@ -283,6 +314,9 @@ func collectWorkspaceExportDocument(
 		return nil, err
 	}
 	if err := document.applyPropertyAccess(app); err != nil {
+		return nil, err
+	}
+	if err := document.loadViewSettings(app); err != nil {
 		return nil, err
 	}
 	return document, nil
@@ -403,6 +437,9 @@ func (document *workspaceExportDocument) add(item workspaceExportInventoryItem) 
 			if spans, ok := body["rich"].([]any); ok {
 				graphSpansAsRead(spans, document.closes)
 			}
+		}
+		if mapString(value, "targetKind") == commentTargetDatabaseRow {
+			comment.RowID = mapString(value, "targetId")
 		}
 		document.Comments[comment.PageID] = append(document.Comments[comment.PageID], comment)
 	}

@@ -20,6 +20,7 @@ import { useFilterListWalk } from "./useFilterListWalk";
 import listStyles from "./filterChoiceList.module.css";
 import { mergeStyleModules } from "@/lib/styleModules";
 import { ownWords } from "@/lib/textDirection";
+import { optionsFound } from "./optionSearch";
 
 type Option = { id?: string; name?: string; color?: string };
 
@@ -154,7 +155,7 @@ function SelectFilterChoices({ property, chosen, s, inWindow, onChoose, onCleare
   // editor, the focus going back to what opened it (the pill, or the filter button that made it), a rule's list.
   const clearable = chosen.size > 0 || query !== "";
   const options = (Array.isArray(property.config?.options) ? property.config.options : []) as Option[];
-  const matching = options.filter((option) => (option.name ?? "").toLowerCase().includes(query.trim().toLowerCase()));
+  const matching = optionsFound(options, query);
   // A verification's three states tick plainly, with nothing to search.
   const statesOnly = (property.config as { filtersByStateOnly?: boolean } | undefined)?.filtersByStateOnly === true;
   const optionId = (option: Option) => option.id ?? option.name ?? "";

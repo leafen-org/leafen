@@ -25,6 +25,7 @@
     "pickDate": "తేదీని ఎంచుకోండి",
     "untilAction": "ఈ రోజు వరకు ధ్రువీకరించండి",
     "verified": "ధ్రువీకరించబడింది",
+    "expired": "ధ్రువీకరణ గడువు ముగిసింది",
     "someone": "ఎవరో",
     "verifiedUntil": "{{date}} వరకు",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> ముగింపు తేదీ లేకుండా ధ్రువీకరించారు",

@@ -11,9 +11,11 @@ import { newId } from "@/lib/ids";
 import { viewTakenAfter } from "@/lib/viewTakenAfter";
 import { persistGraphOperationRuns, saveShownAtOnce } from "@/lib/nativeGraphAuthority";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
-import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, databaseTakesViewOf, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
+import { databaseBlockMembers, databaseBlockTabs, databaseLinksSource, databasesNamedBy, databaseTabAfter, databaseTakesViewOf, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import { withDatabaseTitleFollowed } from "@/lib/databaseTitleShown";
 import { typeDatabaseName, typeSourceName } from "@/lib/pageNames";
+import { descriptionBase, nameBase } from "@/lib/sourceWordsOver";
+import type { TitleValue } from "@/lib/titleMerge";
 import { createNativeDataSourceManager, type NativeDataSourceManager } from "@/lib/nativeDataSourceManager";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { dashboardLayoutOf, isDashboardWidget, placeDashboardWidget, removeDashboardWidget, withDashboardLayout,
@@ -22,7 +24,7 @@ import type { DatabaseBesidePlacing } from "@/lib/databasePlacedBeside";
 import type { Session } from "@/types";
 import type { DatabaseStarterBand } from "@/lib/databaseStarterBand";
 import type { TextSpan } from "@/lib/types";
-import { linkedDatabasePresentation, writtenBlockName } from "@/lib/inlineDatabaseFullPage";
+import { blockNameBase, linkedNameContent } from "@/lib/inlineDatabaseFullPage";
 import { wikiHomeOf, type WikiHome } from "@/lib/wikiHome";
 import { newViewTitleConfig } from "@/lib/databaseTitleSetting";
 
@@ -33,11 +35,13 @@ export type NativeDatabaseViewProductAdapter = Partial<DatabaseBesidePlacing> & 
    * Names the database: with its formatting, or with none given the name
    * keeps what it has while it stays the same words; answers once it is saved.
    */
-  changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"]): void | Promise<boolean>;
+  /** `typedOn`: the name it was typed on, as its field says; what another gave it since stays in it (sourceWordsOver.ts). */
+  changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"], typedOn?: TitleValue): void | Promise<boolean>;
   /** Sets or takes away the database's icon, which its title shows wherever it is. */
   changeIcon(source: GraphDataSource, icon: DataSourceIcon): void;
   /** Writes the database's description, or hides or shows it. */
-  changeDescription(source: GraphDataSource, change: Pick<GraphDataSource, "description" | "descriptionSpans" | "descriptionHidden">): void;
+  /** `typedOn`: the description it was typed on, as changeTitle's. */
+  changeDescription(source: GraphDataSource, change: Pick<GraphDataSource, "description" | "descriptionSpans" | "descriptionHidden">, typedOn?: TitleValue): void;
   /** Sets, moves or takes away the cover over the database opened alone. */
   changeCover(source: GraphDataSource, change: Pick<GraphDataSource, "cover" | "coverPosition">): void;
   /** Shows whether a row's page holds any block, as its body now does. */
@@ -48,14 +52,14 @@ export type NativeDatabaseViewProductAdapter = Partial<DatabaseBesidePlacing> & 
    * its block, with its formatting or none, and the page takes its words
    * (database_page_name_spans.go).
    */
-  setPageNameSpans?(block: GraphBlock, spans: GraphDataSource["titleSpans"]): void | Promise<boolean>;
+  setPageNameSpans?(block: GraphBlock, spans: GraphDataSource["titleSpans"], typedOn?: TitleValue): void | Promise<boolean>;
   /** Locks or unlocks an inline database for everyone. */
   setLocked(block: GraphBlock, locked: boolean): void;
   /**
    * Names a linked database, with its formatting as changeTitle takes it, or gives it an icon of its own, its source's
    * staying as they are; null leaves a database of several sources with none of its own, as before it had one.
    */
-  setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }): void;
+  setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }, typedOn?: TitleValue): void;
   /** Archives an inline database in place, or brings it back. */
   setArchived(block: GraphBlock, archived: boolean): void;
   /** Takes an inline database off a page its lock holds, to the trash (heldDatabaseTrash.ts); the page is read again if refused. */
@@ -97,8 +101,6 @@ export type NativeDatabaseViewProductAdapter = Partial<DatabaseBesidePlacing> & 
   arrangeDashboard(dashboard: GraphView, layout: DashboardLayout, isCurrent: () => boolean): Promise<void>;
   /** Turns a view into a dashboard whose first widget is the view as it was. */
   turnViewIntoDashboard(block: GraphBlock, view: GraphView, isCurrent: () => boolean): Promise<boolean>;
-  /** Turns a dashboard into another layout, its widgets gone. */
-  turnDashboardInto(dashboard: GraphView, next: GraphView, isCurrent: () => boolean): Promise<boolean>;
 };
 
 type AdapterOptions = {
@@ -125,8 +127,6 @@ function viewName(type: GraphViewType) {
   return type === "form" ? i18next.t("databaseView:newFormName") : i18next.t(`databaseView:untitledViewNames.${type}`, { defaultValue: i18next.t(`databaseView:viewTypes.${type}`) });
 }
 
-const DASHBOARD_KEYS = ["dashboardRows", "dashboardRowHeights", "dashboardWidgetWidths"] as const;
-
 /** A dashboard's write from the dashboard it was made from (saveDashboard). */
 function dashboardUpdate(from: GraphView, next: GraphView): GraphOperation {
   return { kind: "updateView", viewUpdate: { base: from, view: next } };
@@ -148,18 +148,25 @@ export function createNativeDatabaseViewProductAdapter({
     return persistGraphOperationRuns(graph, pageId, operations, persistGraphOperations);
   }
 
+  // A person's change to views, saved as one step of the page's ⌘Z.
+  async function persistStep(operations: GraphOperation[]) {
+    return persistGraphOperationRuns(graph, pageId, operations, persistViewStep ?? persistGraphOperations);
+  }
+
   // A name is written as it is typed, its words and formatting alone held with the page's typing until it pauses (a full
   // page's title, an inline database's, its rename box), named so wherever shown, its databases' sidebar rows too.
-  function changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"]) {
-    return typeSourceName(source, title, () => changeSource(source, { id: source.id, title, ...(spans ? { titleSpans: spans } : {}) }, true), databasesNamedBy(graph, source.id));
+  function changeTitle(source: GraphDataSource, title: string, spans?: GraphDataSource["titleSpans"], typedOn?: TitleValue) {
+    return typeSourceName(source, title, () => changeSource(source, { id: source.id, title, ...(spans ? { titleSpans: spans } : {}), ...(typedOn ? { base: nameBase(typedOn) } : {}) }, true),
+      databasesNamedBy(graph, source.id));
   }
 
   function changeIcon(source: GraphDataSource, icon: DataSourceIcon) {
     changeSource(source, icon);
   }
 
-  function changeDescription(source: GraphDataSource, change: Pick<GraphDataSource, "description" | "descriptionSpans" | "descriptionHidden">) {
-    changeSource(source, change);
+  // Its words go as a name's do; whether it shows, at once.
+  function changeDescription(source: GraphDataSource, change: Pick<GraphDataSource, "description" | "descriptionSpans" | "descriptionHidden">, typedOn?: TitleValue) {
+    void changeSource(source, { ...change, ...(typedOn ? { base: descriptionBase(typedOn) } : {}) }, change.description !== undefined);
   }
 
   function changeCover(source: GraphDataSource, change: Pick<GraphDataSource, "cover" | "coverPosition">) {
@@ -175,7 +182,7 @@ export function createNativeDatabaseViewProductAdapter({
 
   // A change to a database writes the fields it changes alone, its name only when it is one of them; the rest stay
   // as stored, others' changes to them too, a name given meanwhile as well (withDataSourceChange).
-  function changeSource(source: GraphDataSource, change: Partial<GraphDataSource>, typed = false): void | Promise<boolean> {
+  function changeSource(source: GraphDataSource, change: Partial<GraphDataSourceWrite>, typed = false): void | Promise<boolean> {
     const authorityPageId = source.pageId ?? pageId;
     if (!authorityPageId) return;
     const written: GraphDataSourceWrite = { id: source.id, ...(source.pageId ? { pageId: source.pageId } : {}), ...change };
@@ -191,9 +198,9 @@ export function createNativeDatabaseViewProductAdapter({
   // A block's name typed is written as its other typing is: what changed
   // from the block as this screen read it, the server keeping the rest as it
   // stands (content_graph_block_merge.go).
-  function writeBlockName(block: GraphBlock, next: GraphBlock): void | Promise<boolean> {
+  function writeBlockName(block: GraphBlock, next: GraphBlock, typedOn?: TitleValue): void | Promise<boolean> {
     if (!pageId) return;
-    const operations: GraphOperation[] = [{ kind: "upsertBlock", block: { ...blockInPlace(next), baseContent: block.content } }];
+    const operations: GraphOperation[] = [{ kind: "upsertBlock", block: { ...blockInPlace(next), baseContent: blockNameBase(block, typedOn) } }];
     if (queueGraphOperations) return queueGraphOperations(pageId, operations);
     void persistGraphOperations(pageId, operations);
   }
@@ -203,12 +210,12 @@ export function createNativeDatabaseViewProductAdapter({
     writeDatabaseViewChoice(session?.user.id, block.id, view.id);
   }
 
-  function setPageNameSpans(block: GraphBlock, spans: GraphDataSource["titleSpans"]) {
+  function setPageNameSpans(block: GraphBlock, spans: GraphDataSource["titleSpans"], typedOn?: TitleValue) {
     if (!pageId) return;
     const content = { ...block.content, pageTitleSpans: spans ?? [] };
     const next = { ...block, content };
     setGraph((current) => ({ ...current, blocks: current.blocks.map((item) => item.id === block.id ? next : item) }));
-    return typeDatabaseName(block, spans, () => writeBlockName(block, next));
+    return typeDatabaseName(block, spans, () => writeBlockName(block, next, typedOn));
   }
 
   function setLocked(block: GraphBlock, locked: boolean) {
@@ -221,17 +228,10 @@ export function createNativeDatabaseViewProductAdapter({
 
   // A linked database's own name, its formatting beside it, and icon are its block's; empty, it has none. So is the
   // icon of a database of several sources of its own, "none" kept for one taken away (database_own_icon.go).
-  function setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }) {
+  function setLinkedPresentation(block: GraphBlock, change: { title?: string; titleSpans?: GraphDataSource["titleSpans"]; icon?: DataSourceIcon | null }, typedOn?: TitleValue) {
     if (!pageId) return;
-    const content = { ...block.content };
-    if (change.title !== undefined) {
-      const named = writtenBlockName(change.title, change.titleSpans as TextSpan[] | undefined,
-        { title: linkedDatabasePresentation(block).title, spans: block.content.linkedTitleSpans });
-      if (named.title) content.linkedTitle = named.title;
-      else delete content.linkedTitle;
-      if (named.spans) content.linkedTitleSpans = named.spans;
-      else delete content.linkedTitleSpans;
-    }
+    const content = change.title === undefined ? { ...block.content }
+      : linkedNameContent(block, { title: change.title, spans: change.titleSpans as TextSpan[] | undefined });
     if (change.icon === null) for (const key of ["databaseIcon", "databaseIconType"]) delete content[key];
     else if (change.icon && block.content.linkedDatabaseSource !== true) {
       Object.assign(content, change.icon.icon ? { databaseIcon: change.icon.icon, databaseIconType: change.icon.iconType } : { databaseIcon: "", databaseIconType: "none" });
@@ -248,7 +248,7 @@ export function createNativeDatabaseViewProductAdapter({
       ...current,
       blocks: current.blocks.map((item) => item.id === block.id ? next : item),
     }));
-    if (change.title !== undefined && !change.icon) writeBlockName(block, next);
+    if (change.title !== undefined && !change.icon) writeBlockName(block, next, typedOn);
     else void persistGraphOperations(pageId, [{ kind: "upsertBlock", block: blockInPlace(next) }]);
   }
 
@@ -278,8 +278,7 @@ export function createNativeDatabaseViewProductAdapter({
   async function updateViews(given: readonly GraphView[], isCurrent: () => boolean, step?: boolean) {
     const { views, copies } = withOwnWidgets(withDatabaseTitleFollowed(graph, given));
     const changed = new Map(views.map((view) => [view.id, view]));
-    const save = step && persistViewStep ? (operations: GraphOperation[]) => persistGraphOperationRuns(graph, pageId, operations, persistViewStep) : persist;
-    if (!views.length || !await saveShownAtOnce(graph, pageId, [...views, ...copies].map((view) => ({ kind: "upsertView", view })), save, isCurrent,
+    if (!views.length || !await saveShownAtOnce(graph, pageId, [...views, ...copies].map((view) => ({ kind: "upsertView", view })), step ? persistStep : persist, isCurrent,
       () => setGraph((current) => ({ ...current, views: [...current.views.map((view) => changed.get(view.id) ?? view), ...copies] })))) return;
     setMessage(i18next.t("databaseView:status.saved"));
   }
@@ -362,6 +361,8 @@ export function createNativeDatabaseViewProductAdapter({
   // database's source, added right after the chart it replaced was taken
   // out, named the dashboard with the chart still in it and was refused as
   // a conflict, every time). It answers the dashboard as written, or null.
+  // Each is a step of the page's ⌘Z: with none, ⌘Z took back the step
+  // before it, the dashboard's making, and the tab went.
   async function saveDashboard(
     from: GraphView, layout: DashboardLayout, isCurrent: () => boolean,
     change: { before?: GraphOperation[]; after?: GraphOperation[]; show?: (current: ContentGraph, views: GraphView[]) => Partial<ContentGraph> } = {},
@@ -369,7 +370,7 @@ export function createNativeDatabaseViewProductAdapter({
     const next = withDashboardLayout(from, layout);
     const saved = await saveShownAtOnce(graph, pageId, [
       ...change.before ?? [], dashboardUpdate(from, next), ...change.after ?? [],
-    ], persist, isCurrent, () => setGraph((current) => {
+    ], persistStep, isCurrent, () => setGraph((current) => {
       const views = current.views.map((view) => view.id === from.id ? next : view);
       return { ...current, views, ...change.show?.(current, views) };
     }));
@@ -443,7 +444,7 @@ export function createNativeDatabaseViewProductAdapter({
       // after the server answered, a new tab took 290–315 ms on a NAS's 100
       // ms round trip (2026-11-13).
       if (!await saveShownAtOnce(graph, pageId, [...parts.operations, { kind: "upsertView", view }],
-        (operations) => persistGraphOperationRuns(graph, pageId, operations, persistViewStep ?? persistGraphOperations), () => true, () => {
+        persistStep, () => true, () => {
           setGraph((current) => ({
             ...current,
             ...parts.apply(current),
@@ -485,12 +486,11 @@ export function createNativeDatabaseViewProductAdapter({
     async retypeDashboardWidget(widget, type, isCurrent) {
       const parts = newViewParts(widget.dataSourceId, type);
       const next: GraphView = { ...widget, type, name: "", config: { ...parts.config, dashboardViewId: widget.config.dashboardViewId } };
-      if (!await persist([...parts.operations, { kind: "upsertView", view: next }]) || !isCurrent()) return;
-      setGraph((current) => ({
+      if (!await saveShownAtOnce(graph, pageId, [...parts.operations, { kind: "upsertView", view: next }], persistStep, isCurrent, () => setGraph((current) => ({
         ...current,
         ...parts.apply(current),
         views: current.views.map((view) => view.id === widget.id ? next : view),
-      }));
+      })))) return;
       setMessage(i18next.t("databaseView:status.saved"));
     },
     // A copy sits beside its widget, or in a new row below when that row is full.
@@ -530,46 +530,27 @@ export function createNativeDatabaseViewProductAdapter({
       const widget: GraphView = { ...taken, config: { ...structuredClone(taken.config), dashboardViewId: view.id } };
       const dashboard = withDashboardLayout({ ...view, type: "dashboard" },
         [{ height: 0, widgets: [{ id: widget.id, width: 1 }] }]);
-      if (!await persist([{ kind: "upsertView", view: dashboard }, { kind: "upsertView", view: widget }]) || !isCurrent()) return false;
-      setGraph((current) => ({
-        ...current,
-        views: [...current.views.map((item) => item.id === view.id ? dashboard : item), widget],
-      }));
-      setMessage(i18next.t("databaseView:status.saved"));
-      return true;
-    },
-    // A dashboard turned into another layout keeps its settings and loses its
-    // widgets, without asking.
-    async turnDashboardInto(dashboard, next, isCurrent) {
-      const widgets = graph.views.filter((view) => view.config.dashboardViewId === dashboard.id);
-      const config = { ...next.config };
-      for (const key of DASHBOARD_KEYS) delete config[key];
-      const view: GraphView = { ...next, config };
-      if (!await persist([
-        { kind: "upsertView", view }, ...widgets.map((widget): GraphOperation => ({ kind: "deleteView", viewDeletion: { id: widget.id } })),
-      ]) || !isCurrent()) return false;
-      const gone = new Set(widgets.map((widget) => widget.id));
-      setGraph((current) => ({
-        ...current,
-        views: current.views.flatMap((item) => gone.has(item.id) ? [] : [item.id === dashboard.id ? view : item]),
-      }));
+      if (!await saveShownAtOnce(graph, pageId, [{ kind: "upsertView", view: dashboard }, { kind: "upsertView", view: widget }], persistStep, isCurrent,
+        () => setGraph((current) => ({
+          ...current,
+          views: [...current.views.map((item) => item.id === view.id ? dashboard : item), widget],
+        })))) return false;
       setMessage(i18next.t("databaseView:status.saved"));
       return true;
     },
     async deleteView(view, isCurrent) {
       // A database block that showed the view shows the next one of its
-      // database instead, in the same change, so the block stays whole.
-      const next = graph.views
-        .filter((candidate) => candidate.id !== view.id && candidate.dataSourceId === view.dataSourceId
-          && (candidate.containerId ?? "") === (view.containerId ?? "") && !isDashboardWidget(candidate))
-        .sort(compareGraphOrder)[0];
-      const moved = next ? graph.blocks
-        .filter((block) => block.type === "inline_database" && block.content.viewId === view.id)
-        .map((block) => ({ ...block, content: { ...block.content, viewId: next.id } })) : [];
+      // source instead, or its first tab once the source has none, in the
+      // same change, so the block stays whole.
+      const rest = graph.views.filter((candidate) => candidate.id !== view.id);
+      const moved = graph.blocks.flatMap((block) => {
+        const next = block.type === "inline_database" && block.content.viewId === view.id ? databaseTabAfter(block, rest, view.dataSourceId) : undefined;
+        return next ? [{ ...block, content: { ...block.content, viewId: next.id } }] : [];
+      });
       // Gone at once and deleted behind it, as a view added shows (saveShownAtOnce), a step of the page's ⌘Z, which puts its tab back (lib/graphViewSteps.ts).
       const movedById = new Map(moved.map((block) => [block.id, block]));
       if (!await saveShownAtOnce(graph, pageId, [{ kind: "deleteView", viewDeletion: { id: view.id } }, ...moved.map((block) => ({ kind: "upsertBlock" as const, block }))],
-        (operations) => persistGraphOperationRuns(graph, pageId, operations, persistViewStep ?? persistGraphOperations), isCurrent, () => setGraph((current) => ({
+        persistStep, isCurrent, () => setGraph((current) => ({
         ...current,
         views: current.views.filter((candidate) => candidate.id !== view.id && candidate.config.dashboardViewId !== view.id), // The server takes a dashboard's widgets with it.
         blocks: movedById.size ? current.blocks.map((block) => movedById.get(block.id) ?? block) : current.blocks,

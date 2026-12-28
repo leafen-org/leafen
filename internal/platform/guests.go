@@ -124,6 +124,8 @@ type guestsPart struct {
 	// ByAddress says the version takes guests who come by the app's address,
 	// with no room to begin in (guest_visits.go).
 	ByAddress bool `json:"byAddress,omitzero"`
+	// Places are the places in the app that are theirs too (guest_places.go).
+	Places []string `json:"places,omitempty"`
 	// Actions are what they may do beside being in its rooms, and Files what
 	// they may put in its files (guest_actions.go).
 	Actions []guestAction `json:"actions,omitempty"`
@@ -134,6 +136,7 @@ func (manifest Manifest) checkGuests() error {
 	guests := manifest.Guests
 	switch {
 	case guests == nil:
+		return nil
 	case manifest.Realtime != nil && (guests.MaxPerRoom < 1 || guests.MaxPerRoom > 100):
 		return errors.New("guests takes maxPerRoom 1–100, with realtime rooms")
 	case manifest.Realtime == nil && len(guests.Actions) == 0:
@@ -141,7 +144,7 @@ func (manifest Manifest) checkGuests() error {
 	case manifest.Realtime == nil && guests.MaxPerRoom != 0:
 		return errors.New("guests takes maxPerRoom with realtime rooms alone")
 	}
-	return nil
+	return guests.checkPlaces()
 }
 
 func guestHash(token string) string { return approoms.GuestTokenHash(token) }
@@ -243,8 +246,14 @@ func (service *Service) revokeGuestLink(response http.ResponseWriter, request *h
 			return
 		}
 	}
-	_, _ = service.db.ExecContext(request.Context(), `UPDATE guest_links SET revoked_at = ? WHERE id = ?`, stamp(appNow()), link)
-	_, _ = service.db.ExecContext(request.Context(), `DELETE FROM guest_sessions WHERE link_id = ?`, link)
+	// Begun, it is taken back to the end, whether or not who asked waits for it.
+	ctx := context.WithoutCancel(request.Context())
+	if _, err := service.db.ExecContext(ctx, `UPDATE guest_links SET revoked_at = ? WHERE id = ?`, stamp(appNow()), link); err != nil {
+		refuse(response, http.StatusInternalServerError, "guests_unsaved", "The link wasn't revoked.")
+		return
+	}
+	// dropped write: a session left is refused as its link stands no more
+	_, _ = service.db.ExecContext(ctx, `DELETE FROM guest_sessions WHERE link_id = ?`, link)
 	service.rooms.Close(func(grant approoms.Grant) bool { return grant.GuestLink == link })
 	answer(response, map[string]any{"ok": true})
 }

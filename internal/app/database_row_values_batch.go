@@ -72,7 +72,7 @@ func writeDatabaseRowValuesBatch(ygo *pocketBaseYgoPersistence) func(*core.Reque
 				if err != nil {
 					return contentGraphMutationPreparation{}, databaseRowValuesBatchRowRefusal(err, index, row.RowID)
 				}
-				values, err := planDatabaseRowPageValues(txApp, current, row.Values)
+				values, err := planDatabaseRowPageValues(txApp, user.Id, current, row.Values)
 				if err != nil {
 					return contentGraphMutationPreparation{}, databaseRowValuesBatchRowRefusal(err, index, row.RowID)
 				}
@@ -92,7 +92,7 @@ func writeDatabaseRowValuesBatch(ygo *pocketBaseYgoPersistence) func(*core.Reque
 			graphMutationInput{MutationID: changeID},
 			contentGraphMutationHooks{
 				// A locked database page keeps its values.
-				EnforcePageLock: true,
+				EnforcePageLock: true, BesideHeldDatabase: true,
 				// An agent's values name options their columns have (database_option_values.go).
 				CheckOperations: databaseOptionChangesChecked(event.Get(userKeyAuthorityKey) != nil),
 				// Someone who can't edit the database's page, or a database of it

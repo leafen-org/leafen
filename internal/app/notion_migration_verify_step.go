@@ -75,7 +75,9 @@ func loadNotionMigrationVerify(app core.App, migrationID string) (*notionMigrati
 var notionMigrationVerifyText = map[string]map[string]string{
 	accountLanguageKo: {
 		"title": "원본과 대조", "checked": "Notion에서 읽은 것과 견줘 본 것: 행 %d개, 템플릿 %d개, 데이터베이스 보기 %d개, 페이지·행 페이지 안의 연결된 보기 %d개.",
-		"same": "다른 점이 없습니다.", "differ": "다른 점 %d개:", "more": "그 밖에 %d개가 더 있습니다.",
+		"same": "다른 점이 없습니다.", "comparedSame": "견준 것은 모두 같습니다.",
+		"notGiven": "Notion이 이 연결에 주지 않아 대조하지 못한 것 %d개: %s. 자리와 Notion 주소는 위 “옮기지 못한 것”의 첫 줄에 있습니다.",
+		"differ":   "다른 점 %d개:", "more": "그 밖에 %d개가 더 있습니다.",
 		"line":  "%s · %s · %s: Notion %s · 리펜 %s — %s",
 		"group": "%s · %s — %s: %d개", "item": "%s: Notion %s · 리펜 %s",
 		"unchecked": "Notion이 연결에 주지 않아 견주지 못한 것(리펜 기본값으로 둠): %s.",
@@ -104,7 +106,9 @@ var notionMigrationVerifyText = map[string]map[string]string{
 	},
 	accountLanguageEn: {
 		"title": "Checked against Notion", "checked": "Compared with what was read from Notion: %d rows, %d templates, %d database views, %d linked views in pages and row pages.",
-		"same": "Nothing differs.", "differ": "%d differences:", "more": "And %d more.",
+		"same": "Nothing differs.", "comparedSame": "What was compared is the same.",
+		"notGiven": "Not checked, as Notion didn’t give them to this connection — %d: %s. Where each was, with its address in Notion, is on the first line of what didn’t move, above.",
+		"differ":   "%d differences:", "more": "And %d more.",
 		"line":  "%s · %s · %s: Notion %s · Leafen %s — %s",
 		"group": "%s · %s — %s: %d", "item": "%s: Notion %s · Leafen %s",
 		"unchecked": "Not compared, as Notion doesn’t give it to a connection (left at Leafen’s defaults): %s.",
@@ -214,6 +218,12 @@ func notionMigrationVerifyWords(language, tool string) map[string]string {
 	return moveSourceWords(text, tool)
 }
 
+// notionMigrationVerifyCompared is whether the check had anything to compare:
+// rows, templates or views, which a move of pages alone has none of.
+func notionMigrationVerifyCompared(verify *notionMigrationVerify) bool {
+	return verify.Rows+verify.Templates+verify.Views+verify.LinkedViews > 0 || verify.RemainingTotal > 0
+}
+
 // renderNotionMigrationVerify writes the check's section of the report,
 // against the move's source: Notion, or the tool a bundle came from. The
 // check compares rows, templates and views, and what it compared it counts
@@ -222,7 +232,10 @@ func notionMigrationVerifyWords(language, tool string) map[string]string {
 // check says only what it couldn't compare, and with nothing of that either
 // the section is left out, as the report leaves out every line whose counts
 // are all zero (notionMigrationReportCountLines).
-func renderNotionMigrationVerify(verify *notionMigrationVerify, language string, reasons map[string]string, tool string, line func(string, ...any)) {
+func renderNotionMigrationVerify(
+	verify *notionMigrationVerify, notGiven []storedNotionImportBlockIssue, language string, reasons map[string]string, tool string,
+	notMoved int, line func(string, ...any),
+) {
 	if verify == nil {
 		return
 	}
@@ -238,8 +251,8 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 		format := cmpOr(text["left:"+kind.Kind], text["left:other"])
 		left = append(left, strings.Replace(format, "%d", strconv.Itoa(kind.Count), 1))
 	}
-	compared := verify.Rows+verify.Templates+verify.Views+verify.LinkedViews > 0 || verify.RemainingTotal > 0
-	if !compared && len(left) == 0 {
+	compared := notionMigrationVerifyCompared(verify)
+	if !compared && len(left) == 0 && verify.NotGiven == 0 {
 		return
 	}
 	line("")
@@ -248,7 +261,12 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 	case !compared:
 	case verify.RemainingTotal == 0:
 		line("- "+text["checked"], verify.Rows, verify.Templates, verify.Views, verify.LinkedViews)
-		line("- %s", text["same"])
+		// With something not moved, only what was compared is the same.
+		if notMoved > 0 {
+			line("- %s", text["comparedSame"])
+		} else {
+			line("- %s", text["same"])
+		}
 	default:
 		line("- "+text["checked"], verify.Rows, verify.Templates, verify.Views, verify.LinkedViews)
 		line("- "+text["differ"], verify.RemainingTotal)
@@ -261,6 +279,9 @@ func renderNotionMigrationVerify(verify *notionMigrationVerify, language string,
 		if slices.ContainsFunc(verify.Remaining, func(difference notionMigrationVerifyDifference) bool { return len(difference.Dropped) > 0 }) {
 			line("- %s", text["again"])
 		}
+	}
+	if verify.NotGiven > 0 {
+		line("- "+text["notGiven"], verify.NotGiven, notionMigrationVerifyNotGivenNames(notGiven, language, tool))
 	}
 	if len(left) > 0 {
 		line("- "+text["unchecked"], strings.Join(left, ", "))

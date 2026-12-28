@@ -110,6 +110,9 @@
     "replyKeptInPageField": "Tato diskuze byla mezitím jinde smazána, takže odpověď, kterou jste psali, byla přesunuta do pole „Přidat komentář“ na stránce.",
     "resolvedMeanwhile": "Tato diskuze už byla mezitím jinde vyřešena.",
     "reopenedMeanwhile": "Tato diskuze už byla mezitím jinde znovu otevřena.",
+    "changedMeanwhile": "Tento komentář byl mezitím změněn jinde, proto zůstává tak, jak je.",
+    "deletedStays": "Smazaný komentář nelze obnovit.",
+    "settlingStays": "Na stránce nebo v této diskuzi došlo mezitím ke změně, proto se to nepodařilo vrátit zpět. Stránka je beze změny.",
     "failed": "Diskuzi se nepodařilo změnit. Zkuste to znovu.",
     "suggestFailed": "Návrh se nepodařilo odeslat. Zkuste to znovu.",
     "loadFailed": "Komentáře se nepodařilo načíst. Zkuste to znovu."

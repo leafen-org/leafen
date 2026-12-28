@@ -110,7 +110,10 @@ func authorizeInlineDatabase(
 	authorization, err := pageAccessToRead(authorizePageAccessRole(app, principalID, pageID, pageAccessRoleView))
 	if err == nil {
 		// Held to read alone, its database is too, whatever role either's shares give (undo_hold_reading.go).
-		held := authorization.HeldBy
+		held, err := inlineDatabaseHold(app, authorization, pageID, containerID)
+		if err != nil {
+			return pageAuthorization{}, err
+		}
 		authorization = authorization.apartFromHold()
 		if authorization.AccessRole < pageAccessRoleFullAccess {
 			shared, contentOnly, err := databaseShareGrant(app, authorization.Page.GetString("workspace"), pageID, containerID, principalID)
@@ -168,6 +171,9 @@ func authorizeDatabaseAlone(
 			return pageAuthorization{}, err
 		}
 	}
+	if held, err = databaseHoldOfContainer(app, held, pageID, containerID); err != nil {
+		return pageAuthorization{}, err
+	}
 	if trashed, err := pageInTrashPath(app, pageID); err != nil {
 		return pageAuthorization{}, err
 	} else if trashed {
@@ -177,10 +183,14 @@ func authorizeDatabaseAlone(
 	if err != nil {
 		return pageAuthorization{}, err
 	}
-	return heldDecision(held, pageAuthorization{
+	authorization := pageAuthorization{
 		Workspace: grant, Page: page, AccessRole: role, ContentOnly: contentOnly,
 		Source: pageAccessSource{Kind: pageAccessFromShares}, DatabaseOnly: containerID,
-	}, nil)
+	}
+	if held == pageBusyDatabaseMovingBack {
+		return decisionUnderHold(app, held, minimum, authorization, nil)
+	}
+	return heldDecision(held, authorization, nil)
 }
 
 // sourceDatabase is the database in a page whose own source a data source

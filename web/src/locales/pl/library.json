@@ -145,6 +145,7 @@
     "partial": {
       "length": "Przeszukiwać można tylko początek — reszta wykracza poza obsługiwaną długość",
       "size": "Zawartości nie można przeszukiwać — plik jest większy niż 64 MB",
+      "letters": "Niektórych słów nie da się wyszukać — ich czcionka nie mówi, jakie to litery",
       "unread": "Treść nie jest przeszukiwalna — nie udało się odczytać pliku"
     },
     "table": "Dokumenty",

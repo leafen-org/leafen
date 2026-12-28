@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -18,6 +19,11 @@ type notionImportPageDiscovery struct {
 	Position   int    `db:"discovery_position"`
 }
 
+// nothingRead reports whether none of its children's list was read yet.
+func (discovery notionImportPageDiscovery) nothingRead() bool {
+	return discovery.Cursor == "" && discovery.Position == 0
+}
+
 type notionImportPageDiscoveryAdvance struct {
 	SourceID         string
 	Kind             string
@@ -29,20 +35,24 @@ type notionImportPageDiscoveryAdvance struct {
 }
 
 func loadNotionImportPageDiscovery(app core.App, jobID string) (notionImportPageDiscovery, bool, error) {
-	stored := notionImportPageDiscovery{}
-	err := app.DB().NewQuery(`
-		SELECT [[source_id]], [[kind]], [[parent_kind]], [[blueprint]],
-			[[discovery_cursor]], [[discovery_position]]
-		FROM {{leafen_notion_import_sources}}
-		WHERE [[job_id]] = {:jobId} AND [[kind]] IN (` + notionImportPendingSourceKindsSQL + `)
-			AND [[discovery_status]] = 'pending'
-		ORDER BY [[sequence]]
-		LIMIT 1
-	`).Bind(dbx.Params{"jobId": jobID}).One(&stored)
-	if errors.Is(err, sql.ErrNoRows) {
-		return notionImportPageDiscovery{}, false, nil
+	// A page looked at again for what its list left out waits for the rest
+	// (notion_import_not_given_search.go).
+	for _, waits := range []string{"<>", "="} {
+		stored := notionImportPageDiscovery{}
+		err := app.DB().NewQuery(`
+			SELECT [[source_id]], [[kind]], [[parent_kind]], [[blueprint]],
+				[[discovery_cursor]], [[discovery_position]]
+			FROM {{leafen_notion_import_sources}}
+			WHERE [[job_id]] = {:jobId} AND [[kind]] IN (` + notionImportPendingSourceKindsSQL + `)
+				AND [[discovery_status]] = 'pending' AND substr([[discovery_cursor]], 1, length({:notGiven})) ` + waits + ` {:notGiven}
+			ORDER BY [[sequence]]
+			LIMIT 1
+		`).Bind(dbx.Params{"jobId": jobID, "notGiven": notionImportNotGivenCursor}).One(&stored)
+		if !errors.Is(err, sql.ErrNoRows) {
+			return stored, err == nil, err
+		}
 	}
-	return stored, err == nil, err
+	return notionImportPageDiscovery{}, false, nil
 }
 
 func (r *durableJobRunner) discoverNotionPageChunk(
@@ -53,6 +63,9 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 	discovery notionImportPageDiscovery,
 ) error {
 	noteNotionMigrationLiveSource(r.app, payload.MigrationID, job.ID, discovery.SourceID, discovery.Kind)
+	if strings.HasPrefix(discovery.Cursor, notionImportNotGivenCursor) {
+		return r.searchNotionImportNotGiven(ctx, job, payload, client, discovery)
+	}
 	presentationSources, presentationFiles := []stagedNotionSource(nil), []string(nil)
 	// The page holding a wiki lists the wiki's own blocks, its Home; the
 	// wiki gave its look when it was read (notion_import_wiki.go).
@@ -84,7 +97,12 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 		}
 		// A sub-page the connection lost, or a block Notion won't list: what is
 		// under it is reported where it was, and the rest of the import goes on.
-		issue, issueErr := notionImportChildrenRefusedIssue(r.app, job.ID, discovery.SourceID)
+		if discovery.Kind == "page" && discovery.nothingRead() {
+			if err := noteNotionImportPageNotGiven(r.app, job.ID, discovery.SourceID); err != nil {
+				return err
+			}
+		}
+		issue, issueErr := notionImportChildrenRefusedIssue(r.app, job.ID, payload.MigrationID, discovery)
 		if issueErr != nil {
 			return issueErr
 		}
@@ -157,6 +175,9 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 	// When its blocks were made bounds the search for pages hanging on them
 	// (notion_import_unmentioned_pages.go).
 	payload.noteUnmentionedParents(runPlan.keep(results), discovery.Blueprint || discovery.Kind == "template")
+	if sources, err = keepNotionImportMovedLinks(r.app, job.ID, payload.MigrationID, sources); err != nil {
+		return err
+	}
 	if err := nameNotionImportOutsideLinks(ctx, r.app, client, job.ID, sources); err != nil {
 		return err
 	}
@@ -184,13 +205,28 @@ func (r *durableJobRunner) discoverNotionPageChunk(
 		ExpectedPosition: discovery.Position, NextCursor: nextCursor,
 		NextPosition: startPosition + len(results), Complete: !children.HasMore,
 	}
+	if advance.Complete {
+		waits, err := notionImportNotGivenWaits(ctx, r.app, client, job, payload,
+			discovery.SourceID, discovery.Kind, discovery.Blueprint, advance.NextPosition > 0)
+		if err != nil {
+			return err
+		}
+		advance.NextCursor, advance.Complete = waits, waits == ""
+	}
 	return r.commitNotionDiscoveryWithPage(job, payload, sources, advance)
 }
 
 // notionImportChildrenRefusedIssue is the report of a staged block or page whose
-// children Notion refused. It stands where the source does; a block's type is
-// the one it was staged with.
-func notionImportChildrenRefusedIssue(app core.App, jobID, sourceID string) ([]stagedNotionSource, error) {
+// children Notion refused: a page's or row's, none of them read, that its
+// content wasn't given (notionImportContentNotGiven). Any other's stands where
+// the source does; a block's type is the one it was staged with.
+func notionImportChildrenRefusedIssue(
+	app core.App, jobID, migrationID string, discovery notionImportPageDiscovery,
+) ([]stagedNotionSource, error) {
+	sourceID := discovery.SourceID
+	if (discovery.Kind == "page" || discovery.Kind == "row") && discovery.nothingRead() {
+		return notionImportContentNotGiven(app, jobID, migrationID, sourceID, discovery.Blueprint)
+	}
 	stored := storedNotionSource{}
 	err := app.DB().NewQuery(`
 		SELECT [[source_id]], [[kind]], [[parent_source_id]], [[parent_kind]], [[position]], [[text]]

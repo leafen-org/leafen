@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -39,12 +40,28 @@ func (call Call) bounds() (bytes int, lasts time.Duration) {
 	return LargeBytes, LargeTimeout
 }
 
-// answer is the call's answer, its body gone into a file where the call has one for it.
-func (call Call) answer(response *http.Response, masked map[string]string, record *Record) (Response, error) {
-	failed := call.Errors.Failed
+// answer is the call's answer from the address it came to, its body gone into a
+// file where the call has one for it.
+func (call Call) answer(response *http.Response, from *url.URL, masked map[string]string, record *Record) (Response, error) {
+	answered, failed := Response{}, error(nil)
 	if call.Large == nil || call.Large.Into == nil || response.StatusCode < 200 || response.StatusCode > 299 {
-		return answer(response, masked, record, failed)
+		answered, failed = answer(response, masked, record, call.Errors.Failed)
+	} else {
+		answered, failed = call.answerInto(response, masked, record)
 	}
+	if failed != nil {
+		return Response{}, failed
+	}
+	answered.URL = answeredAt(from, masked)
+	if response.TLS != nil && len(response.TLS.PeerCertificates) > 0 {
+		answered.CertificateUntil = response.TLS.PeerCertificates[0].NotAfter.UTC().Format(time.RFC3339)
+	}
+	return answered, nil
+}
+
+// answerInto is an answer whose body goes into the call's file.
+func (call Call) answerInto(response *http.Response, masked map[string]string, record *Record) (Response, error) {
+	failed := call.Errors.Failed
 	record.Status, record.Outcome = response.StatusCode, "failed"
 	tooLarge := func() (Response, error) {
 		return Response{}, refuse(failed, WhySize, "the answer is larger than %d bytes", LargeBytes)
@@ -63,7 +80,7 @@ func (call Call) answer(response *http.Response, masked map[string]string, recor
 		case errors.Is(came.broke, errAnswerLong):
 			return tooLarge()
 		case came.broke != nil:
-			return Response{}, refuse(failed, WhyFailed, "the answer broke off")
+			return Response{}, caused((&way{}).cause(came.broke), refuse(failed, WhyFailed, "the answer broke off"))
 		}
 		return Response{}, err
 	}
@@ -97,7 +114,8 @@ func (came *countedAnswer) Read(into []byte) (int, error) {
 	return read, err
 }
 
-// maskedHeaders are an answer's headers as an app is told them.
+// maskedHeaders are an answer's headers as an app is told them. A redirect
+// answered as it is names an address, which writes a value as addresses do.
 func maskedHeaders(given http.Header, masked map[string]string) map[string]string {
 	mask, headers := Masker(masked), map[string]string{}
 	for name, values := range given {
@@ -105,7 +123,7 @@ func maskedHeaders(given http.Header, masked map[string]string) map[string]strin
 		if droppedHeaders[lower] {
 			continue
 		}
-		headers[lower] = string(mask([]byte(strings.Join(values, ", "))))
+		headers[lower] = toldAddress(string(mask([]byte(strings.Join(values, ", ")))), masked)
 	}
 	return headers
 }

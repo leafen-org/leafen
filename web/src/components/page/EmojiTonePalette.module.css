@@ -1,7 +1,8 @@
 /* The skin tone menu under the emoji tab's ✋ (EmojiTonePalette): the six
-   hands in a row. */
+   hands in a row, whose border and shadow show past the layer they fill. */
 .toneLayer {
   position: fixed;
+  overflow: visible !important;
 }
 
 .tones {

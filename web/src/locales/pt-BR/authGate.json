@@ -22,7 +22,8 @@
     "wiki": "Uma página compartilhada por este link de convite de convidado está sendo convertida em wiki ou deixando de ser uma, então não é possível entrar agora. O link não foi usado: abra-o novamente quando isso terminar.",
     "other": "Uma página compartilhada por este link de convite de convidado está ocupada com outra alteração, então não é possível entrar agora. O link não foi usado: abra-o novamente quando isso terminar.",
     "movingBack": "Blocos movidos entre uma página compartilhada por este link de convite de convidado e outra página estão presos no retorno, então não é possível entrar agora. O link não foi usado. O servidor tenta novamente a cada 5 minutos, então abra o link de novo mais tarde; se continuar assim, avise quem o enviou.",
-    "workspaceMovingBack": "Uma página compartilhada por este link de convite de convidado está presa no retorno de outro espaço de trabalho, então não é possível entrar agora. O link não foi usado. O servidor tenta novamente a cada 5 minutos, então abra o link de novo mais tarde; se continuar assim, avise quem o enviou."
+    "workspaceMovingBack": "Uma página compartilhada por este link de convite de convidado está presa no retorno de outro espaço de trabalho, então não é possível entrar agora. O link não foi usado. O servidor tenta novamente a cada 5 minutos, então abra o link de novo mais tarde; se continuar assim, avise quem o enviou.",
+    "databaseMovingBack": "Uma base de dados que estava sendo movida entre uma página que este link de convite para convidados compartilha e outra página ficou presa no retorno, então você não pode entrar por enquanto. O link não foi usado. O servidor tenta novamente a cada 5 minutos: abra o link mais tarde e, se continuar assim, avise a pessoa que o enviou."
   },
   "nameInvitationUsed": "Este convite já foi usado. Peça um novo a quem convidou você.",
   "nameInvitationWithdrawn": "Este convite foi retirado. Peça um novo a quem convidou você.",
@@ -325,6 +326,7 @@
   "invitationTitle": "Você foi convidado",
   "invitationLeadBy": "{{inviter}} pediu para você entrar em {{place}}.",
   "invitationLeadPageBy": "{{inviter}} convidou você para a página {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} compartilhou {{place}} com você no {{service}}.",
   "invitationLeadTo": "Um convite de {{place}}.",
   "invitationBody": "Escolha um nome e pronto.",
   "invitationBodyAsks": "Escolha um nome e depois peça para entrar neste espaço de trabalho.",
@@ -399,6 +401,7 @@
   "phoneDeviceBody": "O servidor tem um endereço público, então seu celular também pode abri-lo.",
   "signedInLink": {
     "invitationTitle": "Este convite cria uma nova conta",
+    "invitationOverTitle": "Este convite não pode ser usado",
     "guestLinkTitle": "Este é um link de convite de convidado",
     "guestLinkNotTaken": "Não foi possível aceitar este link de convite de convidado com a conta {{account}}. Abra o link novamente e, se ainda não funcionar, avise quem o enviou.",
     "invitationBodyFor": "É o convite destinado a {{invited}} para criar uma conta e entrar. Este navegador está conectado como {{account}}, então o convite não foi usado aqui. Abra-o no dispositivo da pessoa convidada, ou em outro navegador ou em uma janela privada.",

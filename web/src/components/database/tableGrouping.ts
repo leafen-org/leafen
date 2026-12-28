@@ -260,6 +260,8 @@ export function tableGrouper(property: GraphProperty, context: {
   pageTitle?: (pageId: string) => string;
   /** The icon a related page shows. */
   pageIcon?: (pageId: string) => GroupPage | undefined;
+  /** The format the property's cells write their numbers in (tableGroupPages). */
+  numberFormat?: (property: GraphProperty) => NumberFormat;
   /** A title's or text's words as its cell shows them (tableGroupPages). */
   textNow?: (text: string) => string;
 }): (value: unknown) => TableGroupDescriptor {
@@ -292,7 +294,7 @@ export function tableGrouper(property: GraphProperty, context: {
   // after the ranges.
   const numbers = tableNumberGrouping(context.config);
   const sign = tableGroupsDescending(context.config) ? -1 : 1;
-  const format = numberFormatForProperty(property);
+  const format = context.numberFormat?.(property) ?? numberFormatForProperty(property);
   const byNumber = (value: unknown): TableGroupDescriptor => {
     const number = typeof value === "number" ? value : Number.NaN;
     if (!Number.isFinite(number)) return none;
@@ -347,7 +349,7 @@ export function tableGrouper(property: GraphProperty, context: {
       const shown = typeof item === "number" ? String(item) : typeof named === "string" ? named : textOfValue(item);
       if (!shown) return none;
       if (!/^-?\d+(?:\.\d+)?$/u.test(shown)) return text(shown);
-      return numbers.range ? byNumber(Number(shown)) : { key: `value:${shown}`, label: shown, rank: sign * Number(shown) };
+      return numbers.range ? byNumber(Number(shown)) : { key: `value:${shown}`, label: numberGroupName(Number(shown), format), rank: sign * Number(shown) };
     };
   }
   if (isDateGroupProperty(property)) return byDate();

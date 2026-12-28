@@ -17,8 +17,6 @@ import (
 // in the server's memory: how many there are, whose a request is, and which
 // end.
 
-const appGuestHeader = "X-Leafen-Guest"
-
 type appGuestSession struct {
 	LinkID, InstallID, Tenancy, Room string
 	// MadeBy is the person who made the link, by whom the session stands (appHolder).

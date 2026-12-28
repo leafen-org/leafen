@@ -152,6 +152,10 @@ func notionWebhookGrantMaySee(app core.App, subscription storedEventWebhookSubsc
 	if err != nil || !found || grant.Status != "active" || !notionGrantKeyHeld(app, grant) {
 		return grant, false
 	}
+	// As its token isn't taken while its person's account is turned off or suspended.
+	if acts, err := accountMayAct(app, grant.OwnerID); err != nil || !acts { // dropped read: as above
+		return grant, false
+	}
 	if pageID == "" {
 		return grant, true
 	}

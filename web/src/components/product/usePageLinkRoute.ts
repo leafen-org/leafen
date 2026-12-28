@@ -3,6 +3,7 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { inlineDatabaseAtAddress, rememberFullPageDatabase, rememberInlineDatabaseAddress } from "@/lib/inlineDatabaseAddress";
 import { pageHref } from "@/lib/navigation";
+import { pageBecameRow } from "@/lib/pageBecomingRow";
 import { replaceRoute, routeInfoFromPath } from "@/lib/router";
 import { mayBeHomeAddress } from "@/lib/workspaceHomeAddress";
 import type { Page, Session } from "@/types";
@@ -65,7 +66,10 @@ export function usePageLinkRoute(session: Session, pathname: string, pages: read
     // once as made here (rowMadeHere.ts): asked first, the question waited
     // for the server to make it, and with the server out of reach its page
     // stood empty, no title, and the letters typed into it went nowhere.
-    if (rowPageHandedOver(route.pageId) || rowNotYetMade(route.pageId)) {
+    // So is a database of a row's page shown here, opened alone from it: the
+    // page draws it at once, as one in the list does.
+    if (rowPageHandedOver(route.pageId) || rowNotYetMade(route.pageId)
+      || pageBecameRow(route.pageId) && inlineDatabaseAtAddress(window.location.pathname)) {
       answered.current = route.pageId;
       return;
     }

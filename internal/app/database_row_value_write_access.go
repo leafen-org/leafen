@@ -34,12 +34,20 @@ func refuseRowValueWrites(app core.App, principalID string, enforceLock bool, op
 // refusePersonRowValueWrites is a person's content change as what they may
 // change in database rows lets it be made: refused where refuseRowValueWrites
 // refuses it — but a relation pair's other side, which is not theirs to
-// change and comes as its pair writes it — and with People's own values kept as
+// change and comes as its pair writes it, and the values a page going back
+// into its database left there — and with People's own values kept as
 // its rule keeps them (keepPeopleOwnValues), but for Leafen's own upkeep of
 // People and an import put back.
 func refusePersonRowValueWrites(app core.App, principalID string, hooks contentGraphMutationHooks, operations []graphOperation) ([]graphOperation, error) {
 	if !hooks.MirrorsRelationPair {
-		if err := refuseRowValueWrites(app, principalID, hooks.EnforcePageLock, operations); err != nil {
+		judged := operations
+		if hooks.RowsComeBack && principalID != "" {
+			var err error
+			if judged, err = withoutValuesComingBack(app, operations); err != nil {
+				return nil, err
+			}
+		}
+		if err := refuseRowValueWrites(app, principalID, hooks.EnforcePageLock, judged); err != nil {
 			return nil, err
 		}
 	}

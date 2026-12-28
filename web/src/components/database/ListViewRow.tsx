@@ -6,6 +6,7 @@ import { CaretRightFill, DragHandleIcon, Plus } from "../icons";
 import { CardValueTip } from "./CardValueTip";
 import { CardValuePress } from "./CardValuePress";
 import { rowValuesReadOnly } from "./rowValuesLocked";
+import { rowValueWritten } from "@/lib/propertyAccess";
 import { fromWithinCard } from "./CardPropertySlots";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
@@ -15,7 +16,7 @@ import type { listCompletionBinding } from "./listViewModel";
 import { conditionalColorBackground } from "./conditionalColorModel";
 import type { ColorName } from "./colors";
 import styles from "./databaseSheet";
-import { CardRowTitle } from "./CardRowTitle";
+import { CardRowTitle, type TitleCaret } from "./CardRowTitle";
 import { RowCommentCount } from "./RowCommentCount";
 import { PeekHalo } from "./PeekHalo";
 import { CardChoiceHalo } from "./cardSelection";
@@ -61,6 +62,7 @@ export type ListRowWays = {
   contextMenu(rowId: string, event: ReactMouseEvent<HTMLElement>): void;
   handleMenu(rowId: string, element: HTMLElement): void;
   handle(rowId: string): ReturnType<ReturnType<typeof useDragReorder>["handle"]>;
+  grip(rowId: string): ReturnType<ReturnType<typeof useDragReorder>["grip"]>;
   /** Makes a row under it (over it, `before`), in its line's group (`line`, viewGroupLines.ts). */
   addNear(row: Page, before: boolean, line?: string): void;
   toggle(rowId: string, loads: boolean): void;
@@ -69,7 +71,7 @@ export type ListRowWays = {
   datePressed(): void;
   commitDate(rowId: string, propertyId: string, value: unknown): void;
   /** Its title typed in place on one of its lines (`line`, viewGroupLines.ts), the caret where `caret` says (titleCaretAt) or at its end. */
-  editTitle(line: string, caret?: number): void;
+  editTitle(line: string, caret?: TitleCaret): void;
   editingChange(rowId: string, editing: boolean): void;
   choose(rowId: string): void;
   commitTitle(rowId: string, value: string): Promise<unknown>;
@@ -91,7 +93,7 @@ type ListViewRowProps = {
   faded: boolean;
   editNow: boolean;
   /** Where the caret goes in its title as it starts being typed (titleCaretAt). */
-  editCaret: number | undefined;
+  editCaret: TitleCaret | undefined;
   added: boolean;
   locked: boolean;
   frame: ListRowFrame;
@@ -115,6 +117,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   faded, editNow, editCaret, added, locked, frame, context, ways, rowRef, line }: ListViewRowProps) {
   const { t } = useTranslation(["listView", "tableView"]);
   const rowTitle = useRowDisplayTitle();
+  // Where in its title's words the last press went down, where a press types the title.
+  const pressedAt = useRef<number | undefined>(undefined);
   const { readOnly, completion } = frame;
   const listCell = (property: DbProperty, key?: string) => (
     <CardValueTip key={key} name={property.name}><CardValuePress className={styles.listField} property={property} page={row}
@@ -136,8 +140,9 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const statusValue = completion ? valueAsRead(row, completion.property) : null;
   // Checked when finished, a dash while in progress, as a status shown as a checkbox.
   const checkState = completion ? statusCheckboxState(completion.property.config, statusValue) : "unchecked";
-  // Its finish is a value: it takes a change where its values do (rowValuesReadOnly).
-  const completed = checkState === "checked", completionFixed = rowValuesReadOnly(readOnly, row) || locked;
+  // Its finish is a value: it takes a change where its values do (rowValuesReadOnly), and one its reader may not see or change stays.
+  const completed = checkState === "checked", completionFixed = rowValuesReadOnly(readOnly, row) || locked
+    || Boolean(completion && !rowValueWritten(row, completion.property.id));
   const subitemLabel = expanded ? t("tableView:collapseSubitems", { title }) : t("tableView:expandSubitems", { title });
   // A row moves among those under the same parent, by the handle its pointer shows.
   const moves = frame.moves && !isStructuralPlaceholder;
@@ -154,7 +159,7 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
         {/* Its "+" adds a row under it, or over it with Option held, as a table row's, the two marks a table row's 20px, named and tipped as a
             block's (TableRowHandles). */}
         {frame.adds ? <IconTipButton wait="handle" label={t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })} tip={<AddHereTip />} placement="bottom"
-          onClick={(event) => ways.addNear(row, event.altKey, line)}>
+          data-types-next="" onClick={(event) => ways.addNear(row, event.altKey, line)}>
           <Plus size="regular" aria-hidden="true" />
         </IconTipButton> : null}
         <IconTipButton tabIndex={-1} wait="handle" label={t("blockHandle:buttons.dragHint")} tip={<HandleTip drag />} placement="bottom"
@@ -198,14 +203,20 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
         </div>
       ) : (
         // What its values' pickers, drawn over the page, send here through React isn't the row's (CardValuePress).
-        <div className={styles.listRow} role="button" tabIndex={0} data-row-card data-card-choice={line ?? row.id} data-card-title={title}
+        <div ref={moves ? ways.grip(line ?? row.id).ref : undefined} className={styles.listRow} role="button" tabIndex={0} data-row-card data-card-choice={line ?? row.id} data-card-title={title}
           aria-label={t("listView:openRow", { title })} style={valueShare(frame.leading.length, frame.others.length, Boolean(completion))}
+          onPointerDown={(e) => { pressedAt.current = frame.directEdit ? titleCaretAt(e.currentTarget, e.clientX, e.clientY) : undefined; }}
+          onPointerMove={(e) => { if (e.buttons === 1 && pressedAt.current !== undefined) pickTitleLetters(e.currentTarget, pressedAt.current, titleCaretAt(e.currentTarget, e.clientX, e.clientY)); }}
+          onDragStart={(e) => { if (pressedAt.current !== undefined) e.preventDefault(); }}
           onClick={(e) => {
             if (!fromWithinCard(e)) return;
-            // "페이지 이름 직접 편집": a plain press on the row, not on its values, types its title (titleCaretAt) on the line pressed.
+            // "페이지 이름 직접 편집": a plain press on the row, not on its values, types its title (titleCaretAt) on the line pressed,
+            // the letters it went over picked.
             if (frame.directEdit && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
-              && !(e.target instanceof Element && e.target.closest("[data-list-values]"))) ways.editTitle(line ?? row.id, titleCaretAt(e.currentTarget, e.clientX, e.clientY));
-            else ways.openClick(row.id, e);
+              && !(e.target instanceof Element && e.target.closest("[data-list-values]"))) {
+              const at = titleCaretAt(e.currentTarget, e.clientX, e.clientY), from = pressedAt.current;
+              ways.editTitle(line ?? row.id, from === undefined || from === at ? at : [from, at ?? (row.title ?? "").length]);
+            } else ways.openClick(row.id, e);
           }}
           onKeyDown={(e) => { if (fromWithinCard(e)) ways.openKey(row.id, e); }}
           onAuxClick={(e) => { if (e.button === 1 && fromWithinCard(e)) { e.preventDefault(); ways.openRow(row.id, "new_tab"); } }}
@@ -257,13 +268,32 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
  * end. Undefined is the end.
  */
 function titleCaretAt(row: Element, x: number, y: number): number | undefined {
-  const words = row.querySelector("[data-row-title] [data-search-text]");
+  const words = titleWords(row);
   const at = words ? caretRangeAt(x, y) : null;
   if (!words || !at || !words.contains(at.startContainer)) return undefined;
   const before = document.createRange();
   before.selectNodeContents(words);
   before.setEnd(at.startContainer, at.startOffset);
   return before.toString().length;
+}
+
+const titleWords = (row: Element) => row.querySelector("[data-row-title] [data-search-text]");
+
+/** Shows a title's letters picked from one place to another (undefined: its end) while the press goes over them; the browser picks none in a row it may drag. */
+function pickTitleLetters(row: Element, from: number, to: number | undefined) {
+  const words = titleWords(row);
+  if (!words || window.getSelection()?.isCollapsed !== false && from === to) return;
+  const place = (letters = Infinity): [Node, number] => {
+    const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+    let left = letters;
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      const { length } = text as Text;
+      if (left <= length) return [text, left];
+      left -= length;
+    }
+    return [words, words.childNodes.length];
+  };
+  window.getSelection()?.setBaseAndExtent(...place(from), ...place(to));
 }
 
 /** The collapsed range a point on screen falls in, by the browser's own caret placement. */

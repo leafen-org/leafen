@@ -6,8 +6,8 @@
 // person's press was made here, in Leafen's window, so the app's screen may
 // put nothing on the clipboard any more; and over plain http, on a network
 // at home, a browser gives an app's screen no clipboard at all.
-import { copyText, copyTextWith } from "@leafen/shared-web/copyText";
 import { openWindow, type AppWindow } from "./appWindow";
+import { copyButton } from "./copying";
 import { element } from "./parts";
 import { wordsIn } from "./words";
 
@@ -27,20 +27,8 @@ export function drawLink(over: AppWindow, link: GuestLink, language: string): HT
     address.select();
     requestAnimationFrame(() => { address.scrollLeft = 0; });
   });
-  const copy = element("button", text.copy, "first");
-  copy.type = "button";
+  const copy = copyButton(text, link.url, address);
   copy.dataset.guestLinkCopy = "";
-  copy.setAttribute("aria-live", "polite");
-  copy.addEventListener("click", async () => {
-    // A browser that copies nothing leaves the address chosen, to copy by hand.
-    let copied = true;
-    copyTextWith({ byHand: () => {
-      copied = false;
-      address.focus();
-    } });
-    await copyText(link.url);
-    copy.textContent = copied ? text.copied : text.copy;
-  });
   const leave = element("button", text.close);
   leave.type = "button";
   leave.addEventListener("click", () => over.close(true));

@@ -108,6 +108,9 @@
     "replyKeptInPageField": "Mientras tanto, esta conversación se eliminó en otro lugar, así que la respuesta que estabas escribiendo se movió al campo “Agrega un comentario” de la página.",
     "resolvedMeanwhile": "Mientras tanto, esta conversación ya se había resuelto en otro lugar.",
     "reopenedMeanwhile": "Mientras tanto, esta conversación ya se había reabierto en otro lugar.",
+    "changedMeanwhile": "Este comentario se cambió en otra parte mientras tanto, así que queda como está.",
+    "deletedStays": "Un comentario eliminado no se puede restaurar.",
+    "settlingStays": "La página o esta conversación cambió mientras tanto, así que no se pudo deshacer. La página no cambió.",
     "failed": "No se pudo cambiar la conversación. Inténtalo de nuevo.",
     "suggestFailed": "No se pudo enviar la sugerencia. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar los comentarios. Inténtalo de nuevo."

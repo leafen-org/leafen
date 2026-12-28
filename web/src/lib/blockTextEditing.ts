@@ -15,9 +15,9 @@ function blockText(document: Y.Doc, blockId: string) {
 }
 
 // Marks the change of the document that empties the texts of blocks going
-// (removeBlockTexts), for an editor to draw them once the blocks are gone
+// (removeBlockTexts, lib/serverCopiedWords.ts), for an editor to draw them once the blocks are gone
 // (textsAfterLeavingBlocks).
-const leavingBlockTexts = Symbol("leafen-leaving-block-texts");
+export const leavingBlockTexts = Symbol("leafen-leaving-block-texts");
 
 /** Runs a structural text change as its own undo step, apart from typing. */
 function asUndoStep(document: Y.Doc, change: (transaction: Y.Transaction) => void) {

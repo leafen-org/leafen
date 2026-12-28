@@ -25,6 +25,7 @@
     "pickDate": "Tarih seç",
     "untilAction": "Bu tarihe kadar doğrula",
     "verified": "Doğrulandı",
+    "expired": "Doğrulama süresi doldu",
     "someone": "biri",
     "verifiedUntil": "{{date}} tarihine kadar",
     "verifiedIndefinitelyTip": "<name>{{name}}</name> tarafından süresiz doğrulandı",

@@ -13,10 +13,11 @@ export const APP_WINDOW_MARK = "data-leafen-app-window";
 
 /**
  * On the pages of a window whose app takes a login gone through again to the
- * computer's browser and brings it back (desktop/window_tab_logins.go). An
- * app from before does not, and its pages carry no such mark.
+ * computer's browser and brings it back (desktop/window_tab_logins.go), and
+ * "apps" in it where it does so with the logins of installed apps too
+ * (appLogins.ts). An app from before does not, and its pages carry no such mark.
  */
-const APP_WINDOW_LOGINS_MARK = "data-leafen-app-window-logins";
+export const APP_WINDOW_LOGINS_MARK = "data-leafen-app-window-logins";
 
 /** Whether the window's app goes through such a login for this page. */
 export function windowTakesLogins(): boolean {

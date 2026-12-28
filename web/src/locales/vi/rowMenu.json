@@ -66,6 +66,9 @@
     "exportsOff": "Tổ chức của bạn hoặc không gian nhóm của trang này đã tắt tính năng xuất.",
     "move": "Để di chuyển trang này, bạn cần toàn quyền truy cập trang.",
     "moveAbove": "Để di chuyển trang này, bạn cần quyền chỉnh sửa trang cha của trang này.",
+    "moveTeamspace": "Để di chuyển trang này, cần có quyền chỉnh sửa không gian nhóm của trang.",
+    "moveSome": "Một số trang cần quyền cao hơn để di chuyển: {{names}}",
+    "moveSomeMore_other": "Một số trang cần quyền cao hơn để di chuyển: {{names}} và {{count}} mục khác",
     "trash": "Để chuyển trang này vào Thùng rác, bạn cần quyền chỉnh sửa trang cha của trang này."
   },
   "customize": {

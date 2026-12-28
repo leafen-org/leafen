@@ -5,7 +5,9 @@
 // Ids come from Confluence's page ids and attachment paths, so the next
 // export of the same space makes the same ones.
 
-import { codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellSpans, codeLanguage, createBundle, isPicture } from "./bundle.js";
+import { cellLines, cellParts } from "./html-cells.js";
+import { Losses } from "./losses.js";
 import { readZip } from "./zip.js";
 
 
@@ -42,12 +44,7 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
   const indexDoc = parser.parseFromString(await zip.text(indexPath), "text/html");
   const spaceName = (indexDoc.querySelector("#title-text")?.textContent ?? indexDoc.title ?? "").replace(/\s*:\s*.*$/u, "").trim()
     || labels.space;
-  const losses = new Map();
-  const lose = (what, why, count = 1) => {
-    const loss = losses.get(what) ?? { what, why, count: 0 };
-    loss.count += count;
-    losses.set(what, loss);
-  };
+  const losses = new Losses();
 
   // The page tree: each page file and the page it sits under.
   const pageFiles = zip.names.filter((name) => name.startsWith(root) && name.endsWith(".html") && name !== indexPath
@@ -81,7 +78,7 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
   const keyCell = [...indexDoc.querySelectorAll("th")].find((cell) => cell.textContent?.trim() === "Key")?.nextElementSibling;
   const spaceKey = keyCell?.textContent?.trim() || root.replace(/\/$/u, "") || spaceName;
   return spaceBundle({
-    spaceKey, spaceName, files: zip, root, labels, lose, losses, progress,
+    spaceKey, spaceName, files: zip, root, labels, losses, progress,
     pages: [...treeOrder].map((page) => ({
       ...page,
       html: () => zip.text(page.path),
@@ -101,7 +98,7 @@ export async function confluenceBundle(file, { labels, progress = () => undefine
  * comments when the API gave them (`comments`). `files` gives the
  * attachments by their path (`has`, `bytes`).
  */
-export async function spaceBundle({ spaceKey, spaceName, pages, files, root, labels, lose, losses, progress = () => undefined }) {
+export async function spaceBundle({ spaceKey, spaceName, pages, files, root, labels, losses, progress = () => undefined }) {
   const sourceId = `confluence:${spaceKey}`;
   const bundle = createBundle({ sourceId, sourceName: spaceName });
   bundle.page({ id: "space", title: spaceName });
@@ -128,18 +125,19 @@ export async function spaceBundle({ spaceKey, spaceName, pages, files, root, lab
   for (const page of ordered) {
     const doc = parser.parseFromString(await page.html(), "text/html");
     bundle.page({ id: page.id, parentId: page.parent, title: page.title || page.titleOf?.(doc) || page.fileName.replace(/\.html$/u, "") });
-    await new PageConverter({ zip: files, root, bundle, pages: byFileName, page, lose, labels }).convert(doc);
+    losses.on({ pageId: page.id });
+    await new PageConverter({ zip: files, root, bundle, pages: byFileName, page, losses, labels }).convert(doc);
     for (const comment of await page.comments?.() ?? []) bundle.comment({ ...comment, pageId: page.id });
     done += 1;
     progress(done, ordered.length);
   }
-  const blob = await bundle.build({ rootIds: ["space"], losses: [...losses.values()] });
-  return { blob, sourceId, space: spaceName, counts: bundle.counts(), losses: [...losses.values()] };
+  const blob = await bundle.build({ rootIds: ["space"], losses: losses.list() });
+  return { blob, sourceId, space: spaceName, counts: bundle.counts(), losses: losses.list() };
 }
 
 class PageConverter {
-  constructor({ zip, root, bundle, pages, page, lose, labels }) {
-    Object.assign(this, { zip, root, bundle, pages, page, lose, labels });
+  constructor({ zip, root, bundle, pages, page, losses, labels }) {
+    Object.assign(this, { zip, root, bundle, pages, page, losses, lose: losses.lose, labels });
     this.seen = new Map();
     this.usedFiles = new Set();
   }
@@ -155,7 +153,7 @@ class PageConverter {
   }
 
   block(parentId, type, content, text) {
-    return this.bundle.block({ id: this.idFor(type, content, text), pageId: this.page.id, parentId, type, content, text });
+    return this.losses.made(this.bundle.block({ id: this.idFor(type, content, text), pageId: this.page.id, parentId, type, content, text }));
   }
 
   async convert(doc) {
@@ -178,7 +176,7 @@ class PageConverter {
   async fileBlock(parentId, type, path, name) {
     if (path.startsWith("missing:")) {
       this.usedFiles.add(path.slice("missing:".length));
-      this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy);
+      this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy, 1, name, "last");
       return;
     }
     this.usedFiles.add(path);
@@ -186,12 +184,12 @@ class PageConverter {
     try {
       data = new Blob([await this.zip.bytes(path)]);
     } catch {
-      this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy);
+      this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy, 1, name, "last");
       return;
     }
     const content = await this.bundle.file({ id: fileKey(path), name, data });
     if (!content) {
-      this.lose(this.labels.lossKept, this.labels.lossKeptWhy);
+      this.lose(this.labels.lossKept, this.labels.lossKeptWhy, 1, name, "last");
       return;
     }
     this.block(parentId, type, content);
@@ -214,13 +212,13 @@ class PageConverter {
     if (/^h[1-6]$/u.test(tag)) {
       const level = Number(tag[1]);
       this.block(parentId, `heading_${Math.min(level, 4)}`, {}, this.runs(element));
-      return;
+      return this.images(element, parentId);
     }
     switch (tag) {
       case "p": return this.paragraph(element, parentId);
       case "ul": case "ol": return this.list(element, parentId, tag === "ol");
       case "pre": return this.code(element, parentId);
-      case "blockquote": return this.quote(element, parentId);
+      case "blockquote": return this.box(element, parentId, "quote", {});
       case "hr": return void this.block(parentId, "divider", {});
       case "table": return this.table(element, parentId);
       case "img": return this.image(element, parentId);
@@ -258,17 +256,21 @@ class PageConverter {
     for (const image of element.querySelectorAll("img")) await this.image(image, parentId);
   }
 
+  /** Whether a picture is Confluence's own small sign rather than the page's. */
+  ornament(element) {
+    return /(^|\s)(emoticon|icon)(\s|$)/u.test(element.className || "");
+  }
+
   async image(element, parentId) {
-    const classes = element.className || "";
-    if (/(^|\s)(emoticon|icon)(\s|$)/u.test(classes)) return;
+    if (this.ornament(element)) return;
     const src = element.getAttribute("data-image-src") ?? element.getAttribute("src") ?? "";
     if (/^https?:/iu.test(src)) {
+      this.lose(this.labels.lossOutsideImage, this.labels.lossOutsideImageWhy, 1, src);
       this.block(parentId, "bookmark", { url: src });
-      this.lose(this.labels.lossOutsideImage, this.labels.lossOutsideImageWhy);
       return;
     }
     const path = this.resolve(src);
-    if (!path) return;
+    if (!path) return void this.lose(this.labels.lossMissingFile, this.labels.lossMissingFileWhy, 1, element.getAttribute("alt") ?? src, "last");
     const name = element.getAttribute("data-linked-resource-default-alias") ?? element.getAttribute("alt") ?? path.split("/").pop();
     // An attachment Leafen can't show as a picture comes as a file.
     const shown = /\.[^./]+$/u.test(name) ? name : `${name || "image"}${/\.[^./]+$/u.exec(path)?.[0] ?? ""}`;
@@ -300,14 +302,24 @@ class PageConverter {
     this.block(parentId, "code", { language: codeLanguage(brush) }, text ? [{ insert: text }] : []);
   }
 
-  async quote(element, parentId) {
-    const paragraphs = element.querySelectorAll(":scope > p");
-    if (paragraphs.length <= 1) {
-      this.block(parentId, "quote", {}, this.runs(paragraphs[0] ?? element));
-      return;
-    }
-    const id = this.block(parentId, "quote", {}, this.runs(paragraphs[0]));
-    for (const paragraph of [...paragraphs].slice(1)) await this.paragraph(paragraph, id);
+  /** A box's first line, the box's own words, and what stands in it after. */
+  opening(element) {
+    const nodes = [...element.childNodes].filter((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim());
+    // A box's own sign and empty lines before its words aren't its first line.
+    while (nodes.length && !nodes[0].textContent?.trim() && !nodes[0].matches?.("img, hr, table") && !nodes[0].querySelector?.("img")) nodes.shift();
+    if (nodes[0]?.nodeName === "P") return { line: nodes[0], rest: nodes.slice(1) };
+    const block = nodes.findIndex((node) => /^(P|DIV|SECTION|UL|OL|TABLE|PRE|BLOCKQUOTE|HR|H[1-6])$/u.test(node.nodeName));
+    const words = block < 0 ? nodes : nodes.slice(0, block);
+    const line = element.ownerDocument.createElement("p");
+    line.append(...words.map((node) => node.cloneNode(true)));
+    return { line, rest: nodes.slice(words.length) };
+  }
+
+  async box(element, parentId, type, content) {
+    const { line, rest } = this.opening(element);
+    const id = this.block(parentId, type, content, this.runs(line));
+    await this.images(line, id);
+    await this.nodes(rest, id);
   }
 
   async callout(element, parentId, style) {
@@ -319,9 +331,7 @@ class PageConverter {
       await this.nodes(body.childNodes, id);
       return;
     }
-    const first = body.querySelector(":scope > p");
-    const id = this.block(parentId, "callout", content, this.runs(first ?? body));
-    if (first) await this.nodes([...body.childNodes].filter((child) => child !== first), id);
+    await this.box(body, parentId, "callout", content);
   }
 
   async toggle(element, parentId) {
@@ -338,20 +348,26 @@ class PageConverter {
     const header = [...rows[0].children].every((cell) => cell.tagName.toLowerCase() === "th");
     const sideHeader = rows.length > 1 && rows.slice(1).every((row) => row.children[0]?.tagName.toLowerCase() === "th");
     const id = this.block(parentId, "table", { tableWidth: width, hasColumnHeader: header, hasRowHeader: sideHeader });
-    let nestedBlocks = false;
+    const shown = [];
+    let blocks = 0;
     for (const row of rows) {
-      // A cell keeps a page link's words; its mention lives only in blocks' text.
-      const cells = [...row.children].map((cell) => this.runs(cell).map((run) => {
-        const { mention, pageId, ...marks } = run.attributes ?? {};
-        return { text: run.insert, ...marks };
-      }));
+      const cells = [...row.children].map((cell) => {
+        const parts = cellParts(cell, "img");
+        shown.push(...parts.shown);
+        blocks += parts.blocks;
+        return cellSpans(this.runs(cellLines(cell)));
+      });
       while (cells.length < width) cells.push([]);
       this.block(id, "table_row", { cells });
-      for (const cell of row.children) {
-        if (cell.querySelector("img, ul, ol, table, pre")) nestedBlocks = true;
-      }
     }
-    if (nestedBlocks) this.lose(this.labels.lossCellBlocks, this.labels.lossCellBlocksWhy);
+    // A cell holds words alone: its lists' and codes' stay as lines, and what it showed stands right after the table.
+    if (blocks) this.lose(this.labels.lossCellBlocks, this.labels.lossCellBlocksWhy, blocks, [], id);
+    const pictures = shown.filter((part) => part.nodeName.toLowerCase() !== "table" && !this.ornament(part));
+    if (pictures.length) {
+      this.lose(this.labels.lossCellFiles, this.labels.lossCellFilesWhy, pictures.length,
+        pictures.map((part) => part.getAttribute("data-linked-resource-default-alias") ?? part.getAttribute("alt") ?? ""), id);
+    }
+    await this.nodes(shown, parentId);
   }
 
   /** An element's text as runs, each with its formatting. */
@@ -375,7 +391,7 @@ class PageConverter {
       if (tag === "img" || tag === "style" || tag === "script" || /^(ul|ol|table|pre)$/u.test(tag)) return;
       if (/(^|\s)(user-mention|confluence-userlink)(\s|$)/u.test(classes)) {
         add(`@${(node.textContent ?? "").trim().replace(/^@/u, "")}`, marks);
-        this.lose(this.labels.lossMention, this.labels.lossMentionWhy);
+        this.lose(this.labels.lossMention, this.labels.lossMentionWhy, 1, node.textContent ?? "");
         return;
       }
       // A macro inside text — the API's storage format puts some there — keeps its words.
@@ -387,7 +403,7 @@ class PageConverter {
       }
       if (/(^|\s)status-macro(\s|$)/u.test(classes)) {
         add(`[${(node.textContent ?? "").trim()}]`, { ...marks, bold: true });
-        this.lose(this.labels.lossStatus, this.labels.lossStatusWhy);
+        this.lose(this.labels.lossStatus, this.labels.lossStatusWhy, 1, node.textContent ?? "");
         return;
       }
       const next = { ...marks };
@@ -411,7 +427,7 @@ class PageConverter {
           } else add(words || target.title, { mention: "page", pageId: target.id });
           return;
         }
-        if (/(^|\s)createlink(\s|$)/u.test(classes)) this.lose(this.labels.lossMissingPage, this.labels.lossMissingPageWhy);
+        if (/(^|\s)createlink(\s|$)/u.test(classes)) this.lose(this.labels.lossMissingPage, this.labels.lossMissingPageWhy, 1, node.textContent ?? "");
         else if (/^(https?|mailto):/iu.test(href)) next.link = href;
       }
       for (const child of node.childNodes) walk(child, next);

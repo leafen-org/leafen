@@ -14,7 +14,7 @@ export { appleTouchDevice };
  * 168px). Only the engines that know the key are given it (knowsInteractiveWidget):
  * WebKit — every browser on an iPhone or iPad, the Mac's Safari, the Mac
  * app's window — said in the console each time a page opened that it doesn't
- * (on an iPhone and on the Mac); on a phone there
+ * (on an iPhone and on the Mac); on a touch screen there
  * phoneWindowHold.ts keeps the window still instead.
  *
  * On an iPhone and an iPad the scale is held at one (shared-web appleTouch.ts).

@@ -116,7 +116,7 @@ func notionDataSourceRelationRequestConfig(
 		}
 		result["relatedPropertyId"] = relationTwoWayPairID
 		if dualSettings.SyncedPropertyName != nil {
-			pairName = strings.TrimSpace(*dualSettings.SyncedPropertyName)
+			pairName = writtenPropertyName(*dualSettings.SyncedPropertyName)
 		}
 	}
 	missing := func() error {

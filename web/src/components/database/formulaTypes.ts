@@ -153,6 +153,8 @@ class FormulaTypeChecker {
   constructor(
     private readonly propertyType: FormulaPropertyType,
     private readonly nameType: FormulaNameType = () => "unknown",
+    /** Checks a saved formula as it is worked out, a text property in arithmetic left to each page (formulaFaults.ts). */
+    private readonly saved = false,
   ) {}
 
   private named(name: string): Checked {
@@ -217,13 +219,19 @@ class FormulaTypeChecker {
     return { type: "unknown" };
   }
 
+  // Whether a saved formula's arithmetic on a value is each page's to work out: on a number, and on what a text
+  // property holds.
+  private leftToPage(value: FormulaNode, { type }: Checked) {
+    return this.saved && (type === "number" || type === "text" && value.kind === "call" && value.name === "prop");
+  }
+
   private binary(node: Extract<FormulaNode, { kind: "binary" }>): Checked {
     const left = this.check(node.left);
     const right = this.check(node.right);
     const known = left.type !== "unknown" && right.type !== "unknown";
     const place = { start: node.start, end: node.end, at: node.end };
     if (ARITHMETIC.has(node.operator)) {
-      if (known && (left.type !== "number" || right.type !== "number")) {
+      if (known && (left.type !== "number" || right.type !== "number") && !(this.leftToPage(node.left, left) && this.leftToPage(node.right, right))) {
         this.problems.push({ kind: "operation", left: left.type, right: right.type, ...place });
       }
       return { type: "number" };
@@ -400,6 +408,7 @@ export function formulaTypeProblems(
   expression: string,
   propertyType: FormulaPropertyType,
   nameType?: FormulaNameType,
+  saved = false,
 ): FormulaTypeProblem[] {
   if (!expression.trim()) return [];
   let tree: FormulaNode;
@@ -408,7 +417,7 @@ export function formulaTypeProblems(
   } catch {
     return [];
   }
-  const checker = new FormulaTypeChecker(propertyType, nameType);
+  const checker = new FormulaTypeChecker(propertyType, nameType, saved);
   checker.check(tree);
   return checker.problems;
 }

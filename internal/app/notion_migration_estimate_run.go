@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
 	"sync"
 	"time"
 
@@ -171,8 +170,9 @@ func keepNotionMigrationEstimate(app core.App, job storedJob, payload notionImpo
 			return err
 		}
 		estimate.EndsAt, estimate.Reason, estimate.ChangedAt = later.endsAt, later.reason, now.UnixMilli()
+		estimate.ReasonFound, estimate.ReasonCounted = later.found, later.counted
 		estimate.MaxMinutes = max(estimate.MaxMinutes, notionMigrationRoundUp(float64(later.endsAt-estimate.StartedAt-estimate.OffMs)/float64(time.Minute.Milliseconds())))
-		estimate.Say = notionMigrationEstimateChangeSay(language, later)
+		estimate.Say = notionMigrationSlowerSaid(estimate).in(language)
 		changed = true
 	}
 	paced, err := keepNotionMigrationPace(app, job, payload, &estimate, now)
@@ -320,31 +320,4 @@ func notionMigrationTypicalShare(estimate notionMigrationEstimate) float64 {
 		return 1
 	}
 	return min(1, (float64(estimate.MinMinutes)/high+1)/2)
-}
-
-// notionMigrationEstimateChangeSay is the sentence for a later end: that it
-// takes longer and why, with no time of its own. How long it still takes is
-// the time left beside it — the run's one reckoning, which the window, the
-// card, the Completed row, the notice's head and the agent's next all say
-// (notionMigrationMinutesLeft); a count of its own here, taken at the change
-// and generous, stood next to it as a second time — "about 35 minutes more,
-// about 45 in all" over "about 22 minutes left" — and grew stale as the run
-// went on (2026-11-20).
-func notionMigrationEstimateChangeSay(language string, end *notionMigrationEnd) string {
-	if language == accountLanguageKo {
-		why := map[string]string{
-			"more_found":      fmt.Sprintf("Notion에 스캔이 센 것보다 본문이 많습니다(지금까지 %d개, 스캔은 %d개)", end.found, end.counted),
-			"slower_reading":  "행마다 본문이 표본보다 많거나 Notion이 더디게 답합니다",
-			"slower_making":   "리펜에 만드는 데 예상보다 오래 걸립니다",
-			"slower_comments": fmt.Sprintf("블록 %d개에 댓글을 묻는 데 예상보다 오래 걸립니다", end.counted),
-		}[end.reason]
-		return fmt.Sprintf("예상보다 길어지고 있습니다 — %s. 남은 시간은 이제 지금 속도대로 셉니다. 그동안 다른 일을 하셔도 됩니다.", why)
-	}
-	why := map[string]string{
-		"more_found":      fmt.Sprintf("Notion has more bodies than the scan counted (%d so far against %d)", end.found, end.counted),
-		"slower_reading":  "rows hold more than the sample showed, or Notion answers more slowly",
-		"slower_making":   "making it in Leafen takes longer than reckoned",
-		"slower_comments": fmt.Sprintf("asking %d blocks for their comments takes longer than reckoned", end.counted),
-	}[end.reason]
-	return fmt.Sprintf("It’s taking longer than reckoned — %s. The time left now goes by this pace. You can do other things meanwhile.", why)
 }

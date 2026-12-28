@@ -58,7 +58,8 @@ func retireDatabaseSourcesTrashedInPlace(
 	}
 	// One whose page a legal hold keeps stays in the trash, as every
 	// database there (trashedDatabaseLegalHoldSQL).
-	legal, err := trashedDatabaseLegalHoldSQL(app, "[[container]].[[page_id]]", "[[container]].[[workspace_id]]")
+	legal, err := trashedDatabaseLegalHoldSQL(app, "[[container]].[[page_id]]", "[[container]].[[workspace_id]]",
+		"json_array([[kept]].[[data_source_id]])")
 	if err != nil {
 		return false, sql.NullInt64{}, err
 	}

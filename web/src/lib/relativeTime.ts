@@ -238,3 +238,16 @@ export function sentenceWithTime(sentence: (time: string) => string, time: strin
   else if (!starts && /\p{Lu}/u.test(first) && !/\p{Lu}/u.test(second)) shaped = first.toLocaleLowerCase(language) + time.slice(first.length);
   return laid.split(TIME_MARK).join(shaped);
 }
+
+/** "8초 전", "10일 전", "3개월 전": how long ago, whatever its age, in the reader's language. */
+export function timeAgo(value: string, locale = activeDateLocale()): string {
+  const at = new Date(value).getTime();
+  if (Number.isNaN(at)) return "";
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
+  for (const [unit, size, below] of [["second", 1, 60], ["minute", 60, 60 * 60], ["hour", 3600, 86400], ["day", 86400, 30 * 86400],
+    ["month", 30 * 86400, 365 * 86400]] as const) {
+    if (seconds < below) return format.format(-Math.floor(seconds / size), unit);
+  }
+  return format.format(-Math.floor(seconds / (365 * 86400)), "year");
+}

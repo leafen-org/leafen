@@ -35,6 +35,14 @@
   background: var(--bg-hover);
   outline: none;
 }
+/* One that may not be moved (dimmedButtonTip says why). */
+.addToButton[aria-disabled="true"] {
+  background: transparent;
+  cursor: default;
+}
+.addToButton[aria-disabled="true"] > * {
+  opacity: 0.4;
+}
 .addToLabel {
   color: var(--text-secondary);
 }

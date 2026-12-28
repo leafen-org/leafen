@@ -104,12 +104,12 @@ export function QuickFilterEditor({ filter, property: sourceProperty, properties
         {/* A rollup of the related values asks which of them first. */}
         {rollupMatch ? (
           <MenuSelect ariaLabel={labels.filterRollupMatch} className={styles.editorOperator}
-            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.rollupMatch ?? "any"} showCheck={false}
+            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.rollupMatch ?? "any"} plain menuClassName={styles.operatorMenu}
             options={rollupMatchChoices().map(({ key, label }) => ({ value: key, label }))}
             onChange={(key) => onChange(rollupMatchPatch(key))} />
         ) : dates && dateFilterShowsPart(property, operator) ? (
           <MenuSelect ariaLabel={dateFilterLabels().datePartFor(property.name)} className={styles.editorOperator}
-            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.datePart === "end" ? "end" : "start"} showCheck={false}
+            buttonClassName={styles.editorOperatorButton} caret={HEAD_CARET} value={filter.datePart === "end" ? "end" : "start"} plain menuClassName={styles.operatorMenu}
             options={(["start", "end"] as const).map((part) => ({ value: part, label: dateFilterLabels().parts[part] }))}
             onChange={(part) => onChange({ datePart: part === "end" ? "end" : undefined })} />
         ) : <span className={styles.editorName} {...ownWords()}>{property.name}</span>}
@@ -164,7 +164,7 @@ export function QuickFilterValue({ filter, property: sourceProperty, properties,
   const property = filterPropertyForComparison(sourceProperty, properties);
   const operator = effectiveFilterOperator(property, filter.operator);
   const pages = useFilterPages(property, snapshot, filter.value, property.type === "relation");
-  const people = useFilterPeople(snapshot, true, filtersByPeople(property));
+  const people = useFilterPeople(snapshot, filter.value, true, filtersByPeople(property));
   // Words no page has offer to make one in the related database.
   const maker = useFilterPageMaker(property.type === "relation" ? relationFilterTarget(property) : undefined);
   const signs = filterUsesNumberSigns(property);
@@ -182,8 +182,8 @@ export function QuickFilterValue({ filter, property: sourceProperty, properties,
       onCleared={closeOnClear ? onClose : undefined} />;
   } else if (property.type === "relation" || filtersByPeople(property)) {
     // As many people or pages as wanted.
-    const { leads, picks } = property.type === "relation" ? pages : people;
-    value = <FilterPicks label={labels.filterValueFor(property.name)} leads={leads} picks={picks} others={pages.others} empty={pages.empty} value={filter.value} pages={property.type === "relation"}
+    const { leads, picks, others } = property.type === "relation" ? pages : people;
+    value = <FilterPicks label={labels.filterValueFor(property.name)} leads={leads} picks={picks} others={others} empty={pages.empty} value={filter.value} pages={property.type === "relation"}
       maker={maker} placeholder={property.type === "relation" ? labels.sheetSearchPages : labels.sheetSearchPeople}
       onChange={(next) => onChange({ operator, value: next })} onCleared={closeOnClear ? onClose : undefined} />;
   } else {

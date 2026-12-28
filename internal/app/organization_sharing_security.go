@@ -102,9 +102,10 @@ func updateOrganizationSharingSecurityPolicyRoute(event *core.RequestEvent) erro
 	// A key's call asks its person only for a change that would be made
 	// (user_key_acting_ask.go).
 	if err := rehearseBeforeAsking(event, func(txApp core.App) error {
-		_, err := updateOrganizationSharingSecurityPolicy(
+		change, err := updateOrganizationSharingSecurityPolicy(
 			txApp, user.Id, strings.TrimSpace(event.Request.PathValue("organizationId")), input,
 		)
+		sayPublicContentOpened(event, change.PublicContentOpened)
 		return err
 	}); err != nil {
 		return organizationSharingSecurityError(event, err, "update")
@@ -144,7 +145,10 @@ func readOrganizationSharingSecurityPolicy(
 			return err
 		}
 		response = sharingSecurityPolicyResponse(policy, version)
-		return nil
+		if policy.PublicWebSharing == 0 {
+			response.PublicContentKept, err = publicContentKeptBy(txApp, publicBanSharingSecurity, organizationID, "")
+		}
+		return err
 	})
 	return response, err
 }
@@ -270,6 +274,11 @@ func updateOrganizationSharingSecurityPolicy(
 		nextVersion := version
 		now := time.Now().UTC().UnixMilli()
 		if !sameSharingSecurityPolicy(policy, next) {
+			if policy.PublicWebSharing == 0 && next.PublicWebSharing == 1 {
+				if response.PublicContentOpened, err = publicContentKeptBy(txApp, publicBanSharingSecurity, organizationID, ""); err != nil {
+					return err
+				}
+			}
 			if err := persistOrganizationSharingSecurityPolicy(txApp, next, now); err != nil {
 				return err
 			}

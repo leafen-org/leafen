@@ -13,7 +13,12 @@ import (
 // they put in. Each has its own line and its own press, so opening the part
 // they are in opens none of them, and that part counts as open whatever stands
 // shut within it. A part is opened in one place (opened.open), whichever press
-// asked for it.
+// asked for it. One is in another by its name, or as doorsBeside says.
+
+// doorsBeside are the parts that open something only while another is open, and
+// stand beside that one in the manifest: written in it they would change its
+// shape, and an app that had it would lose it till the administrator came.
+var doorsBeside = map[string]string{"network.webHttp": "network.web"}
 
 // errAroundShut is a part that can't be opened while the one it is in is shut.
 var errAroundShut = errors.New("the part it is in is shut")
@@ -22,7 +27,7 @@ var errAroundShut = errors.New("the part it is in is shut")
 func doorsIn(name string) []string {
 	within := []string{}
 	for _, each := range doors {
-		if strings.HasPrefix(each.name, name+".") {
+		if strings.HasPrefix(each.name, name+".") || doorsBeside[each.name] == name {
 			within = append(within, each.name)
 		}
 	}
@@ -31,6 +36,9 @@ func doorsIn(name string) []string {
 
 // doorAround is the part one is in that opens something itself, false for none.
 func doorAround(name string) (door, bool) {
+	if around, beside := doorsBeside[name]; beside {
+		return doorNamed(around)
+	}
 	at := strings.LastIndex(name, ".")
 	if at < 0 {
 		return door{}, false

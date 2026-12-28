@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"time"
@@ -49,7 +50,7 @@ func publicDatabaseSiteState(app core.App, pageID, containerID string, state *pu
 // applyDatabasePublish publishes the database alone, changes its site or
 // takes it down, for someone with full access to it, under the rules a
 // page's publishing keeps: the organization's and the teamspace's.
-func applyDatabasePublish(app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
+func applyDatabasePublish(ctx context.Context, app core.App, authorization pageAuthorization, containerID string, input publicMutationInput, now time.Time) error {
 	pageID := authorization.Page.Id
 	site, found, err := loadPublicDatabaseSite(app, pageID, containerID)
 	if err != nil {
@@ -72,7 +73,7 @@ func applyDatabasePublish(app core.App, authorization pageAuthorization, contain
 			return publicMutationRefused("the database has no published site to unpublish")
 		}
 		err = unpublishPublicMutationSite(app, state, revision, now)
-	} else {
+	} else if input, err = keepPublicSiteLeftOut(ctx, app, site, input); err == nil {
 		err = publishDatabaseSite(app, authorization, containerID, state, input, revision, now)
 	}
 	if err != nil {
@@ -207,7 +208,7 @@ func unpublishDatabaseAsOwner(app core.App, ownerID, pageID, containerID string)
 			Workspace: workspace, WorkspaceID: workspace.Id, PrincipalID: ownerID, OwnerID: workspace.GetString("owner"),
 			Organization: organizationAuthorization{OrganizationID: workspace.GetString("organization"), OwnerID: workspace.GetString("owner")},
 		}}
-		return applyDatabasePublish(txApp, authorization, containerID, publicMutationInput{
+		return applyDatabasePublish(context.Background(), txApp, authorization, containerID, publicMutationInput{
 			RequestID: "server-admin-public:" + newDiagnosticReference(), Action: publicMutationActionUnpublishSite,
 		}, time.Now().UTC())
 	})

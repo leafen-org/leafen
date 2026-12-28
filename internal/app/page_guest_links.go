@@ -285,7 +285,11 @@ func checkPageGuestLinkMaker(app core.App, actorID, workspaceID string, pageIDs 
 }
 
 // pageGuestLinkView is a link as its window and the API show it, with
-// whether its reader may turn it off (pageGuestLinkTurnOff).
+// whether its reader may turn it off (pageGuestLinkTurnOff). It names the
+// pages its reader may read now, whoever they are, and counts the others
+// (closedPages), which say how far the link goes to whoever decides whether
+// to turn it off. Every road that answers a link — made, listed, turned off
+// — answers through here.
 func pageGuestLinkView(app core.App, viewerID string, link storedPageGuestLink, revocable bool) (pageGuestLinkResponse, error) {
 	view := pageGuestLinkResponse{
 		ID: link.ID, Role: link.Role, Pages: []pageGuestLinkPage{}, ExpiresAt: link.ExpiresAt, Reusable: !link.SingleUse,
@@ -298,6 +302,12 @@ func pageGuestLinkView(app core.App, viewerID string, link storedPageGuestLink, 
 		}
 		if err != nil {
 			return pageGuestLinkResponse{}, err
+		}
+		if _, err := pageAccessDespiteHold(authorizeRequestedPageRole(app, viewerID, pageID, pageAccessRoleView)); storageFailure(err) {
+			return pageGuestLinkResponse{}, err
+		} else if err != nil {
+			view.ClosedPages++
+			continue
 		}
 		view.Pages = append(view.Pages, pageGuestLinkPage{ID: pageID, Title: pageTitleAsRead(app, viewerID, page)})
 	}
@@ -313,7 +323,9 @@ func pageGuestLinkView(app core.App, viewerID string, link storedPageGuestLink, 
 // page, for whoever may share it, newest first, a window at a time from the
 // request's cursor on: every such link is listed, as each can be turned off
 // only by its ID (2026-11-23: past fifty, the oldest let people in till they
-// expired while neither shown nor turned off).
+// expired while neither shown nor turned off). One that lets no one in as
+// things are now says why (stopped): it works again once they change, unless
+// it is turned off.
 func listPageGuestLinksRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -342,13 +354,16 @@ func listPageGuestLinksRoute(event *core.RequestEvent) error {
 	}
 	links, next := timeIDWindowOf(links, pageGuestLinksPerWindow, func(link storedPageGuestLink) (int64, string) { return link.CreatedAt, link.ID })
 	response := pageGuestLinkListResponse{Links: []pageGuestLinkResponse{}, NextCursor: next}
-	turnOff := newPageGuestLinkTurnOff(event.App, user.Id)
+	turnOff, door := newPageGuestLinkTurnOff(event.App, user.Id), newPageGuestLinkDoor(event.App)
 	for _, link := range links {
 		revocable, err := turnOff.allows(link)
 		if err != nil {
 			return pageGuestLinkRouteError(event, err, failed)
 		}
 		view, err := pageGuestLinkView(event.App, user.Id, link, revocable)
+		if err == nil {
+			view.Stopped, err = door.stopped(link)
+		}
 		if err != nil {
 			return pageGuestLinkRouteError(event, err, failed)
 		}
@@ -391,8 +406,7 @@ func revokePageGuestLinkRoute(event *core.RequestEvent) error {
 }
 
 // loadUsablePageGuestLink is the link a code opens while it still lets
-// someone in, where its organization still lets guests in, with a page left
-// to share.
+// someone in (page_guest_link_door.go), with its pages left to share.
 func loadUsablePageGuestLink(app core.App, token string, now time.Time) (storedPageGuestLink, error) {
 	link := storedPageGuestLink{}
 	hash := pageGuestLinkTokenHash(strings.TrimSpace(token))
@@ -405,26 +419,16 @@ func loadUsablePageGuestLink(app core.App, token string, now time.Time) (storedP
 	if err != nil {
 		return link, err
 	}
-	workspace, err := app.FindRecordById(workspacesCollection, link.WorkspaceID)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && workspace.GetString("deletion_job_id") != "" {
-		return link, invitationEnded{pageGuestLinkOff}
-	}
-	if err != nil {
+	left, why, err := newPageGuestLinkDoor(app).opens(link)
+	switch {
+	case err != nil:
 		return link, err
-	}
-	options, err := sharingSecurityShareOptions(app, workspace.GetString("organization"))
-	if err != nil {
-		return link, err
-	}
-	if !options.Guests {
-		return link, invitationEnded{pageGuestLinkOff}
-	}
-	if link.Left, err = pageGuestLinkPagesLeft(app, link.pages()); err != nil {
-		return link, err
-	}
-	if len(link.Left) == 0 {
+	case why == pageGuestLinkStoppedPages:
 		return link, invitationEnded{pageGuestLinkNoPages}
+	case why != "":
+		return link, invitationEnded{pageGuestLinkOff}
 	}
+	link.Left = left
 	return link, nil
 }
 

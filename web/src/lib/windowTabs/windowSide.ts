@@ -11,7 +11,7 @@ import type { TabKeys } from "./menuLines";
 /** Which end of the row the window's own buttons are at, and how much of the row they cover. */
 export type TabsRoom = { buttons: "start" | "end"; room: number };
 /** What changed of a tab's page; `gone`: its process ended by itself; `saved`: it was opened for a file, which downloads, and has nothing to show. */
-export type TabSays = { id: string; address?: string; name?: string; icon?: string; state?: string; user?: string; ground?: string; gone?: boolean; saved?: boolean };
+export type TabSays = { id: string; address?: string; name?: string; icon?: string; state?: string; user?: string; profile?: string; ground?: string; gone?: boolean; saved?: boolean };
 /** A tab and the place it shows; `own`: a page of the server the window's own page is on; `first`: a script its first page runs before any of its own */
 export type TabPlace = { id: string; address: string; profile: string; user: string; own: boolean; first: string };
 /** `home`: the ground the window's own page said last, which home goes on into ("" for none yet). */
@@ -70,11 +70,17 @@ function listen<K extends keyof WindowTells>(event: K): void {
 
 const ask = <T,>(method: string, ...args: unknown[]): Promise<T> => Call.ByName(`main.Tabs.${method}`, ...args) as Promise<T>;
 
+// An ask may be taken up after one made later. One that sets how something is — the tab shown, a tab's place, the tabs
+// kept — says its turn, and the window lets the last asked stand (desktop/window_tabs_show.go). They count on from the
+// time, so what a page before this one asked is earlier too.
+let turn = Date.now();
+const inTurn = <T,>(method: string, ...args: unknown[]): Promise<T> => ask<T>(method, ...args, (turn += 1));
+
 export const windowSide = {
   start: () => ask<TabsStart>("Start", signInsHeldScript(), writtenCarriedScript()),
   /** Shows a tab; none, the window's own page: the start screen. `inBrowser`: its place opened in the browser instead. */
-  show: (place: TabPlace | null) => ask<{ inBrowser: boolean } | null>("Show", place ?? { id: "", address: "", profile: "", user: "", own: false, first: "" }),
-  go: (place: TabPlace) => ask<void>("Go", place),
+  show: (place: TabPlace | null) => inTurn<{ inBrowser: boolean } | null>("Show", place ?? { id: "", address: "", profile: "", user: "", own: false, first: "" }),
+  go: (place: TabPlace) => inTurn<void>("Go", place),
   close: (id: string) => ask<void>("Close", id),
   /** Whether closing a tab loses nothing of the person's, as its page says: "no" where it does, "" where the page doesn't answer. */
   mayClose: (id: string) => ask<"yes" | "no" | "">("MayClose", id),
@@ -88,13 +94,13 @@ export const windowSide = {
   openElsewhere: (profile: string, user: string, address: string) => ask<void>("OpenElsewhere", profile, user, address),
   /** Ends the sign-in an account's tabs had at its server's address, once they are gone; says whether it is done. */
   endSignIn: (left: SignInLeft) => ask<boolean>("EndSignIn", left),
-  keep: (kept: string) => ask<void>("Keep", kept),
+  keep: (kept: string) => inTurn<void>("Keep", kept),
   menu: (parts: TabMenuWords[][], x: number, y: number) => ask<string>("Menu", parts, x, y),
   /** Where the row's tabs are, which take a press at once while the window is behind others. */
-  grip: (at: { x: number; y: number; right: number; bottom: number }) => ask<void>("Grip", at),
+  grip: (at: { x: number; y: number; right: number; bottom: number }) => inTurn<void>("Grip", at),
   all: (all: { open: boolean; end: number; foot: number; tabs: string }) => ask<void>("All", all),
   /** The words the app asks in before it ends over something unsaved. */
-  words: (ending: { title: string; detail: string; yes: string; no: string }) => ask<void>("Words", ending),
+  words: (ending: { title: string; detail: string; yes: string; no: string }) => inTurn<void>("Words", ending),
   askClose: (words: { title: string; detail: string; yes: string; no: string }) => ask<boolean>("AskClose", words),
   /** The window of every tab hears what it is told from now on. */
   allReady: () => ask<void>("AllReady"),

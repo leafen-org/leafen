@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}} 個值",
   "usageMentions_other": "{{count}} 則提及",
-  "usageRecords": "在他們建立的頁面、留言或表情回應中",
+  "usageRecords": "曾建立頁面、留言或表情回應",
   "place": "在「{{title}}」中",
   "apply": "套用對應",
   "applying": "套用中…",

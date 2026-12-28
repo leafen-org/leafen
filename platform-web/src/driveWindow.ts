@@ -32,7 +32,6 @@ async function choose(by: Asker, dialog: Record<string, string>, asked: boolean)
   const origin = new URL(frame.src).origin;
   const waits = element("p", wordsIn(by.language, "main").opening, "muted");
   waits.setAttribute("role", "status");
-  const back = by.roomFor?.();
   await openWindow({ asked, language: by.language, label: text.fromDrive, name: { drive: "window" }, first: () => frame, draw: (over) => {
     const heard = (event: MessageEvent) => {
       const said = event.data as Said | null;
@@ -51,7 +50,6 @@ async function choose(by: Asker, dialog: Record<string, string>, asked: boolean)
     over.card.classList.add("drive-window");
     over.card.append(waits, frame);
   } });
-  back?.();
   return came;
 }
 

@@ -15,7 +15,7 @@ export function inlineInto(box: Element, clientX: number) {
 export function TimelineSubitemGhostLane({ lane, dayWidth, columns, onCreate }: { lane: number; dayWidth: number; columns: number; onCreate(first: number): void }) {
   const [at, setAt] = useState<number | null>(null);
   const columnOf = (event: ReactMouseEvent<HTMLElement>) => Math.max(0, Math.floor(inlineInto(event.currentTarget, event.clientX) / dayWidth));
-  return <div className={styles.timelineSubitemLane} data-timeline-subitem-lane={lane} style={{ gridColumn: "1 / -1", gridRow: lane + 1 }}
+  return <div className={styles.timelineSubitemLane} data-types-next="" data-timeline-subitem-lane={lane} style={{ gridColumn: "1 / -1", gridRow: lane + 1 }}
     onMouseMove={(event) => setAt(columnOf(event))} onMouseLeave={() => setAt(null)} onClick={(event) => onCreate(columnOf(event))}>
     {at === null ? null : <span className={styles.timelineSubitemGhost} aria-hidden="true" style={{ insetInlineStart: at * dayWidth, width: columns * dayWidth }} />}
   </div>;

@@ -5,3 +5,29 @@
 .items {
   font-size: 12px;
 }
+
+/* Each thing Notion didn't give the connection, under its count: a line of
+   its own, as each has its own address to open. */
+.places {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 0;
+  padding-inline-start: 14px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.open {
+  color: var(--accent-blue);
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+/* A draft says them all, as no report lists them yet. */
+.planPlaces {
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

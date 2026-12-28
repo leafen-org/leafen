@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ana sarrafa wannan wurin aiki da manhaja. Mutanen da za su iya amfani da manhajar suna ganin wannan shafi, kuma mai ƙungiyar ko mai gudanarwar IT ne ke zaɓar su.",
   "noAccessOpenApp": "Buɗe plugin ɗin",
   "noAccessOpenPlatform": "Buɗe manhajar",
+  "noAccessUnproven": "Ba a tabbatar da cewa <name>{{account}}</name> naku ne ba tukuna, don haka gayyatar da aka aika zuwa wannan adireshin ba ta buɗe muku shafuka. Ku shiga ta hanyar haɗin gayyata da aka ba ku, ko ku nemi wanda ya raba shafin ya raba shi da ku da suna.",
   "noAccessAccount": "An shiga a matsayin <name>{{account}}</name>",
   "noAccessAddAccount": "Ƙara wani asusu",
   "requestAccess": "Nemi izini",

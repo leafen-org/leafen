@@ -71,7 +71,7 @@ func eventOf(ctx context.Context, acts []Act) (store.AdminEvent, bool) {
 	if !known || len(acts) == 0 {
 		return store.AdminEvent{}, false
 	}
-	event := store.AdminEvent{Time: stamp(), ActorID: who.UserID, ActorName: who.Name, ActorEmail: who.Email, Caller: CallerUser}
+	event := store.AdminEvent{Time: stamp(), ActorID: who.UserID, ActorName: who.Name, ActorEmail: who.Email, Caller: CallerUser, Address: account.AddressOf(ctx)}
 	switch {
 	case who.App.ID != "":
 		event.Caller = who.App.ID
@@ -114,7 +114,10 @@ type AdminEvent struct {
 	// ActorID is who did it, with the name and address they had; Caller is
 	// CallerUser, CallerKey or the ID of the app that did it for them.
 	ActorID, ActorName, ActorEmail, Caller string
-	Acts                                   []Act
+	// Address is where they did it from, "" where none was kept
+	// (log_addresses.go).
+	Address string
+	Acts    []Act
 }
 
 // EventsWanted narrows the events read (store.EventsWanted).
@@ -132,7 +135,7 @@ func (directory *Directory) AdminEvents(ctx context.Context, wanted EventsWanted
 	}
 	events := []AdminEvent{}
 	for _, each := range kept {
-		event := AdminEvent{ID: each.ID, Time: each.Time, ActorID: each.ActorID, ActorName: each.ActorName, ActorEmail: each.ActorEmail, Caller: each.Caller}
+		event := AdminEvent{ID: each.ID, Time: each.Time, ActorID: each.ActorID, ActorName: each.ActorName, ActorEmail: each.ActorEmail, Caller: each.Caller, Address: each.Address}
 		if err := json.Unmarshal([]byte(each.Events), &event.Acts); err != nil {
 			return nil, fmt.Errorf("directory: the admin event %d: %w", each.ID, err)
 		}

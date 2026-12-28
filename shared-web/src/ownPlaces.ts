@@ -8,6 +8,7 @@
 // its own places here, so that the drive, the office and the messenger keep one
 // rule.
 import { windowGoesItself, windowHasTabs } from "./appWindow";
+import { openTabAhead, sendTabOn } from "./tabAhead";
 
 /**
  * Whether the page holds something leaving it would lose and keeps it rather
@@ -51,12 +52,11 @@ export function openOwnPlaceLater(stays?: Stays): { to: (address: string) => voi
   if (windowGoesItself()) return { to: (address) => leaveForOwnPlace(address, stays), no: () => undefined };
   // The app opens a tab once its place is known, and stops none.
   if (windowHasTabs()) return { to: (address) => void window.open(address, "_blank", "noopener"), no: () => undefined };
-  const tab = window.open("", "_blank");
+  const tab = openTabAhead();
+  if (tab) tab.opener = null;
   return {
     to: (address) => {
-      if (!tab) return;
-      tab.opener = null;
-      tab.location.replace(address);
+      if (tab) sendTabOn(tab, address);
     },
     no: () => tab?.close(),
   };

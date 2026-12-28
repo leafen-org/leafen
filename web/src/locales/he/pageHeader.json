@@ -27,6 +27,7 @@
     "pickDate": "בחירת תאריך",
     "untilAction": "אימות עד התאריך הזה",
     "verified": "מאומת",
+    "expired": "פג תוקף \"מאומת\"",
     "someone": "מישהו",
     "verifiedUntil": "עד {{date}}",
     "verifiedIndefinitelyTip": "אומת על ידי <name>{{name}}</name> ללא תאריך סיום",

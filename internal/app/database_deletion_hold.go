@@ -167,16 +167,21 @@ func withoutHeldDatabaseItems(app core.App, items []graphReadItem) ([]graphReadI
 	return kept, nil
 }
 
-// heldDatabasePagesSQL selects the pages of a held database's sources, {:sources}:
-// its items', read by each source's owner and page as the row indexes begin
-// (database_source_rows.go), and its templates'.
-const heldDatabasePagesSQL = `
-	SELECT [[held_row]].[[id]] FROM json_each({:sources}) AS [[held]]
+// heldDatabasePagesSQL selects the pages of a held database's sources, {:sources}.
+var heldDatabasePagesSQL = databasePagesOfSQL("{:sources}")
+
+// databasePagesOfSQL selects the pages of data sources, a JSON array the
+// expression names: their items', read by each source's owner and page as the
+// row indexes begin (database_source_rows.go), and their templates'.
+func databasePagesOfSQL(sources string) string {
+	return `
+	SELECT [[held_row]].[[id]] FROM json_each(` + sources + `) AS [[held]]
 	JOIN {{leafen_data_sources}} AS [[held_source]] ON [[held_source]].[[id]] = [[held]].[[value]]
 	CROSS JOIN {{leafen_database_rows}} AS [[held_row]] ON [[held_row]].[[owner]] = [[held_source]].[[owner]]
 		AND [[held_row]].[[page_id]] = [[held_source]].[[page_id]] AND [[held_row]].[[data_source_id]] = [[held_source]].[[id]]
 	UNION ALL
-	SELECT [[id]] FROM {{leafen_database_templates}} WHERE [[data_source_id]] IN (SELECT [[value]] FROM json_each({:sources}))`
+	SELECT [[id]] FROM {{leafen_database_templates}} WHERE [[data_source_id]] IN (SELECT [[value]] FROM json_each(` + sources + `))`
+}
 
 // holdTrashedDatabase takes a database in the trash out of everyone's sight
 // for its 30 days, as the actor asked or the trash's own 30 days. A deleted
@@ -305,12 +310,12 @@ func deletedDatabaseRelatedSQL(sources string) string {
 
 // deletedDatabaseStaysSQL is, in SQL, why a deleted database stays in the
 // trash rather than taking its 30 days, when its days there end or a person
-// deletes it for good: an active legal hold keeps it, by its page
-// (trashedDatabaseLegalHoldSQL), or another database relates to it. The
+// deletes it for good: an active legal hold keeps it, by its page or
+// something in it (trashedDatabaseLegalHoldSQL), or another database relates to it. The
 // expressions name its page, its workspace and its sources; each reason is
 // true of one that stays.
 func deletedDatabaseStaysSQL(app core.App, page, workspace, sources string) (legal, related string, err error) {
-	legal, err = trashedDatabaseLegalHoldSQL(app, page, workspace)
+	legal, err = trashedDatabaseLegalHoldSQL(app, page, workspace, sources)
 	return legal, deletedDatabaseRelatedSQL(sources), err
 }
 
@@ -384,6 +389,12 @@ func deleteHeldTrashedDatabase(app core.App, workspaceID, id string, subject pag
 		// Its database hasn't let it go yet (its page in the trash, or a
 		// legal hold): it goes once it has, held then as that database.
 		return errPagePermanentDeleteConflict
+	}
+	// A hold placed since it left the trash keeps it, as its line says.
+	if held, err := legalHoldKeepsTrashedDatabase(app, workspaceID, database.PageID, database.Sources); err != nil {
+		return err
+	} else if held {
+		return errLegalHoldPreventsPermanentDelete
 	}
 	// The end of its days alone takes no rows whose database's block stands on
 	// its page: they wait for the block to go, or for who deletes them there.

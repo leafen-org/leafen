@@ -49,6 +49,22 @@ type setupRestoreInput struct {
 	// WithoutMissing restores a replica without what it lacks
 	// (replica_restore_lacks.go).
 	WithoutMissing bool `json:"withoutMissing"`
+	// agent says an agent with the screen's restore code asked for it.
+	agent bool
+}
+
+// How a restore made before the server had anyone was asked for, as its line
+// in the audit log says (server_audit_restore.go).
+const (
+	firstSetupByScreen = "screen"
+	firstSetupByAgent  = "agent"
+)
+
+func (input setupRestoreInput) firstSetup() string {
+	if input.agent {
+		return firstSetupByAgent
+	}
+	return firstSetupByScreen
 }
 
 type setupRestorePlace struct {
@@ -349,7 +365,7 @@ func stageSetupRestore(ctx context.Context, app core.App, input setupRestoreInpu
 	} else if err != nil {
 		return refuseSetupRestore(http.StatusNotFound, errorCodeScheduledBackupSnapshotUnavailable, "That backup can't be opened.", nil)
 	}
-	source.progress = progress
+	source.progress, source.firstSetup = progress, input.firstSetup()
 	// The restored server keeps backing up where the person found its
 	// backups: a folder may be mounted at another path on this machine.
 	keepFolder := func(staged string) error {
@@ -434,7 +450,7 @@ func stageSetupReplicaRestore(ctx context.Context, app core.App, store scheduled
 	if err := leaveRestoreNote(staged, work, pendingRestore{
 		Kind: restoreKindRestore, Phase: restorePhaseReady, Snapshot: replicaRestoreName(now),
 		Source: restoreStagedName, Keep: restoreBeforePrefix + restoreStamp(now), RequestedAt: now.UnixMilli(), TakesOver: true,
-		Without: source.lacks.project(), filesSettled: true,
+		FirstSetup: input.firstSetup(), Without: source.lacks.project(), filesSettled: true,
 	}); err != nil {
 		_ = dropRestoreFolder(staged)
 		return refuseSetupRestore(http.StatusInternalServerError, errorCodeScheduledBackupRestoreFailed, "Couldn't put the replica together.", err)

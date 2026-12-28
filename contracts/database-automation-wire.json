@@ -31,7 +31,8 @@
     "storageUnavailable": "LEAFEN_DATABASE_AUTOMATION_STORAGE_UNAVAILABLE",
     "databaseBusy": "LEAFEN_DATABASE_AUTOMATION_DATABASE_BUSY",
     "unavailable": "LEAFEN_DATABASE_AUTOMATION_UNAVAILABLE",
-    "emailOff": "LEAFEN_DATABASE_AUTOMATION_EMAIL_OFF"
+    "emailOff": "LEAFEN_DATABASE_AUTOMATION_EMAIL_OFF",
+    "propertyHidden": "LEAFEN_DATABASE_AUTOMATION_PROPERTY_HIDDEN"
   },
   "scopeTypes": ["database", "view"],
   "triggerTypes": ["events", "schedule"],
@@ -41,7 +42,7 @@
   "scheduleFrequencies": ["daily", "weekly", "monthly", "yearly"],
   "statuses": ["active", "disabled", "paused", "deleted"],
   "outcomeStatuses": ["completed", "stale", "paused"],
-  "pausedReasons": ["action", "view", "schedule", "permission", "dlp", "delivery", "webhooks_off", "email_off"],
+  "pausedReasons": ["action", "view", "schedule", "permission", "dlp", "delivery", "webhooks_off", "email_off", "property"],
   "deliveryChannels": ["notification", "email", "webhook", "slack"],
   "deliveryStatuses": ["pending", "claimed", "retrying", "succeeded", "failed", "stale"],
   "operations": [

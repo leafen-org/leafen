@@ -57,7 +57,7 @@ func newMCPServiceHTTPClient() *http.Client {
 		return outboundPublicDialContext(ctx, network, address, loopback, net.DefaultResolver.LookupNetIP, dialer.DialContext)
 	}
 	return &http.Client{
-		Transport: transport,
+		Transport: givenAddresses(transport),
 		CheckRedirect: func(request *http.Request, prior []*http.Request) error {
 			if len(prior) >= 3 || request.URL.Scheme != "https" && (loopback == "" || request.URL.Host != loopback) {
 				return http.ErrUseLastResponse

@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"leafen.org/leafen/internal/childstart"
@@ -21,10 +22,10 @@ import (
 // The server's side of the engine: this same program, started again with
 // workerVariable set (serve.go), which takes requests on its input and
 // answers on its output, one at a time, and keeps the last files it opened.
-// At most workersMost run at once, the first when a PDF is first asked for;
-// one that has had nothing to do for idleMost ends, and its memory — a page
-// drawn takes 50 to 100 MB, and an engine never gives back what it took —
-// goes back to the computer with it. One that runs past its time or its
+// At most workersMost run at once, the first when a PDF is first asked for, or
+// is soon to be (Ready); one that has had nothing to do for idleMost ends, and
+// its memory — a page drawn takes 50 to 100 MB, and an engine never gives back
+// what it took — goes back to the computer with it. One that runs past its time or its
 // memory is ended, and only what it was asked fails. Where no process can be
 // started (a phone), the engine runs in the server, in its sandbox alone.
 
@@ -112,6 +113,10 @@ var engines = struct {
 	cache string
 	// broke are the files that ended an engine, until when they aren't tried.
 	broke map[string]time.Time
+	// first is held while the first engine starts, which may compile it, and
+	// compiled says it did: another asked for meanwhile reads what it made.
+	first    sync.Mutex
+	compiled atomic.Bool
 }{turns: make(chan struct{}, workersMost), broke: map[string]time.Time{}}
 
 // UseCache has the engine's compiled code kept in a folder of the server's
@@ -121,6 +126,34 @@ func UseCache(folder string) {
 	engines.mu.Lock()
 	defer engines.mu.Unlock()
 	engines.cache = folder
+}
+
+// Ready starts an engine, where none runs, for a PDF that is likely asked of it
+// within the minute one waits: where it wasn't compiled yet, that is by far the
+// longest part of the first request. It doesn't wait for the engine, and one
+// that doesn't start is told of by the request that needs it.
+func Ready() {
+	engines.mu.Lock()
+	runs := len(engines.free) > 0 || len(engines.turns) > 0
+	engines.mu.Unlock()
+	if runs {
+		return
+	}
+	select {
+	case engines.turns <- struct{}{}:
+	default:
+		return
+	}
+	go func() {
+		defer func() { <-engines.turns }()
+		defer func() { _ = recover() }()
+		engines.first.Lock()
+		defer engines.first.Unlock()
+		// Given before the others go on: one that waited for it has it.
+		if one, err := startNext(); err == nil {
+			give(one)
+		}
+	}()
 }
 
 // ask has an engine do a request, in its turn. One whose asker left goes on
@@ -239,23 +272,52 @@ func (one *worker) ask(wanted request, most time.Duration) (answer, error) {
 }
 
 // take gives a free engine, one that holds the file if there is one, or
-// starts another.
+// starts another. While the first of all starts, the others wait for what it
+// compiles, instead of each compiling the same beside it.
 func take(key string) (*worker, error) {
-	engines.mu.Lock()
-	if count := len(engines.free); count > 0 {
-		at := slices.IndexFunc(engines.free, func(one *worker) bool { return key != "" && slices.Contains(one.keys, key) })
-		if at < 0 {
-			at = count - 1
-		}
-		one := engines.free[at]
-		engines.free = slices.Delete(engines.free, at, at+1)
-		one.idle.Stop()
-		engines.mu.Unlock()
+	if one := waiting(key); one != nil {
 		return one, nil
 	}
+	engines.first.Lock()
+	if engines.compiled.Load() {
+		engines.first.Unlock()
+		if one := waiting(key); one != nil {
+			return one, nil
+		}
+		return startNext()
+	}
+	defer engines.first.Unlock()
+	return startNext()
+}
+
+// waiting is a free engine, taken, or nil.
+func waiting(key string) *worker {
+	engines.mu.Lock()
+	defer engines.mu.Unlock()
+	count := len(engines.free)
+	if count == 0 {
+		return nil
+	}
+	at := slices.IndexFunc(engines.free, func(one *worker) bool { return key != "" && slices.Contains(one.keys, key) })
+	if at < 0 {
+		at = count - 1
+	}
+	one := engines.free[at]
+	engines.free = slices.Delete(engines.free, at, at+1)
+	one.idle.Stop()
+	return one
+}
+
+// startNext starts an engine; once one has, what it runs is compiled.
+func startNext() (*worker, error) {
+	engines.mu.Lock()
 	cache := engines.cache
 	engines.mu.Unlock()
-	return start(cache)
+	one, err := start(cache)
+	if err == nil {
+		engines.compiled.Store(true)
+	}
+	return one, err
 }
 
 // give has an engine wait for the next request, for idleMost.

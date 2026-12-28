@@ -11,6 +11,21 @@
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS go-toolchain
 
+# The messenger, the drive and the office are repositories of their own, which
+# `sh scripts/apps.sh` puts in their folders here before the first build. The
+# stages below take them from this one alone, so that a build without them
+# stops here and says what to run: a COPY of a folder that isn't there fails
+# first, with its name and no more.
+FROM go-toolchain AS apps
+WORKDIR /apps
+COPY leafen-messenge[r] ./leafen-messenger/
+COPY leafen-driv[e] ./leafen-drive/
+COPY leafen-offic[e] ./leafen-office/
+RUN for app in leafen-messenger leafen-drive leafen-office; do \
+      if [ ! -f "$app/go.mod" ]; then \
+        echo "$app isn't here. Run 'sh scripts/apps.sh' in this folder, then build again." >&2; exit 1; \
+      fi; done
+
 FROM --platform=$BUILDPLATFORM node:22.22.0-bookworm-slim AS web-builder
 # A build asked for an SBOM (the release workflow's) lists this stage too: the
 # npm packages bundled into the web build, which the server embeds, are found
@@ -34,14 +49,16 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 # The messenger's screens, the drive's and the app platform's frame are web
-# apps of their own, each built with packages of its own (messenger-web/,
-# drive-web/, office-web/, platform-web/).
-COPY messenger-web/package.json messenger-web/package-lock.json /src/messenger-web/
-RUN --mount=type=cache,target=/root/.npm npm --prefix /src/messenger-web ci --ignore-scripts
-COPY drive-web/package.json drive-web/package-lock.json /src/drive-web/
-RUN --mount=type=cache,target=/root/.npm npm --prefix /src/drive-web ci --ignore-scripts
-COPY office-web/package.json office-web/package-lock.json /src/office-web/
-RUN --mount=type=cache,target=/root/.npm npm --prefix /src/office-web ci --ignore-scripts
+# apps of their own, each built with packages of its own (messenger-web/ in
+# leafen-messenger/, drive-web/ in leafen-drive/, office-web/ in
+# leafen-office/, platform-web/). Each lies where a checkout has it: they reach
+# shared-web/ and the build's checks by their place in the tree.
+COPY --from=apps /apps/leafen-messenger/messenger-web/package.json /apps/leafen-messenger/messenger-web/package-lock.json /src/leafen-messenger/messenger-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/leafen-messenger/messenger-web ci --ignore-scripts
+COPY --from=apps /apps/leafen-drive/drive-web/package.json /apps/leafen-drive/drive-web/package-lock.json /src/leafen-drive/drive-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/leafen-drive/drive-web ci --ignore-scripts
+COPY --from=apps /apps/leafen-office/office-web/package.json /apps/leafen-office/office-web/package-lock.json /src/leafen-office/office-web/
+RUN --mount=type=cache,target=/root/.npm npm --prefix /src/leafen-office/office-web ci --ignore-scripts
 COPY platform-web/package.json platform-web/package-lock.json /src/platform-web/
 RUN --mount=type=cache,target=/root/.npm npm --prefix /src/platform-web ci --ignore-scripts
 # The whole source tree, as a checkout has it: the web build's checks read
@@ -51,9 +68,9 @@ RUN --mount=type=cache,target=/root/.npm npm --prefix /src/platform-web ci --ign
 # no build reads.
 COPY . /src
 RUN npm run build
-RUN npm --prefix /src/messenger-web run build
-RUN npm --prefix /src/drive-web run build
-RUN npm --prefix /src/office-web run build
+RUN npm --prefix /src/leafen-messenger/messenger-web run build
+RUN npm --prefix /src/leafen-drive/drive-web run build
+RUN npm --prefix /src/leafen-office/office-web run build
 RUN npm --prefix /src/platform-web run build
 # The server reads the database starters' words from the screens' catalogs
 # (web/starter_words.go): those files go on to its build, in their folders.
@@ -70,10 +87,18 @@ WORKDIR /src
 ENV GOWORK=off GOGC=25
 COPY go.mod go.sum ./
 COPY third_party ./third_party
+# The messenger, the drive and the office are Go modules of their own too,
+# which go.mod finds in their folders (the office's needs no other module).
+COPY --from=apps /apps/leafen-messenger/go.mod /apps/leafen-messenger/go.sum ./leafen-messenger/
+COPY --from=apps /apps/leafen-drive/go.mod /apps/leafen-drive/go.sum ./leafen-drive/
+COPY --from=apps /apps/leafen-office/go.mod ./leafen-office/
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY LICENSE ./LICENSE
 COPY NOTICE ./NOTICE
 COPY internal ./internal
+# The messenger's server and the drive's.
+COPY --from=apps /apps/leafen-messenger/messenger ./leafen-messenger/messenger
+COPY --from=apps /apps/leafen-drive/drive ./leafen-drive/drive
 # The organization features, kept apart from the core.
 COPY organization ./organization
 COPY sdk/app ./sdk/app
@@ -84,22 +109,22 @@ COPY sdk/platform ./sdk/platform
 # The office's engines, which the server carries as the office's own: for
 # Word, Excel and PowerPoint (Craft) and for Hangul (rhwp), each the file that
 # embeds its package and the package's files.
-COPY catalog-apps/office-editor/embed.go catalog-apps/office-editor/leafen-app.json ./catalog-apps/office-editor/
-COPY catalog-apps/office-editor/ui ./catalog-apps/office-editor/ui
-COPY catalog-apps/office-editor/templates ./catalog-apps/office-editor/templates
-COPY builtin-apps/hwp-viewer/embed.go builtin-apps/hwp-viewer/leafen-app.json ./builtin-apps/hwp-viewer/
-COPY builtin-apps/hwp-viewer/ui ./builtin-apps/hwp-viewer/ui
-COPY builtin-apps/hwp-viewer/templates ./builtin-apps/hwp-viewer/templates
+COPY --from=apps /apps/leafen-office/office-editor/embed.go /apps/leafen-office/office-editor/leafen-app.json ./leafen-office/office-editor/
+COPY --from=apps /apps/leafen-office/office-editor/ui ./leafen-office/office-editor/ui
+COPY --from=apps /apps/leafen-office/office-editor/templates ./leafen-office/office-editor/templates
+COPY --from=apps /apps/leafen-office/hwp-viewer/embed.go /apps/leafen-office/hwp-viewer/leafen-app.json ./leafen-office/hwp-viewer/
+COPY --from=apps /apps/leafen-office/hwp-viewer/ui ./leafen-office/hwp-viewer/ui
+COPY --from=apps /apps/leafen-office/hwp-viewer/templates ./leafen-office/hwp-viewer/templates
 COPY web/embed.go web/notices.go web/notices_noapps.go web/starter_words.go ./web/
 COPY --from=web-builder /starter-words/src ./web/src
 COPY web/notices ./web/notices
 COPY --from=web-builder /src/web/dist ./web/dist
-COPY messenger-web/embed.go messenger-web/dist-missing.html ./messenger-web/
-COPY --from=web-builder /src/messenger-web/dist ./messenger-web/dist
-COPY drive-web/embed.go drive-web/dist-missing.html ./drive-web/
-COPY --from=web-builder /src/drive-web/dist ./drive-web/dist
-COPY office-web/embed.go office-web/dist-missing.html ./office-web/
-COPY --from=web-builder /src/office-web/dist ./office-web/dist
+COPY --from=apps /apps/leafen-messenger/messenger-web/embed.go /apps/leafen-messenger/messenger-web/dist-missing.html ./leafen-messenger/messenger-web/
+COPY --from=web-builder /src/leafen-messenger/messenger-web/dist ./leafen-messenger/messenger-web/dist
+COPY --from=apps /apps/leafen-drive/drive-web/embed.go /apps/leafen-drive/drive-web/dist-missing.html ./leafen-drive/drive-web/
+COPY --from=web-builder /src/leafen-drive/drive-web/dist ./leafen-drive/drive-web/dist
+COPY --from=apps /apps/leafen-office/office-web/embed.go /apps/leafen-office/office-web/dist-missing.html ./leafen-office/office-web/
+COPY --from=web-builder /src/leafen-office/office-web/dist ./leafen-office/office-web/dist
 COPY platform-web/embed.go platform-web/dist-missing.html ./platform-web/
 COPY shared-web/words.go ./shared-web/
 COPY shared-web/src/locales ./shared-web/src/locales
@@ -111,7 +136,7 @@ COPY cmd/leafen ./cmd/leafen
 # it is a development build, its version marked "-dev": a release version
 # without the tag would trust the development keys, and refuses to start.
 ARG LEAFEN_BUILD_TAGS=""
-ARG LEAFEN_VERSION="0.10.4-dev"
+ARG LEAFEN_VERSION="1.0.0-dev"
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -buildvcs=false -tags "$LEAFEN_BUILD_TAGS" \

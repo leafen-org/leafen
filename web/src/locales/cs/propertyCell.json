@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Přidat soubor nebo obrázek",
   "buttonExecutionFailed": "Tlačítko se nepodařilo spustit",
+  "buttonExecutionPropertyClosed": "Toto tlačítko používá vlastnost, kterou nevidíte nebo nemůžete měnit, takže se nespustilo. Požádejte někoho s plným přístupem k databázi, aby vám vlastnost zpřístupnil.",
   "buttonExecutionRefused": "Tato vlastnost Tlačítko obsahuje akci, kterou nelze spustit. Zkontrolujte ji v části Upravit vlastnost.",
   "buttonExecutionTargetMissing": "Databáze nebo stránka, na kterou odkazuje akce této vlastnosti Tlačítko, tu není. Vyberte ji znovu v části Upravit vlastnost.",
   "calendarWeekdays": {

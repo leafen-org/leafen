@@ -378,7 +378,10 @@ var userKeyPublicRules = []userKeyRule{
 	userKeyRoute("POST", "/auth/address-proof", userKeyScopeRead, userKeyPlacePublic, ""),
 	// A sign-out's end the server didn't hear: the half of its token's signature in the body decides (auth_sign_in_end.go).
 	userKeyRoute("POST", "/auth/sessions/end", userKeyScopeRead, userKeyPlacePublic, ""),
+	// What a live connection says and hears by plain requests: each it opens is let in as its own (live_line.go).
+	userKeyRoute(userKeyAll, "/live-line", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content", userKeyScopeRead, userKeyPlacePublic, ""),
+	userKeyRoute(userKeyAll, "/public-content/changes", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content/{source}/{key}/files/{fileId}", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content/{source}/{key}/files/{fileId}/html-frame", userKeyScopeRead, userKeyPlacePublic, ""),
 	userKeyRoute(userKeyAll, "/public-content/{source}/{key}/blocks/{blockId}/linked-pdf", userKeyScopeRead, userKeyPlacePublic, ""),

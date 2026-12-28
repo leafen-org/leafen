@@ -29,6 +29,7 @@
     "pickDate": "Vybrať dátum",
     "untilAction": "Overiť do tohto dňa",
     "verified": "Overené",
+    "expired": "Overenie vypršalo",
     "someone": "niekto",
     "verifiedUntil": "Do {{date}}",
     "verifiedIndefinitelyTip": "Overenie: <name>{{name}}</name>, bez dátumu ukončenia",

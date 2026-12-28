@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -367,19 +366,19 @@ func decideAgentSignIn(app core.App, request agentSignInRequest, yes bool, owner
 	return approval, nil
 }
 
-var (
-	agentSignInNoticeTitle = mcpWords{"새 기기 로그인 승인됨 (%s 경유)", "New device login approved (through %s)"}
-	agentSignInAgentless   = mcpWords{"에이전트", "an agent"}
-)
-
 // agentSignInDevice is a request's browser — or Leafen's app — and system,
 // address and its country, as the person reads them in their language.
 func agentSignInDevice(request agentSignInRequest, language string) string {
-	place := ""
+	return agentSignInDeviceSaid(request).in(language)
+}
+
+// agentSignInDeviceSaid is that for a notice, which says it in each language.
+func agentSignInDeviceSaid(request agentSignInRequest) saidWords {
+	place := saidWords{}
 	if request.RequestIP != "" {
-		place = writtenAddressPlace(request.RequestIP, language)
+		place = writtenAddressSaid(request.RequestIP)
 	}
-	return strings.Trim(strings.Join([]string{agentSignInRequestDevice(request, language), place}, " · "), " ·")
+	return saidBeside(clientDeviceSaid(request.UserAgent, request.Origin), place)
 }
 
 // agentSignInRequestDevice names the browser or app that asked (clientDeviceSummary).
@@ -401,14 +400,16 @@ func notifyAgentSignInApproved(app core.App, request agentSignInRequest, ownerID
 	if err != nil {
 		language = accountLanguageEn
 	}
-	agent := firstNonempty(appOneLine(clientName, 80), agentSignInAgentless.in(language))
+	agent := saysSignInAgent
+	if name := appOneLine(clientName, 80); name != "" {
+		agent = saidText(name)
+	}
 	now := time.Now().UnixMilli()
-	if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
+	if _, err := upsertProductNotifications(context.Background(), app, []productNotificationProjection{productNotificationProjection{
 		ID: appNoticeID("agent-sign-in", request.ID, ownerID), EventID: appNoticeID("agent-sign-in-event", request.ID),
 		WorkspaceID: workspaceID, UserID: ownerID, ActivityKey: agentSignInNoticeKind + request.ID, Kind: "system",
-		PageID: agentSignInNoticePage, Title: fmt.Sprintf(agentSignInNoticeTitle.in(language), agent),
-		Preview: appOneLine(agentSignInDevice(request, language), 300), Target: "/settings?section=account", OccurredAt: now, Personal: true,
-	}}, now); err != nil {
+		PageID: agentSignInNoticePage, Target: "/settings?section=account", OccurredAt: now, Personal: true,
+	}.saying(language, saysSignInApproved(agent), agentSignInDeviceSaid(request), "")}, now); err != nil {
 		app.Logger().Warn("leafen agent sign-in notice failed", "request", request.ID, "error", err)
 	}
 }

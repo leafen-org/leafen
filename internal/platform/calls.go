@@ -140,7 +140,7 @@ func (service *Service) callWithin(ctx context.Context, made account.AppCall) (a
 	case each := <-came:
 		return each.answer, each.err
 	case <-ctx.Done():
-		return account.AppAnswer{}, errors.New("the service didn't answer within the call's time")
+		return account.AppAnswer{}, saysNo(reasonFailed, "the service hadn't answered by then")
 	}
 }
 
@@ -161,11 +161,11 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 			address, err = url.ParseRequestURI(asked.Path)
 		}
 		if err != nil || address.Host != "" || !account.PlainPath(address) {
-			return nil, errors.New(`leafen_call takes {"method": "GET", "path": "/service/…", "header": {…}, "body": …}, its path with no "//", "." or ".."`)
+			return nil, saysNo(reasonRequest, `leafen_call takes {"method": "GET", "path": "/service/…", "header": {…}, "body": …}, its path with no "//", "." or ".."`)
 		}
 		body, contentType := asked.content()
 		if len(body) > maxCallBody {
-			return nil, fmt.Errorf("the body is larger than %d KB", maxCallBody>>10)
+			return nil, saysNo(reasonSize, "the body is larger than %d KB", maxCallBody>>10)
 		}
 		method := strings.ToUpper(asked.Method)
 		if method == "" {
@@ -187,7 +187,7 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 			return service.callDrive(ctx, run, person, reads, asked, method, address, header, body)
 		}
 		if service.checks.Apps.Call == nil {
-			return nil, errors.New("this server calls no service for apps")
+			return nil, saysNo(reasonNotHere, "this server calls no service for apps")
 		}
 		call := account.AppCall{App: by, Person: person, For: made, Method: method, Target: asked.Path, Header: header, Body: body}
 		if run.heldAsGuests() {
@@ -195,12 +195,12 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 		}
 		if asked.As == "app" {
 			if reads && method != http.MethodGet && method != http.MethodHead {
-				return nil, errors.New("the manifest says this action only reads (reads): as the app it only reads too")
+				return nil, saysNo(reasonChanges, "the manifest says this action only reads (reads): as the app it only reads too")
 			}
 			request := account.AppRequest{Method: method, Target: asked.Path, Header: header, Body: body}
 			if asked.Person {
 				if person.UserID == "" || strings.HasPrefix(person.UserID, "guest:") {
-					return nil, errors.New(`leafen_call "person": true asks as the run's person, and this run is for no one with an account`)
+					return nil, saysNo(reasonRequest, `leafen_call "person": true asks as the run's person, and this run is for no one with an account`)
 				}
 				request.Person = person.UserID
 			}
@@ -216,9 +216,9 @@ func (service *Service) caller(ctx context.Context, run performance, person acco
 			}
 			return callReply(came)
 		} else if asked.As != "" {
-			return nil, errors.New(`leafen_call "as" is "app", or left out for the person`)
+			return nil, saysNo(reasonRequest, `leafen_call "as" is "app", or left out for the person`)
 		} else if asked.Person {
-			return nil, errors.New(`leafen_call "person": true goes with "as": "app" and its organization`)
+			return nil, saysNo(reasonRequest, `leafen_call "person": true goes with "as": "app" and its organization`)
 		}
 		came, err := service.callWithin(ctx, call)
 		if err != nil {

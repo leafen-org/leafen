@@ -41,19 +41,6 @@ const (
 // internalConnectionRotatingLifetimes are the lifetimes "자동 교체" takes.
 var internalConnectionRotatingLifetimes = map[string]bool{"30d": true, "90d": true, "180d": true, "1y": true}
 
-var (
-	internalConnectionEndsTitle = mcpWords{"API 토큰이 곧 만료됨: %s", "An API token expires soon: %s"}
-	internalConnectionEndsLine  = mcpWords{
-		"%s에 만료됩니다. 연결 페이지에서 토큰을 새로고침하고 새 토큰을 앱에 넣으세요.",
-		"It expires on %s. Refresh the token on the connection’s page and give your app the new one.",
-	}
-	internalConnectionRotatedTitle = mcpWords{"새 API 토큰을 만들었음: %s", "A new API token was made: %s"}
-	internalConnectionRotatedLine  = mcpWords{
-		"지금까지 쓰던 토큰은 %s에 만료됩니다. 그 전에 연결 페이지에서 새 토큰을 복사해 앱에 넣으세요.",
-		"The token in use until now expires on %s. Before then, copy the new token from the connection’s page into your app.",
-	}
-)
-
 // internalConnectionRotationAnswer is a connection's "자동 교체", and when its
 // token rotates while it is on and no signing key stops it.
 type internalConnectionRotationAnswer struct {
@@ -194,7 +181,7 @@ func warnInternalConnectionTokenEnd(app core.App, row endingInternalConnection, 
 		stage, told = "day", 2*day <= life && row.DayFor != row.ExpiresAt
 	}
 	if told {
-		if err := noticeInternalConnectionOwners(app, row, stage, internalConnectionEndsTitle, internalConnectionEndsLine, row.ExpiresAt, now); err != nil {
+		if err := noticeInternalConnectionOwners(app, row, stage, saysTokenEnds, saysTokenEndsLine, row.ExpiresAt, now); err != nil {
 			return err
 		}
 	}
@@ -242,13 +229,13 @@ func rotateInternalConnectionToken(app core.App, row endingInternalConnection, n
 	if changed, err := result.RowsAffected(); err != nil || changed == 0 {
 		return err
 	}
-	return noticeInternalConnectionOwners(app, row, "rotated", internalConnectionRotatedTitle, internalConnectionRotatedLine, row.ExpiresAt, now)
+	return noticeInternalConnectionOwners(app, row, "rotated", saysTokenMade, saysTokenMadeLine, row.ExpiresAt, now)
 }
 
 // noticeInternalConnectionOwners tells each of the connection's owners, in
 // their inbox, of its token's end: kind names the notice, ends the end said.
 func noticeInternalConnectionOwners(
-	app core.App, row endingInternalConnection, kind string, title, line mcpWords, ends, now int64,
+	app core.App, row endingInternalConnection, kind string, title, line func(saidWords) saidWords, ends, now int64,
 ) error {
 	people, err := internalConnectionNoticePeople(app, row.ID, row.WorkspaceID)
 	if err != nil {
@@ -262,13 +249,12 @@ func noticeInternalConnectionOwners(
 		if err != nil {
 			language = accountLanguageEn
 		}
-		day := mcpKeyEndDate(time.UnixMilli(ends).In(accountLocation(app, person)), language)
+		day := saidDay(time.UnixMilli(ends).In(accountLocation(app, person)), false)
 		notices = append(notices, productNotificationProjection{
 			ID: appNoticeID("connection-token-"+kind, row.ID, stamp, person), EventID: appNoticeID("connection-token-"+kind+"-event", row.ID, stamp),
 			WorkspaceID: row.WorkspaceID, UserID: person, ActivityKey: "connection-token-" + kind + ":" + row.ID + ":" + stamp, Kind: "system",
-			PageID: internalConnectionNoticePage, Title: fmt.Sprintf(title.in(language), appOneLine(row.Name, 80)),
-			Preview: fmt.Sprintf(line.in(language), day), Target: "/developers/connections/" + row.ID, OccurredAt: now, Personal: true,
-		})
+			PageID: internalConnectionNoticePage, Target: "/developers/connections/" + row.ID, OccurredAt: now, Personal: true,
+		}.saying(language, title(saidText(appOneLine(row.Name, 80))), line(day), ""))
 	}
 	if len(notices) == 0 {
 		return nil

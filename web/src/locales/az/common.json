@@ -165,6 +165,8 @@
     "retry": "Yenidən cəhd et",
     "openLink": "Plagin Leafen xaricində olan {{host}} saytını açmaq istəyir. Açılsın?",
     "openLinkAction": "Aç",
+    "openSignIn": "Plagin hesab qoşmaq üçün giriş pəncərəsi açmaq istəyir. Açılsın?",
+    "openTab": "Plagin yeni tabda səhifə açmaq istəyir. Açılsın?",
     "by": "{{developer}} tərəfindən",
     "openWorkspace": "Plaginin iş sahəsini aç",
     "more": "Daha çox",

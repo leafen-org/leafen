@@ -1,6 +1,7 @@
 {
   "couldntCreateDatabase": "無法建立資料庫",
   "pasteRefused": "此剪貼簿內容過大、巢狀過深或不受支援，因此未貼上任何內容。請複製較小的部分後再試一次。",
+  "pasteOnDatabasePage": "只有從這個資料庫複製的項目才能貼在這裡。如果要貼上其他內容，請開啟頁面並貼到裡面。",
   "pasteTooLarge": "未貼上任何內容：一次最多可貼上 {{lines}} 行。請分次貼上，或以檔案匯入。",
   "pasteLimits": "查看限制",
   "starter": {

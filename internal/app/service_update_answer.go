@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"io"
 	"os"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -37,7 +38,20 @@ func (update *serviceUpdate) tell(progress datafiles.Progress) {
 		fmt.Fprintf(os.Stderr, "leafen: %s kept in %.1f s: %d MB, %s\n", progress.File, progress.Took.Seconds(), progress.Bytes>>20, how)
 	case datafiles.StageUpgrading:
 		update.step(updateStepMigrating)
+	case datafiles.StageFailed:
+		writeServiceUpdateStopped(os.Stderr, progress.Failure)
 	}
+}
+
+// writeServiceUpdateStopped says in the server's output that a service's file
+// didn't update or open, and why, as the documents' own is said there
+// (waitOnFailedUpdate): whoever looks there finds the service closed and
+// nothing else, the server's own log being read in its admin.
+func writeServiceUpdateStopped(out io.Writer, failure datafiles.Failure) {
+	fmt.Fprintf(out, "leafen: %s's data (%s) didn't open, from step %d to %d: %s %s\n"+
+		"leafen: %s is under maintenance and the rest of the server serves. Once its cause is fixed, starting the server again goes on from there; "+
+		"`leafen update-failure` says the way back.\n",
+		failure.Service, failure.File, failure.From, failure.To, serviceUpdateReason(failure.Kind), failure.Error, failure.Service)
 }
 
 // step names the step under way, and has the address answer where it doesn't

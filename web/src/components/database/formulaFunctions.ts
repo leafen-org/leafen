@@ -264,7 +264,8 @@ function numberFunction(name: string, args: FormulaValue[]): { value: FormulaVal
     case "add": return { value: args.reduce<number>((sum, _value, index) => formulaAdd(sum, number(index)), 0) };
     case "multiply": return { value: args.length ? args.reduce<number>((product, _value, index) => formulaMultiply(product, number(index)), 1) : 0 };
     case "subtract": return { value: formulaSubtract(number(0), number(1)) };
-    case "divide": return { value: formulaDivide(number(0), number(1)) };
+    // Nothing divided is nothing, where prop("A") / 2 of an empty A is 0.
+    case "divide": return args[0] == null ? { value: null } : { value: formulaDivide(number(0), number(1)) };
     case "mod": return { value: formulaRemainder(number(0), number(1)) };
     case "pow": return { value: formulaPower(number(0), number(1)) };
     case "sqrt": return { value: Math.sqrt(number(0)) };

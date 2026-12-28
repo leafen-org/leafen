@@ -64,11 +64,17 @@ func ExtractContext(ctx context.Context, kind string, source io.ReaderAt, size i
 // part way — and none was seen in the rest: whether it holds any isn't known.
 // Looking for them goes on past the words kept (MaxRunes), within the file's
 // budget, so a long text is looked at to its end.
+//
+// UnreadPages are a PDF's pages, by number from 1 and at most the first
+// thousand of them, with words that couldn't be read — in a font whose codes
+// say nothing of their letters, or in a part of the page that is broken: Text
+// has the rest of what they say. A ZIP that holds such a PDF is Cut.
 type Reading struct {
 	Text            string
 	Cut             bool
 	Suggested       bool
 	SuggestedUnseen bool
+	UnreadPages     []int
 }
 
 // NotesSuggested says whether reading a kind of file looks for suggested
@@ -98,6 +104,11 @@ func extractHere(kind string, source io.ReaderAt, size int64, deadline time.Time
 		// A ZIP's own are none, whatever the files in it hold.
 		read.Suggested = err == nil && collected.suggested && NotesSuggested(kind)
 		read.SuggestedUnseen = collected.seeking && !read.Suggested && (collected.over || collected.partStopped || collected.err != nil)
+		if kind == ArchiveKind {
+			read.Cut = read.Cut || err == nil && len(collected.unreadPages) > 0
+		} else if err == nil {
+			read.UnreadPages = collected.unreadPages
+		}
 	}()
 	if kind == ArchiveKind {
 		collected.fail(archiveText(source, size, collected))

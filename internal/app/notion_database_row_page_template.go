@@ -301,6 +301,11 @@ func databaseTemplateBodyForExistingPage(
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
+	// Nothing in the template and nothing on the page yet.
+	if len(body) == 0 && tail == nil {
+		line, err := databaseTemplateEmptyLine(app, template.ID, synced)
+		return line, nil, nil, nil, err
+	}
 	topAfter := ""
 	if tail != nil {
 		topAfter = *tail

@@ -50,23 +50,6 @@ func advanceBlockMoveDatabaseForwardKeeping(
 	return false, touchBlockMoveDatabaseProgress(app, job)
 }
 
-func advanceBlockMoveDatabaseRollback(
-	app core.App,
-	job storedBlockMoveJob,
-) (bool, error) {
-	items, err := loadBlockMoveDatabaseTransferWindow(app, job.ID, true)
-	if err != nil {
-		return false, err
-	}
-	if len(items) == 0 {
-		return true, nil
-	}
-	if err := transferBlockMoveDatabaseItems(app, job, items, true); err != nil {
-		return false, err
-	}
-	return false, touchBlockMoveDatabaseProgress(app, job)
-}
-
 func loadBlockMoveDatabaseTransferWindow(
 	app core.App,
 	jobID string,
@@ -127,31 +110,19 @@ func transferBlockMoveDatabaseItems(
 	if err != nil {
 		return err
 	}
-	rowIDs := make([]int64, len(items))
-	for index := range items {
-		rowIDs[index] = items[index].SourceRowID
+	// Going back, what is gone since is passed (block_move_database_back.go).
+	listed := items
+	if rollback {
+		if items, err = blockMoveDatabaseItemsThere(app, table, fromPageID, items); err != nil {
+			return err
+		}
 	}
-	encodedRows, err := json.Marshal(rowIDs)
-	if err != nil {
+	if err := repageBlockMoveDatabaseItems(app, table, fromPageID, toPageID, items); err != nil {
 		return err
-	}
-	result, err := app.DB().NewQuery(fmt.Sprintf(`
-		UPDATE {{%s}} SET [[page_id]]={:toPageId}
-		WHERE [[page_id]]={:fromPageId}
-			AND [[rowid]] IN (SELECT [[value]] FROM json_each({:rowIds}))
-	`, table)).Bind(dbx.Params{
-		"toPageId": toPageID, "fromPageId": fromPageID, "rowIds": string(encodedRows),
-	}).Execute()
-	if err != nil {
-		return err
-	}
-	updated, err := result.RowsAffected()
-	if err != nil || updated != int64(len(items)) {
-		return errors.Join(errBlockMoveConflict, err)
 	}
 	// A moved property keeps its type-change records, so the change can still
 	// be undone on the page it moved to.
-	if lane == blockMoveDatabaseLaneProperty {
+	if lane == blockMoveDatabaseLaneProperty && len(items) > 0 {
 		propertyIDs := make([]string, len(items))
 		for index := range items {
 			propertyIDs[index] = items[index].EntityID
@@ -175,10 +146,14 @@ func transferBlockMoveDatabaseItems(
 			return err
 		}
 	}
-	if blockMoveDatabaseLaneInGraph(lane) {
+	if blockMoveDatabaseLaneInGraph(lane) && len(items) > 0 {
 		if err := recordBlockMoveDatabaseGraphChanges(app, job, []string{fromPageID, toPageID}, rollback, items); err != nil {
 			return err
 		}
+	}
+	encodedRows, err := encodedBlockMoveDatabaseRowIDs(listed)
+	if err != nil {
+		return err
 	}
 	now := time.Now().UTC().UnixMilli()
 	newMoved := 1
@@ -186,19 +161,48 @@ func transferBlockMoveDatabaseItems(
 	if rollback {
 		newMoved, oldMoved = 0, 1
 	}
-	result, err = app.DB().NewQuery(`
+	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_block_move_database_items}}
 		SET [[moved]]={:newMoved},[[updated_at]]={:now}
 		WHERE [[job_id]]={:jobId} AND [[lane]]={:lane} AND [[moved]]={:oldMoved}
 			AND [[source_rowid]] IN (SELECT [[value]] FROM json_each({:rowIds}))
 	`).Bind(dbx.Params{
 		"newMoved": newMoved, "oldMoved": oldMoved, "now": now,
-		"jobId": job.ID, "lane": lane, "rowIds": string(encodedRows),
+		"jobId": job.ID, "lane": lane, "rowIds": encodedRows,
 	}).Execute()
 	if err != nil {
 		return err
 	}
-	updated, err = result.RowsAffected()
+	updated, err := result.RowsAffected()
+	if err != nil || updated != int64(len(listed)) {
+		return errors.Join(errBlockMoveConflict, err)
+	}
+	return nil
+}
+
+// repageBlockMoveDatabaseItems puts things of one lane on another page, all
+// of them or none.
+func repageBlockMoveDatabaseItems(
+	app core.App, table, fromPageID, toPageID string, items []storedBlockMoveDatabaseItem,
+) error {
+	if len(items) == 0 {
+		return nil
+	}
+	encodedRows, err := encodedBlockMoveDatabaseRowIDs(items)
+	if err != nil {
+		return err
+	}
+	result, err := app.DB().NewQuery(fmt.Sprintf(`
+		UPDATE {{%s}} SET [[page_id]]={:toPageId}
+		WHERE [[page_id]]={:fromPageId}
+			AND [[rowid]] IN (SELECT [[value]] FROM json_each({:rowIds}))
+	`, table)).Bind(dbx.Params{
+		"toPageId": toPageID, "fromPageId": fromPageID, "rowIds": encodedRows,
+	}).Execute()
+	if err != nil {
+		return err
+	}
+	updated, err := result.RowsAffected()
 	if err != nil || updated != int64(len(items)) {
 		return errors.Join(errBlockMoveConflict, err)
 	}

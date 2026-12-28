@@ -1,6 +1,6 @@
 import type { GraphProperty, GraphRow } from "@/contentGraph";
 import type { Page } from "@/lib/types";
-import { graphRowPageTimes } from "./galleryViewModel";
+import { graphRowPageTimes, graphRowPageAccess } from "./galleryViewModel";
 import { formatNumberForProperty } from "./numberFormat";
 import { graphRowPropertySpans, graphRowTitleSpans } from "./richTextCellModel";
 
@@ -40,6 +40,7 @@ function readRowPage(row: GraphRow, title: GraphProperty | undefined, workspaceI
     titleSpans: graphRowTitleSpans(row),
     subitemParentId: row.subitemParentId ?? undefined,
     ...graphRowPageTimes(row),
+    ...graphRowPageAccess(row),
     icon: row.icon,
     iconType: row.iconType ?? "none",
     hasContent: row.hasContent,

@@ -106,6 +106,9 @@
     "replyKeptInPageField": "Bu muhokama shu orada boshqa joyda o‘chirilgan, shuning uchun yozayotgan javobingiz sahifadagi “Izoh qo‘shish” maydoniga ko‘chirildi.",
     "resolvedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon hal qilingan.",
     "reopenedMeanwhile": "Bu muhokama shu orada boshqa joyda allaqachon qayta ochilgan.",
+    "changedMeanwhile": "Bu izoh shu orada boshqa joyda o‘zgartirilgan, shuning uchun u o‘z holida qoladi.",
+    "deletedStays": "O‘chirilgan izohni tiklab bo‘lmaydi.",
+    "settlingStays": "Sahifa yoki bu muhokama shu orada o‘zgargan, shuning uchun buni bekor qilib bo‘lmadi. Sahifa o‘zgarmagan.",
     "failed": "Muhokamani o‘zgartirib bo‘lmadi. Qayta urinib ko‘ring.",
     "suggestFailed": "Taklifni qoldirib bo‘lmadi. Qayta urinib ko‘ring.",
     "loadFailed": "Izohlarni yuklab bo‘lmadi. Qayta urinib ko‘ring."

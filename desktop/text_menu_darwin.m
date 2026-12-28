@@ -285,11 +285,18 @@ void leafenAnswerContextMenus(Class delegate) {
 // main thread: whether the word pressed is misspelt and its corrections, as
 // WebKit's underline has it; adding it to the dictionary; and the Mac's
 // look-up of a word. Its cut, copy, paste and spelling switch go to the page's
-// web view as the menu bar's items do (leafenEditInFront).
+// web view as the menu bar's items do.
 
 extern WKWebView *leafenShownPageOf(NSWindow *window);
 
 static WKWebView *leafenWebViewOf(void *window) { return leafenShownPageOf((__bridge NSWindow *)window); }
+
+// leafenEditInPage sends the page one of those commands.
+void leafenEditInPage(void *window, const char *command) {
+	SEL action = NSSelectorFromString([NSString stringWithUTF8String:command]);
+	WKWebView *page = leafenWebViewOf(window);
+	if ([page respondsToSelector:action]) [NSApp sendAction:action to:page from:nil];
+}
 
 // At most five corrections, as the app's own short menu offers.
 static const NSUInteger leafenMostGuesses = 5;

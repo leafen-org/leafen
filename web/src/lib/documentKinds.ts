@@ -10,6 +10,21 @@ const BY_TYPE: Readonly<Record<string, WorkspaceDocumentKind>> = {
 };
 const BY_EXTENSION: readonly WorkspaceDocumentKind[] = ["docx", "xlsx", "pptx", "pdf", "hwpx", "hwp"];
 
+// Rows written as text, by their name's ending. A computer with a spreadsheet program may say they are that program's own.
+const ROWS_AS_TEXT: Readonly<Record<string, string>> = { csv: "text/csv", tsv: "text/tab-separated-values" };
+const SPREADSHEET_PROGRAMS_OWN = "application/vnd.ms-excel";
+
+/**
+ * The type a file is read by: the one it came with, lower-cased without its
+ * parameters, but for rows written as text that came as a spreadsheet
+ * program's own file, which are what their name says.
+ */
+export function fileTypeRead(name: string, contentType: string): string {
+  const type = contentType.split(";")[0].trim().toLowerCase();
+  const ending = /\.([a-z0-9]+)$/iu.exec(name.trim())?.[1]?.toLowerCase() ?? "";
+  return type === SPREADSHEET_PROGRAMS_OWN && Object.hasOwn(ROWS_AS_TEXT, ending) ? ROWS_AS_TEXT[ending] : type;
+}
+
 /**
  * The kind of document a file is, as the library's "문서" lists it (the
  * server reads it the same way): by its type, else its name's extension;
@@ -59,7 +74,7 @@ export type EmbedDocumentKind = "docx" | "xlsx" | "pptx" | "csv" | "sheet";
  * name; a PDF or a medium is none.
  */
 export function embedDocumentKind(name: string, contentType: string): EmbedDocumentKind | null {
-  const type = contentType.split(";")[0].trim().toLowerCase();
+  const type = fileTypeRead(name, contentType);
   if (type === "text/csv") return "csv";
   if (type === "application/pdf" || /^(?:image|video|audio)\//u.test(type)) return null;
   const kind = documentKindOf(name, type);

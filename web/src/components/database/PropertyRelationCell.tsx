@@ -280,12 +280,13 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     onClose: () => closeMenu(true), label: t("searchRelatedPages") };
 
   // A related page is no link: in a table cell pressing it opens the picker,
-  // its typing going to the search; on a row's page it opens the page in a
+  // its typing going to the search, or, in one that only shows its value, the
+  // page as the view opens its rows; on a row's page it opens the page in a
   // peek (useRelatedPageOpener), ⌘ or Ctrl in a new tab.
   function openPage(pageId: string, event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>) {
     event.stopPropagation();
     event.preventDefault();
-    if (!open && event.currentTarget.closest("[data-table-cell]")) {
+    if (!readOnly && !open && event.currentTarget.closest("[data-table-cell]")) {
       openMenu();
       return;
     }

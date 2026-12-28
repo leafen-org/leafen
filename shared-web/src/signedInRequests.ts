@@ -5,6 +5,7 @@
 // sign-in as long as the person goes on using it, whichever app it is.
 import { authErrorCodes, type Session } from "./authWire.generated";
 import { heldSignIn, loadSession, renewSessionToken, signInsUnread } from "./authSessionStore";
+import { randomUUID } from "./browserCrypto";
 import { leaveForSignIn } from "./commonSignIn";
 import { hearSignInEnded, holdOpenOnServer } from "./openOnServer";
 import { goOnWithout } from "./passedOver";
@@ -15,8 +16,32 @@ import { lookAtServerStandingNow } from "./serverStanding";
 /** Where Leafen's own Web API answers. */
 export const API_ROOT = "/api/leafen/v1";
 
-/** Puts a sign-in on a request's headers; a request without one goes as it is. */
-export function signRequest(headers: Headers, session: Session | null | undefined): void {
+/**
+ * Gives a write's headers a name for this one sending of it: Chrome and
+ * Firefox send a request again by themselves, a POST too, when the
+ * connection they kept open ends with no answer, and the server answers the
+ * same sending as it did the first rather than doing it twice
+ * (internal/app/sends_answered_once.go). A name once given stays, so what
+ * goes again after a refusal that did nothing is the same sending; the person
+ * pressing again is another. Every write of an app's screens goes so — here,
+ * in the pages' own transport and in the few that send for themselves,
+ * which scripts/check-named-sendings.mjs keeps count of.
+ */
+export function nameSending(headers: Headers, method: string | undefined): void {
+  if (!/^(?:|get|head)$/iu.test(method ?? "") && !headers.has(SEND_ID)) headers.set(SEND_ID, randomUUID());
+}
+const SEND_ID = "x-leafen-send-id";
+
+/** A request's own fields with its sending named (nameSending), for one that goes with a sign-in other than the page's. */
+export function namedSending(init: RequestInit): RequestInit {
+  const headers = new Headers(init.headers);
+  nameSending(headers, init.method);
+  return { ...init, headers };
+}
+
+/** Puts a sign-in on a request's headers, and with the method given its sending's name (nameSending); a request without a sign-in goes as it is. */
+export function signRequest(headers: Headers, session: Session | null | undefined, method?: string): void {
+  nameSending(headers, method);
   const token = session?.token;
   if (!token) return;
   headers.set("authorization", `Bearer ${token}`);
@@ -154,7 +179,7 @@ export async function fetchSignedIn(
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   nameJSONBody(headers, init.body);
-  signRequest(headers, session);
+  signRequest(headers, session, init.method);
   const token = session?.token;
   let asked = serverPath(path);
   let response = await fetch(asked, { ...init, headers });

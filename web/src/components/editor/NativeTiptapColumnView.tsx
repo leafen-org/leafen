@@ -107,7 +107,10 @@ export function NativeTiptapColumnView(props: NodeViewProps) {
     const next = settledWeights(draggedWeights(weights, index, moved, 1));
     if (next.some((weight, at) => weight !== weights[at])) adapter.changeLayout(graph => setColumnWeights(graph, block!.id, next));
   }
-  return <NodeViewWrapper style={{ flex: `${share} 1 0`, minWidth: 0 }} data-native-column>
+  // Each has the 6px beside its blocks and its share of the rest. Where the
+  // row has no room for that, as five have in a window of 390, they narrow to
+  // nothing and the gaps between stay.
+  return <NodeViewWrapper style={{ flex: `${share} 1 12px`, minWidth: 0 }} data-native-column>
     <ColumnSlot column={block} index={index} count={columns.length} share={share} manageable={!adapter.readOnly}
       resizing={columnPreview.has(block.id)} onResizeStart={resize} onResizeKey={resizeKey}
       edges={edges} edgeResizing={edgeResizing} onEdgeStart={resizeList}

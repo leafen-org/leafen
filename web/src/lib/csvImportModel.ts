@@ -7,12 +7,14 @@
  */
 import { distinctPropertyName } from "@/contentGraph";
 import { bareNameOnTheWeb } from "@/components/editor/autoLinkRule";
+import type { DayOrder } from "./dayOrder";
 import { asciiDigitsText } from "./typedDigits";
 import { csvAmountsColumn, readCSVAmount } from "./csvAmounts";
 import { csvNumberText } from "./csvNumbers";
 import { csvOptionColumnType, csvOptionSampleText } from "./csvOptionColumns";
 
 import { readCSVExportDateStart } from "./csvExportDates";
+import { fullYear } from "./fullYear";
 
 /** The types a new database's column takes, in the order "CSV 열 설정" lists them; "" leaves it out. */
 export const CSV_NEW_DATABASE_TYPES = [
@@ -49,10 +51,17 @@ const FULL_MONTH_DATE = /^([a-z]+) (\d{1,2}),? (\d{4})$/iu;
 const DAY_SHORT_MONTH_DATE = /^(\d{1,2})([ -])([a-z]{3})\2(\d{4})$/iu;
 const DIGITS = /^\d+$/u;
 const KOREAN_DATE = /^(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?$/u;
-const YMD_DATE = /^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})$/u;
+const YMD_DATE = /^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\.?$/u;
+const SHORT_YEAR_DATE = /^\d{1,2}\/\d{1,2}\/\d{2}$/u;
+const YEAR_MONTH = /^(\d{4})-(\d{2})$/u;
+/** A year and month that make a column one of dates by themselves (inferCSVColumnType). */
+const MONTH_ALONE = /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])$/u;
+const ISO_DAY = /^([12]\d{3})(?:(\d{2})(\d{2})|-W(\d{2}))?$/u;
 const US_DATE = /^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})$/u;
-const MONTH_DATE = /^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})$/u;
+const MONTH_DATE = /^([a-z]{3,9})\.? (\d{1,2}), (\d{4})$/iu;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** The month an English word names, whole or by its first three letters, "Sept" too; 0 for another word. */
+const monthNamed = (word: string) => FULL_MONTHS.findIndex((name) => [name, name.slice(0, 3), name === "september" ? "sept" : name].includes(word.toLowerCase())) + 1;
 const TRUE_WORDS = new Set(["true", "yes", "y", "1", "checked", "check", "x", "on"]);
 const FALSE_WORDS = new Set(["false", "no", "n", "0", "unchecked", "off"]);
 /** The words that make a column a checkbox by themselves, spelled as a checkbox is written out; a column of others ("x", "y", "on", "YES") stays text, whose words a box would lose. */
@@ -162,8 +171,8 @@ export function readCSVCheckbox(value: string): boolean | null {
 
 /**
  * A cell's day ("YYYY-MM-DD"), as the server reads it: a Korean or
- * year-first date; a month-first one, or a day-first one when it can't be
- * month-first ("13/02/2026"); a month's name; an ISO time.
+ * year-first date ("2021. 3. 5." too); a month-first one, or a day-first one
+ * when it can't be month-first ("13/02/2026"); a month's name; an ISO time.
  */
 export function readCSVDate(value: string): string | null {
   const raw = value.trim();
@@ -173,14 +182,11 @@ export function readCSVDate(value: string): string | null {
     if (!match) continue;
     const [first, second, third] = [Number(match[1]), Number(match[2]), Number(match[3])];
     if (order === "ymd") return dayKey(first, second, third);
-    const year = third < 100 ? third + 2000 : third;
+    const year = fullYear(match[3]);
     return dayKey(year, first, second) ?? dayKey(year, second, first);
   }
   const named = MONTH_DATE.exec(raw);
-  if (named) {
-    const month = MONTHS.indexOf(named[1].slice(0, 3).toLowerCase()) + 1;
-    return month > 0 ? dayKey(Number(named[3]), month, Number(named[2])) : null;
-  }
+  if (named) return dayKey(Number(named[3]), monthNamed(named[1]), Number(named[2]));
   return ISO_TIME.test(raw) && !Number.isNaN(Date.parse(raw)) ? raw.slice(0, 10) : null;
 }
 
@@ -223,12 +229,19 @@ function csvClock(hour?: string, minute?: string) {
  * a "T" — kept to the minute; a time written with its zone keeps it; a day
  * written as Notion's export writes it ("November 1, 2026", or without the
  * comma); a day before an abbreviated month, with spaces or dashes ("5 Jan
- * 2027", "05-Jan-2027"). A month spelled out after its day,
- * an abbreviated one before it ("Jan 5, 2027"), a Korean date, dots and a
- * 12-hour time are not among them.
+ * 2027", "05-Jan-2027"); a day with slashes and a two-digit year ("12/31/99",
+ * "13/1/27"); a year and month ("2019-02"), the month's first day. A month
+ * spelled out after its day, an abbreviated one before it ("Jan 5, 2027"), a
+ * Korean date, dots and a 12-hour time are not among them.
  */
 export function readCSVDateTime(value: string): string | null {
   const raw = value.trim();
+  const yearMonth = YEAR_MONTH.exec(raw);
+  if (yearMonth) return dayKey(Number(yearMonth[1]), Number(yearMonth[2]), 1);
+  if (SHORT_YEAR_DATE.test(raw)) {
+    const day = numbersOfDay(raw);
+    return day && (dayIn(day, "mdy") ?? dayIn(day, "dmy"));
+  }
   const named = FULL_MONTH_DATE.exec(raw);
   if (named) {
     const month = FULL_MONTHS.indexOf(named[1].toLowerCase()) + 1;
@@ -254,29 +267,51 @@ export function readCSVDateTime(value: string): string | null {
   return `${day}${time}:00${zone.toUpperCase() === "Z" ? "Z" : zone.replace(/^([+-]\d{2}):?(\d{2})$/u, "$1:$2")}`;
 }
 
-/** A day of two numbers and a year, one separator between them ("05/03/2026", "5.3.26"), and what follows it. */
-const TWO_NUMBER_DAY = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(\s.*)?$/u;
+/** A day written as two numbers and a year, one separator between them ("05/03/2026", "5.3.26"): its numbers, and what follows it. */
+const NUMBERS_OF_DAY = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(\s.*)?$/u;
 
-function twoNumberDay(text: string) {
-  const match = TWO_NUMBER_DAY.exec(text.trim());
-  if (!match) return null;
-  const year = Number(match[4]) + (match[4].length === 2 ? 2000 : 0);
-  return { first: Number(match[1]), second: Number(match[3]), year, rest: match[5] ?? "" };
+type NumbersOfDay = { first: string; second: string; third: string; rest: string };
+
+function numbersOfDay(text: string): NumbersOfDay | null {
+  const match = NUMBERS_OF_DAY.exec(text.trim());
+  return match && { first: match[1], second: match[3], third: match[4], rest: match[5] ?? "" };
+}
+
+/** The day those numbers are in an order, a two-digit year in full (fullYear); year first only for a year of two digits ("99/12/31"), a four-digit last number the year itself. */
+function dayIn({ first, second, third }: NumbersOfDay, order: DayOrder): string | null {
+  if (order === "mdy") return dayKey(fullYear(third), Number(first), Number(second));
+  if (order === "dmy") return dayKey(fullYear(third), Number(second), Number(first));
+  return first.length === 2 && third.length === 2 ? dayKey(fullYear(first), Number(second), Number(third)) : null;
+}
+
+/** The day of a cell of a year alone, of eight digits or of an ISO week: the year's first, that day and the week's Monday ("2019", "20211102", "2027-W01"). */
+function readISODay(value: string): string | null {
+  const [, written, month, day, week] = ISO_DAY.exec(value.trim()) ?? [];
+  if (!written) return null;
+  const year = Number(written);
+  if (!week) return month ? dayKey(year, Number(month), Number(day)) : dayKey(year, 1, 1);
+  // The year's first week is the one January 4 is in, and each its Thursday's year's.
+  const fourth = new Date(Date.UTC(year, 0, 4)), monday = 4 - (fourth.getUTCDay() + 6) % 7 + (Number(week) - 1) * 7;
+  if (week === "00" || new Date(Date.UTC(year, 0, monday + 3)).getUTCFullYear() !== year) return null;
+  return new Date(Date.UTC(year, 0, monday)).toISOString().slice(0, 10);
 }
 
 /**
  * A cell's date as an import keeps it: its day and time (readCSVDateTime),
- * else its day (readCSVDate), else the start of a date as an export writes it
- * (csvExportDates.ts). In a column read day first (csvColumnDayOrder), a day
- * of two numbers is read day first when it can be, as the server reads it
- * (workspace_import_csv_dates.go workspaceImportCSVDayFirst).
+ * else its day (readISODay, readCSVDate), else the start of a date as an
+ * export writes it (csvExportDates.ts). A day of two numbers and a year is
+ * read in its column's order (csvColumnDayOrder), else in the others, as the
+ * server reads it (workspace_import_csv_dates.go workspaceImportCSVInOrder).
  */
-export function readCSVImportDate(value: string, dayFirst = false): string | null {
-  const day = dayFirst ? twoNumberDay(value) : null;
-  const text = day && dayKey(day.year, day.second, day.first)
-    ? `${day.year}/${String(day.second).padStart(2, "0")}/${String(day.first).padStart(2, "0")}${day.rest}` : value;
-  return readCSVDateTime(text) ?? readCSVDate(text)
-    ?? readCSVExportDateStart(text, (words) => readCSVDateTime(words) ?? readCSVDate(words));
+export function readCSVImportDate(value: string, order: CSVColumnDayOrder = { dayFirst: false }): string | null {
+  const inOrder = (text: string) => {
+    const day = numbersOfDay(text), orders: DayOrder[] = [...(order.yearFirst ? ["ymd" as const] : []), ...(order.dayFirst ? ["dmy" as const] : []), "mdy", "dmy", "ymd"];
+    const read = day && orders.reduce<string | null>((found, each) => found ?? dayIn(day, each), null);
+    return read ? `${read}${day!.rest}` : text;
+  };
+  const whole = (text: string) => readCSVDateTime(text) ?? readISODay(text) ?? readCSVDate(text);
+  const text = value.split("→").map(inOrder).join("→");
+  return whole(text) ?? readCSVExportDateStart(text, readCSVDate, whole);
 }
 
 /**
@@ -284,27 +319,26 @@ export function readCSVImportDate(value: string, dayFirst = false): string | nul
  * column as the server decides it (workspace_import_csv_day_order.go): a cell
  * only one order makes a day of settles it; when every such cell fits both,
  * the column's date format (day/month/year, month/day/year), else the order
- * the screen writes a day in. `unsettled` is a column the cells left so —
- * "both" for one whose days fit either order and no format chose, "mixed"
- * for one holding days of each order (each read the one way it fits).
+ * the screen writes a day in. `yearFirst` reads a day of a two-digit year so
+ * when it can be ("21/11/02"): in a year/month/day column, and in one holding
+ * a day no other order makes ("99/12/31") and none it doesn't. `unsettled` is
+ * a column the cells left so — "both" for one whose days fit either order and
+ * no format chose, "mixed" for one holding days of each order (each read the
+ * one way it fits).
  */
-export type CSVColumnDayOrder = { dayFirst: boolean; unsettled?: "both" | "mixed" };
+export type CSVColumnDayOrder = { dayFirst: boolean; yearFirst?: boolean; unsettled?: "both" | "mixed" };
 
 export function csvColumnDayOrder(cells: readonly string[], format: string | undefined, screenDayFirst: boolean): CSVColumnDayOrder {
-  let dayOnly = false, monthOnly = false, both = false;
-  for (const end of cells.flatMap((cell) => cell.split("→"))) {
-    const day = twoNumberDay(end);
-    if (!day) continue;
-    const monthFirst = dayKey(day.year, day.first, day.second) !== null, dayFirst = dayKey(day.year, day.second, day.first) !== null;
-    if (monthFirst && dayFirst) both = true;
-    else if (dayFirst) dayOnly = true;
-    else if (monthFirst) monthOnly = true;
-  }
-  if (dayOnly !== monthOnly) return { dayFirst: dayOnly };
+  const days = cells.flatMap((cell) => cell.split("→")).map(numbersOfDay).filter((day) => day !== null)
+    .map((day) => ({ month: dayIn(day, "mdy") !== null, day: dayIn(day, "dmy") !== null, year: dayIn(day, "ymd") !== null }));
+  const yearFirst = format === "year_month_day" || (days.some((fits) => fits.year && !fits.month && !fits.day) && days.every((fits) => fits.year));
+  const others = days.filter((fits) => !(yearFirst && fits.year));
+  const dayOnly = others.some((fits) => fits.day && !fits.month), monthOnly = others.some((fits) => fits.month && !fits.day);
+  if (dayOnly !== monthOnly) return { dayFirst: dayOnly, yearFirst };
   const formatted = format === "day_month_year" || format === "month_day_year";
   const dayFirst = formatted ? format === "day_month_year" : screenDayFirst;
-  if (dayOnly && monthOnly) return { dayFirst, unsettled: "mixed" };
-  return both && !formatted ? { dayFirst, unsettled: "both" } : { dayFirst };
+  if (dayOnly) return { dayFirst, yearFirst, unsettled: "mixed" };
+  return others.some((fits) => fits.day && fits.month) && !formatted ? { dayFirst, yearFirst, unsettled: "both" } : { dayFirst, yearFirst };
 }
 
 /** A URL cell as an import keeps it: one without a scheme gets "https://" ("example.com"), so it opens as a link. */
@@ -335,7 +369,10 @@ function inferCSVColumnType(values: readonly string[], longestName?: number, sam
   if (every((value) => CHECKBOX_WORDS.has(value))) return "checkbox";
   if (half((value) => EMAIL.test(value))) return "email";
   if (half((value) => SCHEME_URL.test(value) || (BARE_URL.test(value) && bareNameOnTheWeb(value)))) return "url";
-  if (half((value) => readCSVDateTime(value) !== null)) return "date";
+  // Years and months ("2019-02") are dates only where every cell written so is a month from 1900 to 2099: among "2024-15" or
+  // "1203-04" they are a document's or a room's numbers, which a date column would lose.
+  const months = filled.every((value) => !YEAR_MONTH.test(value) || MONTH_ALONE.test(value));
+  if (half((value) => readCSVDateTime(value) !== null && (months || !YEAR_MONTH.test(value)))) return "date";
   return csvOptionColumnType(values, longestName, sample) ?? "rich_text";
 }
 
@@ -378,6 +415,15 @@ export type CSVPreviewColumn = {
   key: string; name: string; type: string; source: number; title?: boolean;
   dateFormat?: string; dayOrder?: CSVColumnDayOrder;
 };
+
+/** The columns of a new database as the preview shows them: its title first, the rest in the CSV's order. */
+export function csvNewPreviewColumns(headers: readonly string[], choices: readonly CSVNewDatabaseChoice[]): CSVPreviewColumn[] {
+  const columns = choices.flatMap((choice, index): CSVPreviewColumn[] => choice ? [{
+    key: `column-${index}`, name: headers[index] ?? "", type: csvChoiceType(choice).type, source: index,
+    title: choice === "title", dateFormat: csvChoiceType(choice).dateFormat,
+  }] : []);
+  return [...columns.filter((column) => column.title), ...columns.filter((column) => !column.title)];
+}
 
 /** The preview's columns with each date column's day order, read from the rows the import takes. */
 export function csvPreviewDayOrders(columns: readonly CSVPreviewColumn[], rows: readonly (readonly string[])[], screenDayFirst: boolean): CSVPreviewColumn[] {

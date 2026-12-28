@@ -1,16 +1,16 @@
 // A new file — the editors' blank one, or a template's — where the drive
 // can't be reached: on a device the person turned offline on it is made here,
-// at the drive's worker's addresses (drive-web/public/sw.js), opened and
+// at the drive's worker's addresses (leafen-drive/drive-web/public/sw.js), opened and
 // written in as any file kept here, and put in the drive once it answers — by
-// the drive's page (drive-web/src/offline/changes.ts), the editor that has it
-// open, or any page of the office's (office-web/src/offline.ts).
+// the drive's page (leafen-drive/drive-web/src/offline/changes.ts), the editor that has it
+// open, or any page of the office's (leafen-office/office-web/src/offline.ts).
 //
 // It has its drive ID from the start: "local-" before it here, by itself
 // there. However often it is sent — its answer lost with the line, the
 // browser gone between the file's getting there and its going from here — the
 // drive makes it once, and refuses the ID the next time.
 import { loadSession } from "./authSessionStore";
-import { browserSha256, randomBytes } from "./browserCrypto";
+import { browserSha256, randomBytes, randomUUID } from "./browserCrypto";
 import { readShowingFileNames } from "./fileNames";
 import { officeReadingOf } from "./officeReading";
 import { madeHere, readList, type KeptFacts, type KeptList } from "./offlineKept";
@@ -21,7 +21,7 @@ const DEVICE = "/drive/offline/v1/";
 const fileAt = (id: string) => `${DEVICE}files/${encodeURIComponent(id)}`;
 
 /** An ID for a new file, of the form the drive gives (files.generateIds). */
-function newId(): string {
+export function newId(): string {
   return btoa(String.fromCharCode(...randomBytes(24))).replace(/\+/gu, "-").replace(/\//gu, "_");
 }
 
@@ -131,7 +131,8 @@ export async function sendMade({ person, local, bytes, facts }: Waiting, put: (p
 /** Keeps what was written in a file made here as a change of the file it is in the drive, over the version that got there. */
 async function goesOnAs(person: string, id: string, over: string, bytes: Uint8Array, facts: object): Promise<void> {
   if (!(await keepsFor(person))) throw new Error("what is kept on this device is someone else's");
-  const headers = { "X-Leafen-Over": over, "X-Leafen-Facts": encodeURIComponent(JSON.stringify({ ...facts, id })) };
+  // Named, so that the drive knows it again where its answer is lost (office-web saveNames.ts).
+  const headers = { "X-Leafen-Over": over, "X-Leafen-Save": randomUUID(), "X-Leafen-Facts": encodeURIComponent(JSON.stringify({ ...facts, id })) };
   const kept = await fromWorker(fileAt(id), { method: "PUT", headers, body: new Blob([bytes as BlobPart]) });
   if (!kept?.ok) throw new Error("the file couldn't be kept on this device");
 }

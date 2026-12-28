@@ -487,11 +487,17 @@
   position: relative;
   z-index: 1;
 }
-.scroll > :global([data-row-trash-banner]) + .doc[data-has-cover="false"] {
+.scroll > :global([data-row-trash-banner]) + :global([data-page-outline-slot]) + .doc[data-has-cover="false"] {
   margin-top: -28px;
 }
+/* Those 28 are the buttons' row over the title, empty in the trash, which a database's own page gives up itself
+   (PageHeader.module.css): its title 8px under the band. */
+.scroll > :global([data-row-trash-banner]) + :global([data-page-outline-slot])
+  + .doc[data-database-page="true"][data-has-cover="false"]:has(> :global([data-page-header-root]) > :global([data-page-header-controls]:empty)):not(:global([data-touch="true"]) *) {
+  margin-top: 0;
+}
 /* A touch screen's title is 28 under the band: its page's head starts 16 over its title. */
-:global([data-touch="true"]) .scroll > :global([data-row-trash-banner]) + .doc[data-has-cover="false"] {
+:global([data-touch="true"]) .scroll > :global([data-row-trash-banner]) + :global([data-page-outline-slot]) + .doc[data-has-cover="false"] {
   margin-top: 12px;
 }
 

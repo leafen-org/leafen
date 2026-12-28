@@ -11,7 +11,8 @@ import { ArrowLeft, DoubleChevronRight, OpenAsPage } from "@/icons/leafen";
 import { OPEN_COMMENTS_EVENT, useMarginCompose, type OpenCommentsDetail } from "@/components/comments/commentPanelEvents";
 import type { GraphProperty } from "@/contentGraph";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
-import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { useOverlayLayer } from "@/lib/overlayLayer";
+import { PeekBackdrop } from "./PeekBackdrop";
 import { peekControlKeepsEscape, usePeekTitleEscape } from "@/lib/peekTitleEscape";
 import { useSideRowPeekPlace } from "@/lib/sideRowPeekLayout";
 import { useSidePeekMotion } from "@/lib/sidePeekMotion";
@@ -68,7 +69,10 @@ import { rowPeekWidthValues, sidePeekStacksColumns, useCenterPeekScrollbar, useS
 import { useSidePeekResize } from "./useSidePeekResize";
 import { usePageCommentSummary } from "@/components/page/usePageCommentSummary";
 import type { BodyFocus } from "@/lib/pageTitleFocus";
+import { caretOnceAnswered, type CaretLanding } from "@/components/editor/focus";
 import { enterBodyOrTitleStart } from "../editor/pageBodyFrame";
+import { ownsHeldWords } from "@/lib/heldInPlace";
+import { keepHeldTypingOnRow } from "@/lib/heldRowTitleKept";
 import { takePeekFocus, useNewRowTitleCaret } from "./rowPageTitleCaret";
 import { registerEditable } from "@/components/editor/focus";
 import { rowPageMadeEmpty } from "@/lib/rowMadeHere";
@@ -86,6 +90,7 @@ import { useRowWindowUnderTemplate } from "./rowWindowTemplate";
 import { useRowWindowEndsHistoryBehind } from "./rowWindowHistory";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { fadesWhileTyping } from "@/lib/typingFade";
+import { touchScreen } from "@/lib/screenKind";
 
 const styles: Record<string, string> = { ...sheet, block: rowPageStyles.block };
 export type DatabaseRowPagePreviewMode = "side" | "center" | "full";
@@ -326,7 +331,13 @@ export function DatabaseRowPage({
   const rowBodyFocus = useRef<((selection: BodyFocus) => void) | null>(null), titleHandle = useRowTitleUndo(snapshot.row.id);
   const focusRowBody = (selection: BodyFocus = "new") => rowBodyFocus.current ? rowBodyFocus.current(selection)
     : bodyRef.current?.querySelector<HTMLElement>("[contenteditable='true']")?.focus();
-  useNewRowTitleCaret(snapshot.row.id, titleEditable, findRootRef);
+  // The one line of an empty template chosen on the empty body takes the caret once the editor has it.
+  const [templateLine, setTemplateLine] = useState<{ line: string; land: CaretLanding } | null>(null);
+  useEffect(() => {
+    if (!templateLine || bodyEmpty) return;
+    setTemplateLine(null);
+    templateLine.land({ key: templateLine.line, position: "start" }, true);
+  }, [bodyEmpty, templateLine]);
   useFullPageTitleFocus(mode === "full" && bodyEmpty && titleEditable && !phone,
     mode === "full" && !titleEditable && !snapshot.snapshotIdentity.startsWith(ROW_PAGE_READING), snapshot.row.id, panelRef,
     findRootRef);
@@ -337,8 +348,15 @@ export function DatabaseRowPage({
   // page's.
   useLayoutEffect(() => {
     const title = titleEditable ? findRootRef.current?.querySelector<HTMLElement>("[data-row-page-title]") : null;
-    return title ? registerEditable(`title:${snapshot.row.id}`, title) : undefined;
+    if (!title) return undefined;
+    // Typed in its empty title's place (heldInPlace.ts), a row's name is kept as one being made is, and a template's goes
+    // with the rest of what its editor holds (DatabaseTemplateEditor).
+    ownsHeldWords(title, snapshot.template ? { names: (words) => heading.save({ value: words }) }
+      : { begin: () => { if (titleProperty) keepHeldTypingOnRow(snapshot.row.id, titleProperty.id, snapshot.row.containerPageId); } });
+    return registerEditable(`title:${snapshot.row.id}`, title);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the heading's save is the row's, whenever it was drawn
   }, [snapshot.row.id, titleEditable]);
+  useNewRowTitleCaret(snapshot.row.id, titleEditable, findRootRef);
   // The heading follows the row as the view holds it, which takes each save at once.
   const heading = useRowPageTitle({ rowId: snapshot.row.id, record: titleProperty && { propertyId: titleProperty.id, hostPageId: snapshot.row.containerPageId }, cell: !titleProperty ? undefined
     : typeof valueRow?.title === "string" ? { value: valueRow.title, spans: valueRow.titleSpans } : snapshot.row.values[titleProperty.id],
@@ -419,7 +437,7 @@ export function DatabaseRowPage({
     workspaceId: workspaceId ?? snapshot.workspaceId, canEditPage, openByProperty: marginDiscussions && showMarginDiscussions ? new Map() : comments.openByProperty,
     wholeValueProperties: comments.wholeValueProperties, canComment: snapshot.accessRole !== "view" && !snapshot.row.trashedAt,
   } : undefined };
-  const propertyList = (shape: Pick<Parameters<typeof RowPagePropertyList>[0], "layout" | "only" | "visitor">) => (
+  const propertyList = (shape: Pick<Parameters<typeof RowPagePropertyList>[0], "layout" | "only" | "visitor" | "headed">) => (
     <RowPagePropertyList rowId={snapshot.row.id} properties={properties} values={snapshot.row.values}
       access={{ hidden: snapshot.row.hiddenValues, readOnly: snapshot.row.readOnlyValues }} valueRow={valueRow} propertyValueContext={propertyValueContext} editableRow={editableRow}
       onRichTextChange={onRichTextChange} propertyCellEnvironment={propertyCellEnvironment} propertyEditing={propertyMenu.editing} onAddProperty={headHeld ? undefined : onAddProperty}
@@ -456,13 +474,14 @@ export function DatabaseRowPage({
   const verifiedWith = wikiVerification ?? namedVerification;
   const verifiedValue = verifiedWith
     ? verificationPropertyValue(editableRow?.properties?.[verifiedWith.id] ?? snapshot.row.values[verifiedWith.id]?.value) : null;
-  const verifiedNow = verifiedValue?.state === "verified";
+  // One that ran out is still given to the badge, which says so.
+  const verificationHeld = verifiedValue && verifiedValue.state !== "unverified" ? verifiedValue : null;
   const shownVerification = rowVerification && !rowVerification.failed && verifiedWith ? {
     ...rowVerification, page: { ...rowVerification.page,
       // "인증됨" after its path, an ordinary database's page as a wiki's.
-      verifiedAt: verifiedNow ? verifiedValue?.date?.start ?? "" : "",
-      verifiedBy: verifiedNow ? String(verifiedValue?.verified_by ?? session?.user.id ?? "") : "",
-      verificationExpiresAt: verifiedNow ? verifiedValue?.date?.end ?? "" : "" },
+      verifiedAt: verificationHeld?.date?.start ?? "",
+      verifiedBy: verificationHeld ? String(verificationHeld.verified_by ?? session?.user.id ?? "") : "",
+      verificationExpiresAt: verificationHeld?.date?.end ?? (verificationHeld?.state === "expired" ? verificationHeld.date?.start ?? "" : "") },
   } : rowVerification;
   const verifiedMark = <RowPageVerifiedMark verification={shownVerification} readOnly={bodyReadOnly !== false} inTrash={inTrash}
     organizationId={propertyCellEnvironment?.snapshot.organization?.id}
@@ -496,7 +515,7 @@ export function DatabaseRowPage({
   } : undefined;
   const pageBody = (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- Enter in the title or body does the same.
-    <section ref={bodyRef} className={styles.rowPeekEditor} aria-label={t("editor:content.pageBody")}
+    <section ref={bodyRef} className={styles.rowPeekEditor} data-row-page-body aria-label={t("editor:content.pageBody")}
       data-under-wiki-line={wiki && !pageComments && !pageLayout ? "true" : undefined} {...writeFromRoom}>
       {/* The prompt stands on the empty body's first line; the editor's room follows. */}
       {templatePrompt
@@ -504,9 +523,11 @@ export function DatabaseRowPage({
           templates={templates} held={snapshot.databaseLocked === true} onCreate={onCreateTemplate} onWrite={() => { setTemplatesSet(true); focusRowBody(); }}
           onApply={(templateId) => {
             setTemplatesSet(true);
-            // One step of the page's ⌘Z (rowTemplateStep.ts); the body's editor takes the template's blocks as they come, the caret on the first line of a body the template left empty.
-            if (session) void chooseRowTemplateAsStep({ session, snapshot, templateId, reread: () => onHistoryRestored?.(), shown: setTemplatesSet })
-              .then((wroteBody) => { onHistoryRestored?.(); if (!wroteBody) focusRowBody(); }, () => setTemplatesSet(false));
+            // One step of the page's ⌘Z (rowTemplateStep.ts); the body's editor takes the template's blocks as they come, the caret on the one empty line of a template that holds nothing.
+            if (!session) return;
+            const land = caretOnceAnswered(() => panelRef.current);
+            void chooseRowTemplateAsStep({ session, snapshot, templateId, reread: () => onHistoryRestored?.(), shown: setTemplatesSet })
+              .then((line) => { onHistoryRestored?.(); if (line) setTemplateLine({ line, land }); else land(null); }, () => { setTemplatesSet(false); land(null); });
           }} /> : null}
       {body ?? (session && workspaceId && (bodyReadOnly === false || snapshot.body.length > 0 || (snapshot.accessRole !== "view" && !inTrash)) ? (
         <RowPageBodyEditor key={`${snapshot.row.id}:${bodyGeneration}`} session={session}
@@ -515,7 +536,7 @@ export function DatabaseRowPage({
           databasesLockable={lockedForMe && bodyReadOnly === false}
           suggesting={suggesting.active} peek={mode === "full" ? undefined : mode} whole={mode === "full"} onSuggestingChange={suggesting.control?.onChange}
           onCanSuggestChange={suggesting.onBodyCanSuggest} onContentChange={hearBodyContent} fullPageDatabase={fullPageDatabase}
-          template={snapshot.template === true} pageStarter={!templatePrompt && !templatesSet && bodyEmpty && !takingTemplate} focusRef={rowBodyFocus}
+          template={snapshot.template === true} templatePageId={snapshot.row.containerPageId} pageStarter={!templatePrompt && !templatesSet && bodyEmpty && !takingTemplate} focusRef={rowBodyFocus}
           presentAs={{ id: snapshot.row.id, workspaceId, title: storedTitle, icon: presentation.icon, iconType: presentation.iconType, kind: fullPageDatabase ? "database" : "page" } as ProductPage} />
       // A body nobody here can write or suggest on that has nothing in it shows nothing; a commenter suggests on it.
       ) : snapshot.body.map((block) => (
@@ -528,8 +549,7 @@ export function DatabaseRowPage({
   const page = (
     <>
       {mode === "center" && (
-        <Backdrop className={styles.rowPeekBackdrop} data-mode={mode} hidden={underTemplate || undefined}
-          data-row-peek-backdrop data-motion-state={motionState} onClick={onClose} />
+        <PeekBackdrop hidden={underTemplate || undefined} data-row-peek-backdrop data-motion-state={motionState} onClick={onClose} />
       )}
       <aside ref={panelRef} className={styles.rowPeek} data-mode={mode} data-row-peek-panel hidden={underTemplate || undefined}
         data-phone={phone ? "true" : undefined}
@@ -626,7 +646,7 @@ export function DatabaseRowPage({
         <div className={`${styles.rowPeekScroll} nscroll`} data-page-scroll data-side-panel={sidePanelShown ? "true" : undefined}>
           <RowPageHeadBands session={session} workspaceId={snapshot.workspaceId} peek={mode !== "full"} trashBanner={banner ? null : trashBanner}
             archive={{ archivedAt: snapshot.row.archivedAt, archivedBy: snapshot.row.archivedBy, currentUserId, onUnarchive }} />
-          <RowPageCover row={presentation} compact={mode !== "full"} onChange={onPresentationChange} />
+          <RowPageCover row={presentation} compact={mode !== "full"} onChange={onPresentationChange} /><div data-page-outline-slot />
           <div ref={findRootRef} className={styles.rowPeekDoc} data-has-cover={presentation.cover ? "true" : "false"}
             data-font={pageStyle.font} data-small-text={pageStyle.smallText}
             data-full-width={pageStyle.fullWidth || pageLayout?.options.fullWidth === true} data-row-page="true"
@@ -674,7 +694,7 @@ export function DatabaseRowPage({
                       : pageBody} />
               </RowPageLayoutTabs>
             ) : <>
-              {wiki ? null : propertyList({ visitor: !session })}
+              {wiki ? null : propertyList({ visitor: !session, headed: !session && touchScreen() })}
               {pageComments}
               {pageBody}
             </>}

@@ -59,6 +59,21 @@ const SERVER_PAGE_PREFIXES = ["/git/", "/apps-frame/", "/html-frame/", "/app-end
 // scripts/check-web-app-boundaries.mjs keeps this list the server's).
 const SERVICE_PATHS = ["/chat/", "/messenger/", "/drive/", "/office/", "/upload/drive/", "/batch/drive/", "/mail/", "/calendar/", "/contacts/", "/crm/", "/a/"];
 
+// The two that open without the server, where the person turned offline on:
+// the drive's worker (leafen-drive/drive-web/public/sw.js) answers them from
+// their last slash on, and without it their address reaches this one alone.
+// It is sent on from here as the server sends it, whether it answers or not;
+// the browser said there was no connection though the files were kept.
+const KEPT_PLACES = ["/drive", "/office"];
+// What is kept of their screens, by that worker's name for it.
+const DRIVE_SCREENS = "leafen-drive-offline-screens";
+// Where it reads that the server was waited for here already.
+const DRIVE_WAITED = "/drive/offline/v1/waited";
+
+// Where a tab opened ahead of its address waits at the server for its page's
+// word of it (shared-web/src/tabAhead.ts).
+const OPENED_TABS = "/api/leafen/v1/opened-tabs/";
+
 function serverPage(pathname) {
   return [...SERVER_PAGE_PREFIXES, ...SERVICE_PATHS].some((prefix) => pathname.startsWith(prefix) || pathname === prefix.slice(0, -1));
 }
@@ -94,12 +109,44 @@ async function readOwnedFile(request, cacheName) {
 
 // The server first; without it (failing, or silent for a few seconds, as on a
 // network that stopped without failing), what is kept here, which then says
-// what it can't read. With nothing kept, the server's answer in its time.
+// what it can't read. With nothing kept, the server's answer in its time. What
+// is kept of a silent server may wait as long again: `still` says whether it
+// is silent even then.
 function serverOrKept(request, kept, answered = (response) => response) {
-  const answer = fetch(request).then(answered, async () => (await kept()) ?? Response.error());
-  const silent = new Promise((resolve) => { setTimeout(resolve, SILENT_SERVER_WAIT_MS); })
-    .then(async () => (await kept()) ?? answer);
+  let heard = false;
+  const answer = fetch(request).finally(() => { heard = true; }).then(answered, async () => (await kept()) ?? Response.error());
+  const wait = () => new Promise((resolve) => { setTimeout(resolve, SILENT_SERVER_WAIT_MS); });
+  const silent = wait().then(async () => (await kept(() => wait().then(() => !heard))) ?? answer);
   return Promise.race([answer, silent]);
+}
+
+// What opens an address of this app without the server: its shell. "/" alone
+// opens the drive instead where that is kept here and this app's modules
+// aren't all: this worker is also there for whoever turned the drive's offline
+// on and opens no pages (shared-web/src/offlineKept.ts register), and the
+// shell alone waited on that screen's module, which couldn't come. That is
+// another place than the one asked for, so a server that is only slow is
+// waited for twice as long; the drive's worker, told of it, doesn't wait for
+// it again, and opens no later on a network that stopped.
+async function shellFor(pathname, still) {
+  if (pathname === "/" && !warmedAll && !(await keptList()) && await caches.match("/drive/", { ...KEPT, cacheName: DRIVE_SCREENS })) {
+    if (still) {
+      if (!(await still())) return null;
+      await (await caches.open(DRIVE_SCREENS)).put(DRIVE_WAITED, new Response(String(Date.now()))).catch(() => {});
+    }
+    return Response.redirect("/drive/");
+  }
+  return caches.match(SHELL, { ...KEPT, cacheName: BUILD_CACHE });
+}
+
+// Without the server that tab stays empty, as the server leaves one it doesn't
+// know (internal/pressedtabs), and its page sends it on or closes it itself:
+// a page has no hold on the browser's page for a failure, nor on a proxy's,
+// which are of no opener's (Cross-Origin-Opener-Policy), and a file just made
+// on this device stayed behind "no internet" there.
+async function openedTab(request) {
+  const answer = await fetch(request).catch(() => null);
+  return answer && answer.status < 502 ? answer : new Response(null, { status: 204 });
 }
 
 // Files kept together, given up together once none of them has heard
@@ -420,7 +467,12 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
-  if (event.request.method !== "GET" || requestUrl.origin !== self.location.origin || requestUrl.pathname.startsWith("/api/")) return;
+  if (event.request.method !== "GET" || requestUrl.origin !== self.location.origin) return;
+  if (event.request.mode === "navigate" && requestUrl.pathname.startsWith(OPENED_TABS)) return void event.respondWith(openedTab(event.request));
+  if (requestUrl.pathname.startsWith("/api/")) return;
+  if (event.request.mode === "navigate" && KEPT_PLACES.includes(requestUrl.pathname)) {
+    return void event.respondWith(Response.redirect(`${requestUrl.pathname}/${requestUrl.search}`));
+  }
   // Pages the server makes itself are never the app's shell, failing or
   // offline: their own answer, a failure too, or the browser's.
   if (serverPage(requestUrl.pathname)) return;
@@ -429,7 +481,7 @@ self.addEventListener("fetch", (event) => {
     return void event.respondWith(readOwnedFile(event.request, COVER_CACHE));
   }
   if (event.request.mode === "navigate") {
-    const shell = () => caches.match(SHELL, { ...KEPT, cacheName: BUILD_CACHE });
+    const shell = (still) => shellFor(requestUrl.pathname, still);
     // A server bringing its data up to date says so (X-Leafen-Updating): its
     // page shows, and opens the app once the update is done.
     return void event.respondWith(serverOrKept(event.request, shell,

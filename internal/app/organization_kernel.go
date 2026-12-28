@@ -509,7 +509,9 @@ var (
 	ManagedAccountDomainSQL                           = managedAccountDomainSQL
 	MutateAccountProfileAuthority                     = mutateAccountProfileAuthority
 	NewAuthProviderToken                              = newAuthProviderToken
+	PublicContentKeptByDLP                            = publicContentKeptByDLP
 	RehearseBeforeAsking                              = rehearseBeforeAsking
+	SayPublicContentOpened                            = sayPublicContentOpened
 	ReturnAuthProviderFailures                        = returnAuthProviderFailures
 	NewDiagnosticReference                            = newDiagnosticReference
 	NewLegalHoldFailure                               = newLegalHoldFailure
@@ -572,6 +574,7 @@ var (
 	SendConfiguredSMTP                                = sendConfiguredSMTP
 	SerializeOrganizationAuditEvents                  = serializeOrganizationAuditEvents
 	ServerTextLanguage                                = serverTextLanguage
+	ServiceUnreadSaid                                 = serviceUnreadSaid
 	SetMustChangePasswordInTransaction                = setMustChangePasswordInTransaction
 	SetPreparedPassword                               = preparedPassword.set
 	SetWorkspaceMemberRestricted                      = setWorkspaceMemberRestricted

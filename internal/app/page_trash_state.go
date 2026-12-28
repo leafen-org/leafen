@@ -140,6 +140,15 @@ func pageInTrashError() error {
 
 const pageInTrashMessage = "A page in Trash can be edited after it's restored."
 
+// newParentInTrashError refuses a page moved under one in the trash, or under
+// one whose page above is: it is that page to restore, not the one moved.
+func newParentInTrashError() error {
+	return &graphRequestError{
+		status: http.StatusConflict, code: errorCodePageInTrash,
+		message: "The new parent is in Trash, or under a page that is. Restore that page first, or choose another place.",
+	}
+}
+
 // placePageMetadataInputAgainstTrash keeps a page in the trash read-only and
 // places a restored page where it can be seen. A page trashed on its own may
 // only be restored, but for its maker's changes in its place while it is a
@@ -189,7 +198,7 @@ func placePageMetadataInputAgainstTrash(
 			return input, err
 		}
 		if destinationTrashed {
-			return input, pageInTrashError()
+			return input, newParentInTrashError()
 		}
 	}
 	return input, nil

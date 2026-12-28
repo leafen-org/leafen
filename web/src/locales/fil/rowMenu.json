@@ -66,6 +66,10 @@
     "exportsOff": "Naka-off ang mga export dahil sa organisasyon mo o sa teamspace ng page na ito.",
     "move": "Kailangan ng buong access para ilipat ang page na ito.",
     "moveAbove": "Para ilipat ang page na ito, kailangan ng access sa pag-edit sa page sa itaas nito.",
+    "moveTeamspace": "Kailangan ng access sa pag-edit sa teamspace ng page na ito para mailipat ito.",
+    "moveSome": "Mas mataas na access ang kailangan para mailipat ang ilan sa mga ito: {{names}}",
+    "moveSomeMore_one": "Mas mataas na access ang kailangan para mailipat ang ilan sa mga ito: {{names}} at {{count}} pa",
+    "moveSomeMore_other": "Mas mataas na access ang kailangan para mailipat ang ilan sa mga ito: {{names}} at {{count}} pa",
     "trash": "Para ilipat ang page na ito sa basurahan, kailangan ng access sa pag-edit sa page sa itaas nito."
   },
   "customize": {

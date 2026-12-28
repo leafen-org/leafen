@@ -1,4 +1,4 @@
-import { SEARCH_PAIRED } from "@/lib/textMatch";
+import { foldSearchText, SEARCH_PAIRED } from "@/lib/textMatch";
 
 /**
  * How well a page answers a search by its title, both already folded as
@@ -37,6 +37,14 @@ export function pageSearchRank(title: string, query: string) {
     if (parts.some((part, index) => words.some((word) => word === part || index === last && word.startsWith(part)))) return 6;
   }
   return Number.POSITIVE_INFINITY;
+}
+
+/** pageSearchRank's worst rank for a name holding every word searched. */
+export const ALL_WORDS_HELD = 4;
+
+/** Whether a name holds every word searched, the last as a word's start: what is found later answers no better in kind. */
+export function nameHoldsSearch(name: string, query: string) {
+  return pageSearchRank(foldSearchText(name), foldSearchText(query.trim())) <= ALL_WORDS_HELD;
 }
 
 function wordParts(text: string) {

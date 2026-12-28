@@ -9,10 +9,12 @@
 // file's lines break where the editor breaks them — the computer's stand-in
 // for Calibri (Helvetica Neue on a Mac) drew it a tenth wider — and its East
 // Asian text is in the face of its kind and country, not in the computer's
-// Korean sans. A run's East Asian letters go to the face of the East Asian
+// Korean sans; the Latin letters of a run in such a font are in Carlito, as
+// the engines draw them. A run's East Asian letters go to the face of the East Asian
 // font it names, else to the engines' own (Korean's sans, Japanese's where
 // there is kana), ahead of the Latin font named before it, which has none of
-// them. A face that can't be had leaves its text as the computer draws it
+// them; Hangul set in a font of Japan's or China's, which has none either, to
+// the Korean face the engine draws it in. A face that can't be had leaves its text as the computer draws it
 // (light.css), one set in a font with serifs in the computer's own such face
 // (light-serif.js). The preview's frame hasn't the package beside it: the page
 // that frames it names where the package's files are, which it reads them from.
@@ -21,6 +23,10 @@ import { ADDED, eastAsianOf, familiesOf } from "./light-serif.js";
 // The letters the Latin faces stand for, and the East Asian ones.
 const LATIN = "U+0000-052F, U+1E00-1FFF, U+2000-20CF, U+2100-218F, U+2190-22FF, U+FB00-FB06";
 const EAST_ASIAN = "U+1100-11FF, U+2E80-2FDF, U+3000-31FF, U+3400-4DBF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7FF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF";
+// A deck's East Asian faces, which draw the numbers, marks and spaces of such text too (light-deck-faces.js), are families
+// apart from a document's, so that a face's file, megabytes long, is still read into one face for what is drawn.
+const MARKS = " Marks";
+const WITH_MARKS = `${EAST_ASIAN}, ${LATIN}`;
 // Those of the other scripts the engines have faces of their own for: Arabic, Hebrew, India's, southeast Asia's, Ethiopia's.
 const otherLetter = /[\u0590-\u10FF\u1200-\u139F\u1780-\u17FF\u19E0-\u19FF\u2D80-\u2DDF\uA8E0-\uA8FF\uA9E0-\uA9FF\uAA60-\uAA7F\uAB00-\uAB2F\uFB1D-\uFDFF\uFE70-\uFEFC]/u;
 const eastAsianLetter = /[ᄀ-ᇿ⺀-⿟　-ㇿ㐀-䶿一-鿿ꥠ-꥿가-퟿豈-﫿︰-﹏＀-￯]/u;
@@ -31,7 +37,7 @@ const eastAsianLetter = /[ᄀ-ᇿ⺀-⿟　-ㇿ㐀-䶿一-鿿ꥠ-꥿가-퟿豈-�
 // reads from their maker — is measured as it comes.
 const LINES = {
   Carlito: [1950, 550, 0, 2048], Caladea: [900, 250, 0, 1000],
-  LiberationSans: [1854, 434, 67, 2048], LiberationSerif: [1825, 443, 87, 2048], LiberationMono: [1705, 615, 0, 2048],
+  NotoSans: [1069, 293, 0, 1000], LiberationSans: [1854, 434, 67, 2048], LiberationSerif: [1825, 443, 87, 2048], LiberationMono: [1705, 615, 0, 2048],
   NotoSansKR: [1160, 288, 0, 1000], NotoSerifKR: [1151, 286, 0, 1000],
   NotoSansJP: [1160, 288, 0, 1000], NotoSansSC: [1160, 288, 0, 1000], NotoSansTC: [1160, 288, 0, 1000],
   NotoNaskhArabic: [1069, 634, 0, 1000], NotoSansArabic: [1374, 738, 0, 1000], NotoNastaliqUrdu: [1904, 596, 0, 1000],
@@ -47,8 +53,9 @@ const latinLetters = /^[\u0000-\u052F\u1E00-\u1FFF\u2000-\u20CF\u2100-\u218F\u21
 
 let readFile = (address, init) => fetch(address, init);
 // Whether a read asked only of the copies this browser keeps (cache "only-if-cached") is answered so: the browser's
-// own is, and the office's page's; the page around a frame with no origin reads whatever it is asked for.
-let keptAsked = true;
+// own is, but in a frame with no origin, which may ask for none of them, and the office's page's is; the page around
+// such a frame reads whatever it is asked for.
+let keptAsked = self.origin !== "null";
 
 /**
  * Has the faces' files read by `read` (address, init) in place of the browser's own request: by the page around a
@@ -126,8 +133,38 @@ async function wearKept(vendor, family, face, range) {
 const stemOf = (file) => /([^/]+)-[^/-]+\.\w+$/u.exec(file)?.[1] ?? file;
 const familyOf = (named) => `${ADDED} ${stemOf(named.faces[0]?.files[0] ?? "")}`;
 // The files of East Asian faces (fonts.js), which a face of such a family is read from.
-const EAST_ASIAN_FILE = /noto-(?:sans|serif)-(?:kr|jp|sc|tc)-/u;
+const EAST_ASIAN_FILE = /noto-((?:sans|serif)-(?:kr|jp|sc|tc))-/u;
+const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uAC00-\uD7FF]/u;
+/** Whether some of a run's letters are Hangul set in a font of Japan's or China's, which has none. */
+const hangulElsewhere = (named, text) => HANGUL.test(text) && /noto-(?:sans|serif)-(?:jp|sc|tc)-/u.test(named.faces[0]?.files[0] ?? "");
+/** A font of Office's each East Asian face of the editor's stands for (fonts.js), by the face's folder. */
+const STAND_FOR = {
+  "sans-kr": "맑은 고딕", "serif-kr": "바탕", "sans-jp": "游ゴシック", "serif-jp": "ＭＳ 明朝",
+  "sans-sc": "等线", "serif-sc": "宋体", "sans-tc": "微軟正黑體", "serif-tc": "新細明體",
+};
+/** The face a document's engine draws a run in no font of its own in: the first it is handed (that of most of the file's letters), and for Hangul the first Korean one. */
+function firstHanded(fonts, files, text) {
+  const folders = files.map((one) => EAST_ASIAN_FILE.exec(one)?.[1]).filter(Boolean);
+  const first = HANGUL.test(text) ? folders.find((folder) => folder.endsWith("-kr")) : folders[0];
+  return first ? fonts.facesNamed(STAND_FOR[first]) : null;
+}
+/** The East Asian font text drawn in root names. A document's that names none is in the list of the page it is read on, `page`, whose fonts are none of the document's. */
+const ownEastAsian = (fonts, root, families, page) => (documents.has(root) && families.join() === page ? undefined
+  : eastAsianOf(families, (family) => fonts.facesNamed(family)?.eastAsian));
+/** The families of the page root is in. */
+const pageOf = (root) => familiesOf(getComputedStyle(root).fontFamily).join();
 const ownText = (element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.data).join("");
+
+/**
+ * What draws the Latin letters of text set in a font: its own faces, or for an East Asian font those the engines draw
+ * them in (fonts.js), which the browser drew in a face of its own where the computer hasn't the font. null for a font
+ * the editor has no face for.
+ */
+function latinOf(fonts, family) {
+  const named = fonts.facesNamed(family);
+  if (!named) return null;
+  return named.eastAsian ? named.latin && { faces: named.latin } : named;
+}
 
 /** The face of a font's faces that draws text of this weight and slant: the nearest where it has none such. */
 function faceFor(named, bold, italic) {
@@ -138,6 +175,8 @@ function faceFor(named, bold, italic) {
 // The package's fonts.js and the files it hands the editor's engine for the file, for each root text is drawn in.
 const tables = new WeakMap();
 const handedFiles = new WeakMap();
+/** The roots a document is drawn in. */
+const documents = new WeakSet();
 
 /** How far a face reaches over and under the baseline on a line of its own height, at an em of `size` pixels, in whole pixels as the browsers have a face's; null for one not known. */
 function reachOf(face, size) {
@@ -159,12 +198,13 @@ export async function linesAhead(root) {
   const fonts = await tables.get(root);
   if (!fonts?.facesNamed) return () => null;
   // Read of the file only for one with such letters: a page isn't shown till this is known.
-  const files = fonts.scriptFaces && otherLetter.test(root.textContent) ? await handedFiles.get(root)?.(fonts) ?? [] : [];
+  const written = root.textContent, page = pageOf(root), asian = documents.has(root) && eastAsianLetter.test(written);
+  const files = asian || (fonts.scriptFaces && otherLetter.test(written)) ? await handedFiles.get(root)?.(fonts) ?? [] : [];
   return (element, words, size) => {
     const style = getComputedStyle(element);
     const families = familiesOf(style.fontFamily).filter((family) => !family.startsWith(ADDED));
     const bold = Number(style.fontWeight) >= 600;
-    const latin = families.findIndex((family) => fonts.facesNamed(family)?.eastAsian === false);
+    const latin = families.findIndex((family) => latinOf(fonts, family));
     const others = [...words].filter((letter) => otherLetter.test(letter)).join("");
     const rest = [...words].filter((letter) => !eastAsianLetter.test(letter) && !otherLetter.test(letter)).join("");
     const reaches = [];
@@ -178,12 +218,14 @@ export async function linesAhead(root) {
       // Only a run with such letters of its own has them in the editor's face.
       const text = ownText(element);
       if (!eastAsianLetter.test(text)) return null;
-      const own = eastAsianOf(families, (family) => fonts.facesNamed(family)?.eastAsian);
-      reaches.push(reachOf(faceFor(own ? fonts.facesNamed(own) : fonts.eastAsianFaces(text), bold, false), size));
+      const own = ownEastAsian(fonts, root, families, page);
+      const named = own ? fonts.facesNamed(own) : (asian && firstHanded(fonts, files, text)) || fonts.eastAsianFaces(text);
+      if (hangulElsewhere(named, text)) return null;
+      reaches.push(reachOf(faceFor(named, bold, false), size));
     }
     // A face of the computer's before it would come first; and letters it hasn't are drawn in faces nobody knows.
     if (latin > 0 || (latin === 0 && !latinLetters.test(rest))) return null;
-    if (latin === 0) reaches.push(reachOf(faceFor(fonts.facesNamed(families[0]), bold, style.fontStyle !== "normal"), size));
+    if (latin === 0) reaches.push(reachOf(faceFor(latinOf(fonts, families[0]), bold, style.fontStyle !== "normal"), size));
     if (reaches.includes(null)) return null;
     return { reaches, left: latin === 0 ? null : rest };
   };
@@ -206,14 +248,16 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
   const filesHanded = (fonts) => (handed ??= Promise.resolve(file && fonts.fontsFor?.(file.kind, file.bytes, document.documentElement.lang || navigator.language))
     .then((files) => files || []).catch(() => []));
   handedFiles.set(root, filesHanded);
+  if (file?.kind === "docx") documents.add(root);
   // The faces the file is drawn in, as the editor reads them, from what this browser keeps: read, and the East Asian
   // ones (megabytes each) made faces, while the file is drawn.
   if (file && keptAsked) {
+    const [marks, range] = file.kind === "pptx" ? [MARKS, WITH_MARKS] : ["", EAST_ASIAN];
     void table.then((fonts) => fonts && filesHanded(fonts)).then((named) => named?.forEach((one) => {
       const kept = bytesOf(vendor, one, { kept: true });
       if (!EAST_ASIAN_FILE.test(one)) return;
       const face = { weight: /-Bold\./u.test(one) ? 700 : 400, style: "normal", files: [one] };
-      void kept.then((bytes) => bytes && wear(vendor, `${ADDED} ${stemOf(one)}`, face, EAST_ASIAN));
+      void kept.then((bytes) => bytes && wear(vendor, `${ADDED} ${stemOf(one)}${marks}`, face, range));
     })).catch(() => undefined);
   }
   // The faces there were when the text was last measured: another's document may have asked for those still to come.
@@ -229,15 +273,18 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
       faces.add(put(vendor, family, face, range));
     };
     let changed = false; // whether text goes to another family
+    const page = pageOf(root);
     for (const element of root.querySelectorAll("*")) {
       const text = ownText(element);
-      if (!text.trim()) continue;
+      // A deck's East Asian text is in its face with its numbers, marks and spaces (light-deck-faces.js).
+      const marks = element.dataset.marks !== undefined;
+      if (!text.trim() && !marks) continue;
       const style = getComputedStyle(element);
       const families = familiesOf(style.fontFamily).filter((family) => !family.startsWith(ADDED));
       const bold = Number(style.fontWeight) >= 600;
       const italic = style.fontStyle !== "normal";
-      const latin = families.find((family) => fonts.facesNamed(family)?.eastAsian === false);
-      if (latin) want(latin, faceFor(fonts.facesNamed(latin), bold, italic), LATIN);
+      const latin = families.find((family) => latinOf(fonts, family));
+      if (latin) want(latin, faceFor(latinOf(fonts, latin), bold, italic), LATIN);
       // The letters of another script go to the face the engines have for it, ahead of the fonts named, which have none of them.
       if (otherLetter.test(text) && fonts.scriptFaces) {
         const scripts = fonts.scriptFaces(text, families, await filesHanded(fonts));
@@ -248,11 +295,14 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
           changed = true;
         }
       }
-      if (!eastAsianLetter.test(text)) continue;
-      const own = eastAsianOf(families, (family) => fonts.facesNamed(family)?.eastAsian);
-      const named = own ? fonts.facesNamed(own) : fonts.eastAsianFaces(text);
-      const family = element.dataset.eastAsian ?? familyOf(named);
-      want(family, faceFor(named, bold, false), EAST_ASIAN);
+      if (!marks && !eastAsianLetter.test(text)) continue;
+      const own = ownEastAsian(fonts, root, families, page);
+      const handed = async () => (file?.kind === "docx" ? firstHanded(fonts, await filesHanded(fonts), text) : null);
+      let named = own ? fonts.facesNamed(own) : await handed() ?? fonts.eastAsianFaces(text);
+      // A document's engine draws it in the first Korean face it is handed; a deck's in the plain one.
+      if (hangulElsewhere(named, text)) named = await handed() ?? fonts.facesNamed("맑은 고딕") ?? named;
+      const family = element.dataset.eastAsian ?? `${familyOf(named)}${marks ? MARKS : ""}`;
+      want(family, faceFor(named, bold, false), marks ? WITH_MARKS : EAST_ASIAN);
       if (element.dataset.eastAsian) continue;
       element.dataset.eastAsian = family;
       element.style.fontFamily = `"${family}", ${style.fontFamily}`;
@@ -283,6 +333,7 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
     }));
   };
   keptLooks.set(root, () => look({ kept: true }));
+  allLooks.set(root, look);
   let later = 0;
   new MutationObserver(() => {
     window.clearTimeout(later);
@@ -292,6 +343,10 @@ export function wearEditorFonts(root, base = new URL("./", import.meta.url).href
 }
 
 const keptLooks = new WeakMap();
+const allLooks = new WeakMap();
+
+/** Waits till the text drawn in root now (wearEditorFonts) wears the editor's faces, those still to come too. */
+export const wearAll = (root) => allLooks.get(root)?.() ?? Promise.resolve();
 
 /**
  * Has the text drawn in root (wearEditorFonts) wear the editor's faces this browser keeps before it is shown, read

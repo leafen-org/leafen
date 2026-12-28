@@ -383,7 +383,7 @@ func readRelationFormOptions(
 	case "archived":
 		titled += databaseRowArchiveScopeSQL(databaseArchiveScopeArchived, "[[page]]")
 	case "verified":
-		titled += databaseRowArchiveScopeSQL("", "[[page]]") + ` AND COALESCE([[page]].[[verified_at]], '') != ''`
+		titled += databaseRowArchiveScopeSQL("", "[[page]]") + ` AND ` + verificationCurrentSQL("[[page]]")
 	default:
 		titled += databaseRowArchiveScopeSQL("", "[[page]]")
 	}

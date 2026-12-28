@@ -23,6 +23,7 @@
     "pickDate": "Pilih tarikh",
     "untilAction": "Sahkan hingga tarikh ini",
     "verified": "Disahkan",
+    "expired": "Pengesahan tamat tempoh",
     "someone": "seseorang",
     "verifiedUntil": "Hingga {{date}}",
     "verifiedIndefinitelyTip": "Disahkan oleh <name>{{name}}</name> tanpa tarikh tamat",

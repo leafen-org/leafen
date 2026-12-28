@@ -11,6 +11,7 @@ type readableProductFileReference struct {
 	Kind       string `db:"owner_kind"`
 	OwnerID    string `db:"owner_id"`
 	PageID     string `db:"page_id"`
+	PropertyID string `db:"property_id"`
 	TargetKind string `db:"target_kind"`
 	TargetID   string `db:"target_id"`
 }
@@ -38,11 +39,12 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 		return workspaceAuthorization{}, err
 	}
 	const window = 64
-	cursor := readableProductFileReference{}
+	cursor, sight := readableProductFileReference{}, newDatabaseValueSight(app, principalID)
 	for {
 		rows := []readableProductFileReference{}
 		err := app.DB().NewQuery(`
 			SELECT DISTINCT [[reference]].[[owner_kind]], [[reference]].[[owner_id]], [[reference]].[[page_id]],
+				[[reference]].[[property_id]],
 				COALESCE([[comment]].[[target_kind]], '') AS [[target_kind]],
 				COALESCE([[comment]].[[target_id]], '') AS [[target_id]]
 			FROM {{leafen_file_references}} [[reference]]
@@ -51,13 +53,13 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 				AND [[comment]].[[workspace_id]] = [[reference]].[[workspace_id]]
 				AND [[comment]].[[page_id]] = [[reference]].[[page_id]]
 			WHERE [[reference]].[[file_id]] = {:fileId} AND [[reference]].[[workspace_id]] = {:workspaceId}
-				AND ([[reference]].[[owner_kind]], [[reference]].[[owner_id]], [[reference]].[[page_id]])
-					> ({:kind}, {:ownerId}, {:pageId})
-			ORDER BY [[reference]].[[owner_kind]], [[reference]].[[owner_id]], [[reference]].[[page_id]]
+				AND ([[reference]].[[owner_kind]], [[reference]].[[owner_id]], [[reference]].[[page_id]], [[reference]].[[property_id]])
+					> ({:kind}, {:ownerId}, {:pageId}, {:propertyId})
+			ORDER BY [[reference]].[[owner_kind]], [[reference]].[[owner_id]], [[reference]].[[page_id]], [[reference]].[[property_id]]
 			LIMIT {:window}
 		`).Bind(dbx.Params{
 			"fileId": fileID, "workspaceId": workspaceID, "commentKind": productFileReferenceOwnerComment,
-			"kind": cursor.Kind, "ownerId": cursor.OwnerID, "pageId": cursor.PageID, "window": window,
+			"kind": cursor.Kind, "ownerId": cursor.OwnerID, "pageId": cursor.PageID, "propertyId": cursor.PropertyID, "window": window,
 		}).All(&rows)
 		if err != nil {
 			return workspaceAuthorization{}, err
@@ -76,6 +78,16 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 					return workspaceAuthorization{}, err
 				}
 			}
+			// What a property's access rule keeps from them opens by nothing of
+			// its page (product_file_closed_values.go): told first, as a value in
+			// many pages is told for all.
+			if !history {
+				if shown, err := referencedFileShown(sight, pageID, fileID, reference); err != nil {
+					return workspaceAuthorization{}, err
+				} else if !shown {
+					continue
+				}
+			}
 			authorization, err := authorizeReferencedFilePage(app, principalID, pageID)
 			if isPermissionDenied(err) {
 				deniedPages[pageID] = true
@@ -90,8 +102,8 @@ func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID
 				closedHistories[pageID] = true
 				continue
 			}
-			if reference.Kind == productFileReferenceOwnerDatabaseProperty {
-				if shown, err := recordPropertyShown(app, principalID, reference.OwnerID); err != nil {
+			if history {
+				if shown, err := referencedFileShown(sight, pageID, fileID, reference); err != nil {
 					return workspaceAuthorization{}, err
 				} else if !shown {
 					continue

@@ -49,7 +49,7 @@ func (readers *dataReaders) take(ctx context.Context) (*appData, error) {
 	select {
 	case readers.places <- struct{}{}:
 	case <-ctx.Done():
-		return nil, errDataBusy
+		return nil, outOfTurn(ctx)
 	}
 	readers.mu.Lock()
 	if last := len(readers.resting) - 1; last >= 0 {

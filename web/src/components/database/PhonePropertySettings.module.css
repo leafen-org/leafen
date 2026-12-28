@@ -97,6 +97,18 @@
   clip-path: inset(0 0 -1px round 0 0 12px 12px);
 }
 
+/* While an option is dragged its rows cross from one section to another: each
+   carries its own ground, and no section cuts it. */
+.after:has([data-dragging="live"]) .sectionRows {
+  overflow: visible;
+  background: none;
+  clip-path: none;
+}
+
+.after:has([data-dragging="live"]) .optionRow {
+  background: var(--bg-elevated);
+}
+
 /* The group ends 1px under its last row, the next group 17px under that; its
    feet are that end's, the frame's 12 cutting the last row's white a pixel over
    it. */

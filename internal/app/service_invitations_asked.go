@@ -41,7 +41,76 @@ var errInvitationServiceAway = errors.New("an invitation's service doesn't answe
 // couldn't be asked.
 type serviceInvitationsAsked struct {
 	waiting []serviceInvitation
-	err     error
+	// end is how the invitation a code opens stands for whoever opened it,
+	// where it lets no one in and its service says (told).
+	end  account.InvitationEnd
+	told bool
+	err  error
+	// vouched is that whoever sent the invitation is one of the company's
+	// people (invitationVouches).
+	vouched bool
+	// join is the invitation a sign-up goes by, as it was found then, with
+	// whether it lets in someone from outside (askNewcomerInvitations), and
+	// joinErr why that couldn't be read.
+	join    accountJoin
+	joinErr error
+	// address is the one the sign-up goes by, without a code.
+	address string
+}
+
+// lettingIn is the invitation that let someone in, with whether they are
+// from outside by it. Another than was asked of, which came in the instant
+// between, goes by what the documents know.
+func (asked serviceInvitationsAsked) lettingIn(app core.App, join accountJoin) (accountJoin, error) {
+	known := asked.join
+	known.FromOutside = false
+	if asked.joinErr == nil && known == join {
+		return asked.join, nil
+	}
+	outside, err := newcomerFromOutside(context.Background(), app, join, asked.address, noServiceStandings)
+	join.FromOutside = outside
+	return join, errors.Join(asked.joinErr, err)
+}
+
+// newcomerFromOutside says whether what someone new came by lets them in
+// from outside, and nothing of the company's waits for the address they are
+// let in by, where they came by that alone, which proves it theirs. Whoever
+// has a code may not be whom it was sent to.
+func newcomerFromOutside(ctx context.Context, app core.App, join accountJoin, address string, ask askStandings) (bool, error) {
+	outside, err := letInFromOutside(ctx, app, join, ask)
+	if err != nil || !outside {
+		return false, err
+	}
+	awaited, err := awaitedByCompany(ctx, app, address, ask)
+	return err == nil && !awaited, err
+}
+
+// askNewcomerInvitations asks the services' part of what someone signs up
+// by, a code's token or their address (askServiceInvitations), and whether
+// whoever lets them in by it is from outside, which the services say too.
+func askNewcomerInvitations(ctx context.Context, app core.App, token, email string) serviceInvitationsAsked {
+	asked := askServiceInvitations(ctx, app, token, email)
+	if token = strings.TrimSpace(token); token == "" {
+		asked.address = email
+		asked.join, asked.joinErr = admittedAddressJoin(app, email, asked)
+	} else {
+		invited, err := invitedAddress(app, token)
+		if invited == "" {
+			invited = email
+		}
+		admission := signupAdmission{}
+		if err == nil {
+			admission, err = resolveSignupAdmission(app, token, invited, time.Now(), asked)
+		}
+		// dropped read: a code that lets no one in, or can't be read, is refused where it is taken, with why
+		if err == nil {
+			asked.join = admission.Join
+		}
+	}
+	if asked.joinErr == nil {
+		asked.join.FromOutside, asked.joinErr = newcomerFromOutside(ctx, app, asked.join, asked.address, askServiceStandings)
+	}
+	return asked
 }
 
 // waits is whether the service said the invitation, as its code finds it
@@ -70,6 +139,12 @@ func (asked serviceInvitationsAsked) forAddress(email string) (serviceInvitation
 // opens, or, without a code, about those to the address. A code of the
 // documents' own asks no service.
 func askServiceInvitations(ctx context.Context, app core.App, token, email string) serviceInvitationsAsked {
+	return askServiceInvitationsFor(ctx, app, token, email, "")
+}
+
+// askServiceInvitationsFor asks them for the account that opens the code
+// signed in ("" for someone with none).
+func askServiceInvitationsFor(ctx context.Context, app core.App, token, email, userID string) serviceInvitationsAsked {
 	invitations := []serviceInvitation{}
 	token = strings.TrimSpace(token)
 	var err error
@@ -101,6 +176,9 @@ func askServiceInvitations(ctx context.Context, app core.App, token, email strin
 			continue
 		}
 		waits, err := serviceInvitationWaits(ctx, invitation)
+		if err == nil && token != "" && (!waits || invitation.ExpiresAt <= time.Now().UnixMilli()) {
+			asked.end, asked.told, err = serviceInvitationEnd(ctx, invitation, userID)
+		}
 		if err != nil {
 			away[invitation.Service] = true
 			logDurableJobDiagnostic(app, errorCodeSignupPolicyUnavailable, newDiagnosticReference(), "", "service_invitation.ask", invitation.Service, err)
@@ -114,7 +192,7 @@ func askServiceInvitations(ctx context.Context, app core.App, token, email strin
 
 // invitingService is the mounted service of a name that makes invitations.
 func invitingService(name string) (Service, bool) {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Name == name && service.Invitations.Waits != nil {
 			return service, true
 		}
@@ -135,6 +213,20 @@ func serviceInvitationWaits(ctx context.Context, invitation serviceInvitation) (
 		}
 		return service.Invitations.Waits(ctx, invitation.SourceID)
 	})
+}
+
+// serviceInvitationEnd asks the invitation's service, which just answered
+// whether it waits, how one that lets no one in stands for whoever opened
+// it; false from one that doesn't say (account.Invitations.Ended).
+func serviceInvitationEnd(ctx context.Context, invitation serviceInvitation, userID string) (account.InvitationEnd, bool, error) {
+	service, mounted := invitingService(invitation.Service)
+	if !mounted || service.Invitations.Ended == nil {
+		return "", false, nil
+	}
+	end, err := answerInTime(ctx, func(ctx context.Context) (account.InvitationEnd, error) {
+		return service.Invitations.Ended(ctx, invitation.SourceID, userID)
+	})
+	return end, err == nil, err
 }
 
 // tellServiceArrival tells the service of the invitation the code token

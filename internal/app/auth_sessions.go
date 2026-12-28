@@ -203,11 +203,7 @@ func holdSignInThroughReadFailure(event *core.RequestEvent) error {
 }
 
 func validateBrowserSession(event *core.RequestEvent) error {
-	// A service beside the documents admits a sign-in here too (service_routes.go).
-	if !strings.HasPrefix(event.Request.URL.Path, apiRoot+"/") && !serviceRoute(event.Request.URL.Path) ||
-		strings.HasPrefix(event.Request.URL.Path, apiRoot+"/auth/") ||
-		strings.HasPrefix(event.Request.URL.Path, apiRoot+"/setup/") ||
-		event.Auth == nil || event.Auth.Collection().Name != "users" {
+	if !signInCheckedHere(event) {
 		return event.Next()
 	}
 	// A call made with a connection's key has no browser session.

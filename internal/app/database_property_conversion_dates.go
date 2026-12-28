@@ -13,8 +13,10 @@ import (
 //   - year first with two-digit month and day, by dashes or slashes
 //     ("2027-01-05", "2027/01/05"), not "2027-1-5" nor dots;
 //   - month first by slashes or dashes, a year of four digits or two
-//     ("1/5/2027", "1-5-2027", "1/5/27"), and day first only where month
-//     first can't be ("13/01/2027" is 13 January, "05/01/2027" 1 May);
+//     ("1/5/2027", "1-5-2027", "1/5/27"; "12/31/99" is 1999, fullYear), and
+//     with a four-digit year day first only where month first can't be
+//     ("13/01/2027" is 13 January, "05/01/2027" 1 May; "13/01/27" and
+//     "21/11/02" read as none);
 //   - a month's full name, its day, a comma or none, the year
 //     ("January 5, 2027", "january 5, 2027", "January 5 2027");
 //   - a day, a month's short name and the year, by spaces or dashes
@@ -22,7 +24,8 @@ import (
 //     nor "Sept";
 //   - each but the last with a 24-hour time after a space ("2027-01-05
 //     15:30"), a month-first day only when its month and day have two digits
-//     ("13/01/2027 15:30", not "1/5/2027 15:30"); the time kept on no clock.
+//     and its year four ("13/01/2027 15:30", not "1/5/2027 15:30" nor
+//     "03/04/21 15:30"); the time kept on no clock.
 //
 // A short month name first ("Jan 5, 2027"), a 12-hour time, dots, a Korean
 // date, a weekday, a year left out and words ("tomorrow") read as no date.
@@ -54,15 +57,12 @@ func databasePropertyConversionDate(value string) (string, bool) {
 		return databasePropertyConversionDateAt(number(match[1]), number(match[3]), number(match[5]), match[6], match[7])
 	}
 	if match := databasePropertyConversionMonthFirst.FindStringSubmatch(value); match != nil && match[2] == match[4] {
-		first, second, year := number(match[1]), number(match[3]), number(match[5])
-		if len(match[5]) == 2 {
-			year += 2000
-		}
-		if match[6] != "" && (len(match[1]) != 2 || len(match[3]) != 2) {
+		first, second, year, short := number(match[1]), number(match[3]), fullYear(match[5]), len(match[5]) == 2
+		if match[6] != "" && (short || len(match[1]) != 2 || len(match[3]) != 2) {
 			return "", false
 		}
-		if read, ok := databasePropertyConversionDateAt(year, first, second, match[6], match[7]); ok {
-			return read, true
+		if read, ok := databasePropertyConversionDateAt(year, first, second, match[6], match[7]); ok || short {
+			return read, ok
 		}
 		return databasePropertyConversionDateAt(year, second, first, match[6], match[7])
 	}

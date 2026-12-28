@@ -8,7 +8,7 @@
   "taskSources": "Oppgavekilder",
   "newPersonalTaskDatabase": "Ny privat oppgavedatabase",
   "missingTasks": "Ser du ikke oppgavene dine?",
-  "missingTasksHelp": "Bare oppgavedatabaser kan være kilder. Velg Struktur og kilde › Gjør om til › «Gjør om til oppgavedatabase» i databasens visningsinnstillinger, og sett deg selv som ansvarlig for oppgaven.",
+  "missingTasksHelp": "Bare oppgavedatabaser kan være kilder. Velg Struktur og kilde → Gjør om til → «Gjør om til oppgavedatabase» i databasens visningsinnstillinger, og sett deg selv som ansvarlig for oppgaven.",
   "dueDate": "Frist",
   "status": "Status",
   "group": {

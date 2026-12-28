@@ -104,6 +104,8 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		Services: answeringServices(event.Request.Context()),
 		// Those its administrators turned off, which the screens offer nowhere (service_switches.go).
 		ServicesOff: servicesTurnedOff(),
+		// Those whose data didn't open at this start, which their addresses say (service_maintenance.go).
+		ServicesInMaintenance: servicesUnderMaintenance(),
 		Legal: publicRuntimeLegalLinks{
 			SourceURL: upstreamRepositoryURL,
 		},

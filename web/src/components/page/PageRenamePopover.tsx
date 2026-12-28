@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { WorkspaceFileTarget } from "@/lib/storage";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import type { TypedKept } from "@/lib/typedDraftSender";
 import type { Page } from "@/types";
@@ -82,8 +83,8 @@ export function PageRenamePopover({ page, uploadTarget, iconFallback, title, tit
   kept?: TypedKept;
   /** Written at each key, its owner collecting what is typed (useRenameTitleField). */
   asTyped?: boolean;
-  /** The title typed, with its spans (useRenameTitleField): none for plain words it opened without. */
-  onTitleChange: (title: string, spans?: TextSpan[]) => unknown;
+  /** The title typed, with its spans (useRenameTitleField): none for plain words it opened without; and the one it was typed on. */
+  onTitleChange: (title: string, spans: TextSpan[] | undefined, typedOn: TitleValue) => unknown;
   /** The title as each key leaves it, shown before it is saved (lib/renameShownAtPress.ts). */
   onTitleShown?: (title: string, spans?: TextSpan[]) => void;
   /** Changes the icon from its button; without it the icon is only shown. */

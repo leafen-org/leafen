@@ -160,6 +160,9 @@ func (source *replicaSource) assemble(ctx context.Context, app core.App, target 
 	if err != nil {
 		return 0, 0, err
 	}
+	if err := source.lacks.noteUnsent(source.store); err != nil {
+		return 0, 0, err
+	}
 	if !source.lacks.restorable() {
 		return 0, 0, errReplicaLacks{source.lacks}
 	}

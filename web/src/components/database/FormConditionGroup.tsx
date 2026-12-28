@@ -8,6 +8,7 @@ import styles from "./FormView.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { listed } from "@/lib/sentenceGap";
 import { sentencePlaces } from "../../../../shared-web/src/sentencePlaces";
+import { optionsFound } from "./optionSearch";
 
 function ConditionChoices({ anchor, property, group, onChange, onClose }: {
   anchor: RefObject<HTMLElement | null>;
@@ -43,7 +44,7 @@ function ConditionChoices({ anchor, property, group, onChange, onClose }: {
   }
   const options: readonly SelectOption[] = property.config?.options ?? [];
   const chosen = group.optionIds ?? [];
-  const shown = options.filter((option) => option.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = optionsFound(options, query);
   return (
     <PopoverLayer><div ref={menu} className={styles.conditionMenu} role="menu" aria-label={t("conditionChoose")} style={popoverPlacementStyle(place)} data-form-condition-menu>
       <input autoFocus={fieldFocusOnOpen()} className={styles.conditionSearch} value={query} placeholder={t("conditionChoosePlaceholder")}

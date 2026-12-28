@@ -1,11 +1,12 @@
 // Command check-service-boundaries fails when the documents (internal/app)
 // and the packages beside them reach into each other. A service of its own —
-// a package tree beside internal/app — reaches who a request is only through
+// a package tree beside internal/app, or a repository of its own inside
+// Leafen's folder (scripts/apprepositories) — reaches who a request is only through
 // the account package (internal/account), which the server fills before the
 // service's handler runs (internal/app/service_routes.go), and the documents
 // only through their public API, as they reach it through its. So, reading
-// the imports of every package of the module (all its files, whatever their
-// build constraints, tests aside), it refuses:
+// the imports of every package of the module and of the apps' modules in it
+// (all their files, whatever their build constraints, tests aside), it refuses:
 //
 //   - a package other than a program (package main), the organization
 //     module or the programs' shared mounting of the services
@@ -69,7 +70,10 @@
 //     same reason;
 //   - the sign-in return package (internal/signinreturn), which keeps a
 //     sign-in at another service with the browser it was started in,
-//     importing anything but the standard library, for the same reason.
+//     importing anything but the standard library, for the same reason;
+//   - the pressed tabs package (internal/pressedtabs), by which a tab opened
+//     as its person presses waits for where it goes, importing anything but
+//     the standard library, for the same reason.
 //
 // One rule of the account package it can't read from imports: the account
 // an address names (account.Checks.AccountByEmail) is for a service's
@@ -91,9 +95,12 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"leafen.org/leafen/scripts/apprepositories"
 )
 
-// modulePath is the module the packages' imports name each other by.
+// modulePath is the module the packages' imports name each other by; an app's
+// module is named by its folder under it.
 const modulePath = "leafen.org/leafen"
 
 const (
@@ -132,6 +139,8 @@ const (
 	serviceLinks = modulePath + "/internal/servicelinks"
 	// signInReturn keeps a sign-in at another service with its browser.
 	signInReturn = modulePath + "/internal/signinreturn"
+	// pressedTabs sends a tab opened by a press on to where it goes.
+	pressedTabs = modulePath + "/internal/pressedtabs"
 	// sqliteDriver is the one outside package the data files package uses.
 	sqliteDriver = "modernc.org/sqlite"
 )
@@ -214,7 +223,9 @@ var mayUseDocuments = map[string]bool{modulePath + "/organization": true, module
 // (internal/bugreport), a sign-in at another service kept with its browser
 // (internal/signinreturn), how several values typed as one text are told
 // apart (internal/typedvalues), how a count says its noun
-// (internal/countwords), the server's programs' helpers and the Office Editor's files.
+// (internal/countwords), the screens' live connections by plain requests
+// (internal/liveline, whose address the policy of an app's page names too),
+// the server's programs' helpers and the Office Editor's files.
 var shared = map[string]bool{
 	accountPackage:                          true,
 	dataFilesPackage:                        true,
@@ -233,6 +244,7 @@ var shared = map[string]bool{
 	mediaDoor:                               true,
 	serviceLinks:                            true,
 	signInReturn:                            true,
+	pressedTabs:                             true,
 	modulePath + "/internal/webscreens":     true,
 	modulePath + "/internal/appbuild":       true,
 	appEngine + "/machinecode":              true,
@@ -248,6 +260,7 @@ var shared = map[string]bool{
 	modulePath + "/internal/csvcell":        true,
 	modulePath + "/internal/devicecode":     true,
 	modulePath + "/internal/keptzstd":       true,
+	modulePath + "/internal/liveline":       true,
 	modulePath + "/internal/netproxy":       true,
 	modulePath + "/internal/outbound":       true,
 	modulePath + "/internal/portmap":        true,
@@ -366,7 +379,7 @@ func main() {
 	// package that works apart starts its process with internal/childstart,
 	// and the page a login comes back to says names as questions do, in
 	// the screens' own words.
-	for _, name := range []string{apartPackage, childStart, agentTools, handoverPackage, appFrame, signInReturn, mediaDoor} {
+	for _, name := range []string{apartPackage, childStart, agentTools, handoverPackage, appFrame, signInReturn, pressedTabs, mediaDoor} {
 		if kept, ok := packages[name]; ok {
 			for _, imported := range sorted(kept.outside) {
 				if (name != apartPackage || imported != childStart) && (name != signInReturn || imported != meantLines && imported != sharedWebWords) {
@@ -434,12 +447,21 @@ func outsideAllowed(allowed []string, imported string) bool {
 	return false
 }
 
-// load reads the imports of every package of the module under root, leaving
-// out the modules nested in it and what Go leaves out of a package.
+// load reads the imports of every package of the module under root and of the
+// messenger's, the drive's and the office's in it, leaving out the other
+// modules nested in it and what Go leaves out of a package.
 func load(root string) (map[string]*source, error) {
+	repositories, err := apprepositories.Read()
+	if err != nil {
+		return nil, err
+	}
+	apps := map[string]bool{}
+	for _, repository := range repositories {
+		apps[repository.Folder] = true
+	}
 	packages := map[string]*source{}
 	fileSet := token.NewFileSet()
-	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -449,7 +471,7 @@ func load(root string) (map[string]*source, error) {
 				name == "testdata" || name == "node_modules" || name == "vendor") {
 				return filepath.SkipDir
 			}
-			if path != root {
+			if path != root && !apps[filepath.ToSlash(path)] {
 				if _, err := os.Stat(filepath.Join(path, "go.mod")); err == nil {
 					return filepath.SkipDir
 				}

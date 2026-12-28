@@ -30,6 +30,10 @@ type storedNotionImportBlockIssue struct {
 	// The place is a database's own page its problem named by the database's
 	// name, said by that page alone (notionImportIssueOnItselfSQL).
 	OnItself bool `db:"on_itself"`
+	// Object is the issue's own ID and PageSourceID its page's in Notion, of
+	// what Notion didn't give the connection (notion_import_not_given_words.go).
+	Object       string `db:"object"`
+	PageSourceID string `db:"page_source_id"`
 }
 
 // readNotionImportBlockIssues lists an import's block, property and view

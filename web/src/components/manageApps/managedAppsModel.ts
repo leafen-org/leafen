@@ -81,8 +81,8 @@ export function managedApps(list: AdministratorServiceList | null, platform: Pla
 export const officeGoesWith = (service: AdministratorService, services: readonly AdministratorService[]) =>
   services.some((each) => each.needs === service.id && serviceOn(each));
 
-/** A service off only while the one it needs is: turned on with it, not by itself. */
-export const waitsForNeeded = (service: AdministratorService, services: readonly AdministratorService[]) =>
+/** The one a service needs is off, and comes on with it. */
+export const bringsNeeded = (service: AdministratorService, services: readonly AdministratorService[]) =>
   Boolean(service.needs) && services.some((each) => each.id === service.needs && !serviceOn(each));
 
 export const isPagesService = (service: AdministratorService) => service.id === administratorServiceIds.pages;

@@ -44,6 +44,7 @@ func (background *Background) showMenu(language string) {
 	settings.SetLabel(settings.Label())
 	background.serviceShown(shownInWindow())
 	alsoOpensTab()
+	editItemsPressKeys(background.window)
 }
 
 // The menu bar: the app's items, editing, what acts on the page the window
@@ -113,19 +114,12 @@ func applicationMenu(background *Background, words shellWords, update string, pe
 	background.pagesItem(file, words.say("menu.file.print"), exportPageEvent)
 
 	edit := menu.AddSubmenu(words.say("menu.edit.title"))
-	// Undo, Redo and Select All are the page's own, as ⌘Z, ⇧⌘Z and ⌘A are
-	// there, not WebKit's undo:, redo: and selectAll:, which know nothing of
-	// the editor's steps and choose the whole page's text at once
-	// (web/src/lib/desktopMenuKeys.ts). The page's own keys answer first; a
-	// key it leaves reaches these items.
-	edit.Add(words.say("menu.edit.undo")).SetAccelerator("CmdOrCtrl+Z").OnClick(edits(undoEvent, "undo:"))
-	edit.Add(words.say("menu.edit.redo")).SetAccelerator("CmdOrCtrl+Shift+Z").OnClick(edits(redoEvent, "redo:"))
-	edit.AddSeparator()
-	role(edit, application.Cut, "menu.edit.cut")
-	role(edit, application.Copy, "menu.edit.copy")
-	role(edit, application.Paste, "menu.edit.paste")
-	role(edit, application.PasteAndMatchStyle, "menu.edit.pasteAndMatchStyle")
-	edit.Add(words.say("menu.edit.selectAll")).SetAccelerator("CmdOrCtrl+A").OnClick(edits(selectAllEvent, "selectAll:"))
+	addEditItems(edit, words, func() {
+		role(edit, application.Cut, "menu.edit.cut")
+		role(edit, application.Copy, "menu.edit.copy")
+		role(edit, application.Paste, "menu.edit.paste")
+		role(edit, application.PasteAndMatchStyle, "menu.edit.pasteAndMatchStyle")
+	})
 	edit.AddSeparator()
 	speech := edit.AddSubmenu(words.say("menu.edit.speech"))
 	role(speech, application.StartSpeaking, "menu.edit.startSpeaking")

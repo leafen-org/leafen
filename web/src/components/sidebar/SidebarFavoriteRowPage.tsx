@@ -20,7 +20,7 @@ import { holdRowsShown, rowsDrawn, rowsHolderPage, withRowsArchived, withRowsAsD
 import { keepPageBlockHaloUntilPress, showPageBlockHalo } from "@/lib/pageBlockHalo";
 import { archivesPages } from "@/lib/pageReaderChrome";
 import { type PageMoveRow, usePageMoveRow } from "@/lib/dimmedRowTips";
-import { sendRowValues } from "@/lib/rowValuesKept";
+import { rowValueOf, sendRowValues } from "@/lib/rowValuesKept";
 import { rowTitleKept } from "@/lib/typedDraftSender";
 import { renameShowing, rowNameShown } from "@/lib/renameShownAtPress";
 import { dropTypedPageTitle, knownPageName, showTypedPageTitle, usePageName, usePageNames } from "@/lib/pageNames";
@@ -34,7 +34,7 @@ import { pushRoute } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
 import type { Page, Session } from "@/types";
 import type { TextSpan } from "@/lib/types";
-import { sameTitle } from "@/lib/titleMerge";
+import { sameTitle, type TitleValue } from "@/lib/titleMerge";
 import { libraryRowHref, libraryRowLink, libraryRowPage } from "@/components/library/libraryModel";
 import { useLibraryPages } from "@/components/library/useLibraryData";
 import { PageTreeItem } from "./PageTreeItem";
@@ -188,13 +188,13 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
     }
   }
   // A rename keeps the mentions its box still holds, written with the title,
-  // kept in the outbox behind the row's other changes (rowValuesKept.ts).
-  async function writeName(next: string, spans?: readonly TextSpan[]) {
+  // kept in the outbox behind the row's other changes, over the one it was typed on, another's words saved since staying (rowValuesKept.ts).
+  async function writeName(next: string, spans?: readonly TextSpan[], typedOn?: TitleValue) {
     const titleProperty = snapshot?.properties.find((property) => property.type === "title");
     if (!titleProperty) return false;
     try {
-      await sendRowValues(session, page.id, { values: { [titleProperty.id]: { type: "title", value: next, ...(spans ? { spans: spans as DatabaseRowPageValue["spans"] } : {}) } } },
-        snapshot?.row.containerPageId);
+      await sendRowValues(session, page.id, { values: { [titleProperty.id]: { type: "title", value: next, ...(spans ? { spans: spans as DatabaseRowPageValue["spans"] } : {}) } },
+        ...(typedOn ? { expected: { [titleProperty.id]: rowValueOf("title", typedOn) } } : {}) }, snapshot?.row.containerPageId);
       return true;
     } catch (error) {
       toast?.notify(heldRefusalReason(error) || t("databaseView:toast.couldntSaveChanges"), "error");
@@ -214,18 +214,18 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
     rowShowing.current ??= renameShowing(store, () => shown.settled);
     rowShowing.current.show(shown.changes);
   }
-  function rename(next: string, spans?: TextSpan[]) {
+  function rename(next: string, spans: TextSpan[] | undefined, typedOn: TitleValue) {
     if (next === page.title && !spans) return;
-    const saving = writeName(next, spans);
+    const saving = writeName(next, spans, typedOn);
     rowShowing.current?.saving(rowNameShown(store, page.id, next, spans).changes,
       saving.then((written) => { if (!written) throw new Error("refused"); }));
     void saving.then((written) => { if (!written) dropTypedPageTitle(page.id); });
     renameSteps.current?.saved({ title: next, titleSpans: spans ?? [] }, saving);
   }
   // A step of ⌘Z shows the name it gives at once too, through a showing of its own.
-  function renameAgain({ title: next, titleSpans: spans }: RowName) {
+  function renameAgain({ title: next, titleSpans: spans }: RowName, over: RowName) {
     showTypedPageTitle(page.id, next, knownPageName(page.id)?.title ?? page.title);
-    const shown = rowNameShown(store, page.id, next, spans), by = renameShowing(store, () => shown.settled), saving = writeName(next, spans);
+    const shown = rowNameShown(store, page.id, next, spans), by = renameShowing(store, () => shown.settled), saving = writeName(next, spans, { title: over.title, spans: over.titleSpans });
     by.show(shown.changes);
     by.saving(shown.changes, saving.then((written) => { if (!written) throw new Error("refused"); }));
     void saving.then((written) => { if (!written) dropTypedPageTitle(page.id); });
@@ -275,7 +275,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
         <span className={treeStyles.treeActions}>
           {template || guest ? null : (
             <button type="button" className={treeStyles.iconBtn} title={t("pageTreeItem:addInsideTitle")}
-              aria-label={t("pageTreeItem:addInside", { title })} onClick={(event) => { event.stopPropagation(); void addInside(); }}>
+              aria-label={t("pageTreeItem:addInside", { title })} data-types-next="" onClick={(event) => { event.stopPropagation(); void addInside(); }}>
               <Plus size="small" />
             </button>
           )}

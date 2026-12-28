@@ -2,10 +2,10 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { ResolvedPos } from "@tiptap/pm/model";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { lineArrowStep } from "@/lib/readingDirection";
 import { requestEditorBlockCommand, requestEditorBlockSelection } from "./editorCommands";
 import { tableCellElementAt } from "./simpleTableMerges";
-import { acrossInText, atAcross, caretAcrossEditors, shown, visibleText } from "./caretAcrossEditors";
+import { acrossInText, atAcross, caretAcrossEditors, databaseNameAt, shown, visibleText } from "./caretAcrossEditors";
+import { caretStep, stepLeavesText } from "./caretStep";
 import { caretPlacedByChange, leaveTurnedLine } from "./caretLineTurnedTextless";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { layerOverText } from "./layerOverText";
@@ -41,8 +41,8 @@ function blockOf(selection: Selection) {
 }
 
 /**
- * The text straight above or below the caret's line, where the screen shows
- * one near; none where something drawn over the page covers the way, the
+ * The text straight above or below the caret's line, or the database name
+ * straight below it, where the screen shows one near; none where something drawn over the page covers the way, the
  * move taking the next line in order (layerOverText).
  */
 function textAcross(view: EditorView, $head: ResolvedPos, dir: 1 | -1) {
@@ -53,6 +53,9 @@ function textAcross(view: EditorView, $head: ResolvedPos, dir: 1 | -1) {
     const hit = view.posAtCoords({ left: here.left, top: y });
     if (!hit) continue;
     const $hit = view.state.doc.resolve(hit.pos);
+    const $over = dir > 0 && hit.inside >= 0 ? view.state.doc.resolve(hit.inside) : null;
+    const name = $over?.depth ? databaseNameAt(view, $over.before()) : null;
+    if (name) return name;
     // Over a callout's icon or edge its lines are simply next — going in,
     // its first line down or its last up, coming out the line after or
     // before it — at the caret's place across (↓ from a quote's "인용 하|나"
@@ -103,30 +106,46 @@ function intoTable(view: EditorView, $head: ResolvedPos, dir: 1 | -1, across: Se
   return hit && view.state.doc.resolve(hit.pos).parent === entry.$head.parent ? TextSelection.create(view.state.doc, hit.pos) : entry;
 }
 
-function arrow(view: EditorView, key: "left" | "right" | "up" | "down") {
+/**
+ * An arrow, alone or with ⌘, ⌥ or Ctrl, at the edge of the caret's text.
+ * With one of those held, only a move on to a block with no text of its own
+ * is made here: the engine chose that block, the caret and what was typed
+ * next gone. ⌘← and ⌘→ keep to the line, but for the name of a database
+ * right under it.
+ */
+function arrow(view: EditorView, event: KeyboardEvent) {
   const { state } = view;
   const { selection } = state;
   if (imeComposing(view) || !(selection instanceof TextSelection) || !selection.empty || !selection.$head.depth) return false;
   const $head = selection.$head;
-  const vertical = key === "up" || key === "down";
-  // ← and → step the way the line reads, one with no letter left to right (lineArrowStep).
-  const dir: 1 | -1 = vertical ? (key === "down" ? 1 : -1) : lineArrowStep(key === "left" ? "ArrowLeft" : "ArrowRight",
-    view.domAtPos($head.pos).node.parentElement ?? view.dom, $head.parent.textContent);
+  const step = caretStep(view, event);
+  if (!step) return false;
+  const { dir, vertical, plain } = step;
   // ← or → beside a mention, a date or an inline equation goes past it at
   // once (Home then → puts the caret after a date mention; the engine's own
   // step first chose the token unseen, and a second press went past it).
-  const token = vertical || $head.textOffset ? null : dir > 0 ? $head.nodeAfter : $head.nodeBefore;
+  const token = !plain || vertical || $head.textOffset ? null : dir > 0 ? $head.nodeAfter : $head.nodeBefore;
   if (token?.type.name === "nativeAtom") {
     view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, $head.pos + dir * token.nodeSize)).scrollIntoView());
     return true;
   }
-  if (!view.endOfTextblock(vertical ? key : dir > 0 ? "forward" : "backward")) return false;
+  if (!stepLeavesText(view, step)) return false;
   const from = dir > 0 ? $head.after() : $head.before();
+  const next = Selection.findFrom(state.doc.resolve(from), dir);
+  const $onto = next instanceof NodeSelection && next.$from.depth ? next.$from : null;
+  if (!plain && !$onto) return false;
+  if (step.inLine) {
+    if (dir > 0) databaseNameAt(view, $onto!.before())?.caretAtStart();
+    return true;
+  }
   const entry = visibleText(view, state, from, dir, $head);
-  // Into or out of a synced copy's own editor (caretAcrossEditors).
+  // Into a database's name, or into or out of a synced copy's own editor (caretAcrossEditors).
   if (caretAcrossEditors(view, $head, dir, vertical, entry)) return true;
-  const target = (vertical ? intoTable(view, $head, dir, textAcross(view, $head, dir), entry) : null) ?? entry;
-  if (!target) return false;
+  const across = vertical ? textAcross(view, $head, dir) : null;
+  if (across && !(across instanceof Selection)) { across.caretAtStart(); return true; }
+  const target = (vertical ? intoTable(view, $head, dir, across, entry) : null) ?? entry;
+  // With no text that way the caret stays, as it does alone before a database whose name takes no caret.
+  if (!target) return !plain || $onto?.parent.attrs.kind === "inline_database";
   view.dispatch(state.tr.setSelection(target).scrollIntoView());
   return true;
 }
@@ -386,13 +405,6 @@ const pressedSelectionKey = new PluginKey<boolean>("nativeWidgetPressedSelection
 
 export const NativeTiptapWidgetSelection = Extension.create({
   name: "nativeWidgetSelection", priority: 1050,
-  addKeyboardShortcuts() {
-    const view = () => this.editor.view;
-    return {
-      ArrowRight: () => arrow(view(), "right"), ArrowLeft: () => arrow(view(), "left"),
-      ArrowDown: () => arrow(view(), "down"), ArrowUp: () => arrow(view(), "up"),
-    };
-  },
   addProseMirrorPlugins() {
     const nowhere = (state: EditorState) => offText(state.selection);
     return [new Plugin({
@@ -410,7 +422,9 @@ export const NativeTiptapWidgetSelection = Extension.create({
           const moved = !selection.eq(before.selection) && view.editable && view.hasFocus();
           // Its own line turned a page, nothing is chosen there: the caret goes as leaveTurnedLine says.
           if (moved && leaveTurnedLine(view, before)) return;
-          const blockId = moved && !pressedSelectionKey.getState(view.state) ? chosenWithoutText(selection) : "";
+          const standsOn = moved && !pressedSelectionKey.getState(view.state) ? chosenWithoutText(selection) : "";
+          // Pushed along by lines put in or taken away above it, it stands on the block it stood on: nothing was chosen.
+          const blockId = standsOn === chosenWithoutText(before.selection) ? "" : standsOn;
           // Past the transaction that left it there: choosing lets go of the editor's focus.
           if (blockId) queueMicrotask(() => {
             if (view.state.selection.eq(selection) && view.hasFocus()) requestEditorBlockSelection(blockId, false, view.dom);
@@ -444,6 +458,7 @@ export const NativeTiptapWidgetSelection = Extension.create({
           ?? stoppedSelection(view.state.doc, $anchor, $head) ?? landedOffText(view, $anchor, $head),
         handleTextInput: (view) => nowhere(view.state),
         handleKeyDown: (view, event) => {
+          if (arrow(view, event)) return true;
           if (!nowhere(view.state) || event.metaKey || event.ctrlKey || event.altKey) return false;
           // Enter makes a line after the block, as on a selected image.
           if (fieldEnter(event) && !event.shiftKey) {

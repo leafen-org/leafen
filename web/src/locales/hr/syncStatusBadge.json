@@ -107,8 +107,9 @@
     "workspaceMoved": "Radni je prostor ove stranice premješten na drugi poslužitelj pa se ovdje ne može uređivati.",
     "workspaceSending": "Radni se prostor ove stranice premješta na drugi poslužitelj pa se ovdje ne može uređivati.",
     "workspaceMoving": "Ova se stranica premješta u drugi radni prostor pa se na trenutak ne može otvoriti. Ponovno se otvara kad stigne tamo.",
-    "movingBack": "Ova se stranica zasad može samo čitati jer su blokovi koji su se premještali između nje i druge stranice zapeli na povratku. Ništa nije izgubljeno. Ponovno ćete je moći uređivati čim se vrate; ako ostanu zapeli otprilike jedan dan, administrator poslužitelja može osloboditi stranicu u izborniku Administracija poslužitelja → Sigurnosne kopije.",
-    "workspaceMovingBack": "Ova se stranica zasad može samo čitati jer je zapela na povratku iz drugog radnog prostora. Ništa nije izgubljeno. Ponovno ćete je moći uređivati čim se vrati; ako ostane zapela otprilike jedan dan, administrator poslužitelja može je osloboditi u izborniku Administracija poslužitelja → Sigurnosne kopije."
+    "movingBack": "Ovo se zasad može samo čitati jer su blokovi ili baza podataka premješteni na drugu stranicu zapeli na povratku. Ništa nije izgubljeno. Ponovno ćete moći uređivati čim se vrate; ako ostanu zapeli otprilike jedan dan, administrator poslužitelja može ih osloboditi u Administracija poslužitelja → Sigurnosne kopije.",
+    "workspaceMovingBack": "Ova se stranica zasad može samo čitati jer je zapela na povratku iz drugog radnog prostora. Ništa nije izgubljeno. Ponovno ćete je moći uređivati čim se vrati; ako ostane zapela otprilike jedan dan, administrator poslužitelja može je osloboditi u izborniku Administracija poslužitelja → Sigurnosne kopije.",
+    "databaseMovingBack": "Baza podataka koja se premještala zapela je na povratku, pa se zasad ne može mijenjati, a ova se stranica kao cjelina ne može premjestiti, duplicirati, podijeliti ni izbrisati. Ništa nije izgubljeno, a tekst i druge baze podataka i dalje možete uređivati. Ako ostane zapela otprilike jedan dan, administrator poslužitelja može je osloboditi u Administracija poslužitelja → Sigurnosne kopije."
   },
   "offlinePill": {
     "label": "Izvan mreže",
@@ -120,6 +121,13 @@
     "retryHint": "Pritisnite da biste se odmah pokušali povezati",
     "heldLabel": "Nije spremljeno",
     "heldHint": "Pritisnite da biste ponovno vidjeli obavijest"
+  },
+  "liveLost": {
+    "label": "Nema žive veze",
+    "tip": "Povezani ste s poslužiteljem, ali žive veze se ne otvaraju. Ono što upišete na ovoj stranici čuva se na ovom uređaju i šalje kad se veza otvori. Vaša mreža ili proxy ispred poslužitelja možda ih blokira.",
+    "tipReadOnly": "Povezani ste s poslužiteljem, ali žive veze se ne otvaraju pa se ono što drugi promijene ne prikazuje odmah. Vaša mreža ili proxy ispred poslužitelja možda ih blokira.",
+    "notice": "Nema žive veze · Ono što upišete na ovoj stranici čuva se na ovom uređaju i šalje kad se veza uspostavi",
+    "noticeReadOnly": "Nema žive veze · Ono što drugi promijene ne prikazuje se odmah"
   },
   "unsavedMark": {
     "saving": "Spremanje…",

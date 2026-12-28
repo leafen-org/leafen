@@ -362,7 +362,7 @@ func (w *notionMarkdownWriter) apiSyncedBlock(block workspaceExportMarkdownBlock
 		return append(lines, indent+"</synced_block_reference>")
 	}
 	lines := []string{indent + `<synced_block url="` + address(w.syncedAddress(block.ID)) + `">`}
-	lines = append(lines, w.apiFlow(w.children[block.ID], depth+1)...)
+	lines = append(lines, w.syncedOriginalHeld(block, func(held []workspaceExportMarkdownBlock) []string { return w.apiFlow(held, depth+1) })...)
 	return append(lines, indent+"</synced_block>")
 }
 

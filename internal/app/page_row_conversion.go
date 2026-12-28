@@ -258,8 +258,9 @@ type pageToDatabaseRowRequest struct {
 	// in as that block: its leaving was asked as the blocks' (blockMoveRows.admit).
 	First, Imported, MadeFromBlock bool
 	// Position, when given, is the place among its rows the page takes back,
-	// as a cut row's paste taken back by ⌘Z (page_row_into_database_place.go).
-	Position string
+	// as a cut row's paste taken back by ⌘Z (page_row_into_database_place.go);
+	// BatchJobID is the import batch it came with, whose rows keep its order.
+	Position, BatchJobID string
 	// Checked is a to-do's check, which the row keeps in the source's
 	// checkbox property named for it (page_row_todo_check.go); it is
 	// made, as CheckedPropertyID when one is given, when the source has none.
@@ -276,7 +277,7 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 	return p.applyContentGraphMutationContext(ctx, request.PrincipalID, request.ContainerPageID,
 		graphMutationInput{MutationID: request.MutationID},
 		contentGraphMutationHooks{
-			Authorize: func(txApp core.App) (pageAuthorization, error) {
+			RowsComeBack: true, Authorize: func(txApp core.App) (pageAuthorization, error) {
 				var err error
 				container, err = authorizePageBody(txApp, request.PrincipalID, request.ContainerPageID, permissionWorkspaceWrite)
 				if request.Imported { // an import's page goes into a database its importer edits alone too

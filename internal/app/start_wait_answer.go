@@ -21,13 +21,15 @@ func StartWaits() bool { return startsWaiting.Load() > 0 }
 func tellStartWait() (done func()) {
 	startsWaiting.Add(1)
 	var answer *migrationAnswer
-	if currentMigrationAnswer() == nil {
-		answer = startMigrationAnswer(0, 0, updateStepWaiting)
+	if current := currentMigrationAnswer(); current == nil || current.takesOver(0, 0, updateStepWaiting) {
+		if answer = current; current == nil {
+			answer = startMigrationAnswer(0, 0, updateStepWaiting)
+		}
 	}
 	return func() {
 		startsWaiting.Add(-1)
 		if answer != nil {
-			answer.close()
+			answer.setStep(updateStepOpening)
 		}
 	}
 }

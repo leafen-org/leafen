@@ -320,7 +320,8 @@ func pageShareUnlinked(app core.App, pageID string) (bool, error) {
 
 type pageShareUnlinkedMemoKey struct{ pageID string }
 
-// loadPageTitles are some pages' titles as readerID reads them.
+// loadPageTitles are some pages' titles as readerID reads them, one closed to
+// them by the closed mark alone (nameClosedAbove).
 func loadPageTitles(ctx context.Context, app core.App, readerID, workspaceID string, pageIDs []string) (map[string]string, error) {
 	encoded, err := json.Marshal(pageIDs)
 	if err != nil {
@@ -348,7 +349,7 @@ func loadPageTitles(ctx context.Context, app core.App, readerID, workspaceID str
 	for id, title := range named {
 		titles[id] = *title
 	}
-	return titles, nil
+	return titles, nameClosedAbove(app, readerID, titles)
 }
 
 // readInheritedSharePeople lists the people one page above gives the page —

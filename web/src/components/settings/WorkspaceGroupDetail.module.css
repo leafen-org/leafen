@@ -469,11 +469,13 @@ button.mark:focus-visible {
   text-align: start;
 }
 
-.choices > li > button:hover,
+.choices > li > button:hover:not(:disabled),
 .choices > li > button:focus-visible {
   background: var(--bg-hover);
   outline: none;
 }
+
+.choices > li > button:disabled { color: var(--text-tertiary); cursor: default; }
 
 .choiceEmail {
   overflow: hidden;

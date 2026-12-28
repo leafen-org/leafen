@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"strings"
@@ -35,6 +36,7 @@ type urlMetadataPage struct {
 	// goingOn is told once it is.
 	goingOn func()
 
+	first   bytes.Buffer // The page's first part, as far as it has come.
 	read    int
 	titleAt int // How far the page was read as it named itself, 0 before.
 	past    bool
@@ -50,6 +52,9 @@ func (page *urlMetadataPage) Read(into []byte) (int, error) {
 		into = into[:left]
 	}
 	count, err := page.source.Read(into)
+	if room := urlMetadataFirstPartBytes - page.first.Len(); room > 0 {
+		page.first.Write(into[:min(count, room)])
+	}
 	page.read += count
 	if err != nil && !errors.Is(err, io.EOF) {
 		// Its first part is what every page is read for. One that stops coming

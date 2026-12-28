@@ -35,6 +35,10 @@ var nativeOperationFieldShapeAliases = map[string]string{
 	"workspacecsvmergenewproperty.config":               "graphproperty.config",
 	"databasetoolbartemplatemetadatawire.properties":    "databasetoolbarconfigmutationoperation.properties",
 	"databasetoolbartemplatemetadatawire.propertyspans": "databasetoolbarconfigmutationoperation.propertyspans",
+	"dlppolicy.publiccontentkept":                       "organizationsharingsecuritypolicy.publiccontentkept",
+	"dlppolicy.publiccontentopened":                     "organizationsharingsecuritypolicyupdateresponse.publiccontentopened",
+	"teamspacemanagementresponse.publiccontentkept":     "organizationsharingsecuritypolicy.publiccontentkept",
+	"teamspacemutationresponse.publiccontentopened":     "organizationsharingsecuritypolicyupdateresponse.publiccontentopened",
 }
 
 // nativeOperationFieldShape is what a record's field holds, or "".

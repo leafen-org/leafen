@@ -286,7 +286,10 @@ func (r *durableJobRunner) publishWorkspaceExportArtifact(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	artifact, path, err := r.buildWorkspaceExportOfFilesHere(job, &payload)
+	artifact, path, err := r.buildWorkspaceExportOfFilesHere(ctx, job, &payload)
+	if errors.Is(err, errWorkspaceExportLetGo) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

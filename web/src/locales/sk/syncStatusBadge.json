@@ -113,8 +113,9 @@
     "workspaceMoved": "Pracovný priestor tejto stránky sa presunul na iný server, takže ju tu nemožno upravovať.",
     "workspaceSending": "Pracovný priestor tejto stránky sa presúva na iný server, takže ju tu nemožno upravovať.",
     "workspaceMoving": "Táto stránka sa presúva do iného pracovného priestoru, takže sa na chvíľu nedá otvoriť. Znova sa otvorí, keď tam bude.",
-    "movingBack": "Táto stránka sa teraz dá len čítať, lebo bloky presúvané medzi ňou a inou stránkou sa zasekli pri návrate. Nič sa nestratilo. Upravovať ju znova budete môcť, keď sa vrátia; ak zostanú zaseknuté asi deň, správca servera môže stránku uvoľniť v časti Správa servera → Zálohy.",
-    "workspaceMovingBack": "Táto stránka sa teraz dá len čítať, lebo sa zasekla pri návrate z iného pracovného priestoru. Nič sa nestratilo. Upravovať ju znova budete môcť, keď sa vráti; ak zostane zaseknutá asi deň, správca servera ju môže uvoľniť v časti Správa servera → Zálohy."
+    "movingBack": "Zatiaľ sa to dá len čítať, lebo bloky alebo databáza presúvané na inú stránku sa zasekli pri návrate. Nič sa nestratilo. Upravovať budete môcť znova, keď sa vrátia; ak zostanú zaseknuté asi deň, správca servera ich môže uvoľniť v časti Správa servera → Zálohy.",
+    "workspaceMovingBack": "Táto stránka sa teraz dá len čítať, lebo sa zasekla pri návrate z iného pracovného priestoru. Nič sa nestratilo. Upravovať ju znova budete môcť, keď sa vráti; ak zostane zaseknutá asi deň, správca servera ju môže uvoľniť v časti Správa servera → Zálohy.",
+    "databaseMovingBack": "Databáza, ktorá sa presúvala, sa zasekla pri návrate, preto ju zatiaľ nemožno meniť a túto stránku nemožno ako celok presunúť, duplikovať, zdieľať ani odstrániť. Nič sa nestratilo a text aj ostatné databázy môžete ďalej upravovať. Ak zostane zaseknutá asi deň, správca servera ju môže uvoľniť v časti Správa servera → Zálohy."
   },
   "offlinePill": {
     "label": "Offline",
@@ -127,6 +128,13 @@
     "retryHint": "Kliknutím sa teraz pokúsite o pripojenie",
     "heldLabel": "Neuložené",
     "heldHint": "Kliknutím znova zobrazíte oznámenie"
+  },
+  "liveLost": {
+    "label": "Žiadne živé pripojenie",
+    "tip": "Ste pripojení k serveru, ale živé pripojenia sa neotvárajú. Čo na tejto stránke napíšete, zostáva na tomto zariadení a odošle sa, keď sa otvorí. Vaša sieť alebo proxy pred serverom ich môže blokovať.",
+    "tipReadOnly": "Ste pripojení k serveru, ale živé pripojenia sa neotvárajú, takže čo ostatní zmenia, sa nezobrazí hneď. Vaša sieť alebo proxy pred serverom ich môže blokovať.",
+    "notice": "Žiadne živé pripojenie · Čo na tejto stránke napíšete, zostáva na tomto zariadení a odošle sa, keď sa otvorí",
+    "noticeReadOnly": "Žiadne živé pripojenie · Čo ostatní zmenia, sa nezobrazí hneď"
   },
   "unsavedMark": {
     "saving": "Ukladá sa…",

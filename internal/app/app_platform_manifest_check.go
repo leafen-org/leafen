@@ -353,6 +353,9 @@ func appNetworkProblems(network appManifestNetwork, add func(string, ...any)) {
 			add("network.oauth key %q is invalid or repeated", provider.Key)
 		}
 		oauthKeys[provider.Key] = true
+		if provider.Client != nil {
+			add("network.oauth %q client is for an app on the app platform: this app's administrator gives the login's client", provider.Key)
+		}
 		// The rest is the boundary the app platform's apps keep too, said the same way.
 		for _, problem := range outbound.CheckProvider(provider, relays) {
 			add("%s", problem)

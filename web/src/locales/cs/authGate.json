@@ -22,7 +22,8 @@
     "wiki": "Stránka sdílená tímto pozvánkovým odkazem pro hosta se právě převádí na wiki nebo zpět, takže se tam teď nedostanete. Odkaz nebyl použit: až to skončí, otevřete ho znovu.",
     "other": "Stránka sdílená tímto pozvánkovým odkazem pro hosta právě prochází jinou změnou, takže se tam teď nedostanete. Odkaz nebyl použit: až to skončí, otevřete ho znovu.",
     "movingBack": "Bloky přesunuté mezi stránkou sdílenou tímto pozvánkovým odkazem pro hosta a jinou stránkou uvízly při vracení, takže se tam teď nedostanete. Odkaz nebyl použit. Server to zkouší znovu každých 5 minut, proto ho otevřete později; pokud se nic nezmění, dejte vědět tomu, kdo vám jej poslal.",
-    "workspaceMovingBack": "Stránka sdílená tímto pozvánkovým odkazem pro hosta uvízla při vracení z jiného pracovního prostoru, takže se tam teď nedostanete. Odkaz nebyl použit. Server to zkouší znovu každých 5 minut, proto ho otevřete později; pokud se nic nezmění, dejte vědět tomu, kdo vám jej poslal."
+    "workspaceMovingBack": "Stránka sdílená tímto pozvánkovým odkazem pro hosta uvízla při vracení z jiného pracovního prostoru, takže se tam teď nedostanete. Odkaz nebyl použit. Server to zkouší znovu každých 5 minut, proto ho otevřete později; pokud se nic nezmění, dejte vědět tomu, kdo vám jej poslal.",
+    "databaseMovingBack": "Databáze přesouvaná mezi stránkou, kterou sdílí tento pozvánkový odkaz pro hosty, a jinou stránkou uvízla při vracení, takže se teď dovnitř nedostanete. Odkaz nebyl použit. Server to zkouší znovu každých 5 minut, proto odkaz otevřete později; pokud to potrvá, řekněte to tomu, kdo vám ho poslal."
   },
   "nameInvitationUsed": "Tato pozvánka už byla použita. Požádejte toho, kdo vás pozval, o novou.",
   "nameInvitationWithdrawn": "Tato pozvánka byla odvolána. Požádejte toho, kdo vás pozval, o novou.",
@@ -335,6 +336,7 @@
   "invitationTitle": "Máte pozvánku",
   "invitationLeadBy": "Byli jste pozváni uživatelem {{inviter}} do {{place}}.",
   "invitationLeadPageBy": "Byli jste pozváni uživatelem {{inviter}} na stránku {{place}}.",
+  "invitationLeadSharedBy": "{{inviter}} s vámi sdílí {{place}} ve službě {{service}}.",
   "invitationLeadTo": "Pozvánka od {{place}}.",
   "invitationBody": "Zvolte si jméno a můžete jít dál.",
   "invitationBodyAsks": "Zvolte si jméno a potom požádejte o připojení k tomuto pracovnímu prostoru.",
@@ -409,6 +411,7 @@
   "phoneDeviceBody": "Server má veřejnou adresu, takže jej otevřete i na telefonu.",
   "signedInLink": {
     "invitationTitle": "Tato pozvánka vytvoří nový účet",
+    "invitationOverTitle": "Tuto pozvánku nelze použít",
     "guestLinkTitle": "Pozvánkový odkaz pro hosta",
     "guestLinkNotTaken": "Účet {{account}} nemohl tento pozvánkový odkaz pro hosta přijmout. Otevřete jej znovu, a pokud stále nefunguje, dejte vědět tomu, kdo vám jej poslal.",
     "invitationBodyFor": "Je to pozvánka pro {{invited}} k vytvoření účtu a připojení. Tento prohlížeč je přihlášen jako {{account}}, takže zde nebyla použita. Otevřete ji na zařízení pozvané osoby nebo v jiném prohlížeči či v anonymním okně.",

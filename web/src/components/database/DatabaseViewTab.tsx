@@ -3,6 +3,7 @@ import { useTab } from "react-aria";
 import type { TabListState } from "react-stately";
 import type { GraphView } from "@/contentGraph";
 import { useViewTabTip } from "./ViewTabTip";
+import type { NamedViewSource } from "./databaseDataSourcesContext";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { useCurrentSprintViewNames } from "./databaseSprintContext";
 import { ViewTabGlyph, viewDisplayName } from "./databaseViewShared";
@@ -27,8 +28,11 @@ export function useSprintTabName() {
   };
 }
 
-export function NativeDatabaseViewTab({ view, state, panelId, active, display, movable, menuOpen, onOpenMenu, register }: {
-  view: GraphView; state: TabListState<GraphView>; panelId: string; active: boolean; display: ViewTabDisplay; movable: boolean;
+export function NativeDatabaseViewTab({ view, source, state, panelId, active, display, movable, menuOpen, onOpenMenu, register }: {
+  view: GraphView;
+  /** The source it shows, which its tip names over it. */
+  source: NamedViewSource | null;
+  state: TabListState<GraphView>; panelId: string; active: boolean; display: ViewTabDisplay; movable: boolean;
   menuOpen: boolean;
   /** Opens the view's menu: the chosen tab opens it when pressed again. */
   onOpenMenu?(element: HTMLElement): void;
@@ -45,7 +49,7 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
   // opens the chosen one's menu as the finger lifts — iOS sends no click
   // after a tap that brings the row's "+" out.
   const touchOpened = useRef(false);
-  const tabTip = useViewTabTip(viewDisplayName(view), databaseViewLabels().database);
+  const tabTip = useViewTabTip(view, source);
   // As the person shows the tabs: icon and name, the name alone, or the icon named for a screen reader.
   // Each tab is a stop of Tab and ⇧Tab, the chosen one or not, its view kept as it takes the focus.
   return <><button {...tabProps} tabIndex={0} ref={ref} type="button" id={`database-view-tab-${view.id}`} aria-controls={panelId}

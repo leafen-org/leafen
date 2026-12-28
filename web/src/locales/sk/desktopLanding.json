@@ -39,6 +39,7 @@
     "ownAway": "Server tohto počítača neodpovedá",
     "server": "Pripojené k {{server}}",
     "serverAway": "{{server}} neodpovedá. Keď začne odpovedať, môžete ho otvoriť.",
+    "serverAwayFiles": "{{server}} neodpovedá. V službách Disk a Office sa súbory na tomto zariadení stále dajú otvoriť.",
     "thisComputer": "Tento počítač",
     "addServer": "Pridať ďalší server",
     "openOwnSpace": "Otvoriť môj vlastný priestor na tomto počítači",
@@ -62,9 +63,7 @@
     "updates_other": "{{count}} aktualizácií",
     "more": "Viac",
     "addApp": "Pridať aplikáciu",
-    "featuredInstall": "Nainštalovať",
-    "featuredAbout": "Po nainštalovaní sa objaví na úvodnej obrazovke každého na tomto serveri. Vidia to len správcovia.",
-    "setAside": "Skryť",
+    "offeredAbout": "Stále je to vypnuté. Vidia to iba správcovia.",
     "praise": {
       "title": "Napíšte milé slovo",
       "about": "Veľa to pre nás znamená",
@@ -96,6 +95,7 @@
     "about": "Podrobnosti aplikácie a povolenia",
     "update": "Aktualizovať",
     "hide": "Skryť z mojej obrazovky",
+    "turnOn": "Zapnúť…",
     "show": "Zobraziť znova",
     "turnOff": "Vypnúť na tomto serveri…",
     "removeApp": "Odstrániť z tohto servera…",
@@ -119,6 +119,29 @@
       "apps": "Kým Disk znova nezapnete, tieto aplikácie nemôžu používať svoje súbory: {{names}}",
       "restarts": "Server sa na chvíľu reštartuje.",
       "manual": "Uplatní sa, keď sa server reštartuje."
+    },
+    "on": {
+      "title": {
+        "messenger": "Zapnúť Messenger?",
+        "drive": "Zapnúť Disk?",
+        "office": "Zapnúť Office?"
+      },
+      "messenger": "Komunikujte v kanáloch a priamych správach a zdieľajte súbory.",
+      "drive": "Majte súbory a priečinky na jednom mieste a zdieľajte ich.",
+      "office": "Vytvárajte a upravujte dokumenty, tabuľky a snímky v prehliadači.",
+      "withDrive": "Zapne sa aj Disk.",
+      "turning": "Zapína sa…",
+      "slow": "Údaje sa aktualizujú na túto verziu, čo chvíľu potrvá. Aj keď toto okno zatvoríte, bude to pokračovať.",
+      "failed": {
+        "staysOff": "Nepodarilo sa zapnúť. Služba zostáva vypnutá, ako predtým.",
+        "noRoom": "Na disku servera nie je na to miesto.",
+        "noWrite": "Server nedokáže zapisovať do priečinka s údajmi.",
+        "noCopy": "Serveru sa nepodarilo uchovať kópiu údajov spred aktualizácie.",
+        "newer": "Údaje upravila novšia verzia Leafenu. Najprv aktualizujte tento server.",
+        "step": "Nepodarilo sa aktualizovať údaje na túto verziu.",
+        "accounts": "Nepodarilo sa prevziať účty, ktoré sa zmenili, kým bola služba vypnutá.",
+        "stopping": "Server sa zastavuje alebo reštartuje. O chvíľu to zapnite znova."
+      }
     },
     "remove": {
       "title": "Odstrániť {{name}}?",
@@ -147,6 +170,7 @@
     "installedApp": "Nainštalovaná aplikácia",
     "on": "Zapnuté",
     "off": "Vypnuté",
+    "neverOn": "Nikdy nezapnuté",
     "alwaysOn": "Vždy zapnuté",
     "everyone": "Všetci",
     "everyoneAndGuests": "Všetci vrátane hostí",
@@ -157,7 +181,7 @@
     "remove": "Odstrániť",
     "update": "Aktualizovať",
     "bySettings": "Vypnuté v nastaveniach servera",
-    "needsDrive": "Dostupné po zapnutí Disku",
+    "withDrive": "aj Disk je zapnutý",
     "keptMessenger": "jeho konverzácie zostávajú zachované",
     "keptDrive": "jeho súbory zostávajú zachované",
     "keptOffice": "jeho dokumenty zostávajú na Disku",

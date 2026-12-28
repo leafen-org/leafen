@@ -4,6 +4,7 @@ import { blockLine, takesDroppedChildren, type BlockDrop } from "./blockDropMode
 import { editorBlockChildren, editorSelectionRoots } from "./editorGraphModel";
 import { syncedBlockKeepingOut } from "./syncedBlockModel";
 import { readsRightToLeft } from "@/lib/readingDirection";
+import { columnRoomDrop } from "./columnRoomDrop";
 
 // Where the blocks land, the line or tint that shows it, and the block they
 // land inside, which tints faintly.
@@ -32,6 +33,18 @@ function sides(root: Element) {
   };
 }
 
+// The blocks something can land beside: all but a table's rows, which stand in the table alone and hold only words.
+const LANDED_BESIDE = "[data-block-id]:not([data-table-row-id])";
+
+/**
+ * The block a drag over this element is over: over a table's cell, the table.
+ * Its row had the line and could take neither blocks nor files: a drop
+ * moved nothing, and a file's was refused.
+ */
+export function blockDraggedOver(target: Element | null | undefined) {
+  return target?.closest<HTMLElement>(LANDED_BESIDE) ?? null;
+}
+
 /**
  * The block across a height nearest a pointer out in the page's margin, the
  * deepest of those as near: beside columns, the first column's block on the
@@ -40,7 +53,7 @@ function sides(root: Element) {
 function blockBeside(root: HTMLElement, x: number, y: number) {
   let nearest: HTMLElement | null = null;
   let nearestDistance = Number.POSITIVE_INFINITY;
-  for (const element of root.querySelectorAll<HTMLElement>("[data-block-id]")) {
+  for (const element of root.querySelectorAll<HTMLElement>(LANDED_BESIDE)) {
     const rect = element.getBoundingClientRect();
     if (rect.height <= 0 || y < rect.top || y > rect.bottom) continue;
     const distance = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
@@ -108,9 +121,10 @@ function placeAfter(root: HTMLElement, graph: ContentGraph, block: HTMLElement, 
  * synced block it would stand in (besideSyncedBlock).
  */
 export function dropTargetAt(
-  root: HTMLElement, graph: ContentGraph, target: EventTarget | null, x: number, y: number, blockIds: readonly string[] = [],
+  root: HTMLElement, graph: ContentGraph, target: EventTarget | null, x: number, y: number, blockIds: readonly string[] = [], copies = false,
 ): DropTarget | null {
-  const pointed = pointedDropTarget(root, graph, target, x, y);
+  // Blocks copied stay where they are, so a column's end is a place for them there too (columnRoomDrop).
+  const pointed = pointedDropTarget(root, graph, target, x, y, copies ? [] : blockIds);
   const drop = pointed && blockIds.length > 0 ? besideOwnPlace(root, graph, pointed, blockIds, x) : pointed;
   return drop && blockIds.length > 0 ? besideSyncedBlock(root, graph, drop, blockIds, y) : drop;
 }
@@ -215,7 +229,8 @@ function frameDropTarget(
  * block, or anywhere
  * right of it, makes columns with it, out to the page's edges, whatever the
  * block; nearer its left edge goes before or after the whole block, by which
- * half it is beside. Over a column's empty space goes into the column; over a
+ * half it is beside. Over a column's empty space, down to the end of its list,
+ * goes at the column's end (columnRoomDrop.ts); over a
  * block's own line, its upper half goes in the place after the block before
  * it (placeAfter: inside that block when the pointer is right of its text's
  * start) or else before the block, and its lower half into it first, when it
@@ -228,12 +243,18 @@ function frameDropTarget(
  * drawing pointed at — an icon, a database row's page mark — is pointed at
  * as the block it is in: before, a drag let go over one landed nowhere.
  */
-function pointedDropTarget(root: HTMLElement, graph: ContentGraph, target: EventTarget | null, x: number, y: number): DropTarget | null {
+function pointedDropTarget(
+  root: HTMLElement, graph: ContentGraph, target: EventTarget | null, x: number, y: number, moving: readonly string[],
+): DropTarget | null {
   if (!(target instanceof Element)) return null;
   // Left of the block pointed at, in its gutter, the pointer is as out in the margin.
   const side = sides(root);
-  const pointed = target.closest<HTMLElement>("[data-block-id]");
+  const pointed = blockDraggedOver(target);
   const blockElement = pointed && !side.before(x, side.start(pointed.getBoundingClientRect())) ? pointed : blockBeside(root, x, y);
+  if (pointed && blockElement === pointed && pointed.dataset.blockType === "column_list") {
+    const room = columnRoomDrop(pointed, x, y, new Set(editorSelectionRoots(graph, moving).map((block) => block.id)));
+    if (room !== undefined) return room;
+  }
   const columnElement = target.closest<HTMLElement>("[data-column-id]");
   if (columnElement?.dataset.columnId && (!blockElement || blockElement.contains(columnElement))) {
     return { id: columnElement.dataset.columnId, mode: "inside", rect: columnElement.getBoundingClientRect() };

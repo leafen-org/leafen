@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BlockIcon } from "./BlockIcon";
+import { TurnChoiceIcon } from "./BlockIcon";
 import { blockSubmenuChoices, blockSubmenuGroups, type BlockSubmenuSource } from "./BlockMenuSubmenu";
 import type { BlockTurnChoice } from "./blockTurnInto";
 import { storedEditorColor } from "./colorMemory";
@@ -25,7 +25,7 @@ export function BlockStripPanel({ kind, source, onClose, onColor, turnInto }: {
     cards: group.items.filter(item => item.turn ? !item.turn.placeIn : item.color).map(item => {
       const turn = item.turn, color = item.backgroundDefault ? "default_background" : item.color;
       return { key: item.id, label: item.label,
-        icon: turn ? <BlockIcon type={turn.type} size="large" /> : <StripColorMark color={color!} />,
+        icon: turn ? <TurnChoiceIcon choice={turn} size="large" /> : <StripColorMark color={color!} />,
         run: () => turn ? turnInto(turn) : onColor(item.color!),
         data: { "data-turn-type": turn?.key, "data-block-color-choice": item.color } };
     }),

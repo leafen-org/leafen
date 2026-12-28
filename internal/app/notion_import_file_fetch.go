@@ -421,7 +421,7 @@ func notionFileDialContext(
 		ctx, network, address, allowedLoopbackHost, lookup, dial,
 	)
 	if errors.Is(err, errOutboundUnsafeDestination) {
-		return nil, fmt.Errorf("%w: %v", errNotionFileUnsafeDestination, err)
+		return nil, fmt.Errorf("%w: %w", errNotionFileUnsafeDestination, err)
 	}
 	return connection, err
 }

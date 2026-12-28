@@ -21,6 +21,9 @@ import (
 // shows or hides, a column's width, the property group's order — nothing uses
 // it: a view writes those for every property as one of them is moved.
 
+// databaseEmptyCellValuesSQL are the stored values of a cell that hold nothing.
+const databaseEmptyCellValuesSQL = `('', 'null', '""', '[]', '{}', 'false')`
+
 type databasePropertyUse struct {
 	app                                        core.App
 	ownerID, workspaceID, pageID, dataSourceID string
@@ -43,7 +46,7 @@ func (use *databasePropertyUse) ofProperty(propertyID, name string) (bool, error
 	if err != nil {
 		return true, err
 	}
-	const empty = `('', 'null', '""', '[]', '{}', 'false')`
+	const empty = databaseEmptyCellValuesSQL
 	for _, query := range []string{
 		`SELECT EXISTS (SELECT 1 FROM {{leafen_database_row_values}} WHERE [[owner]] = {:owner} AND [[page_id]] = {:page}
 			AND [[property_id]] = {:id} AND [[value]] NOT IN ` + empty + ` AND [[row_id]] NOT IN (SELECT [[value]] FROM json_each({:leaving})))`,

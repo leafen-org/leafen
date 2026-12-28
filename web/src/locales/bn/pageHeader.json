@@ -25,6 +25,7 @@
     "pickDate": "তারিখ বাছুন",
     "untilAction": "এই দিন পর্যন্ত যাচাই করুন",
     "verified": "যাচাইকৃত",
+    "expired": "যাচাইকৃত চিহ্নের মেয়াদ শেষ",
     "someone": "কেউ",
     "verifiedUntil": "{{date}} পর্যন্ত",
     "verifiedIndefinitelyTip": "কোনো শেষ তারিখ ছাড়াই <name>{{name}}</name> যাচাই করেছেন",

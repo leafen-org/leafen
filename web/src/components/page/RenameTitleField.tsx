@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import type { TitleValue } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 import { useTypedDraftSave } from "@/lib/useTypedDraftSave";
 import { typedField, type TypedKept } from "@/lib/typedDraftSender";
@@ -58,8 +59,11 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
    * nativeContentGraphWriteCoordinator.ts): it is written at each key.
    */
   asTyped?: boolean;
-  /** Saves the title typed; answers what its owner's save answers (a kept one's record goes once that settles). */
-  onTitleChange: (title: string, spans?: TextSpan[]) => unknown;
+  /**
+   * Saves the title typed, given the one it was typed on, which a row's name goes over; answers what its owner's save answers
+   * (a kept one's record goes once that settles).
+   */
+  onTitleChange: (title: string, spans: TextSpan[] | undefined, typedOn: TitleValue) => unknown;
   /** The words as each key leaves them, to show wherever the title is drawn before they are saved. */
   onTitleShown?: (title: string, spans?: TextSpan[]) => void;
   onDone: (key: "Enter" | "Escape") => void;
@@ -86,12 +90,13 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
   const [typing] = useState(typedField);
   const spansOf = (next: Draft) => next.spans ?? (shown.spans ? [] : undefined);
   const save = (next: Draft) => {
+    const typedOn = savedOn.current;
     lastSaved.current = draftKey(next);
     savedOn.current = next;
     const keeping = keptRef.current;
     // Written as typed, the spaces at its ends too (titleMerge.ts).
-    if (keeping) typing.send(() => onTitleChange(next.title, spansOf(next)));
-    else onTitleChange(next.title, spansOf(next));
+    if (keeping) typing.send(() => onTitleChange(next.title, spansOf(next), typedOn));
+    else onTitleChange(next.title, spansOf(next), typedOn);
   };
   const saveRef = useRef(save);
   saveRef.current = save;

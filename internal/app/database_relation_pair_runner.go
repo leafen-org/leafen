@@ -248,7 +248,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRelationPairWork(
 				AllowTrashedPage: true, PreserveRowEditStamps: true, MirrorsRelationPair: mirrorsRows,
 				RowsBy: payload.RowsBy,
 				Authorize: func(txApp core.App) (pageAuthorization, error) {
-					return authorizeRelationPairPage(txApp, system, targetPageID)
+					return authorizeRelationPairPage(txApp, system, targetPageID, payload.TargetDataSourceID)
 				},
 				ResolveRequestHash: func(core.App, pageAuthorization, *crdt.Doc) (string, error) {
 					return hex.EncodeToString(digest[:]), nil
@@ -392,7 +392,7 @@ func databaseRelationPairEnsureOperations(app core.App, ownerID, targetPageID st
 	delete(config, "reciprocalName")
 	linked := config["relationDatabaseId"] == payload.SourceDataSourceID && config["relatedPropertyId"] == payload.PropertyID
 	config["relationDatabaseId"], config["relatedPropertyId"] = payload.SourceDataSourceID, payload.PropertyID
-	name := strings.TrimSpace(payload.Name)
+	name := writtenPropertyName(payload.Name)
 	if name == "" && exists {
 		name = current.Name
 	}

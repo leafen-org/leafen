@@ -65,7 +65,7 @@ func leadsTo(ctx context.Context, address string, private bool) ([]netip.Addr, s
 	addresses := []netip.Addr{}
 	if literal, parseErr := netip.ParseAddr(host); parseErr == nil {
 		addresses = append(addresses, literal)
-	} else if addresses, err = lookup(ctx, "ip", host); err != nil {
+	} else if addresses, err = found(ctx, host); err != nil {
 		return nil, "", err
 	}
 	if len(addresses) == 0 {

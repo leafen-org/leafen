@@ -59,6 +59,7 @@ func (state *devState) allows(as string) error {
 	info := struct {
 		Allowed bool
 		Uses    []struct{ Service, May string }
+		Out     json.RawMessage
 	}{}
 	if err := state.call(as, http.MethodGet, "/a/"+state.Slug+"/_/info", nil, &info); err != nil || info.Allowed || len(info.Uses) == 0 {
 		return err
@@ -67,7 +68,7 @@ func (state *devState) allows(as string) error {
 	for _, each := range info.Uses {
 		uses[each.Service] = each.May
 	}
-	return state.call(as, http.MethodPost, "/a/"+state.Slug+"/_/allow", map[string]any{"uses": uses}, nil)
+	return state.call(as, http.MethodPost, "/a/"+state.Slug+"/_/allow", map[string]any{"uses": uses, "out": info.Out}, nil)
 }
 
 // runsAsGuest runs an action as someone with no account: on the visit their

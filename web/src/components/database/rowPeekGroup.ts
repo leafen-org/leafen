@@ -29,8 +29,9 @@ function sameGroup(shown: readonly GraphRow[], rowId: string, property: GraphPro
 }): readonly GraphRow[] {
   // Its groups read through relations as the view's do (ViewRowsRead).
   const pagesById = related?.pagesById as Readonly<Record<string, Page>> | undefined;
-  const groupsOf = tableGroupsOf(property, tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, rows, pagesById) }));
-  const valueOf = tableGroupValueReader(property, properties, rows, pagesById, related?.propsByDatabaseId as Readonly<Record<string, readonly DbProperty[]>> | undefined);
+  const propsByDb = related?.propsByDatabaseId as Readonly<Record<string, readonly DbProperty[]>> | undefined;
+  const groupsOf = tableGroupsOf(property, tableGrouper(property, { config, currentUserId, ...tableGroupPages(properties, rows, pagesById, propsByDb) }));
+  const valueOf = tableGroupValueReader(property, properties, rows, pagesById, propsByDb);
   const byId = new Map(shown.map((row) => [row.id, row]));
   // A sub-item goes in its top row's group, as a grouped view shows it (listGroups).
   const top = (row: GraphRow) => {

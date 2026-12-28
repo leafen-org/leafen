@@ -77,7 +77,7 @@ func listOrganizationPlatformAppsRoute(event *core.RequestEvent) error {
 // in Leafen's pages (Service.PagesApps), named in the person's language.
 func servicesPagesApps(ctx context.Context, userID string) []organizationPlatformAppListingWire {
 	apps := []organizationPlatformAppListingWire{}
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.PagesApps == nil || !serviceAnswers(ctx, service) {
 			continue
 		}

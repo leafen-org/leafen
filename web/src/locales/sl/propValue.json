@@ -8,6 +8,7 @@
   },
   "openRelation": "Odpri {{title}}",
   "openOrDownloadFile": "Odpri ali prenesi {{name}}",
+  "computing": "Izračunavanje",
   "noAccess": "Brez dostopa",
   "formulaError": "Napaka"
 }

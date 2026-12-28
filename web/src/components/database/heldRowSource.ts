@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, useRef, useState } from "react";
 import type { GraphRow } from "@/contentGraph";
 
 /**
@@ -8,6 +8,14 @@ import type { GraphRow } from "@/contentGraph";
  */
 export type HeldRowSource = (rowId: string) => GraphRow | undefined;
 export const HeldRowSourceContext = createContext<HeldRowSource | null>(null);
+
+/** The rows a view is drawn from, before its filter, as the source its rows' editors are held by: the same function for each reading of them. */
+export function useHeldRowSource(rows: readonly GraphRow[]): HeldRowSource {
+  const now = useRef(rows);
+  now.current = rows;
+  const [source] = useState<HeldRowSource>(() => (rowId: string) => heldRowIn(now.current, rowId));
+  return source;
+}
 
 // Each list of rows by ID, made the first time a row is looked up in it (one
 // pushed to since is told by its length): a table's lines compared after a

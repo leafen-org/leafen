@@ -6,7 +6,7 @@
 //
 // Rows are as high as Word's too. A line takes its width from the cell under it, and the table's last from the one over
 // it; a browser takes half of it from each, and as wide as so many whole pixels of the screen it draws it: thirty rows
-// stood ten pixels lower. So each cell has as much less, or more, round its words (light.css td::after).
+// stood ten pixels lower. So each cell has as much less, or more, round its words.
 
 const POINT = 4 / 3;
 const SIDES = ["top", "left", "bottom", "right"];
@@ -20,6 +20,9 @@ const ofColumns = /Col$|Vert$/u;
 const partNames = new Set(Object.values(PARTS));
 /** Said of a row whose height is exactly so (tablesSaid): docx-preview reads no such thing, and no row is a corner. */
 const EXACTLY = "ne-cell";
+/** What a row's own lines are handed on after, where it has some (light-tables.js). */
+export const ROW_LINES = "lines:";
+const STYLES = /<(\w+):style\s[^>]*?\b\1:styleId="([^"]*)"[^>]*>.*?<\/\1:style>/gsu;
 
 const inside = (element, name) => [...(element?.children ?? [])].find((child) => child.localName === name);
 const said = (element, name) => element?.getAttributeNS(element.namespaceURI, name) || null;
@@ -38,24 +41,43 @@ function lineSaid(element) {
   const width = Math.min(12, Math.max(0.25, Number(said(element, "sz")) / 8 || 0));
   return NO_LINE.test(kind) ? null : { width: kind === "thick" ? Math.max(1.5, width) : width, kind: kindOf(kind), color: colorOf(element, "color", "themeColor", "black") };
 }
-/** A line as docx-preview wrote it. */
+/** A line as docx-preview wrote it, the same one for the same words. */
+const linesRead = new Map([[undefined, undefined]]);
 function lineWritten(value) {
-  if (value === undefined) return undefined;
-  const [, width, kind, color] = /^([\d.]+)pt (\S+) (.+)$/u.exec(value) ?? [];
-  return width ? { width: Number(width), kind, color } : null;
+  if (!linesRead.has(value)) {
+    const [, width, kind, color] = /^([\d.]+)pt (\S+) (.+)$/u.exec(value) ?? [];
+    linesRead.set(value, width ? { width: Number(width), kind, color } : null);
+  }
+  return linesRead.get(value);
 }
 const linesSaid = (borders) => Object.fromEntries([...(borders?.children ?? [])]
   .map((line) => [{ start: "left", end: "right" }[line.localName] ?? line.localName, lineSaid(line)]).filter(([, line]) => line !== undefined));
+
+/** The lines a row has by itself, over its table's, as light-tables.js hands them on: the same ones for the same words. */
+const rowsRead = new Map([[undefined, {}]]);
+function linesOfRow(handed) {
+  if (!rowsRead.has(handed)) {
+    rowsRead.set(handed, linesSaid({ children: handed.slice(ROW_LINES.length).split(";").filter(Boolean).map((line) => {
+      const [localName, ...says] = line.split(" ");
+      const values = new Map(says.map((one) => one.split("=")));
+      return { localName, getAttributeNS: (_, name) => values.get(name) };
+    }) }));
+  }
+  return rowsRead.get(handed);
+}
 
 const pixels = (length) => (/pt$/u.test(length ?? "") ? POINT : 1) * (parseFloat(length) || 0);
 /** How wide a line is, in pixels: a double one as two with the room of a third between them. */
 const wide = (line) => (line.kind === "double" ? Math.max(3, line.width * POINT * 2.4) : line.width * POINT).toFixed(3);
 // As wide as the browser draws it: each rounds a line to the screen's pixels in its own way, and is asked once for each width.
-let asked = { dots: 0, widths: new Map() };
+let asked = { dots: 0, widths: new Map(), lines: new WeakMap() };
 function drawn(line) {
   if (!line) return 0;
-  if (asked.dots !== globalThis.devicePixelRatio) asked = { dots: globalThis.devicePixelRatio, widths: new Map() };
-  const width = wide(line);
+  if (asked.dots !== globalThis.devicePixelRatio) asked = { dots: globalThis.devicePixelRatio, widths: new Map(), lines: new WeakMap() };
+  if (!asked.lines.has(line)) asked.lines.set(line, drawnAs(wide(line)));
+  return asked.lines.get(line);
+}
+function drawnAs(width) {
   if (!asked.widths.has(width)) {
     const probe = document.createElement("i");
     Object.assign(probe.style, { display: "none", borderTop: `${width}px solid` });
@@ -66,12 +88,22 @@ function drawn(line) {
   return asked.widths.get(width);
 }
 const css = (line) => (line ? `${wide(line)}px ${line.kind} ${line.color}` : "none");
+/** A line a border says, as it is drawn and how wide, in pixels; null where it says there is none. */
+export function borderOf(element) {
+  const line = lineSaid(element);
+  return line ? { css: css(line), wide: Number(wide(line)) } : null;
+}
 
 /** The table styles of a document, by its styles' part as it is written: what each gives a table, those it is based on under it. */
 export function tableStyles(xml) {
+  // Each read by itself, and only where a table is in it: a document has a hundred, and tables of one or two.
   let own = null;
-  const read = () => new Map([...new DOMParser().parseFromString(xml ?? "<none/>", "application/xml").getElementsByTagNameNS("*", "style")]
-    .filter((style) => said(style, "type") === "table").map((style) => [said(style, "styleId"), style]));
+  const [around, prefix] = /<(\w+):styles\b[^>]*>/u.exec(xml ?? "") ?? [];
+  const read = (id) => {
+    own ??= new Map([...(xml ?? "").matchAll(STYLES)].map(([style, , id]) => [id, style]));
+    const style = around && own.has(id) ? new DOMParser().parseFromString(`${around}${own.get(id)}</${prefix}:styles>`, "application/xml").documentElement.firstElementChild : null;
+    return said(style, "type") === "table" ? style : null;
+  };
   const known = new Map();
   const give = (part, properties, lines) => {
     Object.assign((part.lines ??= {}), linesSaid(lines));
@@ -81,9 +113,8 @@ export function tableStyles(xml) {
   };
   const of = (id, seen = new Set()) => {
     if (known.has(id)) return known.get(id);
-    own ??= read();
-    const style = own.get(id);
-    if (!style || seen.has(id)) return null;
+    const style = seen.has(id) ? null : read(id);
+    if (!style) return null;
     seen.add(id);
     const base = of(said(inside(style, "basedOn"), "val"), seen);
     const whole = { ...base, margins: { ...base?.margins }, parts: Object.fromEntries(Object.entries(base?.parts ?? {}).map(([name, part]) => [name, { ...part, lines: { ...part.lines } }])) };
@@ -145,8 +176,8 @@ export function lookOf(table, styleOf) {
     const rowStyle = (rows[row].cssStyle ??= {});
     const names = (rows[row].className ?? "").split(" ").filter(Boolean);
     const exactly = names.includes(EXACTLY);
-    const rowLines = Object.fromEntries(SIDES.map((side) => [side, lineWritten(rowStyle[`border-${side}`])]));
-    for (const side of SIDES) delete rowStyle[`border-${side}`];
+    const rowLines = linesOfRow(rowStyle["vertical-align"]);
+    delete rowStyle["vertical-align"];
     for (const one of cells) {
       const { cell, from, to } = one;
       const values = (cell.cssStyle ??= {});
@@ -155,7 +186,7 @@ export function lookOf(table, styleOf) {
       const lines = (one.lines = {});
       for (const side of SIDES) {
         let line = lineWritten(values[`border-${side}`]);
-        if (line === undefined && edge[side]) line = rowLines[side];
+        if (line === undefined) line = lineAt(rowLines, side, edge);
         for (const name of line === undefined ? [...parts].reverse() : []) {
           if (name === "wholeTable") break;
           line = lineAt(style?.parts[name]?.lines, side, edge, ofColumns.test(name), ofRows.test(name));
@@ -178,8 +209,11 @@ export function lookOf(table, styleOf) {
   });
   joinDown(grid);
   for (const cells of grid) for (const { cell, lines } of cells) for (const side of SIDES) cell.cssStyle[`border-${side}`] = css(lines[side]);
+  // All a cell has is its own by now: what the table says of its cells docx-preview would write on each as it draws them.
+  for (const { cell } of grid.flat()) for (const side of SIDES) if (round[`padding-${side}`]) cell.cssStyle[`padding-${side}`] ??= round[`padding-${side}`];
+  table.cellStyle = {};
   const marginOf = (cell, side) => {
-    const written = cell.cssStyle[`padding-${side}`] ?? round[`padding-${side}`];
+    const written = cell.cssStyle[`padding-${side}`];
     return written === undefined ? style?.margins[side] : pixels(written);
   };
   if (place["border-collapse"] === "separate") return;
@@ -249,7 +283,7 @@ function stand(rows, grid, marginOf) {
       const values = one.cell.cssStyle;
       values["padding-top"] = `${Math.max(0, first).toFixed(3)}px`;
       values["padding-bottom"] = `${Math.max(0, last).toFixed(3)}px`;
-      // More than there is room for is taken from under the words: a cell has no margin, and hands this one on (light.css).
+      // More than there is room for is taken from under the words: a cell has no margin, and hands this one on (light-cell-looks.js underLast).
       const less = Math.min(0, first) + Math.min(0, last);
       if (less < -0.005) values["margin-top"] = `${less.toFixed(3)}px`;
       most = Math.max(most, over + under + takes + ends);

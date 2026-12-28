@@ -12,6 +12,8 @@ import { createPortal } from "react-dom";
 import { FocusScope, useDialog } from "react-aria";
 import { createFocusManager } from "@react-aria/focus";
 import { editorStepsPageHistory } from "./tableCellKeys";
+import { pickerFilledFromCell } from "./cellFilledPicker";
+import { heldBack, useCellPickerHold } from "./cellPickerHold";
 import { tabLeavesCellEditor } from "./tableCellEditorTab";
 import { revealOpenedCell } from "./tableCellReveal";
 import { whenPointersLetGo } from "@/lib/openingPress";
@@ -33,7 +35,7 @@ export function openEditorFromCellBackground(
  * Where a cell's picker opens for something else than its cell: the table's
  * selection bar, editing every selected row at once. A picker that covers
  * its cell covers the host's button and one that opens under its cell, the
- * date's, opens under the button; either gives focus back to the button and
+ * date's, opens under the button, as a verification's does there; either gives focus back to the button and
  * tells the host while it is open.
  */
 export type CellPickerHost = {
@@ -61,13 +63,15 @@ export function propertyValueCell(trigger: Element | null | undefined): HTMLElem
 }
 
 // The box a value's editor covers or hangs from, by its start, 1px before the value: a
-// table's cell with the line over it, as wide as the cell; a page's value
+// table's cell with the line over it, as wide as the cell, where it stood as the editor
+// opened though its row moved or left since (cellPickerHold.ts); a page's value
 // level with its box, to its end; a row page's related page line from 48px
 // before it.
 function valueBox(cell: HTMLElement) {
   const rect = cell.getBoundingClientRect();
   if (cell.matches('[role="gridcell"], [data-timeline-table-cell]')) {
-    return { top: rect.top - 1, bottom: rect.bottom - 1, start: inlineStartX(rect, -1, cell), width: rect.width };
+    const { x, y } = heldBack(cell);
+    return { top: rect.top - 1 + y, bottom: rect.bottom - 1 + y, start: inlineStartX(rect, -1, cell) + x, width: rect.width };
   }
   const inset = cell.matches("[data-row-property-value]") ? PAGE_VALUE_BOX_INSET
     : cell.matches("[data-row-relation-chip]") ? -RELATION_LINE_REACH : 0;
@@ -86,16 +90,28 @@ function valueCellTop(cell: HTMLElement): PopoverRect {
   };
 }
 
+/** How tall the value was as its window opened, kept while that window is open. */
+type OpenedHeight = { height?: number; screen?: string };
+
 /**
  * A value's foot, the line the date's window and the formula's editor hang
  * from, in a line of any height: under it, or over it, its own foot on the
- * line, where only that side has room (FOOT_PLACEMENT).
+ * line, where only that side has room (FOOT_PLACEMENT). The line stays as far
+ * under the value's top as it was when the window opened: an end date or a
+ * time turned on wraps the value onto one more line, and the window, going
+ * down with the cell's foot, took the arrow or the day about to be pressed
+ * from under the pointer. The screen's own size changed measures it again.
  */
-export function valueCellFoot(cell: HTMLElement): PopoverRect {
+export function valueCellFoot(cell: HTMLElement, opened: OpenedHeight = {}): PopoverRect {
+  const foot = () => {
+    const box = valueBox(cell), screen = `${window.innerWidth} ${window.innerHeight}`;
+    if (opened.screen !== screen) Object.assign(opened, { height: box.bottom - box.top, screen });
+    return box.top + (opened.height ?? 0);
+  };
   return {
     contextElement: cell,
-    get top() { return valueBox(cell).bottom; },
-    get bottom() { return valueBox(cell).bottom; },
+    get top() { return foot(); },
+    get bottom() { return foot(); },
     get left() { return valueBox(cell).start; },
     get right() { return valueBox(cell).start; },
   };
@@ -209,12 +225,14 @@ export function CellMenuPortal<T extends HTMLElement>({
   const host = useContext(CellPickerHostContext);
   const returnFocusRef = host?.buttonRef ?? triggerRef;
   useEffect(() => host?.opened(), [host]);
-  const { dialogProps } = useDialog({ "aria-label": ariaLabel }, menuRef);
+  useCellPickerHold(triggerRef);
+  // One its cell fills (cellFilledPicker.ts) leaves the focus on the cell: Aria's dialog takes none while it is said to be entering.
+  const { dialogProps } = useDialog({ "aria-label": ariaLabel, isEntering: pickerFilledFromCell(triggerRef.current) }, menuRef);
   // Under the trigger, or over it where only that side has room, else cut on
   // the roomier side, and on that side while it stays open. A cell's picker
   // covers its cell: its top left on the cell's, flipping up from there.
   const cell = cover ? coverRef?.current ?? propertyValueCell(triggerRef.current) : null;
-  const foot = under ? propertyValueCell(triggerRef.current) : null;
+  const foot = under ? propertyValueCell(triggerRef.current) : null, openedHeight = useRef<OpenedHeight>({});
   // A table's cell it opens from comes into the table's and the page's room
   // first, as its written value's box does (tableCellReveal.ts), so it is
   // placed by where the cell then stands: before its placing's own (once
@@ -228,7 +246,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   const pos = usePopoverPlacement(menuRef, (size, viewport) => {
     if (beside) return placeBesideRow(triggerRef.current, size, viewport, beside === "row");
     const row = popoverRectOf(triggerRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    if (foot) return placeAround(valueCellFoot(foot), size, viewport, FOOT_PLACEMENT);
+    if (foot) return placeAround(valueCellFoot(foot, openedHeight.current), size, viewport, FOOT_PLACEMENT);
     return placeAround(cell ? valueCellTop(cell) : row, size, viewport,
       { gap: cell ? 0 : gap, align: cell ? "start" : align, minHeight: 160, rise, holdSide: true, sideBy, ...(halfHigh ? { cap: viewport.height / 2 } : {}),
         // A value's own editor over its cell shows at once (popoverAppear.ts).
@@ -253,7 +271,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   useEffect(() => {
     if (!pos || entered.current) return;
     entered.current = true;
-    if (!focusFirst) return;
+    if (!focusFirst || pickerFilledFromCell(triggerRef.current)) return;
     if (menuRef.current === document.activeElement || !menuRef.current?.contains(document.activeElement)) createFocusManager(menuRef).focusFirst({ tabbable: true });
   }, [Boolean(pos)]);
   const contained = containFocus && !inTableCell;

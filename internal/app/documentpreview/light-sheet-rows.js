@@ -9,6 +9,8 @@
 // read a hundred at a time from the first not yet read: one layout of all their words, set out at their cells' widths
 // where nothing is seen.
 
+import { keepWords } from "./light-words.js";
+
 const ROWS_READ = 100;
 
 /** WRAP_INSIDE is how much narrower than its cell's room the office's sheets wrap a cell's words, as a margin at their
@@ -65,6 +67,17 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
     if (penFont !== fonts.get(key)) pen.font = penFont = fonts.get(key);
     return pen.measureText(words).width <= room - 1;
   };
+  const roomOf = (r, c, look) => {
+    let wide = -4 - look.indent * 9;
+    for (let i = 0; i < (spans.get(`${r},${c}`)?.[1] ?? 1); i += 1) wide += columnWidth(c + i);
+    return wide - (google ? 3 : 1);
+  };
+  const sizeOf = (look) => (look.font.size ?? basePoints) * (look.font.shift ? 0.7 : 1);
+  /** Has a wrapped cell's words end its lines as the office's editor does, in the cell and as it is measured (light-words.js). */
+  const keep = (words, r, c, look) => {
+    const room = roomOf(r, c, look);
+    return keepWords(words, (word) => oneLine(word, look, sizeOf(look), room));
+  };
   const read = (from, to = from + ROWS_READ) => {
     const sizer = document.createElement("div");
     sizer.style.cssText = "position: absolute; inset-block-start: 0; inset-inline-start: 0; block-size: 0; overflow: hidden;"
@@ -88,10 +101,9 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
           tallest = Math.max(tallest, wordsTall(words.split("\n").length, line, google, letters));
           continue;
         }
-        let wide = -4 - look.indent * 9;
-        for (let i = 0; i < (span?.[1] ?? 1); i += 1) wide += columnWidth(c + i);
-        const shown = look.font.shift ? points * 0.7 : points;
-        if (wide <= 0 || (!words.includes("\n") && oneLine(words, look, shown, wide - (google ? 3 : 1)))) continue;
+        const [room, shown] = [roomOf(r, c, look), sizeOf(look)];
+        const wide = room + (google ? 3 : 1);
+        if (wide <= 0 || (!words.includes("\n") && oneLine(words, look, shown, room))) continue;
         // As wide as the cell's words stand in it: its width but for its 2px at each side and the line at its start, and
         // the office's room inside.
         const sized = Object.assign(document.createElement("div"), { textContent: words });
@@ -99,6 +111,7 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
         const inside = google ? ` - ${WRAP_INSIDE}` : "";
         Object.assign(sized.style, { inlineSize: `calc(${wide}px - var(--grid-line)${inside})`, lineHeight: `${line}px`, whiteSpace: "pre-wrap", overflowWrap: "anywhere" });
         if (look.font.shift) sized.style.fontSize = `${shown}${letters.unit}`;
+        if (google) keep(sized, r, c, look);
         sizer.append(sized);
         asked.push([r, sized, line]);
       }
@@ -121,6 +134,7 @@ export function rowsByWords({ grid, data, lookOf, base, basePoints, spans, colum
     forget(r) {
       needs.delete(r);
     },
+    keep,
   };
 }
 

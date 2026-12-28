@@ -1,6 +1,9 @@
 {
   "schemaVersion": 3,
   "name": "workspace-import",
+  "tsImports": [
+    { "names": ["SaidWords"], "from": "./commentWire.generated" }
+  ],
   "operations": [
     { "goName": "workspaceImportCreate", "tsName": "create", "method": "POST", "path": "/workspaces/{workspaceId}/imports" },
     { "goName": "workspaceMarkdownAppendCreate", "tsName": "markdownAppend", "method": "POST", "path": "/workspaces/{workspaceId}/pages/{pageId}/imports/markdown" },
@@ -36,6 +39,8 @@
     { "goName": "workspaceImportBatchUploadWindowBytes", "tsName": "batchUploadWindowBytes", "value": 4194304 },
     { "goName": "workspaceImportBatchNameRunes", "tsName": "batchNameRunes", "value": 4096 },
     { "goName": "workspaceImportBatchNoteRunes", "tsName": "batchNoteRunes", "value": 8192 },
+    { "goName": "workspaceImportBatchLeftOutNames", "tsName": "batchLeftOutNames", "value": 200 },
+    { "goName": "workspaceImportBatchLeftOutNameRunes", "tsName": "batchLeftOutNameRunes", "value": 200 },
     { "goName": "workspaceImportCSVMergeAutomationRows", "tsName": "csvMergeAutomationRows", "value": 5000 }
   ],
   "errors": [
@@ -49,6 +54,25 @@
     { "goName": "errorCodeWorkspaceImportStorageUnavailable", "tsName": "storageUnavailable", "value": "LEAFEN_WORKSPACE_IMPORT_STORAGE_UNAVAILABLE" }
   ],
   "enums": [
+    {
+      "tsName": "WorkspaceImportLeftOutWhat",
+      "tsValuesName": "workspaceImportLeftOutWhats",
+      "values": [
+        { "goName": "workspaceImportLeftOutRefusedFiles", "tsName": "refusedFiles", "value": "refusedFiles" },
+        { "goName": "workspaceImportLeftOutAbsentFiles", "tsName": "absentFiles", "value": "absentFiles" },
+        { "goName": "workspaceImportLeftOutBrokenLinks", "tsName": "brokenLinks", "value": "brokenLinks" },
+        { "goName": "workspaceImportLeftOutFootnotes", "tsName": "footnotes", "value": "footnotes" },
+        { "goName": "workspaceImportLeftOutFootnoteMarks", "tsName": "footnoteMarks", "value": "footnoteMarks" },
+        { "goName": "workspaceImportLeftOutComments", "tsName": "comments", "value": "comments" },
+        { "goName": "workspaceImportLeftOutHeaders", "tsName": "headers", "value": "headers" },
+        { "goName": "workspaceImportLeftOutTextBoxes", "tsName": "textBoxes", "value": "textBoxes" },
+        { "goName": "workspaceImportLeftOutCharts", "tsName": "charts", "value": "charts" },
+        { "goName": "workspaceImportLeftOutMedia", "tsName": "media", "value": "media" },
+        { "goName": "workspaceImportLeftOutDrawings", "tsName": "drawings", "value": "drawings" },
+        { "goName": "workspaceImportLeftOutFormValues", "tsName": "formValues", "value": "formValues" },
+        { "goName": "workspaceImportLeftOutPdfParts", "tsName": "pdfParts", "value": "pdfParts" }
+      ]
+    },
     {
       "tsName": "WorkspaceArchiveInputFormat",
       "tsValuesName": "workspaceArchiveInputFormats",
@@ -300,6 +324,7 @@
         { "goName": "Warning", "jsonName": "warning", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "UnreadCells", "jsonName": "unreadCells", "goType": "[]workspaceImportUnreadColumn", "tsType": "WorkspaceImportUnreadColumn[]", "optional": true },
         { "goName": "LeftOut", "jsonName": "leftOut", "goType": "*workspaceImportLeftOutSaid", "tsType": "WorkspaceImportLeftOutSaid", "optional": true },
+        { "goName": "Ended", "jsonName": "ended", "goType": "any", "tsType": "SaidWords", "optional": true, "description": "How it ended, for a screen to say in its language (importEnding, a saidWords: an MCP answer's schema can't hold a type that holds itself)." },
         { "goName": "MissingFiles", "jsonName": "missingFiles", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "MissingFilePages", "jsonName": "missingFilePages", "goType": "[]workspaceImportMissingFilePage", "tsType": "WorkspaceImportMissingFilePage[]", "optional": true },
         { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true },
@@ -320,7 +345,16 @@
       "tsName": "WorkspaceImportLeftOutSaid",
       "fields": [
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Kinds", "jsonName": "kinds", "goType": "[]workspaceImportLeftOutKind", "tsType": "WorkspaceImportLeftOutKind[]", "optional": true },
         { "goName": "Places", "jsonName": "places", "goType": "[]workspaceImportLeftOutPlace", "tsType": "WorkspaceImportLeftOutPlace[]" }
+      ]
+    },
+    {
+      "goName": "workspaceImportLeftOutKind",
+      "tsName": "WorkspaceImportLeftOutKind",
+      "fields": [
+        { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "string" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" }
       ]
     },
     {
@@ -330,6 +364,7 @@
         { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "PageTitle", "jsonName": "pageTitle", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
@@ -414,7 +449,17 @@
         { "goName": "Content", "jsonName": "content", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Failed", "jsonName": "failed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Details", "jsonName": "details", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Details", "jsonName": "details", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "LeftOut", "jsonName": "leftOut", "goType": "[]workspaceImportBatchLeftOut", "tsType": "WorkspaceImportBatchLeftOut[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceImportBatchLeftOut",
+      "tsName": "WorkspaceImportBatchLeftOut",
+      "fields": [
+        { "goName": "What", "jsonName": "what", "goType": "string", "tsType": "WorkspaceImportLeftOutWhat" },
+        { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
+        { "goName": "Names", "jsonName": "names", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {

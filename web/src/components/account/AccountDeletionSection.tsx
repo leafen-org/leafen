@@ -22,7 +22,7 @@ import cardStyles from "./AccountCardDialog.module.css";
 import emailStyles from "./AccountEmailManagement.module.css";
 import devices from "./AccountDevices.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
-import { ownKeptAccountWords, previewKeeping } from "@/lib/accountKeepingWords";
+import { ownKeptAccountWords, previewKeeping, refusalKeeping } from "@/lib/accountKeepingWords";
 import { ownWords } from "@/lib/textDirection";
 import { typedNameMatches } from "../../../../shared-web/src/typedName";
 
@@ -73,8 +73,11 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    api.readAccountDeletion(session, controller.signal).then(setPreview).catch(() => {
-      if (!controller.signal.aborted) setError(t("accountDeletionFailed"));
+    api.readAccountDeletion(session, controller.signal).then(setPreview).catch((cause: unknown) => {
+      if (controller.signal.aborted) return;
+      // A service that couldn't say what it keeps of the account is named.
+      const keeping = refusalKeeping(cause);
+      setError(keeping ? ownKeptAccountWords(keeping) : t("accountDeletionFailed"));
     });
     return () => controller.abort();
   }, [session, t]);

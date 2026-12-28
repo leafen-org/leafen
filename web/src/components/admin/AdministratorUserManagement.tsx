@@ -77,7 +77,8 @@ async function listAccountsSingleFlight(
   }
 }
 
-export function AdministratorUserManagement({ session }: { session: Session }) {
+/** The server's users; asked, the list opens on that account alone. */
+export function AdministratorUserManagement({ session, asked }: { session: Session; asked?: string }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { t: tc } = useTranslation("serverConsole");
   const [accounts, setAccounts] = useState<AdministratorManagedAccount[]>([]);
@@ -124,7 +125,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
   const actionAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    void refreshDirectory("");
+    void (asked ? openAsked(asked) : refreshDirectory(""));
     return () => {
       generationRef.current += 1;
       actionGenerationRef.current += 1;
@@ -167,6 +168,18 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
     } finally {
       if (generationRef.current === generation) setLoading(false);
     }
+  }
+
+  // The account asked for, found by its ID and then searched for by what the
+  // list shows of it, so the box says what the list is of; everyone's where it is gone.
+  async function openAsked(id: string) {
+    const generation = generationRef.current;
+    const found = await listAccountsSingleFlight(session, { query: id }, new AbortController().signal).catch(() => null);
+    if (generationRef.current !== generation) return;
+    const account = found?.items.find((item) => item.id === id);
+    const wanted = account ? account.email || account.name : "";
+    setQuery(wanted);
+    await refreshDirectory(wanted);
   }
 
   async function loadMore() {

@@ -54,6 +54,8 @@
   "logOutNoEmailTitle": "Odhlásit se z tohoto zařízení?",
   "logOutNoEmailBody": "Tento prohlížeč je jediný způsob přihlášení k tomuto účtu: k opětovnému přihlášení potřebujete jiné přihlášené zařízení nebo kód od správce. V Nastavení → Účet si nejdřív můžete nastavit heslo nebo přístupový klíč.",
   "logOutNoEmailBodyApp": "Tato aplikace je jediná cesta do tohoto účtu: abyste se vrátili, potřebujete jiné přihlášené zařízení nebo kód od správce. Nejdřív si můžete nastavit heslo nebo přístupový klíč v Nastavení → Účet.",
+  "logOutNoEmailBodyService": "Tento prohlížeč je jediná cesta k tomuto účtu: k návratu je potřeba jiné přihlášené zařízení nebo kód od správce. Nejprve si můžete nastavit heslo nebo přístupový klíč v nastavení účtu, které otevřete z nabídky účtu.",
+  "logOutNoEmailBodyServiceApp": "Tato aplikace je jediná cesta k tomuto účtu: k návratu je potřeba jiné přihlášené zařízení nebo kód od správce. Nejprve si můžete nastavit heslo nebo přístupový klíč v nastavení účtu, které otevřete z nabídky účtu.",
   "logOutWayBackUnreadBody": "Server je nedostupný, takže nejde ověřit, jestli má tento účet jinou cestu dovnitř než tento prohlížeč. Pokud žádnou nemá, vrátíte se jen přes jiné přihlášené zařízení nebo s kódem od správce.",
   "logOutWayBackUnreadBodyApp": "Server je nedostupný, takže nejde ověřit, jestli má tento účet jinou cestu dovnitř než tato aplikace. Pokud žádnou nemá, vrátíte se jen přes jiné přihlášené zařízení nebo s kódem od správce.",
   "remoteSignOutUnresolved": "Na tomto zařízení jste odhlášeni, ale relace na serveru je stále otevřená. Zkuste to znovu nebo kontaktujte správce.",

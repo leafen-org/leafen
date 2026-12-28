@@ -55,11 +55,23 @@ const behindWait = 10 * time.Second
 // it ended or behindWait passed: another version is installed in the gap,
 // however much waits. What waits goes on after it, in the version installed,
 // and a person's press meanwhile is run as ever.
-func (service *Service) holdBehind(ctx context.Context, app *installed) (release func()) {
+//
+// Where that version brings steps of the app's data, what is under way has as
+// long as a run of the app may take, what people pressed too: past the steps
+// it changes nothing in the data any more (appData.inTurn), and what it did
+// already — a mail it sent — would be done again by whoever tries it again.
+func (service *Service) holdBehind(ctx context.Context, app *installed, next Manifest) (release func()) {
 	release = service.line.hold(app.manifest.ID)
-	over, stop := context.WithTimeout(ctx, behindWait)
+	wait, steps := behindWait, app.data != nil && app.data.stands.Load() < int64(len(next.Storage.Migrations))
+	if steps {
+		wait = max(wait, time.Duration(app.manifest.TimeoutSeconds)*time.Second) + time.Second
+	}
+	over, stop := context.WithTimeout(ctx, wait)
 	defer stop()
 	service.line.rests(over, app.manifest.ID)
+	if steps {
+		app.places.people.rest(over)
+	}
 	return release
 }
 

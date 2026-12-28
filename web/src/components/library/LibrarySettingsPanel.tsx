@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
@@ -71,7 +72,7 @@ export function LibrarySettingsPanel({
   }, [page]);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== "Escape") return;
+    if (!fieldEscape(event)) return;
     // A picker or menu open over it takes the Escape and closes alone.
     if (escapeLayerOver(event.currentTarget, event.nativeEvent)) { event.stopPropagation(); return; }
     event.preventDefault();

@@ -36,12 +36,10 @@ app and page plugin on the server, and its
 **Browse** — as the start screen's **Add app** — is the app market: the trusted
 catalogs' apps on the app platform, installed, updated or opened from there,
 those installed here from a file or from GitHub beside them, and an app's
-page saying what it uses and what is known of its version. Before **Add app**
-the start screen shows its administrators, faded, the app Leafen's official
-list features while it isn't installed here — never while the server's
-outside connections are off or the list couldn't be read: pressing it reviews
-and installs it, and it opens at once; **Dismiss** in its menu stops offering
-it to that administrator (`setAside` on `PATCH /account/start-screen`). The
+page saying what it uses and what is known of its version. An app that uses
+the drive (`files`, `drive`, or `drive` in its `uses`) turns the drive on as it
+is installed, where it is off, which the install's review says; where the
+server's `LEAFEN_SERVICES` keeps the drive off, the review says that instead. The
 same catalogs' page plugins, which go into pages, are browsed the same way
 with **Add plugin**, under the apps there and in an organization's settings ›
 Page plugins. Each organization that uses it gets its own plugin

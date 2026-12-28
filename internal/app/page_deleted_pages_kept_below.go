@@ -1,7 +1,9 @@
 package app
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -30,6 +32,9 @@ const deletedPagesCustodianPagesWalkedUp = 5000
 // walk up didn't mark to the walk down each line's tree.
 func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedDeletedPageLine) error {
 	if active, err := workspaceLegalHoldActive(app, workspaceID); err != nil || !active {
+		return err
+	}
+	if err := markDeletedDatabaseLinesKept(app, workspaceID, lines); err != nil {
 		return err
 	}
 	asked := []string{}
@@ -110,6 +115,35 @@ func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedD
 			held[line.PageID] = len(target.PageIDs) > 0
 		}
 		lines[index].LegalHold = held[line.PageID]
+	}
+	return nil
+}
+
+// markDeletedDatabaseLinesKept marks a template's and a database's line, judged
+// by the page holding its database, that a hold keeps by the template itself
+// or by something in it, as their deletion now is refused.
+func markDeletedDatabaseLinesKept(app core.App, workspaceID string, lines []storedDeletedPageLine) error {
+	for index, line := range lines {
+		switch {
+		case line.LegalHold:
+		case line.Kind == deletedPageKindTemplate:
+			target, err := pageTreeKeptByLegalHold(app, workspaceID, line.PageID)
+			if err != nil {
+				return err
+			}
+			lines[index].LegalHold = len(target.PageIDs) > 0
+		case line.Kind == deletedPageKindDatabase:
+			database, err := loadHeldDatabase(app, line.PageID)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if lines[index].LegalHold, err = legalHoldKeepsTrashedDatabase(app, workspaceID, database.PageID, database.Sources); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

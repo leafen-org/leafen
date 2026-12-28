@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { appEngines } from './app-repositories.mjs'
 import { relativeSlashPath } from './source-paths.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,13 +19,11 @@ const languages = ['en', 'ko']
 const catalogs = Object.fromEntries(languages.map((language) => [language,
   JSON.parse(readFileSync(join(root, 'web', 'src', 'locales', language, 'appScreens.json'), 'utf8'))]))
 
-// The office's Hangul engine keeps its package in its source folder (builtin-apps/hwp-viewer).
-const appFolders = ['catalog-apps', join('internal', 'app', 'builtinapps'), 'builtin-apps'].flatMap((parent) => {
+// The office's engines keep their packages in their source folders.
+const appFolders = [...['catalog-apps', join('internal', 'app', 'builtinapps')].flatMap((parent) => {
   const directory = join(root, parent)
-  if (!existsSync(directory)) return []
   return readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(directory, entry.name))
-    .filter((folder) => parent !== 'builtin-apps' || existsSync(join(folder, 'leafen-app.json')))
-})
+}), ...appEngines.map((folder) => join(root, folder))]
 
 const failures = []
 // A word read, by its dotted names, and what follows it: a call, an index, or

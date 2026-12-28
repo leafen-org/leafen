@@ -26,7 +26,7 @@ import idStyles from "./WorkspaceIdRow.module.css";
 import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
 import { useWorkspaceSettingsOverview } from "./useWorkspaceSettingsOverview";
 import { useSettingsUnsaved, type SettingsSaveWords } from "./settingsUnsaved";
-import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { WorkspaceDeleteRow } from "./WorkspaceDeleteRow";
 import { WorkspaceLeaveRow } from "./WorkspaceLeaveRow";
@@ -186,7 +186,7 @@ export function WorkspaceSettingsOverview({
           <div
             className={styles.iconPickerWrap}
             onKeyDown={(event) => {
-              if (event.key !== "Escape" || !iconPickerOpen) return;
+              if (!fieldEscape(event) || !iconPickerOpen) return;
               event.preventDefault();
               event.stopPropagation();
               escapeIconPicker();

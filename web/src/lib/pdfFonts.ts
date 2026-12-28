@@ -9,19 +9,24 @@ import {
   type PdfDict,
   type PdfValue,
 } from "./pdfDocument";
+import { compositeCodes, utf16, type PdfLetterReader } from "./pdfCompositeCodes";
 
 /**
  * Turns the bytes a PDF font shows into text and glyph widths: through the
  * font's ToUnicode map when it has one, else its encoding (WinAnsi, MacRoman
- * or Standard, with /Differences glyph names), and for composite fonts the
- * UCS-2 CMaps. Glyph widths come from /Widths or /W in 1/1000 of the font
- * size, so the reader can tell a gap between words from the next letter.
+ * or Standard, with /Differences glyph names), and for composite fonts what
+ * their encoding and character collection say (pdfCompositeCodes.ts). Glyph
+ * widths come from /Widths or /W in 1/1000 of the font size, so the reader
+ * can tell a gap between words from the next letter.
  */
 
-export type PdfGlyph = { text: string; width: number; space: boolean };
+/** `lost`: the font draws a letter here that nothing in the file tells. */
+export type PdfGlyph = { text: string; width: number; space: boolean; lost?: boolean };
 
 export type PdfFont = {
   decode(bytes: Uint8Array): PdfGlyph[];
+  /** Nothing in the file says which letters the font's codes are: they give no words, rather than wrong ones. */
+  unread?: boolean;
 };
 
 const MAX_CMAP_ENTRIES = 200_000;
@@ -85,12 +90,6 @@ function singleByteTable(encoding: string) {
     table[0x60] = "‘";
   }
   return table;
-}
-
-function utf16(bytes: Uint8Array) {
-  let text = "";
-  for (let index = 0; index + 1 < bytes.length; index += 2) text += String.fromCharCode((bytes[index]! << 8) | bytes[index + 1]!);
-  return text;
 }
 
 function codeKey(bytes: Uint8Array) {
@@ -168,13 +167,20 @@ function numbers(document: PdfDocument, value: PdfValue | undefined) {
   return Array.isArray(resolved) ? resolved.map((item) => document.resolve(item)) : [];
 }
 
-/** Builds the decoder for one font dictionary. */
-export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict): Promise<PdfFont> {
+/** Glyph names that only number a font's glyphs, as a font made of drawings has them. */
+const NUMBERED_GLYPH = /^[A-Za-z]{0,5}[-_.]?\d+$/;
+/** The fonts of marks, whose glyphs are numbered by name too. */
+const MARKS_FONT = /dingbat|symbol|webding|wingding/i;
+
+/** Builds the decoder for one font dictionary; `letters` gives a character collection's letters. */
+export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict, letters: PdfLetterReader): Promise<PdfFont> {
   const subtype = pdfName(document.resolve(fontDict.get("Subtype")));
   const composite = subtype === "Type0";
   let toUnicode: ToUnicode | null = null;
   const unicodeStream = document.resolve(fontDict.get("ToUnicode"));
   if (isPdfStream(unicodeStream)) toUnicode = parseToUnicode(await document.decode(unicodeStream));
+  // A map that names no letter is as good as none.
+  if (!toUnicode?.map.size) toUnicode = null;
   const encodingValue = document.resolve(fontDict.get("Encoding"));
   const encodingName = encodingValue instanceof PdfName ? encodingValue.name
     : isPdfStream(encodingValue) ? pdfName(document.resolve(encodingValue.dict.get("CMapName"))) : "";
@@ -202,21 +208,21 @@ export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict): Pro
         index += 3;
       }
     }
-    const ucs2 = /UCS2|UTF16/.test(encodingName);
-    const lengths = toUnicode?.lengths.length ? toUnicode.lengths : [2];
+    const codes = await compositeCodes(document, encodingValue, encodingName, descendant, widths.size > 0, Boolean(toUnicode), letters);
+    const lengths = toUnicode?.lengths.length ? toUnicode.lengths : null;
     return {
+      unread: !toUnicode && !codes.known,
       decode(bytes) {
         const glyphs: PdfGlyph[] = [];
         for (let index = 0; index < bytes.length;) {
-          let length = lengths.find((candidate) => toUnicode?.map.has(codeKey(bytes.subarray(index, index + candidate))))
-            ?? lengths[lengths.length - 1] ?? 2;
+          let length = lengths?.find((candidate) => toUnicode?.map.has(codeKey(bytes.subarray(index, index + candidate))))
+            ?? lengths?.at(-1) ?? codes.length(bytes[index]!);
           length = Math.max(1, Math.min(length, bytes.length - index));
           const code = bytes.subarray(index, index + length);
-          const text = toUnicode?.map.get(codeKey(code)) ?? (ucs2 ? utf16(code) : "");
-          const cid = Number.parseInt(codeKey(code).split(":")[1]!, 10);
+          const text = toUnicode?.map.get(codeKey(code)) ?? codes.text(code);
           glyphs.push({
-            text, width: widths.get(cid) ?? (typeof defaultWidth === "number" ? defaultWidth : 1000),
-            space: text === " ",
+            text, width: widths.get(codes.number(code)) ?? codes.width(code) ?? (typeof defaultWidth === "number" ? defaultWidth : 1000),
+            space: text === " ", lost: codes.lost(code),
           });
           index += length;
         }
@@ -231,11 +237,15 @@ export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict): Pro
   const standardFont = subtype === "Type1"
     && /^(?:Courier|Helvetica|Times)/.test(pdfName(document.resolve(fontDict.get("BaseFont"))));
   const table = singleByteTable(baseName || (standardFont && !encodingValue ? "StandardEncoding" : "WinAnsiEncoding"));
+  const named: string[] = [];
   if (encodingValue instanceof Map) {
     let code = 0;
     for (const entry of numbers(document, encodingValue.get("Differences"))) {
       if (typeof entry === "number") code = entry;
-      else if (entry instanceof PdfName && code >= 0 && code < 256) table[code++] = glyphNameText(entry.name);
+      else if (entry instanceof PdfName && code >= 0 && code < 256) {
+        table[code++] = glyphNameText(entry.name);
+        if (entry.name !== ".notdef" && entry.name !== "space") named.push(entry.name);
+      }
     }
   }
   const firstChar = document.resolve(fontDict.get("FirstChar"));
@@ -246,6 +256,8 @@ export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict): Pro
   const unitsPerEm = subtype === "Type3" && typeof matrix[0] === "number" ? matrix[0] * 1000 : 1;
   const fallbackWidth = /Courier/.test(pdfName(document.resolve(fontDict.get("BaseFont")))) ? 600 : 500;
   return {
+    unread: !toUnicode && named.length > 0 && !MARKS_FONT.test(pdfName(document.resolve(fontDict.get("BaseFont"))))
+      && named.every((name) => NUMBERED_GLYPH.test(name) && !glyphNameText(name)),
     decode(bytes) {
       return Array.from(bytes, (code) => {
         const mapped = toUnicode?.map.get(`1:${code}`);

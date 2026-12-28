@@ -241,7 +241,8 @@
       "tsName": "SuggestionResolveInput",
       "fields": [
         { "goName": "RequestID", "jsonName": "requestId", "goType": "string", "tsType": "string" },
-        { "goName": "Decision", "jsonName": "decision", "goType": "string", "tsType": "\"accept\" | \"reject\"" },
+        { "goName": "Decision", "jsonName": "decision", "goType": "string", "tsType": "\"accept\" | \"reject\" | \"undo\"" },
+        { "goName": "Undoes", "jsonName": "undoes", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ExpectedRevision", "jsonName": "expectedRevision", "goType": "int", "tsType": "number" }
       ]
     },
@@ -336,6 +337,7 @@
         { "goName": "TitleSpans", "jsonName": "titleSpans", "goType": "[]graphTextSpan", "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]", "optional": true },
         { "goName": "Preview", "jsonName": "preview", "goType": "string", "tsType": "string" },
         { "goName": "PreviewSpans", "jsonName": "previewSpans", "goType": "json.RawMessage", "tsType": "unknown", "optional": true },
+        { "goName": "Said", "jsonName": "said", "goType": "*noticeSaid", "tsType": "NoticeSaid", "optional": true },
         { "goName": "Target", "jsonName": "target", "goType": "string", "tsType": "string" },
         { "goName": "OccurredAt", "jsonName": "occurredAt", "goType": "string", "tsType": "string" },
         { "goName": "ReadAt", "jsonName": "readAt", "goType": "string", "tsType": "string", "optional": true },
@@ -354,6 +356,28 @@
         { "goName": "ItemIconType", "jsonName": "itemIconType", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Changes", "jsonName": "changes", "goType": "[]notificationPropertyChange", "tsType": "NotificationPropertyChange[]", "optional": true },
         { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "noticeSaid",
+      "tsName": "NoticeSaid",
+      "fields": [
+        { "goName": "Title", "jsonName": "title", "goType": "*saidWords", "tsType": "SaidWords", "optional": true, "description": "What Leafen's own notice says, for its screen to say in its language; title and preview say the same in the account's." },
+        { "goName": "Line", "jsonName": "line", "goType": "*saidWords", "tsType": "SaidWords", "optional": true },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "string", "optional": true, "description": "The tool a move is from, where the words name Notion." }
+      ]
+    },
+    {
+      "goName": "saidWords",
+      "tsName": "SaidWords",
+      "fields": [
+        { "goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string", "optional": true, "description": "A line of the catalog, what stands in it in of; without one, a name as it is (text), a count or a day." },
+        { "goName": "Of", "jsonName": "of", "goType": "map[string]saidWords", "tsType": "Record<string, SaidWords>", "optional": true },
+        { "goName": "Text", "jsonName": "text", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Count", "jsonName": "count", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "Day", "jsonName": "day", "goType": "int64", "tsType": "number", "optional": true },
+        { "goName": "Zone", "jsonName": "zone", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Timed", "jsonName": "timed", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

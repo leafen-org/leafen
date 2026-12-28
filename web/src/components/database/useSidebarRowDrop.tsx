@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { holderStyle, indicatorStyle } from "@/components/editor/editorDropTarget";
+import { FixedMark } from "@/components/editor/FixedMark";
 import editorStyles from "@/components/editor/editorStyles.generated.module.css";
 import { useProductPagesNow } from "@/components/product/productPagesStore";
 import { treePageDragId } from "@/components/sidebar/pageTreeModel";
@@ -76,8 +77,8 @@ export function useSidebarRowDrop(snapshot: DatabaseViewSnapshot, operations: Da
   }, [view]);
 
   const line = !shown ? null : shown.line.mode === "inside"
-    ? <div aria-hidden="true" data-sidebar-row-drop="into" style={holderStyle(shown.line.rect)} />
-    : <div aria-hidden="true" data-sidebar-row-drop={shown.line.mode} className={editorStyles.editorFileDropIndicator}
+    ? <FixedMark data-sidebar-row-drop="into" style={holderStyle(shown.line.rect)} />
+    : <FixedMark data-sidebar-row-drop={shown.line.mode} className={editorStyles.editorFileDropIndicator}
       style={indicatorStyle({ id: shown.rowId ?? "", mode: shown.line.mode, rect: shown.line.rect })} />;
   return { ref: setView, line };
 }

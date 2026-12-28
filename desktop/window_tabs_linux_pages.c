@@ -3,7 +3,7 @@
 #include <string.h>
 #include "window_tabs_linux.h"
 
-extern int leafenTabGoes(char *tab, char *address, int link, int newTab, int redirected);
+extern int leafenTabGoes(char *tab, char *address, int link, int newTab, int redirected, int script);
 extern int leafenTabAsksWindow(char *tab, char *address, int pressed);
 extern void leafenTabHeard(char *tab, char *text);
 extern void leafenViewCame(char *name, char *address);
@@ -38,7 +38,8 @@ static GtkWidget *leafenTabNewWindow(WebKitWebView *opener, WebKitNavigationActi
 // refused has been asked of its server once by then.
 static bool leafenTabRefuses(LeafenTab *tab, WebKitPolicyDecision *decision) {
 	const char *address = leafenAnswersTo(decision);
-	if (!address || leafenTabGoes(tab->id, (char *)address, 0, 0, tab->redirected)) return false;
+	int script = address && g_strcmp0(address, tab->script) == 0;
+	if (!address || leafenTabGoes(tab->id, (char *)address, 0, 0, tab->redirected, script)) return false;
 	tab->refused = true;
 	webkit_policy_decision_ignore(decision);
 	return true;
@@ -59,10 +60,15 @@ static gboolean leafenTabDecides(WebKitWebView *view, WebKitPolicyDecision *deci
 		webkit_policy_decision_ignore(decision);
 		return TRUE;
 	}
+	// Neither a link nor a form, back, forward or anew: where a script goes, or a frame begins.
+	if (webkit_navigation_action_get_navigation_type(action) == WEBKIT_NAVIGATION_TYPE_OTHER) {
+		g_free(tab->script);
+		tab->script = g_strdup(address);
+	} else g_clear_pointer(&tab->script, g_free);
 	bool newTab = webkit_navigation_action_get_navigation_type(action) == WEBKIT_NAVIGATION_TYPE_LINK_CLICKED &&
 		(webkit_navigation_action_get_mouse_button(action) == GDK_BUTTON_MIDDLE ||
 		(webkit_navigation_action_get_modifiers(action) & GDK_CONTROL_MASK));
-	if (!newTab || leafenTabGoes(tab->id, (char *)address, 1, 1, 0)) return FALSE;
+	if (!newTab || leafenTabGoes(tab->id, (char *)address, 1, 1, 0, 0)) return FALSE;
 	webkit_policy_decision_ignore(decision);
 	return TRUE;
 }

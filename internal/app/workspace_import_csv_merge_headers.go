@@ -52,12 +52,22 @@ func workspaceCSVMergeColumnsByHeader(
 	}
 	used := map[string]bool{}
 	columns := make([]string, width)
-	for index, header := range headers {
-		name := strings.ToLower(strings.TrimSpace(comparedText(header)))
-		for _, property := range properties {
-			if !used[property.ID] && strings.ToLower(strings.TrimSpace(comparedText(property.Name))) == name {
-				columns[index], used[property.ID] = property.ID, true
-				break
+	// A column goes to the property of its very words first, "Note " beside a
+	// "Note" being another's name, then to one whose name reads the same. A
+	// blank header names none, a title with no name neither.
+	for _, matches := range []func(index int, name string) bool{
+		func(index int, name string) bool {
+			return name != "" && index < len(records[0]) && comparedText(records[0][index]) == comparedText(name)
+		},
+		func(index int, name string) bool {
+			return strings.ToLower(strings.TrimSpace(comparedText(name))) == strings.ToLower(strings.TrimSpace(comparedText(headers[index])))
+		},
+	} {
+		for index := range headers {
+			for _, property := range properties {
+				if columns[index] == "" && !used[property.ID] && matches(index, property.Name) {
+					columns[index], used[property.ID] = property.ID, true
+				}
 			}
 		}
 	}

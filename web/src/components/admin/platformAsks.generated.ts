@@ -9,19 +9,24 @@ export type PlatformAskedKind =
   | "units"
   | "tables"
   | "events"
+  | "follows"
   | "driveFiles"
   | "driveMakes"
   | "sharedDrives"
   | "noOutside"
   | "webrtc"
   | "web"
+  | "webHttp"
+  | "hooks"
   | "mail"
   | "outsidePages"
   | "privateNetwork"
   | "relay"
+  | "addresses"
   | "sockets"
   | "direct"
   | "logins"
+  | "carriedLogins"
   | "accounts"
   | "credentials"
   | "webhooks"
@@ -71,19 +76,24 @@ export const askedHeads: Record<PlatformAskedKind, PlatformAskedHead> = {
   units: "data",
   tables: "data",
   events: "data",
+  follows: "data",
   driveFiles: "data",
   driveMakes: "data",
   sharedDrives: "data",
   noOutside: "out",
   webrtc: "out",
   web: "out",
+  webHttp: "out",
+  hooks: "out",
   mail: "out",
   outsidePages: "out",
   privateNetwork: "out",
   relay: "out",
+  addresses: "out",
   sockets: "out",
   direct: "out",
   logins: "out",
+  carriedLogins: "out",
   accounts: "out",
   credentials: "out",
   webhooks: "out",
@@ -137,6 +147,7 @@ export type AppChange =
   | "app_guests"
   | "app_link"
   | "app_setting"
+  | "app_certificate"
   | "app_secret"
   | "app_account"
   | "app_login"
@@ -144,8 +155,13 @@ export type AppChange =
   | "app_login_return"
   | "app_credentials"
   | "app_credentials_taken_back"
+  | "app_hook_address"
+  | "app_hook_addresses_removed"
+  | "app_hook_administrators"
+  | "app_logins_again"
   | "app_endpoint"
   | "app_schedule"
+  | "app_endpoint_short"
   | "app_endpoint_limits"
   | "app_guest_link_revoked"
   | "app_ask_declined"
@@ -188,8 +204,10 @@ export type AppPart =
   | "network.oauth"
   | "network.direct"
   | "network.web"
+  | "network.webHttp"
   | "network.outside"
   | "network.mail"
+  | "network.hooks"
   | "webhooks"
   | "endpoints"
   | "credentials"

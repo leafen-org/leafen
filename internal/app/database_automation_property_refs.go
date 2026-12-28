@@ -24,7 +24,7 @@ import (
 
 // databaseAutomationPropertyRefusal is why an automation of the database
 // names a property the database doesn't have, or nil.
-func databaseAutomationPropertyRefusal(app core.App, databaseID string, normalized normalizedDatabaseAutomationDefinition) error {
+func databaseAutomationPropertyRefusal(app core.App, readerID, databaseID string, normalized normalizedDatabaseAutomationDefinition) error {
 	live := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[property]].[[id]] FROM {{leafen_database_properties}} AS [[property]]
@@ -32,6 +32,12 @@ func databaseAutomationPropertyRefusal(app core.App, databaseID string, normaliz
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_property_trash}} AS [[trash]] WHERE [[trash]].[[property_id]] = [[property]].[[id]])
 		ORDER BY [[property]].[[position]], [[property]].[[id]]
 	`).Bind(dbx.Params{"source": databaseID}).Column(&live); err != nil {
+		return err
+	}
+	// A property closed to whoever saves it is one the database doesn't have,
+	// and none it is told of (database_automation_closed_values.go).
+	live, err := shownPropertyIDs(app, readerID, databaseID, live)
+	if err != nil {
 		return err
 	}
 	has := make(map[string]bool, len(live))

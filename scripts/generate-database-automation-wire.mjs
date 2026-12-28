@@ -92,6 +92,7 @@ const (
 \terrorCodeDatabaseAutomationDatabaseBusy = ${JSON.stringify(contract.errors.databaseBusy)}
 \terrorCodeDatabaseAutomationUnavailable = ${JSON.stringify(contract.errors.unavailable)}
 \terrorCodeDatabaseAutomationEmailOff = ${JSON.stringify(contract.errors.emailOff)}
+\terrorCodeDatabaseAutomationPropertyHidden = ${JSON.stringify(contract.errors.propertyHidden)}
 
 \tdatabaseAutomationScopeDatabase = "database"
 \tdatabaseAutomationScopeView = "view"
@@ -137,6 +138,8 @@ type databaseAutomationTriggerCondition struct {
 \tPropertyID string \`json:"propertyId,omitempty"\`
 \tOperator string \`json:"operator,omitempty"\`
 \tValue json.RawMessage \`json:"value,omitempty"\`
+	// Closed: it waits on a property closed to its reader.
+	Closed bool \`json:"closed,omitzero"\`
 }
 type databaseAutomationTrigger struct {
 \tType string \`json:"type"\`
@@ -222,7 +225,7 @@ export const databaseAutomationPausedReasons = ${JSON.stringify(contract.pausedR
 export const databaseAutomationDeliveryChannels = ${JSON.stringify(contract.deliveryChannels)} as const;
 export const databaseAutomationDeliveryStatuses = ${JSON.stringify(contract.deliveryStatuses)} as const;
 export type DatabaseAutomationScope = { type: typeof databaseAutomationScopeTypes[number]; viewId?: string };
-export type DatabaseAutomationEventTrigger = { type: 'events'; mode: 'any' | 'all'; conditions: Array<{ type: typeof databaseAutomationTriggerConditionTypes[number]; propertyId?: string; operator?: typeof databaseAutomationTriggerConditionOperators[number]; value?: unknown }> };
+export type DatabaseAutomationEventTrigger = { type: 'events'; mode: 'any' | 'all'; conditions: Array<{ type: typeof databaseAutomationTriggerConditionTypes[number]; propertyId?: string; operator?: typeof databaseAutomationTriggerConditionOperators[number]; value?: unknown; closed?: true }> };
 export type DatabaseAutomationScheduleTrigger = { type: 'schedule'; frequency: typeof databaseAutomationScheduleFrequencies[number]; interval: number; time: string; timeZone: string; startsOn: string; endsOn?: string; endsAfter?: number; weekdays?: number[]; monthDay?: number; monthWeek?: number };
 export type DatabaseAutomationTrigger = DatabaseAutomationEventTrigger | DatabaseAutomationScheduleTrigger;
 export type DatabaseAutomationDefinitionWire = {

@@ -58,6 +58,10 @@
   border-bottom: 0;
   background: none;
 }
+/* Nor the faint name an empty heading, quote, list item or toggle has for its readers: a slide leaves it blank, as paper does. */
+.presentation .slide :global([data-empty="true"][data-placeholder])::before {
+  content: none;
+}
 
 .titleSlide {
   display: flex;

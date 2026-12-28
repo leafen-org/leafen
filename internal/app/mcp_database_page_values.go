@@ -37,11 +37,7 @@ func mcpDatabasePageProperties(
 	sent mcpSentReferences,
 	said *mcpMarkdownSaid,
 ) (map[string]json.RawMessage, error) {
-	container := authorization.Container
-	schema, err := loadStoredNotionDatabaseRowPageProperties(app, databaseRowPageAuthority{
-		OwnerID: container.OwnerID, WorkspaceID: container.WorkspaceID,
-		ContainerPageID: container.PageID, DataSourceID: container.DataSource,
-	})
+	schema, err := notionRowPropertiesWritten(app, authorization)
 	if err != nil {
 		return nil, err
 	}

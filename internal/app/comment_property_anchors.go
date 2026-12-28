@@ -34,7 +34,8 @@ func commentPropertyAnchor(body string) (string, bool) {
 
 // validateCommentPropertyAnchor lets a thread start on a property only on a
 // database page, not on a block or in reply, and only on a property the
-// row's database has and hasn't put in the trash.
+// row's database has and hasn't put in the trash, whose value they see
+// (comment_closed_values.go).
 func validateCommentPropertyAnchor(
 	app core.App, authorization commentAuthorization, input commentCreateInput,
 ) error {
@@ -57,7 +58,14 @@ func validateCommentPropertyAnchor(
 	`).Bind(dbx.Params{"propertyId": propertyID, "rowId": authorization.Target.ID}).Row(&count); err != nil {
 		return err
 	}
-	if count != 1 {
+	shown := false
+	if count == 1 {
+		var err error
+		if shown, err = databaseValueShown(app, authorization.Page.Workspace.PrincipalID, authorization.Target.ID, propertyID); err != nil {
+			return err
+		}
+	}
+	if !shown {
 		return commentInvalid("body.propertyId names no property of the row's data source")
 	}
 	return nil

@@ -64,12 +64,17 @@ const (
 		` [[items]].[[data_source_id]], 'containerId', NULLIF([[items]].[[container_id]], ''),` +
 		` 'type', [[items]].[[type]], 'name', [[items]].[[name]], 'position',` +
 		` [[items]].[[position]], 'config', json([[items]].[[config]]))`
-	workspaceExportPropertyItemSQL = `json_object('id', [[items]].[[id]], 'pageId', [[items]].[[page_id]], 'dataSourceId',` +
-		` [[items]].[[data_source_id]], 'type', [[items]].[[type]], 'name', [[items]].[[name]],` +
-		` 'position', [[items]].[[position]], 'config', json([[items]].[[config]]), 'deletedAt',` +
-		` (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', [[deleted_at]] / 1000.0, 'unixepoch')` +
-		` FROM {{leafen_database_property_trash}} WHERE [[property_id]]=[[items]].[[id]] AND [[deleting]]=0))`
 )
+
+// workspaceExportPropertyItemSQL is a property as an export carries it, from
+// a workspace or a page alike. One whose making was undone says so, as
+// Deleted properties doesn't list it (database_property_undone.go).
+var workspaceExportPropertyItemSQL = `json_patch(json_object('id', [[items]].[[id]], 'pageId', [[items]].[[page_id]], 'dataSourceId',` +
+	` [[items]].[[data_source_id]], 'type', [[items]].[[type]], 'name', [[items]].[[name]],` +
+	` 'position', [[items]].[[position]], 'config', json([[items]].[[config]]), 'deletedAt',` +
+	` (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', [[deleted_at]] / 1000.0, 'unixepoch')` +
+	` FROM {{leafen_database_property_trash}} WHERE [[property_id]]=[[items]].[[id]] AND [[deleting]]=0)),` +
+	` CASE WHEN ` + databasePropertyUndoneSQL("[[items]].[[id]]") + ` THEN '{"undone":true}' ELSE '{}' END)`
 
 // workspaceExportRowItemSQL is a database page as an export carries it, from
 // a workspace or a page alike: its row, its page's icon and style — cover,

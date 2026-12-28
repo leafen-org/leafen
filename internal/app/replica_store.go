@@ -50,6 +50,13 @@ func newReplicaStore(databases []*litestream.DB, logger *slog.Logger) *litestrea
 	return store
 }
 
+// replicaDiskFree is the room Litestream has where it puts a file's changes
+// together: after a full disk it tries again once there is enough.
+func replicaDiskFree(folder string) (uint64, bool) {
+	free, _, known := dataDiskSpace(folder)
+	return free, known
+}
+
 // readingReplica is the replica of the file name that a server reads — a
 // restore putting the file together (replica_restore.go assemble), a
 // standby following it. It reads through a database it never opens, which

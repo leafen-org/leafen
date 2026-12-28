@@ -102,6 +102,8 @@
       "hint": "Kowa a cikin wurin aiki zai iya amfani da emojin da kuka ƙara",
       "upload": "Loda hoto",
       "name": "Sunan emoji",
+      "nameForm": "Ba a iya amfani da manyan haruffa da alamomi ba, sai - da _.",
+      "nameTaken": "Wani emoji ya riga ya yi amfani da wannan sunan.",
       "namePlaceholder": "ganye-ƙarami-mai-murna",
       "cancel": "Soke",
       "save": "Ajiye",

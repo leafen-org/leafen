@@ -2,7 +2,9 @@
 // the tray's menu, the tab strip, the window's buttons, a page's right-press
 // menu, the open panel and its update and start-up messages — from each
 // language's catalog (web/src/locales/<language>/desktopShell.json) into the
-// one file the app carries (desktop/shell_words.generated.json), so the app
+// one file the app carries (desktop/shell_words.generated.json), with the
+// words an agent's request to connect is asked in, which the pages have too
+// (authGate.json's localAgent, "agent." here), so the app
 // speaks every language the window does. A language without the catalog yet,
 // or a word it lacks, is said in English there (desktop/shell_words.go). The
 // phone apps' builds read the same file for the words the phone itself shows
@@ -34,6 +36,8 @@ for (const language of readdirSync(locales, { withFileTypes: true }).filter((ent
   const file = resolve(locales, language, 'desktopShell.json')
   if (!existsSync(file)) continue
   const words = flatten(JSON.parse(readFileSync(file, 'utf8')), '', {})
+  const pages = resolve(locales, language, 'authGate.json')
+  flatten((existsSync(pages) && JSON.parse(readFileSync(pages, 'utf8')).localAgent) || {}, 'agent', words)
   catalogs[language] = Object.fromEntries(Object.keys(words).sort().map((key) => [key, words[key]]))
 }
 if (!catalogs.en) {

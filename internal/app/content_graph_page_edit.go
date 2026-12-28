@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 
-	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -25,15 +24,19 @@ func noteGraphPageEdited(
 ) error {
 	edited := receipt.Counts.Blocks > 0 || receipt.TextUpdate != ""
 	if !edited && graphChangeIsSomeones(actorID, hooks) && graphChangeShapesDatabase(receipt.Counts, operations, rows) {
-		kind := ""
-		if err := app.DB().NewQuery("SELECT [[kind]] FROM {{leafen_pages}} WHERE [[id]] = {:pageId}").
-			WithContext(ctx).Bind(dbx.Params{"pageId": pageID}).Row(&kind); err != nil {
+		var err error
+		if edited, err = pageIsDatabase(ctx, app, pageID); err != nil {
 			return err
 		}
-		edited = kind == pageKindDatabase
 	}
 	if !edited {
 		return nil
+	}
+	// A template's body is its database's (database_template_edits.go).
+	if !hooks.KeepsEditTime && graphChangeIsSomeones(actorID, hooks) {
+		if err := noteTemplateBodyEdited(ctx, app, pageID, actorID); err != nil {
+			return err
+		}
 	}
 	// A block the Notion-compatible API takes out of a page, or brings back
 	// from the trash, is no edit of it (KeepsEditTime), as Notion's API: its

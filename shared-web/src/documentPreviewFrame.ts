@@ -5,6 +5,8 @@
 // someone else uploaded may do is held there, and scrolls, and asks for a
 // password, by itself. A Hangul file has no such preview: its reading is the
 // office's alone (officeReading.ts).
+import { frameLinks } from "./frameLinks";
+import { LEADS_OUT } from "./linkOut";
 import { officeReadingWords } from "./officeReadingWords";
 
 const PREVIEW_PATH = "/api/leafen/v1/document-preview/index.html";
@@ -20,7 +22,8 @@ export type ShutWords = { sealedTitle: string; sealedBody: string; sealedWrong: 
  * Draws a file into `place`, which the frame fills, and answers what takes it
  * away. `onDone` hears how it went: "shown"; "shut", kept shut in a way that
  * isn't known here; or "failed". Escape pressed in the frame, whose keys the
- * screen around it doesn't hear, is `onEscape`'s.
+ * screen around it doesn't hear, is `onEscape`'s. The file's links are followed
+ * here (frameLinks.ts).
  */
 export function drawInPreviewFrame(place: HTMLElement, file: { kind: FramedKind; name: string; bytes: Uint8Array }, how: {
   title: string; language: string; dark: boolean; words: ShutWords; /** How wide a page stands where the frame has the room. */ width: number;
@@ -35,19 +38,22 @@ export function drawInPreviewFrame(place: HTMLElement, file: { kind: FramedKind;
   const words = officeReadingWords(how.language);
   // The bytes are handed over, not copied: the frame keeps the one copy.
   const data = file.bytes.byteOffset === 0 && file.bytes.byteLength === file.bytes.buffer.byteLength ? file.bytes.buffer : file.bytes.slice().buffer;
+  const links = frameLinks(() => frame, how.language);
   const hear = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow) return;
     const said = typeof event.data?.type === "string" ? (event.data.type as string) : "";
+    if (said && links.hear(event.data)) return;
     if (said === `${SAID}:ready`) {
       void words.then((own) => frame.contentWindow?.postMessage({ type: SAID, ext: file.kind, data, name: file.name, language: how.language,
-        theme: how.dark ? "dark" : "light", width: how.width, words: { ...own, ...how.words } }, "*", [data as ArrayBuffer]));
+        theme: how.dark ? "dark" : "light", width: how.width, links: LEADS_OUT, words: { ...own, ...how.words } }, "*", [data as ArrayBuffer]));
     } else if (said === `${SAID}:shown` || said === `${SAID}:shut` || said === `${SAID}:failed`) how.onDone(said.slice(SAID.length + 1) as "shown" | "shut" | "failed");
-    else if (said === `${SAID}:escape`) how.onEscape();
+    else if (said === `${SAID}:escape` && !links.escape()) how.onEscape();
   };
   window.addEventListener("message", hear);
   place.replaceChildren(frame);
   return () => {
     window.removeEventListener("message", hear);
+    links.stop();
     frame.remove();
   };
 }

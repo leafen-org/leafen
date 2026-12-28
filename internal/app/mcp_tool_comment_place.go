@@ -28,14 +28,14 @@ func mcpCommentReadAuthorizer(authority mcpAuthority, target nativeCommentTarget
 // names is in, on the target; false for one not there.
 func mcpCommentReplyRoot(app core.App, authority mcpAuthority, target nativeCommentTarget, id string) (commentRecord, bool, error) {
 	root, found := commentRecord{}, false
-	err := readCommentTargetSnapshot(app, target, mcpCommentReadAuthorizer(authority, target), func(txApp core.App, workspaceID string) error {
+	err := readCommentTargetSnapshot(app, target, mcpCommentReadAuthorizer(authority, target), func(txApp core.App, in commentTargetReading) error {
 		seen := map[string]bool{}
 		for at := id; ; {
 			if seen[at] {
 				return errMCPToolFailed
 			}
 			seen[at] = true
-			records, err := readCommentTargetWindow(txApp, workspaceID, target, `AND [[id]]={:commentId}`, dbx.Params{"commentId": at}, 1)
+			records, err := readCommentTargetWindow(txApp, in, target, `AND [[id]]={:commentId}`, dbx.Params{"commentId": at}, 1)
 			if err != nil {
 				return err
 			}

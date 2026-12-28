@@ -26,6 +26,7 @@
   "phone": {
     "previousDay": "Gaan na vorige dag",
     "nextDay": "Gaan na volgende dag",
+    "noItems": "Geen items nie",
     "newItem": "Nuwe item"
   }
 }

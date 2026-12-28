@@ -1,0 +1,18 @@
+{
+  "title": "Koppelen aan deze server?",
+  "body": "Deze server kan dan het account gebruiken waarbij je zojuist bent ingelogd.",
+  "help": "Koppel alleen als je deze login op die server bent gestart, in de Leafen-app op deze computer. Zo niet, kies dan Annuleren. Leafen vraagt op deze computer niet nog eens naar deze server.",
+  "connect": "Koppelen",
+  "cancel": "Annuleren",
+  "doneTitle": "Je kunt teruggaan naar Leafen",
+  "doneBody": "{account} gekoppeld aan {app}.",
+  "doneUnnamed": "Je account gekoppeld aan {app}.",
+  "doneServer": "Server: {server}",
+  "heldTitle": "Ga terug naar Leafen om een account te kiezen",
+  "heldBody": "Je bent ingelogd als {account}, maar {app} is aan een ander account gekoppeld. Kies in Leafen welk account wordt gebruikt.",
+  "heldUnnamed": "Je bent ingelogd bij een ander account dan het account waaraan {app} is gekoppeld. Kies in Leafen welk account wordt gebruikt.",
+  "failedTitle": "Niet gekoppeld",
+  "failedBody": "Ga terug naar Leafen om te zien waarom.",
+  "canceledTitle": "Geannuleerd",
+  "canceledBody": "Er is niets nieuws gekoppeld. Je kunt deze pagina sluiten."
+}

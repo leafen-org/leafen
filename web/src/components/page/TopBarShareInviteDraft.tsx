@@ -4,7 +4,7 @@ import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
 import { accessRequestErrorCodes } from "@/accessRequestWire.generated";
 import { confirmAction } from "@/components/ConfirmActionDialog";
-import { usePrincipalSearch, withPrincipalsFound } from "@/components/people/usePrincipalSearch";
+import { principalKey, usePrincipalSearch, withPrincipalsFound } from "@/components/people/usePrincipalSearch";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import type { useOptionalProductToast } from "@/lib/productToast";
 import { accessRequestMessage } from "@/lib/accessRequestMessage";
@@ -15,8 +15,8 @@ import type { Session } from "@/types";
 import { inviteStartRole, sharePermissionLabel } from "./TopBarSharePermissionPicker";
 import type { ShareAlreadyShared } from "./TopBarShareInviteField";
 import {
-  finishInviteDraft, INVITE_DOMAINS, inviteAddressOptions, isInviteAddress, matchingPrincipalOptions, principalForInvite,
-  principalForTypedAddress, shareDoneNotice, shareIsYou, type SelectedPrincipal, type ShareMutationOutcome,
+  finishInviteDraft, INVITE_DOMAINS, inviteAddressOptions, isInviteAddress, matchingPrincipalOptions, principalAtAddress, principalForInvite,
+  principalForTypedAddress, shareDoneNotice, shareIsYou, sharesByPerson, type SelectedPrincipal, type ShareMutationOutcome,
 } from "./topBarShareModel";
 import { readShareLinkedClosed, shareLinkedPagesToRead } from "@/lib/shareLinkedClosed";
 import { ShareLinkedClosedDialog, useShareLinkedClosedState } from "./ShareLinkedClosedDialog";
@@ -65,10 +65,24 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   const [guestRequest, setGuestRequest] = useState(false);
   const focusField = () => setFocusRequest(value => value + 1);
   const [linked, setLinked] = useShareLinkedClosedState();
-  // Those to invite past the ones the window read, looked for by what is typed.
-  const past = usePrincipalSearch({ typed: draft, partial: Boolean(state?.principalOptionsNextCursor),
+  // Those to invite past the ones the window read — the rest of the workspace's, and the server's people the
+  // person finds, who are never suggested —, looked for by what is typed.
+  const past = usePrincipalSearch({ typed: draft, partial: true,
     find: (words, signal) => publicMutationService.principalsNamed(session, subject, words, signal) });
   const offered = withPrincipalsFound(state?.principalOptions ?? [], past.people);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => lookup.current?.abort(), []);
+  // Who is found at an address is asked once while the window stands: a chip asked as it is made has its answer when
+  // it is shared with. A look that failed is asked again.
+  const looks = useRef(new Map<string, ReturnType<typeof publicMutationService.principalsNamed>>());
+  const atAddress = (address: string) => principalAtAddress(address, offered, words => {
+    const key = `${subject} ${words}`, asked = looks.current.get(key);
+    if (asked) return asked;
+    const look = publicMutationService.principalsNamed(session, subject, words, (lookup.current ??= new AbortController()).signal);
+    looks.current.set(key, look);
+    look.catch(() => looks.current.delete(key));
+    return look;
+  });
   // What the last share said, followed a while as the window reads the page's sharing again: the server tries
   // an invitation's mail at once, and a try that failed after the share's answer says so in place of "보냄",
   // as the invitee's row does (2026-12-09: the toast said it went over a row saying it hadn't).
@@ -111,9 +125,20 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     // Words that are no address go nowhere: the button does nothing for them.
     if (!parts.every(isInviteAddress)) return;
     // The person sharing, chosen on a phone, has the page already: inviting them alone just closes the screen.
-    // A known person's address is that person (principalForTypedAddress).
-    const principals = [...chips, ...parts.map(part => principalForTypedAddress(part, offered))]
-      .filter(principal => principal.principalId && !(principal.principalType === "user" && principal.principalId === session.user.id));
+    // A known person's address is that person (principalAtAddress), once whoever it is typed for.
+    const principals: SelectedPrincipal[] = [];
+    if (parts.length || chips.some(chip => chip.principalType === "email")) setBusy(true);
+    try {
+      const chosen = [...chips, ...parts.map(part => principalForInvite(part, null))];
+      for (const principal of await Promise.all(chosen.map(one => one.principalType === "email" ? atAddress(one.principalId) : one))) {
+        if (principal.principalId && !(principal.principalType === "user" && principal.principalId === session.user.id)
+          && !principals.some(other => principalKey(other) === principalKey(principal))) principals.push(principal);
+      }
+    } finally {
+      setBusy(false);
+    }
+    // The window went meanwhile.
+    if (lookup.current?.signal.aborted) return;
     if (!principals.length) { if (chips.length) { setChips([]); setMessage(""); setOpened(false); } return; }
     const shared: SelectedPrincipal[] = [], asked: SelectedPrincipal[] = [];
     for (const principal of principals) {
@@ -179,11 +204,23 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   function changeDraft(next: string, composing: boolean) {
     const { typing, addresses, invalid, finished } = finishInviteDraft(next);
     if (composing || !finished) { setDraft(next); return; }
-    setChips(current => [...current, ...addresses.map(address => principalForTypedAddress(address, offered))
-      .filter(principal => !current.some(chip => chip.principalType === principal.principalType && chip.principalId === principal.principalId))]);
+    const added = addresses.map(address => principalForTypedAddress(address, offered));
+    setChips(current => [...current, ...added.filter(principal => !current.some(chip => principalKey(chip) === principalKey(principal)))]);
+    void settle(added);
     setInvalidInvites(current => [...current, ...invalid]);
     setDraft(typing);
     setOpened(true);
+  }
+
+  // A chip of an address someone here is found at becomes that person's.
+  async function settle(added: readonly SelectedPrincipal[]) {
+    await Promise.all(added.map(async chip => {
+      if (chip.principalType !== "email") return;
+      const person = await atAddress(chip.principalId);
+      if (person.principalType !== "user" || lookup.current?.signal.aborted) return;
+      setChips(current => current.some(other => principalKey(other) === principalKey(person))
+        ? current.filter(other => other !== chip) : current.map(other => other === chip ? person : other));
+    }));
   }
 
   function toggleChip(option: PublicMutationPrincipalOption) {
@@ -194,9 +231,10 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
       setOpened(true);
       return;
     }
+    const picked: SelectedPrincipal = { label: option.label, principalType: option.principalType, principalId: option.principalId, guest: option.guest, restricted: option.restricted };
     setChips(current => current.some(chip => `${chip.principalType}:${chip.principalId}` === key)
-      ? current.filter(chip => `${chip.principalType}:${chip.principalId}` !== key)
-      : [...current, { label: option.label, principalType: option.principalType, principalId: option.principalId, guest: option.guest, restricted: option.restricted }]);
+      ? current.filter(chip => `${chip.principalType}:${chip.principalId}` !== key) : [...current, picked]);
+    void settle([picked]);
     setDraft("");
   }
 
@@ -246,7 +284,7 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
   const alreadyShared: ShareAlreadyShared[] = !query || !state ? [] : [
     ...(holderId ? [{ key: `owner:${holderId}`, label: state.accessOwner.label, email: state.accessOwner.email,
       roleLabel: t("topBar:fullAccess"), isYou: state.accessOwner.isCurrent, userId: holderId }] : []),
-    ...state.permissions.filter(permission => !holderId
+    ...sharesByPerson(state.permissions).filter(permission => !holderId
       || (permission.principalUserId || (permission.principalType === "user" ? permission.principalId : "")) !== holderId).map(permission => ({
       key: permission.id, label: permission.principalLabel, email: permission.principalEmail,
       roleLabel: sharePermissionLabel(permission.role, t),
@@ -257,8 +295,9 @@ export function useShareInviteDraft({ session, pageId, subject, pageTop, initial
     })),
   ].filter(row => `${row.label} ${row.email}`.toLocaleLowerCase().includes(query));
   // Words that match no one, and no one here already, offer addresses, unless addresses can't be invited at all —
-  // once the server has looked past those read (usePrincipalSearch).
-  const addressOptions = past.waiting || suggestions.length || alreadyShared.length || state?.guestsAllowed === false || state?.externalEmailAllowed === false
+  // once the server has looked past those read (usePrincipalSearch). A whole address is offered at once, Enter right
+  // after it choosing it; whoever is found at it takes its row, or its chip (settle).
+  const addressOptions = past.waiting && !isInviteAddress(draft.trim()) || suggestions.length || alreadyShared.length || state?.guestsAllowed === false || state?.externalEmailAllowed === false
     ? [] : inviteAddressOptions(draft, phone ? [] : INVITE_DOMAINS);
 
   return {

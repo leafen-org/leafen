@@ -38,7 +38,8 @@ func databasePropertyTextAlike(from, to string) bool {
 // and a URL, an email or a phone converts cells: text that mentions
 // something — found among the property's mentioning cells alone
 // (databaseRowMentionCellsIndex), however many cells the database holds —,
-// or a URL made of such text while that is kept.
+// or a URL made of such text while that is kept, or of dates or people, which
+// left it empty and text mentions.
 func databasePropertyTextMentionsConverted(app core.App, owner, pageID, propertyID, from, to string) (bool, error) {
 	found := false
 	query, params := "", dbx.Params{"owner": owner, "pageId": pageID, "propertyId": propertyID, "text": graphValueTypeRichText,
@@ -50,13 +51,14 @@ func databasePropertyTextMentionsConverted(app core.App, owner, pageID, property
 			AND ` + databasePropertyTextMentionedCell + `)`
 	case from != graphValueTypeRichText && to == graphValueTypeRichText:
 		query = `SELECT EXISTS (SELECT 1 FROM {{leafen_database_property_conversions}} WHERE [[page_id]]={:pageId}
-			AND [[property_id]]={:propertyId} AND [[from_type]]={:text} AND [[to_type]] IN (SELECT [[value]] FROM json_each({:linked}))
+			AND [[property_id]]={:propertyId} AND [[from_type]] IN ({:text},{:date},{:person})
+			AND [[to_type]] IN (SELECT [[value]] FROM json_each({:linked}))
 			AND [[status]] IN ('completed', 'restored') AND [[expires_at]]>{:now})`
 		linked, err := json.Marshal(databasePropertyLinkedTextTypes)
 		if err != nil {
 			return false, err
 		}
-		params["linked"] = string(linked)
+		params["linked"], params["date"], params["person"] = string(linked), graphValueTypeDate, graphValueTypePerson
 	default:
 		return false, nil
 	}

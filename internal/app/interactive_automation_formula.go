@@ -24,6 +24,8 @@ type interactiveAutomationFormulas struct {
 	authorization pageAuthorization
 	source        interactiveAutomationSource
 	now           time.Time
+	// sight is which values the run reads (interactive_automation_closed_values.go).
+	sight *interactiveAutomationSight
 
 	loaded   bool
 	err      error
@@ -40,7 +42,8 @@ type interactiveAutomationFormulas struct {
 func newInteractiveAutomationFormulas(
 	app core.App, authorization pageAuthorization, source interactiveAutomationSource, now time.Time,
 ) *interactiveAutomationFormulas {
-	return &interactiveAutomationFormulas{app: app, authorization: authorization, source: source, now: now}
+	return &interactiveAutomationFormulas{app: app, authorization: authorization, source: source, now: now,
+		sight: newInteractiveAutomationSight(app, authorization, source)}
 }
 
 // clock is the run's clock: the person's whose authority it runs on
@@ -140,7 +143,7 @@ func (formulas *interactiveAutomationFormulas) load() error {
 	formulas.row = row
 	formulas.resolver = &databaseComputedResolver{
 		context: context, rows: dependencies, computed: map[string]map[string]databaseComputedValue{},
-		visiting: map[string]bool{}, cyclic: map[string]bool{}, now: formulas.now,
+		visiting: map[string]bool{}, cyclic: map[string]bool{}, now: formulas.now, sight: formulas.sight,
 	}
 	return nil
 }
@@ -192,6 +195,9 @@ func (formulas *interactiveAutomationFormulas) evaluateValue(
 	}
 	environment.related = formulas.addedPageField(environment.related, scope[interactiveAutomationFormulaExecutionActorName])
 	result, err := evaluateDatabaseFormulaInScope(expression, environment, scope)
+	if formulas.sight.refused != nil {
+		return nil, formulas.sight.refused
+	}
 	if err != nil {
 		return nil, automationFormulaRefused(err)
 	}

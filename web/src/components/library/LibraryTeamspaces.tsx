@@ -177,7 +177,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
       {canAddTeamspacePage(teamspace) ? (
         <div className={styles.row} role="row" data-library-teamspace-add={teamspace.id}>
           <span className={`${styles.nameColumn} ${teamspaceStyles.add}`} role="cell">
-            <button type="button" className={panelStyles.addInside}
+            <button type="button" className={panelStyles.addInside} data-types-next=""
               onClick={() => openAddPageWindow({ place: { kind: "teamspace", teamspaceId: teamspace.id }, mode: "page" })}>
               <Plus size="small" aria-hidden="true" /><span>{t("library:addTeamspacePage")}</span>
             </button>

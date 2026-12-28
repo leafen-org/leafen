@@ -134,7 +134,7 @@ export function NativeCardDatabaseViewMount({
   // behind the press (useDeferredPlacing: in pieces a newer press drops; a
   // row made, moved or gone is placed at once), as a table's.
   // The related databases its filters and sorts read through are placed with the rows (they change with each edit too).
-  const placing = useDeferredPlacing(sourceRows, view, relationValueContext);
+  const placing = useDeferredPlacing(sourceRows, view, properties, relationValueContext);
   const { placedRows, fadedRowIds } = useMemo(() => {
     if (placing.view.type === "chart" || placing.view.type === "dashboard") return { placedRows: placing.rows, fadedRowIds: undefined };
     const scope = placing.view.type === "list" && subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
@@ -271,7 +271,8 @@ export function NativeCardDatabaseViewMount({
   };
   // Moved in a list or gallery, several chosen together, as a table's rows move (moveShownRows): a step of ⌘Z either way, with another group's value (`values`, by row) in it.
   const moveRows = (rowIds: readonly string[], targetId: string, side: "before" | "after", context: { signal: AbortSignal }, values?: Readonly<Record<string, Readonly<Record<string, unknown>>>>) => tableAdapter
-    ? moveShownRows(tableAdapter, view, allRows, rowIds, { id: targetId, side }, () => !context.signal.aborted && !lifecycle.signal.aborted, movedRowsValues(properties, values)) : Promise.resolve();
+    ? moveShownRows(tableAdapter, view, allRows, rowIds, targetId ? { id: targetId, side } : null,
+      () => !context.signal.aborted && !lifecycle.signal.aborted, movedRowsValues(properties, values)) : Promise.resolve();
   const seedRecord = (seeds: { title?: string; properties: Record<string, unknown> }) => {
     const titleProperty = properties.find(({ type }) => type === "title");
     return {

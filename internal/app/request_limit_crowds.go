@@ -39,7 +39,7 @@ const requestLimitFrames = 24_000
 // over a 429 for a module).
 func requestBuildFile(request *http.Request) bool {
 	path := request.URL.Path
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if name, under := strings.CutPrefix(path, service.BuildFiles); under && service.BuildFiles != "" {
 			return strings.HasPrefix(name, "assets/") || name == "app-files.json" || name == "sw.js"
 		}
@@ -66,7 +66,7 @@ var pagePluginGuest = func(*http.Request) string { return "" }
 
 // requestLimitGuest names the guest a request comes from, "" for none.
 func requestLimitGuest(request *http.Request) string {
-	for _, service := range services {
+	for _, service := range servicesOn() {
 		if service.Guest != nil && strings.HasPrefix(request.URL.Path, service.Prefix) {
 			return service.Guest(request)
 		}

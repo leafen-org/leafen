@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"time"
 )
 
 // What the menu bar's notices go by (notices_watch_desktop.go), kept beside
@@ -46,8 +47,9 @@ type noticeSignIns struct {
 	// reading are those being read now, and failed those whose last read
 	// failed: the app's pages hear of it as it succeeds (signInsReadEvent).
 	reading, failed map[string]bool
-	// changed wakes the menu bar to ask at once.
+	// changed wakes the menu bar to ask at once; soon does so in a moment.
 	changed chan struct{}
+	soon    *time.Timer
 }
 
 var menuBarSignIns = &noticeSignIns{
@@ -102,6 +104,20 @@ func (signIns *noticeSignIns) save() {
 	if os.WriteFile(path+".tmp", data, 0o600) == nil {
 		_ = os.Rename(path+".tmp", path)
 	}
+}
+
+// tabReadWait is how long after a tab says that something was read or came the
+// menu bar asks: the page tells the server at the same time.
+const tabReadWait = 700 * time.Millisecond
+
+// askSoon has the menu bar ask in a moment, once for changes that come together.
+func (signIns *noticeSignIns) askSoon() {
+	signIns.mu.Lock()
+	defer signIns.mu.Unlock()
+	if signIns.soon != nil {
+		signIns.soon.Stop()
+	}
+	signIns.soon = time.AfterFunc(tabReadWait, signIns.poke)
 }
 
 func (signIns *noticeSignIns) poke() {

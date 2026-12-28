@@ -1,6 +1,7 @@
 {
   "addFileOrImage": "Thêm tệp hoặc hình ảnh",
   "buttonExecutionFailed": "Không thể chạy nút",
+  "buttonExecutionPropertyClosed": "Nút này dùng một thuộc tính mà bạn không thể xem hoặc thay đổi, nên nút đã không chạy. Hãy nhờ người có toàn quyền truy cập cơ sở dữ liệu cấp cho bạn quyền truy cập thuộc tính đó.",
   "buttonExecutionRefused": "Thuộc tính nút này có một hành động không thể chạy. Hãy kiểm tra trong Chỉnh sửa thuộc tính.",
   "buttonExecutionTargetMissing": "Cơ sở dữ liệu hoặc trang mà hành động của thuộc tính nút này trỏ đến không có ở đây. Hãy chọn lại trong Chỉnh sửa thuộc tính.",
   "calendarWeekdays": {

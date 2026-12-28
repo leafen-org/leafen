@@ -14,5 +14,5 @@ export function formQuestionRenamed(properties: readonly GraphProperty[], proper
   const name = title.trim();
   const taken = properties.some((other) => other.id !== property.id && other.dataSourceId === property.dataSourceId
     && other.name.trim() === name);
-  return distinctGraphPropertyNames(properties, [{ ...property, name: taken ? `${name} (1)` : title }])[0];
+  return distinctGraphPropertyNames(properties, [{ ...property, name: taken ? `${name} (1)` : name }])[0];
 }

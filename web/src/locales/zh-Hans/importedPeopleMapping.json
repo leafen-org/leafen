@@ -11,7 +11,7 @@
   "usage": "{{valuesText}} · {{mentionsText}}",
   "usageValues_other": "{{count}} 个值",
   "usageMentions_other": "{{count}} 次提及",
-  "usageRecords": "出现在其创建的页面、评论或表情回应上",
+  "usageRecords": "创建过页面、评论或表情回应",
   "place": "在“{{title}}”中",
   "apply": "应用映射",
   "applying": "正在应用…",

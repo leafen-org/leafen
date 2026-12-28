@@ -59,17 +59,18 @@ import { TableLoadMoreRow } from "./TableLoadMoreRow";
 import { useListGroupLoads } from "./ListGroupLoads";
 import { dateTimeValue, endMoment, moment, shownDay } from "./timelineDateValues";
 import { useUndatedTimelineDrag } from "./useUndatedTimelineDrag";
-import { listenTimelineBarDrag } from "./timelineBarDrag";
+import { barPress, listenTimelineBarDrag, type BarPointer, type BarPress } from "./timelineBarDrag";
 import { projectTimelineLanes, timelineGroupLines } from "./timelineLaneProjection";
 import { useTimelineLaneHeights } from "./useTimelineLaneHeights";
 import { useTimelineFirstLanes } from "./useTimelineFirstLanes";
 import { timelineSteppedMiddle, timelineTableCover } from "./timelineShownEdge";
 import { timelineGroupAddKind, useTimelineGroupActions } from "./useTimelineGroupActions";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
-import { timelinePresentationView, timelineRowLanes, timelineShownRowIds } from "./timelineViewValues";
+import { placeInGroup } from "./viewGroupLines";
+import { timelinePresentationView, timelineRowLanes, timelineShownRowIds, timelineZoneLanes } from "./timelineViewValues";
 import { carriedAlongValues, useTimelineRowReorder } from "./useTimelineRowReorder";
 import { useTimelineRowsMade } from "./useTimelineRowsMade";
-import { timelineTableCells } from "./useTimelineTableRange";
+import { useTimelineTableCells } from "./useTimelineTableRange";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 import { useRowDisplayTitle } from "./untitledRowName";
@@ -166,8 +167,8 @@ export interface TimelineViewOperations extends ViewRowsWrite<TimelineViewOperat
   openGroupSettings?(trigger: HTMLElement): void;
   /** "더 불러오기" and its "⋯", where the timeline shows its first rows. */
   loadMoreRows?(): void; setRowLoadLimit?(limit: number): void;
-  /** Moves rows beside another among the rows as shown (`shownIds`), with the values they take there by row; without it its rows stay where they are. */
-  moveRows?(rowIds: readonly string[], target: { id: string; side: "before" | "after" }, shownIds: readonly string[],
+  /** Moves rows beside another among the rows as shown (`shownIds`), or in their group with none to go beside (null, placeInGroup), with the values they take there by row; without it its rows stay where they are. */
+  moveRows?(rowIds: readonly string[], target: { id: string; side: "before" | "after" } | null, shownIds: readonly string[],
     context: TimelineViewOperationContext, values?: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
     withDates?: boolean): Promise<void>;
 }
@@ -184,6 +185,8 @@ type Drag = {
   rowId: string;
   /** The other chosen bars a stretched one carries (timelineStretchAlong). */
   along: readonly StretchedAlong[];
+  /** Its lanes, and where they stood as it was pressed (timelineBarDrag.ts). */
+  press: BarPress | null;
 };
 type StretchedAlong = { row: Page; start: Date; end: Date; first?: number; last?: number };
 
@@ -267,7 +270,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   // Its rows its filters keep, in its sorts' order; with sub-items, those around them its sub-item option
   // shows, faded. An edit that arrives places the rows it changed alone (viewRowProjection.ts);
   // a value picked shows at once (each row's page read as it is now, after the order), the order worked out behind the press (useDeferredPlacing), reading through relations as its bars do.
-  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.propertyValueContext);
+  const placing = useDeferredPlacing(snapshot.rows, snapshot.view, snapshot.properties, snapshot.propertyValueContext);
   const { rows: placed, faded } = useMemo(() => {
     const subitems = placing.rows.some((row) => !!row.subitemParentId) ? { faded: NO_FADED } : undefined;
     return { rows: projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
@@ -365,7 +368,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     showTable: tableShown, collapsed: collapsedGroups, adds: creates, subitemAddsAfter,
     newGroup: Boolean(timelineGroupAddKind(groupProperty, snapshot.view.config, viewWritable, Boolean(operations.commitProperty))), groupCut: rowWindow?.perGroup ? groupLoads.cut : undefined,
   }), [subitemAddsAfter, collapsedGroups, creates, groupLoads.cut, rowWindow?.perGroup, datedItems, awayItems, groupProperty,
-    groupingPages, hierarchy.items, operations.commitProperty, projected.undated, propertyValueContext.propsByDatabaseId,
+    groupingPages, hierarchy.items, operations.commitProperty, placing.names, projected.undated, propertyValueContext.propsByDatabaseId,
     snapshot.currentUserId, snapshot.properties, snapshot.rows, snapshot.view.config, tableShown, viewWritable]);
   const items = lanes.bars;
   // Its bars are chosen as a board's cards are (cardSelection.tsx), a drag from the canvas's empty room choosing those it touches; a chosen bar's row beside it in the table
@@ -383,11 +386,15 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   // Its rows move by their table's ⠿ or their bars carried up and down, the one dropped chosen, into another group taking its value (useTimelineRowReorder).
   const rowReorder = useTimelineRowReorder({ viewId: snapshot.view.id, rootRef: timelineRef,
     rows: rowLines,
-    enabled: viewWritable && Boolean(operations.moveRows), chosen: () => selection.value.chosen,
+    enabled: viewWritable && Boolean(operations.moveRows), chosen: () => selection.value.chosen, zones: useMemo(() => timelineZoneLanes(lanes), [lanes]),
+    groupTakes: ({ rowIds, to, groupOf }) => Boolean(groupMoveValues(groupProperty, rowIds, to, groupOf, snapshot.view.config, snapshot.rows)),
     move: (rowIds, target, group, groupOf, withDates,
       landed) => { chooseDragged.current(landed ?? rowIds);
         const values = groupMoveValues(groupProperty, rowIds, group, groupOf, snapshot.view.config, snapshot.rows);
-      void runOperation(`row:order:${rowIds[0]}`, (context) => operations.moveRows!(rowIds, target, timelineShownRowIds(rowLines), context, values, withDates), undefined, true); } });
+        // Let go on a collapsed group they go before its first row, which draws no lane.
+        const into = target.id ? undefined : lanes.groups.find(({ key }) => key === group)?.rowIds.flatMap((id) => pagesById[id]?.subitemParentId ? [] : [{ id }]);
+        const place = placeInGroup(into, rowIds, target.id, target.side), shown = target.id ? timelineShownRowIds(rowLines) : [...new Set(lanes.groups.flatMap((lane) => lane.rowIds))];
+      void runOperation(`row:order:${rowIds[0]}`, (context) => operations.moveRows!(rowIds, place, shown, context, values, withDates), undefined, true); } });
   const drawn = useTimelineFirstLanes(timelineRef, lanes.laneCount, laneHeights, items, lanes.table);
   const undated = lanes.undated;
   const undatedDrag = useUndatedTimelineDrag(undated.map(item => item.row), readOnly || datesFixed, (row, column) => {
@@ -504,9 +511,10 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const alongShown = (active: Drag, target: { first: number; last: number }) => new Map(active.along.flatMap((bar) => bar.first === undefined || bar.last === undefined ? []
     : [[bar.row.id, timelineAlongColumns({ first: bar.first, last: bar.last }, active.mode, target, range.hourly)] as const]));
   const shiftedValues = (item: TimelineRenderedRow, delta: number) => datedValues(item, timelineColumn(item.start, anchor, columnStep) + delta, timelineColumn(item.end, anchor, columnStep) + delta, "move");
-  // An undated row's line beside the table gives it the dates of the bar shown where pressed (TimelineUndatedLanes).
+  // An undated row's line, beside the table or in its group, gives it the dates of the bar shown where pressed (TimelineUndatedLanes).
   const undatedIds = new Set(lanes.undated.map((item) => item.row.id)), linkedIds = new Set(lanes.subitemLinks.map((link) => link.row.id));
-  const undatedLanes = tableShown && !readOnly && !datesFixed && startProperty ? lanes.table.filter((lane) => undatedIds.has(lane.row.id) && !linkedIds.has(lane.row.id) && !lane.row.isLocked) : [];
+  const undatedLanes = !readOnly && !datesFixed && startProperty ? (tableShown ? lanes.table : lanes.undatedLanes)
+    .filter((lane) => undatedIds.has(lane.row.id) && !linkedIds.has(lane.row.id) && !lane.row.isLocked) : [];
   const dateRow = (row: Page, first: number,
     columns: number) => {
       if (dateFrame) void runOperation(`row:date:${row.id}`,
@@ -527,7 +535,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     const along: StretchedAlong[] = mode === "move" ? [] : timelineStretchedAlong<StretchedAlong>([...items, ...lanes.away], selection.value.chosenRows, item.row.id);
     const next = { mode, rowId: item.row.id, lane: item.lane, pointerStartX: event.clientX,
       pointerSign: inlineSign(event.currentTarget), baseStartOffset, baseEndOffset,
-      durationDays: Math.max(range.hourly ? -1 : 0, baseEndOffset - baseStartOffset), along };
+      durationDays: Math.max(range.hourly ? -1 : 0, baseEndOffset - baseStartOffset), along, press: barPress(event.currentTarget, event) };
     setInteraction(next); if (mode === "move") rowReorder.barBegin(item.row.id, event, item.lane); else if (!selection.value.chosenRows.has(item.row.id)) chooseDragged.current([item.row.id]);
     setPreview({ rowId: next.rowId, lane: next.lane, first: Math.max(0, next.baseStartOffset),
       last: Math.min(range.rangeDays - 1, next.baseEndOffset), mode,
@@ -544,9 +552,9 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       return { ...next, deltaDays };
     };
     // Carried up or down too, its row and the chosen rows it carries land where the line shows; their days move as far as its own, written only where they moved (useTimelineRowReorder).
-    const onPointerMove = (event: PointerEvent) => { move(event.clientX); if (rowReorder.barFollow(event)) suppressOpenRef.current = true; };
-    const onPointerUp = (event: PointerEvent) => {
-      const next = move(event.clientX);
+    const onPointerMove = (at: BarPointer) => { move(at.onLanes.clientX); if (rowReorder.barFollow(at)) suppressOpenRef.current = true; };
+    const onPointerUp = (at: BarPointer) => {
+      const next = move(at.onLanes.clientX);
       const item = items.find((candidate) => candidate.row.id === active.rowId);
       if (item && suppressOpenRef.current) {
         // Stretched, it and the chosen bars it carries take its pressed side's new edge (timelineStretchAlong), it where the pointer took it: past its other end, stopped there as a range of the two alike.
@@ -569,7 +577,8 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       window.setTimeout(() => { suppressOpenRef.current = false; }, 0);
     };
     // Escape or the browser taking the press gives it up: its bars back, nothing written (timelineBarDrag.ts).
-    return listenTimelineBarDrag({ moved: onPointerMove, released: onPointerUp, suppressOpen: suppressOpenRef, givenUp: () => { rowReorder.barEnd(false); setInteraction(null); setPreview(null); } });
+    return listenTimelineBarDrag({ press: active.press, axes: active.mode === "move" ? ["x", "y"] : ["x"],
+      moved: onPointerMove, released: onPointerUp, suppressOpen: suppressOpenRef, givenUp: () => { rowReorder.barEnd(false); setInteraction(null); setPreview(null); } });
   }, [anchor, columnStep, columnsPerDay, dateOf, endProperty, interaction, items, operations, range.dayWidth, range.hourly, range.rangeDays, readOnly, startProperty]);
 
   const rowProps = { childCountByParent, expandedRows, flattenedSubtasks: subtask?.displayMode === "flattened",
@@ -599,7 +608,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const { createAt, createSubitem, addBeside, pasteRows,
     leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, offersNewRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
     anchor, columnStep, columnsPerDay, hourly: range.hourly, newRowMade, setNewRowId, setNewTableRowId, groups: lanes.groups, table: lanes.table, lines: rowLines, choose: selection.choose });
-  const tableCells = timelineTableCells({ snapshot, readOnly, operations, run: runOperation, makeRows: pasteRows }); // Its table's range's writes (useTimelineTableRange).
+  const tableCells = useTimelineTableCells({ snapshot, readOnly, operations, run: runOperation, makeRows: pasteRows }); // Its table's range's writes (useTimelineTableRange).
   const commitNewTitle = (row: Page, title: string, byKey = false) => {
     if (title !== row.title && !readOnly && !row.isLocked && titleProperty)
       void runOperation(`row:title:${row.id}`, context => operations.moveOrResizeRow(row.id, { [titleProperty.id]: title }, context), undefined, true);
@@ -652,13 +661,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     onPointerDownCapture={viewerMoves} onWheelCapture={viewerMoves} onKeyDownCapture={viewerMoves}
     style={tableShown ? { "--timeline-table-width": `${tableWidth}px` } as CSSProperties : undefined}>
     <div className={styles.timelineToolbar}>
-      <div className={styles.timelineHeading} data-sticky-head="">
+      <div className={styles.timelineHeading} data-sticky-head="over">
         {settingsReadOnly || structureLocked ? null : <button type="button" className={styles.timelineTableToggle} aria-label={t(showTable ? "timelineView:toolbar.hideTable" : "timelineView:toolbar.showTable")}
           aria-pressed={showTable} onClick={() => updateView({ ...view.config, timelineShowTable: !showTable }, "view:table")}>
           {showTable ? <DoubleChevronLeft size="small" aria-hidden="true" /> : <DoubleChevronRight size="small" aria-hidden="true" />}</button>}
         <div className={styles.timelineTitle}>{rangeLabel}</div>
       </div>
-      <div className={styles.timelineControls} data-sticky-head="">
+      <div className={styles.timelineControls} data-sticky-head="over">
         <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={undated.map(item => item.row)} readOnly={readOnly || datesFixed} reader={readOnly} timeline
           onOpen={openRow} rowRef={undatedDrag.rowRef} onAssignToday={row => { if (!row.isLocked && startProperty && !datesFixed) void runOperation(`row:date:${row.id}`,
             context => operations.moveOrResizeRow(row.id, { [startProperty.id]: dateKey(new Date()) }, context), undefined, true); }} /></DatabaseViewControls>

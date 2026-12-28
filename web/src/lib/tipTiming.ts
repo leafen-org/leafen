@@ -27,15 +27,17 @@ const TIP_WAIT_PLACES: ReadonlyArray<readonly [string, TipWait]> = [
 ];
 
 /**
- * Whether a mouse coming onto a control may bring its tip: not on a touch
+ * Whether a mouse coming onto a control may bring its tip or card: not while
+ * a button of it is down — a block, a row or words dragged over a mention
+ * brought its page's card over the place to drop them —, and not on a touch
  * screen, where a tap sends the mouse's enter after its press and the tip
  * then stayed over what the tap opened (a view tab's over its menu on an
  * iPad, a property's name over its sheet on a phone). A touch screen has no
  * pointer to rest, and no tip. A button's own
  * tip tells a finger from the pointer's kind itself (IconTipButton).
  */
-export function mouseBringsTips() {
-  return !touchScreen();
+export function mouseBringsTips(event: { buttons: number }) {
+  return !event.buttons && !touchScreen();
 }
 
 /** How long a handle's tip stays once the pointer has left the handle. */

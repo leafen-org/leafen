@@ -57,6 +57,8 @@ type childLoop struct {
 	callID int64
 	// calling ends with the call it is on: a module that rests wakes for it (rest).
 	calling context.Context
+	// began is when that call did.
+	began time.Time
 	// longer has the call it is on last longer (longer.go).
 	longer func(lasts time.Duration)
 	// blocks is the memory of the call it is on (blocks.go).
@@ -227,7 +229,7 @@ func (worker *childLoop) call(frame message) ([]byte, error) {
 	defer cancel()
 	began, over := time.Now(), time.AfterFunc(timeout, cancel)
 	defer over.Stop()
-	worker.calling, worker.blocks = ctx, runBlocks{}
+	worker.calling, worker.began, worker.blocks = ctx, began, runBlocks{}
 	worker.longer = func(lasts time.Duration) {
 		if lasts = min(lasts, longest); lasts > timeout && over.Stop() {
 			timeout = lasts
@@ -313,7 +315,8 @@ func (worker *childLoop) hostFunctions(names []string) []extism.HostFunction {
 // askParent is the parent's answer to a host call, or its refusal.
 func (worker *childLoop) askParent(name string, payload []byte) ([]byte, string, error) {
 	worker.hostID++
-	if err := worker.say(message{Op: "host", ID: worker.callID, HostID: worker.hostID, Name: name, Payload: payload}); err != nil {
+	if err := worker.say(message{Op: "host", ID: worker.callID, HostID: worker.hostID, Name: name, Payload: payload,
+		RanMs: time.Since(worker.began).Milliseconds()}); err != nil {
 		return nil, "", err
 	}
 	reply, err := readFrame(worker.in)

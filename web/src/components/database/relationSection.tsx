@@ -2,7 +2,7 @@ import { createContext, type MutableRefObject, type ReactNode, type RefObject, u
 import { useTranslation } from "react-i18next";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { ArrowUpRightIcon, FileText, Plus, Search } from "@/icons/leafen";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 
 /** Whether a relation is drawn as a page section: its pages one to a line,
  * then "↗ 기존 항목 연결" and "+ 새 페이지 추가하기". */
@@ -57,7 +57,7 @@ export function RelationSectionFoot({ triggerRef, open, onLink, onCreate, name, 
         <input autoFocus placeholder={t("newPageTitle")} aria-label={t("newPageTitle")}
           onKeyDown={(event) => {
             if (fieldEnter(event)) { event.preventDefault(); leave(event.currentTarget.value, false); }
-            if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); leave(event.currentTarget.value, false); }
+            if (fieldEscape(event)) { event.preventDefault(); event.stopPropagation(); leave(event.currentTarget.value, false); }
           }}
           onBlur={(event) => leave(event.currentTarget.value, true)} />
       </span>

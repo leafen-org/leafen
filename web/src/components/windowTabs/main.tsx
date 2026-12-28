@@ -5,6 +5,7 @@ import { initReactI18next } from "react-i18next";
 import { currentLanguagePreference, documentDirectionForLanguage, resolvedLanguageForPreference } from "@/i18n/languages";
 import { appWindowAccount } from "@/lib/appWindowAccount";
 import { followContrastChanges, applyContrast, getContrastPref } from "@/lib/contrast";
+import { keepPlaceInUse } from "@/lib/placeInUse";
 import { activeProfileId } from "@/lib/profileRegistry";
 import { applyTheme, followThemeChanges, getThemePref } from "@/lib/theme";
 import { windowRow } from "@/lib/windowTabs/row";
@@ -72,6 +73,17 @@ async function start(root: HTMLElement) {
   const [said] = await Promise.all([windowSide.start(), speak()]);
   window.addEventListener("storage", () => void speak());
   const row = windowRow(windowSide, said, { isService: (address) => isServicePlace(new URL(address).pathname), active: () => activeProfileId(), appOf, isEntrance, shownAtHome });
+  // Where the person is, for the command search's window (lib/placeInUse.ts): kept as a tab is shown, as its page goes to
+  // another account or workspace, and as the server the window is on changes, which its storage tells. Kept as it changes
+  // alone: a page on its way to another account has said so ahead of the row (lib/windowTab.ts goesToPlace).
+  let kept = "";
+  const keepPlace = () => {
+    const place = row.inUse(), now = JSON.stringify(place);
+    if (now !== kept && place.user) keepPlaceInUse(place);
+    kept = now;
+  };
+  row.follow(keepPlace);
+  window.addEventListener("storage", keepPlace);
   createRoot(root).render(<StrictMode><WindowTabs row={row} start={said} side={windowSide} /></StrictMode>);
 }
 

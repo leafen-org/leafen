@@ -73,15 +73,17 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `0.10.4-dev`), which does none of these by itself:
+(version `1.0.0-dev`), which does none of these by itself:
 
 ```sh
+sh scripts/apps.sh
 docker build -t leafen:local .
 ./scripts/run-self-hosted.sh --image leafen:local
 ```
 
-Building needs Docker with 4 GiB of memory or more (the server's main package
-compiles in one go, near 3 GB). Colima starts with 2 GiB: `colima start
+The first line, once after cloning, fetches the messenger, the drive and the
+office, which are repositories of their own. Building needs Docker with 4 GiB
+of memory or more (the server's main package compiles in one go, near 3 GB). Colima starts with 2 GiB: `colima start
 --memory 4`; Docker Desktop: Settings › Resources › Memory.
 
 The launcher computes a finite default of `max(2 GiB, 50% of nominal host
@@ -132,13 +134,14 @@ docker compose up -d
   failed update says which release to go back to and how
   ([Upgrades](#upgrades)).
 - `LEAFEN_SERVICES` names the services that run beside the pages
-  ([Services](#services)); empty, every one runs.
+  ([Services](#services)); empty, its administrators turn each on and off.
 - Write these in a `.env` file beside `compose.yaml`, one `NAME=value` a
   line: Compose reads it each time, run with `sudo` too. A variable set in
   the shell isn't enough there — `sudo` drops it, and
   `LEAFEN_IMAGE=… sudo docker compose up -d` recreates the container on the
   image it had.
-- To build the image from the source instead:
+- To build the image from the source instead, in a clone where
+  `sh scripts/apps.sh` was run once:
   `docker compose -f compose.yaml -f compose.source.yaml up -d --build`.
 - To update, back up ([Backup](#backup)), then run `docker compose pull`
   (or write the release's tag in `.env`:
@@ -162,7 +165,8 @@ docker compose up -d
 ## Without Docker
 
 The server alone (`go build -o dist/leafen ./cmd/leafen`), or the desktop app
-built as the root README says, serves without a window. On a Linux server
+built as the [development guide](development.md#desktop-packages) says, serves
+without a window. On a Linux server
 without a screen, the server alone is how Leafen runs outside Docker, used in
 a browser:
 
@@ -421,6 +425,26 @@ email domain), to which workspace, from whom and when — and each device signed
 in to it with its last use and address. Logging one out ends it at once: that
 device is back at the login screen, and the audit log keeps it.
 
+The drive, the messenger's invite window and the apps tell the organization's
+people from guests, people from outside, by how an account came to be: one an
+administrator makes, one whose person signed up where anyone may, and one the
+company's login makes are the organization's, and stay so when a page is shared
+with them. One an invitation to a page makes is a guest, until its person is
+made a member of a workspace. For someone from outside, share the page itself
+or a guest invite link instead of making them an account here. An account made
+by a Leafen from before it kept this stays as it was after the update. Where a
+page shared with one is all that makes it a guest, the administrators get one
+notice in their inbox, and Server admin → Users lists it under
+**Accounts to confirm as in your organization**: first those the server has on
+record that the organization let in, then, folded, those its records don't
+settle, who may well be from outside or have left a workspace. What opens to someone added is said there before
+you add them, and each choice is in the audit log. An agent reads and answers
+the same with `GET` and `POST /admin/accounts/belongings`, asking the
+administrator first, and on the server's command line
+`leafen account belongings` lists them and
+`leafen account belongings --email <email> --as company` (or `outside`, or
+`undecided` to take it back) answers.
+
 An administrator never sets or sees anyone else's password. **Create
 account** in Server admin → Users takes an email and a name, and
 gives a link for that person alone: opening it logs them in and asks for a
@@ -543,11 +567,14 @@ The owner also transfers a messenger workspace whose primary owner has left or
 can't log in, which nobody in the workspace can do: Server admin → Apps →
 **Workspace owners** on the messenger's row, then the workspace, one of its
 active full members, and a confirmation that it's you. The list shows names and
-roles, and nothing of what is in the workspace. The new primary owner can export
+roles — for members of the same name, also the day each joined and their name in
+full — and nothing of what is in the workspace. The new primary owner can export
 the workspace's direct messages and private channels, so you can't choose
 yourself while it has another active full member; when it has none, you can.
 The former primary owner, the new one and the workspace's admins hear of it in a
-message from Leafen, and both the workspace's audit log and the server's keep it. The API
+message from Leafen, and both the workspace's audit log and the server's keep it.
+The workspace's says too how many active full members it had then, and whose
+accounts were disabled on the server. The API
 does the same with `GET /admin/services/messenger/workspaces`, its
 `/<id>/heirs` and `PUT /<id>/owner` (`newOwnerId`), for the server's owner alone;
 an agent's request always asks the owner first.
@@ -574,21 +601,35 @@ administrator log.
 
 ## Services
 
-Beside the pages, a server runs the messenger, the drive and the office, each
-on for everyone until an administrator turns it off: with **Turn off on this
-server…** in the menu of its icon on the start screen (the mouse's right
-button, or a finger held on it), or with **Turn off** at the end of its line
-in **Manage apps** (the start screen's button, also **Server admin** →
-**Apps**). The pages are always on. A service turned off leaves everyone's
-start screen, the administrators' too, and waits under **Turned off** at the
-end of **Manage apps**, where **Turn on** brings it back, to the place it had
-on each person's start screen. The office keeps its files in the drive, so
-turning the drive off turns the office off with it, and the office turns on
-again only while the drive is on. Turning one off asks first, saying from how
-many people it goes and what is kept, and the server then restarts by itself,
-as after a restore, with the page opening again once it is back. The desktop
-app's own server changes as the app restarts its server: **Restart now** under
-the lines, or quitting the app and opening it again.
+Beside the pages, which are always on, every Leafen has the messenger, the
+drive and the office. A new server starts with the pages alone: the other
+three stand on its administrators' start screen as pale icons with their names,
+which nobody else sees. Pressing one says what it is, and **Turn on** there
+turns it on for everyone on the server. A server that was running before this
+keeps what it had on, through every update, restore and move: only a data
+folder made new starts so.
+
+A service comes on while the server goes on serving: nothing restarts, and
+nobody's page, live editing or upload is cut off. Its data file is made — or,
+one that was on before, copied aside and brought up to this version — and the
+service is there for everyone once all of it is ready. Where that can't be
+done, a disk without room or data a newer Leafen updated, it stays off as it
+was and the window says why. The office keeps its files in the drive, so the
+drive comes on with it; and installing an app that uses the drive turns the
+drive on too, which the app's install window says before you install it.
+
+Turn one off with **Turn off on this server…** in the menu of its icon on the
+start screen (the mouse's right button, or a finger held on it), or with
+**Turn off** at the end of its line in **Manage apps** (the start screen's
+button, also **Server admin** → **Apps**). It leaves everyone's start screen,
+the administrators' too, and waits under **Turned off** at the end of **Manage
+apps**, where **Turn on** brings it back at once, to the place it had on each
+person's start screen. Turning the drive off turns the office off with it.
+Turning one off asks first, saying from how many people it goes and what is
+kept, and the server then restarts by itself, as after a restore, with the page
+opening again once it is back. The desktop app's own server turns one off as
+the app restarts its server: **Restart now** under the lines, or quitting the
+app and opening it again.
 
 A service that is off is as on a server without it:
 
@@ -610,10 +651,22 @@ A service that is off is as on a server without it:
 Its data stays as it is: its file and its files' bytes stay in the data
 folder and go in every backup, restore, replica and move, and turning it on
 again brings back everything it kept. What happens to accounts meanwhile — a
-new name or address, an account deleted — the service is told in order the
-next time it runs. Server admin → Restore and move lists only the services
-that are on for a restore of one service's data alone; a whole-server restore
-brings every service's data back.
+new name or address, an account deleted — the service is told in order as it is
+turned on, before anyone reaches it.
+
+It also keeps the accounts it would keep while it is on: someone who is a
+messenger workspace's primary owner, who still owns files in the drive or whom
+a service's legal hold names isn't deleted, by themself, an administrator or
+their organization, until that is settled in the service, turned on. The
+refusal says so and names the service. A service whose database can't be read
+keeps every account too: Server admin → Restore and move says why for one that
+is on, and turning it on for one that is off. Put it back from a backup with
+`restore-service`, or, for a service you gave up, move its database out of the
+stopped server's data directory.
+
+Server admin → Restore and move lists only the services that are on for a
+restore of one service's data alone; a whole-server restore brings every
+service's data back.
 
 A server set up by a script names the services it runs at startup with
 `LEAFEN_SERVICES`, a comma-separated list; the pages run whether named or not:
@@ -626,8 +679,9 @@ LEAFEN_SERVICES=pages,messenger  # the pages and the messenger
 While it is set, the services it leaves out say **Turned off by the server’s
 settings** in **Manage apps**, with no way to turn one on or off there, and a
 service a later release adds stays off until its name is added
-to the list. Empty or unset, the administrators decide there, every
-service on until turned off. With Compose, write it in `.env` beside
+to the list. Empty or unset, the administrators decide, as above; a service
+this setting had on stays on without it. An app that uses the drive says, as it
+is installed, when the drive is off by this setting. With Compose, write it in `.env` beside
 `compose.yaml`; the Docker launcher passes it by name.
 
 The names are `pages`, `messenger`, `drive` and `office`; `office` runs on
@@ -1310,7 +1364,8 @@ Google, SSO connections for OIDC (and the administrators' inbox) show the new
 redirect address to add at the provider; once it is added there, say so with "I've added it", and the first
 login that comes back to it ends the note. If the provider refuses the new
 one, "Switch back to the earlier address" sends logins the old way again. An
-app's outside logins do the same, from the app's secrets in Server admin › Apps › Installed, and an organization's SAML login from its identity
+app's outside logins do the same, from its external connections in Server admin ›
+Apps — a page plugin's from its secrets, under Installed —, and an organization's SAML login from its identity
 settings: logins start under the entity ID and come back to the ACS the
 identity provider has, and its owners are told the new metadata and ACS
 addresses to add. The SAML metadata at either address says that address's
@@ -1318,9 +1373,14 @@ values, so an identity provider can read the new ones from the new address.
 
 What outside programs call — an app's webhooks and endpoints — is answered
 at the old address itself rather than redirected, as webhook senders mostly
-don't follow redirects. A webhook whose last call came to the old address
-says so beside its new address in the app's secrets; give the sender the
-new one.
+don't follow redirects; so is what a program logs in to with an app password,
+such as the drive's WebDAV address, as programs send no password on to another
+address. The messenger's are answered there too — its incoming webhooks and
+workflow webhooks, its Web API with an app's token, and what the servers it
+shares channels with ask —, and so are an outside office editor's saves. A
+page plugin's webhook whose last call came to the old address says so beside
+its new address in the plugin's secrets. Give each sender and program the new
+address before the old one ends.
 
 A server used at `localhost` or a home address (the desktop app at home, say) that
 gets a proper address keeps both: the local address isn't redirected, so it
@@ -1511,7 +1571,11 @@ of their account, which the app never sees, or to any address. **Server admin**
   it, and half of them for one app at most. Raise it only as far as your mail
   provider's own daily number leaves room for logins and invitations. These
   aren't counted and always go first: an app's mail waits while one of them is
-  on its way, and an app's mails leave one at a time. `0` stops them all. While
+  on its way, and an app's mails leave one at a time. `0` stops them all. The
+  administrators are told once a day as four fifths of the number are gone, or
+  of one app's half, and the notice opens here; it says how many mails found no
+  room since. That people with no account used up their part of an app's is
+  said here alone. While
   every app's connections outside are shut, none goes: what waited goes once
   they are open again, or is given up after a day.
 - **Person or team to ask** and **How to reach them** — shown at the end of an
@@ -1628,7 +1692,8 @@ People: the link is for that person alone, works once, and is copied and
 passed on by the owner. Invitations, by email or by name, end seven days after
 they are made.
 
-Opening an invitation asks only a name, with a friendly one suggested (an
+Opening an invitation asks only a language, unless one was chosen in that
+browser already, and then a name, with a friendly one suggested (an
 invitation by name suggests the one its owner wrote): the
 person is in on that device, which stays logged in until logged out, with no
 password to choose (Settings → Account adds a password or a passkey as a
@@ -1894,7 +1959,41 @@ address can be set there.
 Proxy one public origin to the Leafen listener and preserve the original host,
 scheme, and WebSocket upgrade headers, `Sec-WebSocket-Protocol` among them: the
 app's live connections carry their sign-in there rather than in their address,
-which logs keep. If the proxy cannot preserve the public
+which logs keep. Many proxies stop WebSockets until told to pass them on. In
+Nginx, that and the visitor's address are these lines:
+
+```nginx
+# In the http block.
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+# In the server block of Leafen's address.
+location / {
+  proxy_pass http://127.0.0.1:8090;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+  # A live connection with nothing to say for a minute isn't closed.
+  proxy_read_timeout 1h;
+  proxy_set_header Host $http_host;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+Where that is in Nginx Proxy Manager and Synology's reverse proxy is in
+[Outside address](guide/outside-address.md#let-your-proxy-pass-websockets);
+Caddy passes WebSockets by itself. Where a proxy stops them, the screens find
+it out and carry the same over ordinary `POST` requests to
+`/api/leafen/v1/live-line`, one of which the server holds for up to 20 seconds
+at a time: nothing is lost, but each message takes a little longer and the
+server and the proxy have more to do. The server looks how it is at its
+address, and Server admin → Access from outside, `leafen address` and an
+agent's `leafen_remote_access` say where WebSockets are stopped.
+
+If the proxy cannot preserve the public
 origin, set it explicitly for MCP OAuth metadata, view links and the link
 previews of shared pages and sites (their title and cover, read by chat apps
 and search engines without running a browser). Passkeys always require an
@@ -2265,11 +2364,16 @@ another server given that place restores from it, a few seconds behind. Set
   minute, administrators see a band and get a mail once a day while it lasts;
   a long file or the first copy of a large database still on its way isn't
   that. A place that takes connections and answers nothing is unreachable too,
-  from when it stopped answering. A replica just turned on is **starting**, and
-  says what is left, until every database — the drive's, the messenger's and each
-  app's too — and every file was there once: lost before then, the server can't be
-  restored whole from it, so keep a scheduled backup until it is done. How far
-  behind it is counts all of them. The server itself keeps working
+  from when it stopped answering. Where it is this server's own disk that has no
+  room to ready the changes for sending, the settings and the mail say so, and
+  they go within seconds of there being room. A replica just turned on is
+  **starting**, and says what is left, until every database — the drive's, the
+  messenger's and each app's too — and every file was there once: lost before
+  then, the server can't be restored whole from it, so keep a scheduled backup
+  until it is done. How far
+  behind it is counts all of them, and a change from the moment it is saved: a
+  large import is put together for sending first, about half a minute for half a
+  gigabyte, and the replica is behind for as long. The server itself keeps working
   while the place is unreachable; the changes wait and go out once it answers
   again.
 - A replica that an earlier version wrote, one the server comes back to after
@@ -2296,7 +2400,9 @@ another server given that place restores from it, a few seconds behind. Set
   has it, its page and the trash included.
 - As the server stops, it sends what is left for up to 4.5 seconds, what
   people put in before the apps' files. What doesn't get there in time goes
-  first when the server starts again; until then the replica lacks it.
+  first when the server starts again; until then the replica lacks it, and says so
+  of a database's change: a restore from it meanwhile stops and tells, and a
+  standby whose primary stays stopped doesn't take over by itself.
 - A stopped server keeps each database's log (its `-wal` file) beside it, so
   the replica goes on from where it was when the server starts again rather
   than sending every database whole once more. The `.db` files hold every
@@ -2311,6 +2417,12 @@ another server given that place restores from it, a few seconds behind. Set
 - Measured on a development machine with a local folder (25 MB database): the
   changes of the last 0.1–1.3 seconds before the server was killed were lost,
   files none; restoring took 2.6 seconds, then the server started again.
+- An S3 place gets requests even while nobody uses the server, which asks about
+  every second whether the replica is still there: measured on a server at rest,
+  about 12,500 an hour or 9 million a month, nine in ten of them reads (`GET` and
+  `HEAD`), and more as people work. Where the storage company charges for
+  requests, look at its own price table first. A standby server makes it three to
+  four times as many (see below).
 - Only one server writes a replica. `Leafen backups/replica/owner.json` names
   it. Turning replication on where another server's replica is refuses; restore
   from it instead, or choose another place. The server that writes it also
@@ -2375,7 +2487,9 @@ nothing to the place, and that server goes on as it was. The receipt says which
 (`"replica": "taken-over"` or `"copy"`, with a `note`). `--test` always makes
 such a copy — to check that the replica comes back — and `--take-over` takes the
 replica over all the same. The receipt's `databases` says the last
-change each of them holds. A
+change each of them holds, and its `note` names a database whose server still had
+changes on their way when it was last heard of (`"unsent": true` where the server
+says what it restored). A
 replica that isn't whole stops the restore, saying what is missing;
 `--without-missing` restores the rest, and the receipt's `status` is
 `"restored-without"` then, its `without` saying what was left out.
@@ -2424,10 +2538,20 @@ server of your own.
    takes over, its own data, accounts and administrators included, is
    replaced by the primary's.
 
+On S3 a pair at rest makes 41,000 to 48,000 requests an hour, or 30 to 35 million
+a month. About half of them are listings (`LIST`), as the standby looks for each
+database's changes every second, and many storage companies charge for a listing
+what they charge for a write: look at the company's own price table first. A
+drive both servers mount has no such requests.
+
 The two never compare clocks. The primary raises a beat in
 `Leafen backups/replica/lease.json` every 2 seconds, and the standby its own
 in `standby.json`:
 
+- A standby told to take over while its primary runs waits for what the primary
+  is still sending, as after a large import, and says what it waits for; the
+  primary takes changes until then. Only then does it ask the primary to stop and
+  hand over, and it takes over with every change the primary took.
 - A standby doesn't take over by itself before every database is there whole, as
   while the primary's replica first goes or the standby first receives it, nor on
   a replica that lacks files its list names, or changes of a database past where
@@ -2524,6 +2648,15 @@ is how to update a pair with only a moment's pause:
    and can take over again the same way. (Restoring the old primary from the
    replica takes it over as well: the old primary takes changes again and the
    other server stops.)
+
+Go from step 1 to step 2 without a long pause between: a primary of a version
+before 1.0.0 doesn't say when it still has changes to send, as for half a minute
+after a large import, and the standby's page says so. Lost just then, it is taken
+over as any primary is, and the administrators are told once, in their inbox and in
+the mail of the takeover, that this can't be known, with the last change of each
+service that came. What didn't come is in the old primary's data folder: don't
+delete it. It stays there while that server runs again and follows the new
+primary, and goes aside with the rest of it if it takes over again (below).
 
 What the standby itself held goes aside as it takes over, into the data folder's
 `backups/.leafen-restore/before-…`. For a server that was the primary before and
@@ -2757,7 +2890,12 @@ pages, so it comes back only with a whole restore, which brings those back
 too. When a server starts, `data.db` is brought up to its version first, and
 the server doesn't start if that fails; each service's database follows,
 copied to `backups/service-upgrades/` just before, and one that fails leaves
-that service alone under maintenance while the rest of the server serves. On a
+that service alone under maintenance while the rest of the server serves: its
+pages say so to whoever opens one in a browser, with where to look for its
+administrator, and its API and programs hear `503`. So does one whose database
+the server's user may not write; make the file writable again and restart the
+server. With `data.db` itself not writable the server doesn't start, and says
+so. On a
 disk that clones files (APFS, Btrfs, XFS) the copy is made in a moment and takes
 no room until the two differ; elsewhere (ext4) the file is copied whole, which
 takes as much room as the database is large. The server's log names each copy, with how long it took.
@@ -2766,7 +2904,9 @@ command of a newer release beside it (`docker run` with a newer image on the
 same volume) stops and changes nothing. Service data in Restore and move says
 why a service's update failed, and `leafen update-failure` prints it with the
 error as it came, from the note the start leaves in that service's folder
-there; a start that opens the service's database takes the note away.
+there; a start that opens the service's database takes the note away. The
+database is left at the last step it finished, so a release that fixes the
+cause goes on from there as it starts, with nothing else to do.
 
 Every file is checked against the SHA-256 the snapshot lists before the data
 directory is replaced. A sealed snapshot opens with its recovery code, from
@@ -2843,7 +2983,7 @@ with what the restore brought back and everything written since, for the
 release the page names, and the data from before the restore in
 `backups/.leafen-restore/kept-<number>/`, which nothing takes away by itself.
 The page, the health check (`dataBeforeRestore`) and `leafen update-failure`
-name that folder. To use the data from before instead, stop the server, copy
+name that folder, at every update that fails on this data. To use the data from before instead, stop the server, copy
 that folder whole as a new data folder and start this release on the copy:
 
 ```sh
@@ -3062,8 +3202,10 @@ answers `503` with `{"status":"migrating","step":"…","fromSchema":<m>,"toSchem
 a page saying Leafen is updating, which opens Leafen once it is done, and the
 API answers `503` for a moment. A start that waits for another program to let
 go of the data before it finishes a restore answers so too, with
-`{"status":"starting","step":"waiting"}`. A script waiting for the new release takes
-`migrating` for progress; once the update is done the health check answers
+`{"status":"starting","step":"waiting"}`, and so does one that takes longer than two
+seconds to open its data, as after a gigabyte was changed at once just before the
+server stopped, with the step `opening`. A script waiting for the new release takes
+`migrating` and `starting` for progress; once the update is done the health check answers
 `200` as always. An update that fails answers `{"status":"failed","code":"…"}`
 with why in a few words — `reasonKind` (`no-room`, `no-write`, `no-copy`,
 `shape` or `step`) and `reason`, its sentence — and the way back —

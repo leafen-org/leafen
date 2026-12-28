@@ -2,14 +2,15 @@
    sub-group a row across them with its name and a cell per column; cells
    keep the columns' width and 12px gap. The first sub-group's 36px head
    sits right under the columns' 40px heads, and each next one 16px under
-   the cells before it, which end 8px under their last "+ 새 페이지". */
+   the cells before it, which end 8px under their last "+ 새 페이지", or
+   right under the head before it where that one is folded. */
 .lanes {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
 }
 
-.lane + .lane {
+.lane[data-lane-open] + .lane {
   margin-top: 16px;
 }
 
@@ -31,13 +32,25 @@
   padding-top: 8px;
 }
 
+/* A folded sub-group's cells take no room; what is let go on its name shows its line right under it. */
+.row > .foldedCell {
+  height: 0;
+  padding-block: 0;
+}
+.foldedCell > .foldedLine {
+  inset-inline: 8px;
+  top: -2px;
+}
+
 .lane {
   display: flex;
   flex-direction: column;
 }
 
-/* Its fold, name, count and "⋯ +" side by side on a 24px line 6px into it. */
-.laneHead {
+/* Its fold, name, count and "⋯ +" side by side on a 24px line 6px into its
+   head, kept at the board's start as it scrolls sideways; the head runs
+   across the columns, so the pointer anywhere along it shows "⋯ +". */
+.laneLine {
   position: sticky;
   inset-inline-start: 0;
   display: flex;
@@ -66,7 +79,7 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  color: var(--text-secondary);
+  color: var(--text-default);
 }
 
 /* An option's chip in its 3px press area right after the fold, so the chip

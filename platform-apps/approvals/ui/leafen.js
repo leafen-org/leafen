@@ -37,7 +37,8 @@ addEventListener("message", (event) => {
 
 /**
  * Where the screen is drawn and how its person reads: { place, language,
- * dateFormat, … }. can says what they may do with the app's rooms, for the
+ * dateFormat, theme, … }. theme is "light" or "dark", as Leafen is for them, and
+ * is told again as they change it (on "context"). can says what they may do with the app's rooms, for the
  * screen to go by: { rooms } — join and open rooms by their names, and list
  * the open ones — and { invite } — make invite links (guestLink). A guest, a
  * person with no account, is told { guest: true }, with the room their invite
@@ -45,7 +46,9 @@ addEventListener("message", (event) => {
  * Leafen 0.10.3 on can has the manifest's parts by their names too —
  * can["network.mail"], can.files … —, each true where this Leafen has it, the
  * administrator opened it and it works now: draw what needs one dimmed where it
- * isn't, and have a press of it call explain.
+ * isn't, and have a press of it call explain. From 1.0.0 on each endpoint has
+ * its own, by its key: can["endpoints.tv"], for a public one true while it is
+ * open to anyone.
  */
 export const context = new Promise((known) => {
   listeners.context.push(known);
@@ -174,8 +177,41 @@ export async function recall(key) {
 /** Lets go of what the screen left under a name, or with none of all it left. */
 export const forget = async (key) => void (await askKept({ leafen: "forget", key }));
 
-// A Leafen from before 0.10.3 keeps nothing, and answers no such ask.
-const askKept = async (message) => { await context; return toldCan ? ask(message) : undefined; };
+/**
+ * On an endpoint's page that keeps things (answered with keeps: true): has the
+ * browser keep what the endpoint answers at these addresses of its own — the
+ * films a shop's screen shows, a list it plays —, up to 200 and 1 GB in all, for
+ * the page to have with the line down. The list is the whole of it: what isn't on
+ * it goes, what is here is only asked whether it changed (its ETag). Answers
+ * those of the list that are kept, which may take as long as they are large.
+ */
+export async function keepFiles(addresses) {
+  const { kept = [], fresh = [] } = (await askKept({ leafen: "keep-files", addresses })) ?? {};
+  for (const [address, url] of keptURLs) {
+    if (kept.includes(address) && !fresh.includes(address)) continue;
+    keptURLs.delete(address);
+    // What shows the one before may still be reading it.
+    setTimeout(() => URL.revokeObjectURL(url), 60 * 60 * 1000);
+  }
+  return kept;
+}
+
+/** An address to show one of the kept files by (an <img>'s or <video>'s src), undefined for one that isn't kept. */
+export async function keptFile(address) {
+  if (keptURLs.has(address)) return keptURLs.get(address);
+  const blob = (await askKept({ leafen: "kept-file", address }))?.blob;
+  if (blob && !keptURLs.has(address)) keptURLs.set(address, URL.createObjectURL(blob));
+  return keptURLs.get(address);
+}
+const keptURLs = new Map();
+
+// A Leafen from before 0.10.3 keeps nothing, and answers no such ask; nor does
+// anything where no page is around: an endpoint's page that isn't kept, or on a Leafen before 1.0.0.
+const askKept = async (message) => {
+  if (parent === window) return undefined;
+  await context;
+  return toldCan ? ask(message) : undefined;
+};
 
 /**
  * Has the person's browser keep a file, right after they pressed for it: a
@@ -210,7 +246,8 @@ export function save(name, content, { to } = {}) {
 /**
  * Asks the person for one of the credentials the manifest declares, in a
  * window Leafen draws outside the screen; the app never sees what they type.
- * Answers whether they gave it.
+ * Answers whether they gave it. For one more account of theirs, name it after
+ * the key: askCredential("mail:work").
  */
 export async function askCredential(key) {
   const result = await ask({ leafen: "credential", key });
@@ -218,20 +255,66 @@ export async function askCredential(key) {
 }
 
 /**
+ * Has the server's administrator write an address into one of the lists the
+ * manifest asks for (settings, type "addresses"), in a window Leafen draws
+ * outside the screen: its name, where it is, and what the app may do there.
+ * Answers the number the app calls it by, null where the window closed without
+ * one — anyone else is told there that an administrator writes it. Needs a
+ * press of theirs just now, and is an error without (not_pressed); and
+ * "minLeafen": "1.0.0".
+ */
+export async function askAddress(list) {
+  return (await askNew({ leafen: "address", key: list })).number ?? null;
+}
+
+/**
+ * Asks the person for a webhook of another service to send to, for one of the
+ * lists the manifest asks for (network.hooks), in a window of Leafen's over
+ * the app's screen: a name they give it and its address. Answers { id, name,
+ * host } once it is added — the address itself is never told —, null where the
+ * window closed without one. The worker sends there by the id (leafen_hook). With
+ * { hook: id } the person changes one they added before, whose id stays. It
+ * takes a press of theirs just now, and is an error without (not_pressed); and
+ * "minLeafen": "1.0.0".
+ */
+export async function askHook(list, { hook } = {}) {
+  return (await askNew({ leafen: "hook", key: list, ...(hook === undefined ? {} : { hook }) })).hook ?? null;
+}
+
+/**
  * Connects the person's account at an outside service — one of the logins
  * the manifest declares in network.oauth — on the provider's own page, which
  * opens in place of the app (in a new tab from a page's block); the
- * provider sends them back to the app. Leafen keeps the token; the app never sees it.
+ * provider sends them back to the app. A login by the client the app carries
+ * may go on in a window of Leafen's instead: then this answers once it is
+ * connected, and throws oauth_closed where they closed it. Leafen keeps the
+ * token; the app never sees it. For one more account of theirs at the same
+ * place, name it after the key: connectAccount("example:work").
  */
 export async function connectAccount(key) {
   const result = await ask({ leafen: "oauth", key });
   if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
 }
 
-/** The app's outside logins and which are connected: [{ key, forApp, connected, since }]. */
+/**
+ * The app's outside logins and which are connected: [{ key, forApp, connected,
+ * since }], and after each login the accounts named in it (key
+ * "example:work"). same is the key an account is connected by already, where
+ * its person connected one twice.
+ */
 export async function accounts() {
   const result = await ask({ leafen: "logins" });
   return result.ok ? result.logins : [];
+}
+
+/**
+ * Disconnects one of the person's accounts by its key ("example" or
+ * "example:work"); any others stay. The app's own login goes only as the
+ * administrator presses for it.
+ */
+export async function disconnectAccount(key) {
+  const result = await ask({ leafen: "disconnect", key });
+  if (!result.ok) throw Object.assign(new Error(result.message), { code: result.error });
 }
 
 /**
@@ -677,6 +760,51 @@ export const openOutside = (url) => askNew({ leafen: "openOutside", url }).then(
  * script and loads nothing. title names the PDF where they save it as one.
  */
 export const printOut = (html, { title } = {}) => askNew({ leafen: "printOut", html, ...(title ? { title } : {}) }).then(() => undefined);
+
+/**
+ * Puts a text on the clipboard as the person pressed for it, for an app with "device": ["clipboard-write"], on a page
+ * opened over plain http too, where a browser gives an app's screen no clipboard. Answers true once it is there, and
+ * false where the browser let nothing be put there and Leafen showed the text in a window of its own, to copy by hand:
+ * say "Copied" on true alone. Refused with its code: not_pressed, not_declared, not_approved. A Leafen before
+ * 1.0.0 copies only where the browser lets the screen do it, and else refuses with not_here.
+ */
+export async function copyText(text) {
+  const { can } = await context, may = Boolean(navigator.clipboard) && (!toldCan || can["device.clipboard-write"] === true);
+  const own = () => navigator.clipboard.writeText(text).then(() => true);
+  // In the press itself where the browser can: Safari lets nothing be copied a moment after it. What the page refuses goes to it.
+  const taken = typeof text === "string" && text !== "" && text.length <= 1048576;
+  if (may && taken && navigator.userActivation?.isActive) {
+    const there = await own().catch(() => false);
+    if (there) return true;
+  }
+  const typedIn = document.activeElement;
+  return askNew({ leafen: "copy", text }).then((result) => {
+    // The page copied from a field of its own: whoever types here goes on where they were.
+    if (document.activeElement === document.body) typedIn?.focus({ preventScroll: true });
+    return result.copied;
+  }, (refused) => {
+    if (refused.code === "not_here" && may && !navigator.userActivation) return own().catch(() => { throw refused; });
+    throw refused;
+  });
+}
+
+/** A new random ID (a version 4 UUID), on a page opened over plain http too, where a browser has no crypto.randomUUID. */
+export function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (byte, at) => ([4, 6, 8, 10].includes(at) ? "-" : "") + byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Whether a key is the input method's, as Korean, Japanese or Chinese is typed: the Enter that ends a syllable or
+ * chooses a word is, and sends nothing yet. Ask it first of each keydown that sends, closes or moves by a key.
+ */
+export function composing(event) {
+  const { isComposing, keyCode } = event.nativeEvent ?? event;
+  // 229 is a key the input method took: Safari ends what is composed before the key that ended it comes.
+  return isComposing === true || keyCode === 229;
+}
 
 /**
  * The bytes of a file in the app's ui/ by its name there ("compute/engine.wasm"),

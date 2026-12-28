@@ -143,7 +143,9 @@ func restoreDatabaseRowPageHistoryState(app core.App, rowID, actorID string, sta
 // restoreDatabaseRowPageHistoryValues sets a database page's property values
 // to a version's, as its values route writes them: the version's value for
 // each property it has now, and none where the version had none, its
-// relations among them (page_history_revert_relations.go). A version from
+// relations among them (page_history_revert_relations.go). A value they may
+// not edit under its property's access rule stays as it is, as a database's
+// restore leaves it (page_history_database_content_restore.go). A version from
 // before database pages kept their values leaves them as they are.
 func (p *pocketBaseYgoPersistence) restoreDatabaseRowPageHistoryValues(
 	ctx context.Context, actorID, rowID, versionID, requestID string,
@@ -180,6 +182,9 @@ func (p *pocketBaseYgoPersistence) restoreDatabaseRowPageHistoryValues(
 			return contentGraphMutationPreparation{}, err
 		}
 		values, err := databaseRowPageHistoryValues(txApp, current, state.Values)
+		if err == nil {
+			err = leaveUneditableRowValues(txApp, actorID, rowID, values)
+		}
 		if err == nil {
 			_, err = leavePageHistoryRelations(txApp, actorID, current, holder, values)
 		}
@@ -361,6 +366,20 @@ func databaseRowPageHistoryValues(
 		values[property.ID] = value
 	}
 	return values, nil
+}
+
+// leaveUneditableRowValues takes out of a row's values those the person may
+// not edit there.
+func leaveUneditableRowValues(app core.App, actorID, rowID string, values map[string]graphRowValue) error {
+	sight := newDatabaseValueSight(app, actorID)
+	for propertyID := range values {
+		if edits, err := sight.edits(rowID, propertyID); err != nil {
+			return err
+		} else if !edits {
+			delete(values, propertyID)
+		}
+	}
+	return nil
 }
 
 // recordDatabaseRowPageHistoryBaseline starts a database page's history

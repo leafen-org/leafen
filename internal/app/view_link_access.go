@@ -108,7 +108,7 @@ func viewLinkStillShows(app core.App, link storedViewLink, now time.Time) (publi
 	}
 	return publicVisibilityAuthorization{
 		AuthorityID: link.ID, RootPageID: link.PageID, Workspace: authorization.Workspace.Workspace,
-		WorkspaceID: link.WorkspaceID, ViewerID: link.OwnerID,
+		WorkspaceID: link.WorkspaceID, ViewerID: link.OwnerID, Expires: time.UnixMilli(link.ExpiresAt).UTC(),
 	}, nil
 }
 

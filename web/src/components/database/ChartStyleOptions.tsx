@@ -8,7 +8,7 @@ import {
 import type { PopoverRect } from "@/lib/popoverPlacement";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { asciiDigitsText } from "@/lib/typedDigits";
-import { ChartChoiceList, ChartChoiceRow, ChartMenuStaysOpen, ChartPopover, ChartSwitchRow, ChartTextField, type ChartChoice } from "./ChartPanelMenus";
+import { ChartChoiceList, ChartChoiceRow, ChartKeptInput, ChartMenuStaysOpen, ChartPopover, ChartSwitchRow, ChartTextField, type ChartChoice } from "./ChartPanelMenus";
 import { CHART_HEIGHTS, chartHeightOf, type ChartType } from "./chartViewModel";
 import { CHART_COLOR_THEMES, chartInkColor, chartThemeSwatches } from "./chartViewPalette";
 import {
@@ -193,10 +193,10 @@ export function ChartNumberColorMenu({ settings, disabled, onChange, onPicked }:
                 : onChange({ chartDynamicColor: undefined, chartColorRules: undefined })}><Trash size="small" /></button>
           </div>
           {/* Emptied, it reads a grey "값" ("Value") until a number goes in; left empty it keeps the rule's number. */}
-          <input key={`rule:${rule.value}`} className={styles.input} inputMode="decimal" defaultValue={rule.value} aria-label={t("chartView:ruleValue")}
+          <ChartKeptInput value={String(rule.value)} of={index} className={styles.input} inputMode="decimal" aria-label={t("chartView:ruleValue")}
             placeholder={t("chartView:ruleValuePlaceholder")}
             disabled={disabled} data-chart-rule-value
-            onBlur={(event) => { const typed = asciiDigitsText(event.currentTarget.value), value = Number(typed); if (typed.trim() && Number.isFinite(value)) change(index, { value }); }} />
+            onKeep={(words) => { const typed = asciiDigitsText(words), value = Number(typed); if (typed.trim() && Number.isFinite(value)) change(index, { value }); }} />
           <button type="button" className={styles.ruleColor} disabled={disabled} data-chart-rule-color
             aria-expanded={open?.what === "color" && open.index === index}
             onClick={(event) => setOpen({ index, what: "color", anchor: event.currentTarget.getBoundingClientRect() })}>

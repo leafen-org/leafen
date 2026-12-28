@@ -33,6 +33,7 @@ func copyDatabaseTemplates(
 ) error {
 	templates := []struct {
 		ID                 string `db:"id"`
+		DataSourceID       string `db:"data_source_id"`
 		TargetDataSourceID string `db:"target_data_source_id"`
 		Name               string `db:"name"`
 		Icon               string `db:"icon"`
@@ -43,7 +44,7 @@ func copyDatabaseTemplates(
 		Position           string `db:"position"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[template]].[[id]], [[source]].[[target_id]] AS [[target_data_source_id]],
+		SELECT [[template]].[[id]], [[template]].[[data_source_id]], [[source]].[[target_id]] AS [[target_data_source_id]],
 			[[template]].[[name]], [[template]].[[icon]], [[template]].[[title]],
 			[[template]].[[properties_json]], [[template]].[[property_spans_json]],
 			[[template]].[[is_default]], [[template]].[[position]]
@@ -62,9 +63,14 @@ func copyDatabaseTemplates(
 	}
 	// A published site's copy takes their bodies as they stand
 	// (page_duplication_site_reader.go); a block copy has no such job.
+	// Its maker's copy takes the values they see, a visitor's those anyone does.
 	var shown func([]newRowPageBlock) []newRowPageBlock
+	readerID := actorID
 	if job, err := loadPageDuplicationJobByID(app, jobID, ""); err == nil {
 		shown = pageDuplicationBodyAsShown(job)
+		if !pageDuplicationReadsAsActor(job) {
+			readerID = ""
+		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -79,6 +85,11 @@ func copyDatabaseTemplates(
 		if copied != 0 {
 			continue
 		}
+		read := []storedDatabaseToolbarTemplate{{Properties: template.Properties, PropertySpans: template.PropertySpans}}
+		if err := showTemplatePresets(app, readerID, template.DataSourceID, read); err != nil {
+			return err
+		}
+		template.Properties, template.PropertySpans = read[0].Properties, read[0].PropertySpans
 		properties, err := remapDatabaseTemplateCopyProperties(app, jobID, workspaceID != sourceWorkspaceID, template.Properties)
 		if err != nil {
 			return err

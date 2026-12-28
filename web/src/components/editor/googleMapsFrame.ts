@@ -10,10 +10,14 @@
  * - a search (/maps?q=…, /maps/search/…): its results, at the zoom Google
  *   picks;
  * - a spot (/maps/@lat,lng,<zoom>z): the map there, with no pin;
- * - an /embed address as it is.
+ * - an /embed address as it is;
+ * - a path Maps has no page at (/maps/nothing): none, the link a plain embed's.
  */
 
 const PLACE_ZOOM = 17;
+
+/** What a Maps page's path goes on with after /maps, beside a spot's "@…" and a view's "data=…". */
+const MAPS_PAGES: ReadonlySet<string> = new Set(["place", "search", "dir", "d", "placelists", "contrib", "reserve", "timeline"]);
 
 function mapsHost(url: URL) {
   return url.hostname.replace(/^www\./u, "").toLowerCase();
@@ -68,7 +72,8 @@ const keyless = (query: Record<string, string>) => `https://maps.google.com/maps
 export function googleMapsFrame(url: URL): string | null {
   if (!googleMapsPageLink(url)) return null;
   if (url.pathname.includes("/embed")) return url.toString();
-  const parts = url.pathname.split("/").filter(Boolean);
+  // One of a browser's several accounts names itself first (/maps/u/1/place/…): the page is what follows.
+  const parts = url.pathname.replace(/^\/maps\/u\/\d+(?=\/|$)/u, "/maps").split("/").filter(Boolean);
   // A "cid" link, as a short link leads to, at the zoom Google picks.
   const cid = url.searchParams.get("cid");
   if (cid && /^\d+$/u.test(cid)) return keyless({ cid });
@@ -82,6 +87,7 @@ export function googleMapsFrame(url: URL): string | null {
   if (query) return keyless({ q: query });
   const spot = kind?.startsWith("@") ? /^@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/u.exec(kind) : null;
   if (spot) return keyless({ ll: `${spot[1]},${spot[2]}`, z: String(zoom ?? PLACE_ZOOM) });
+  if (kind && !MAPS_PAGES.has(kind) && !/^(?:@|data=)/u.test(kind)) return null;
   // Another Maps page (directions, a list) by its path, close up.
   return keyless({ q: decodedPart(url.pathname), z: String(PLACE_ZOOM) });
 }

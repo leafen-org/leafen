@@ -24,6 +24,7 @@
 // own way there, however little is told of it: a screen reader's, say.
 import { focusKeptByBrowser, followFramePresses, onFramePress, pressedInAt, tellsPresses } from "./framePresses";
 import { countTakes, focusInOthers, letGoOfFrame } from "./framesOfOthers";
+import { keepsOwnFocusOutOfSight, outOfSight } from "./outOfSight";
 
 /** For a frame's `allow`: its code doesn't take the focus unless the person just pressed in it, or it has it already. */
 export const focusNotTaken = "focus-without-user-activation 'none'";
@@ -70,6 +71,7 @@ let keeping = false;
 export function keepTyping(): void {
   if (keeping || typeof window === "undefined") return;
   keeping = true;
+  keepsOwnFocusOutOfSight();
   // Fewer than in a window: each may cost the person the letter they were putting together.
   const takes = countTakes(3);
   let keyAt = Number.NEGATIVE_INFINITY, tabbed = false;
@@ -141,7 +143,8 @@ export function keepTyping(): void {
   };
   const takeBack = (frame: HTMLIFrameElement, to: HTMLElement | null) => {
     taken = { frame, at: performance.now() };
-    if (takes.took(frame)) letGoOfFrame(frame);
+    // One out of sight goes by itself, once what it is open for is done.
+    if (!outOfSight(frame) && takes.took(frame)) letGoOfFrame(frame);
     if (to?.isConnected) to.focus({ preventScroll: true });
     // Nowhere to go back to: the page itself has it. Safari leaves a frame with it that is only told to give it up.
     if (document.activeElement === frame) {
@@ -177,17 +180,18 @@ export function keepTyping(): void {
       if (writtenIn(from)) looking = window.setInterval(() => {
         const now = document.activeElement;
         if (document.hasFocus()) window.clearInterval(looking);
-        else if (focusInOthers(now)) takeBack(now, from);
+        else if (outOfSight(now) || focusInOthers(now)) takeBack(now, from);
       }, lookEvery);
       return;
     }
-    const taker = frame as HTMLIFrameElement;
-    if (!atStake(taker, from) || wentIn(taker)) return isIn(taker);
-    const after = taker.contentDocument ? lookAfterOwn : lookAfter;
+    const taker = frame as HTMLIFrameElement, unseen = outOfSight(taker);
+    // Nobody goes into one out of sight.
+    if (!unseen && (!atStake(taker, from) || wentIn(taker))) return isIn(taker);
+    const after = taker.contentDocument && !unseen ? lookAfterOwn : lookAfter;
     const look = (turn: number) => {
       // Given by Leafen's page, the frame said so right after (focusin); pressed in, it may have told only now.
       if (has === taker || document.activeElement !== taker || pressedIn(taker)) return;
-      if (focusInOthers(taker)) takeBack(taker, from);
+      if (unseen || focusInOthers(taker)) takeBack(taker, from);
       else if (turn + 1 < after.length) window.setTimeout(look, after[turn + 1], turn + 1);
     };
     if (after[0]) window.setTimeout(look, after[0], 0);

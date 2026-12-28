@@ -48,15 +48,19 @@ func registerRowSendRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+rowSendPath, sendRowRoute).Bind(requestBodyLimit(16 << 10))
 }
 
-// rowSendProperties are the item's database's person properties, in its order.
-func rowSendProperties(app core.App, dataSourceID string) ([]rowSendPropertyWire, error) {
+// rowSendProperties are the item's database's person properties, in its order,
+// that show whoever sends it.
+func rowSendProperties(app core.App, readerID, dataSourceID string) ([]rowSendPropertyWire, error) {
 	properties := []rowSendPropertyWire{}
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[name]] FROM {{leafen_database_properties}}
 		WHERE [[data_source_id]] = {:sourceId} AND [[type]] = {:person}
 		ORDER BY [[position]], [[id]]
 	`).Bind(dbx.Params{"sourceId": dataSourceID, "person": graphValueTypePerson}).All(&properties)
-	return properties, err
+	if err != nil {
+		return nil, err
+	}
+	return shownProperties(app, readerID, properties, func(property rowSendPropertyWire) string { return property.ID })
 }
 
 // rowSendMembers are a window of the workspace's people — its owner and
@@ -100,7 +104,7 @@ func readRowSendTargets(event *core.RequestEvent) error {
 	if err != nil {
 		return rowSendError(event, err, "item")
 	}
-	properties, err := rowSendProperties(event.App, item.DataSourceID)
+	properties, err := rowSendProperties(event.App, user.Id, item.DataSourceID)
 	if err != nil {
 		return rowSendError(event, err, "properties")
 	}
@@ -165,7 +169,7 @@ func rowSendTask(ctx context.Context, app core.App, actorID, account string, ite
 		Bind(dbx.Params{"sourceId": sourceID}).One(&source); err != nil || source.WorkspaceID != item.WorkspaceID || source.PageID == "" {
 		return graphOperation{}, "", "", "", refusedUnlessStorage(errRowSendInvalid, err)
 	}
-	properties, err := rowSendProperties(app, sourceID)
+	properties, err := rowSendProperties(app, actorID, sourceID)
 	if err != nil {
 		return graphOperation{}, "", "", "", err
 	}
@@ -206,7 +210,7 @@ func sendRow(ctx context.Context, app core.App, actorID, rowID string, input row
 	if len([]rune(message)) > rowSendMessageRunes {
 		return rowSendResponse{}, refuse(errRowSendInvalid, "%s", textFieldProblem("message", message, rowSendMessageRunes, false))
 	}
-	properties, err := rowSendProperties(app, item.DataSourceID)
+	properties, err := rowSendProperties(app, actorID, item.DataSourceID)
 	if err != nil {
 		return rowSendResponse{}, err
 	}

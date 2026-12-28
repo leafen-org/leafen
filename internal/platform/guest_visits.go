@@ -171,21 +171,21 @@ func (service *Service) answerGuest(response http.ResponseWriter, request *http.
 	if visit.byAddress() {
 		files = addressGuest
 	}
-	can := guestCan{Rooms: open && app.manifest.Realtime != nil, Invite: open && app.manifest.Realtime != nil}.with(guestsCan(service.canOf(ctx, app)))
+	can := guestCan{Rooms: open && app.manifest.Realtime != nil, Invite: open && app.manifest.Realtime != nil}.with(service.guestsCan(ctx, app))
 	opened := map[string]any{"session": session, "name": app.manifest.NameIn(language), "room": visit.room,
 		"screen": service.screenAddress(app.manifest.Slug, files, app.manifest.Screen), "expires": visit.ends.UTC().Format(time.RFC3339),
 		"device": app.manifest.frameDevice(), "can": can, "location": app.manifest.asksLocation(), "linksAt": service.handOnOrigin(request)}
 	if visit.open != "" {
 		opened["open"] = visit.open
 	}
+	if places := partOf(app.manifest.Guests).Places; len(places) > 0 {
+		opened["places"] = places
+	}
 	// An app that takes what someone with no account writes says whose it is, around its screen (platform-web/src/guestHost.ts);
 	// and its screen covers that with nothing.
-	if len(partOf(app.whole.Guests).Actions) > 0 {
+	if app.guestsWrite() {
 		opened["host"] = service.guestHostOf(ctx, language)
-		opened["device"] = slices.DeleteFunc(app.manifest.frameDevice(), func(each string) bool { return each == deviceFullscreen })
-		if name := deviceKind + deviceFullscreen; can[name] {
-			can[name] = false
-		}
+		opened["device"] = slices.DeleteFunc(app.manifest.frameDevice(), func(each string) bool { return app.keptFromGuests(deviceKind + each) })
 	}
 	answer(response, opened)
 }

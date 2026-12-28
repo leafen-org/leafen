@@ -8,6 +8,7 @@
   },
   "openRelation": "Deschide {{title}}",
   "openOrDownloadFile": "Deschide sau descarcă {{name}}",
+  "computing": "Se calculează",
   "noAccess": "Fără acces",
   "formulaError": "Eroare"
 }

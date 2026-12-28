@@ -132,6 +132,8 @@ var userKeyCodeRules = userKeyEach(func(methods, path string) userKeyRule {
 	// Pictures and frames anyone may fetch, and the name a login wall shows.
 	"GET /avatars/{file}", "GET /avatars/photos/{file}", "GET /document-preview/{path...}", "GET /provider-frame",
 	"GET /page-login-wall/{pageId}", "GET /form-login-wall/{token}",
+	// A tab a screen opened, until it goes where it is for (opened_tabs.go).
+	"GET POST /opened-tabs/{tab}",
 	// The desktop app's earlier owner signed in with the code its window holds.
 	"POST /local-owner/session",
 	// What a Notion migration's reader read in the person's Notion, by its key,

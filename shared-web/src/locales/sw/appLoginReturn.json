@@ -1,0 +1,18 @@
+{
+  "title": "Unganisha na seva hii?",
+  "body": "Seva hii itaweza kutumia akaunti uliyoingia sasa hivi.",
+  "help": "Unganisha tu ikiwa ulianzisha kuingia huku kwenye seva hiyo, ndani ya programu ya Leafen kwenye kompyuta hii. Ikiwa hukuanzisha, chagua Ghairi. Leafen haitauliza tena kuhusu seva hii kwenye kompyuta hii.",
+  "connect": "Unganisha",
+  "cancel": "Ghairi",
+  "doneTitle": "Unaweza kurudi kwenye Leafen",
+  "doneBody": "{account} imeunganishwa na {app}.",
+  "doneUnnamed": "Akaunti yako imeunganishwa na {app}.",
+  "doneServer": "Seva: {server}",
+  "heldTitle": "Rudi kwenye Leafen ili kuchagua akaunti",
+  "heldBody": "Umeingia kama {account}, lakini {app} imeunganishwa na akaunti nyingine. Chagua ndani ya Leafen itumie ipi.",
+  "heldUnnamed": "Umeingia kwenye akaunti tofauti na ile ambayo {app} imeunganishwa nayo. Chagua ndani ya Leafen itumie ipi.",
+  "failedTitle": "Haijaunganishwa",
+  "failedBody": "Rudi kwenye Leafen ili uone sababu.",
+  "canceledTitle": "Imeghairiwa",
+  "canceledBody": "Hakuna kipya kilichounganishwa. Unaweza kufunga ukurasa huu."
+}

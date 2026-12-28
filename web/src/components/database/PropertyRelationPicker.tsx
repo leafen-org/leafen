@@ -16,6 +16,7 @@ import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWind
 import { Plus, X } from "../icons";
 import { PageIconGlyph } from "../page/PageIcon";
 import { PhoneSheet } from "../shell/PhoneSheet";
+import { pickerFilledFromCell } from "./cellFilledPicker";
 import { subscribeRowOpeners } from "./databaseRowOpeners";
 import styles from "./databaseSheet";
 import { CellMenuPortal } from "./PropertyCellMenu";
@@ -131,7 +132,8 @@ export function PropertyRelationPicker({ movable, handle, reorder, ordered, from
       props.inputRef.current?.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, bubbles: true, cancelable: true }));
     }}>
     <div className={styles.relationSearchBar} data-relation-search-bar="">
-      <input {...picker.inputProps} ref={props.inputRef} className={styles.relationSearch} autoFocus={fieldFocusOnOpen()}
+      <input {...picker.inputProps} ref={props.inputRef} className={styles.relationSearch} data-cell-picker-search=""
+        autoFocus={fieldFocusOnOpen() && !pickerFilledFromCell(props.triggerRef.current)}
         placeholder={t(fromLine ? "propertyCell:searchLinkedPages" : "propertyCell:linkOrCreatePage")} />
       {/* The shared "입력 값 지우기" at the search's end while it holds words. */}
       <SearchClearButton value={props.query} className={styles.relationSearchClear}
@@ -190,7 +192,7 @@ export function PropertyRelationPicker({ movable, handle, reorder, ordered, from
           onClose={() => props.closeMenu(true)} sheetRef={props.popoverRef} data={{ "data-relation-sheet": phone ? "phone" : "" }}>
           <div className={sheet.sheet}>{panel}</div>
         </PhoneSheet>
-        <PickerOpened />
+        <PickerOpened triggerRef={props.triggerRef} />
       </TouchSheetLayout>
     );
   }

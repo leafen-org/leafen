@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ang workspace na ito ay pinamamahalaan ng isang app. Ang mga taong makakagamit ng app ang nakakakita sa page na ito, at ang may-ari ng organisasyon o IT admin ang pumipili sa kanila.",
   "noAccessOpenApp": "Buksan ang plugin",
   "noAccessOpenPlatform": "Buksan ang app",
+  "noAccessUnproven": "Hindi pa kumpirmadong sa iyo ang <name>{{account}}</name>, kaya hindi nagbubukas ng mga page sa iyo ang imbitasyon sa address na iyon. Pumasok gamit ang link ng imbitasyon na ibinigay sa iyo, o hilingin sa nagbahagi ng page na ibahagi ito sa iyo ayon sa pangalan.",
   "noAccessAccount": "Naka-log in bilang <name>{{account}}</name>",
   "noAccessAddAccount": "Magdagdag ng isa pang account",
   "requestAccess": "Humiling ng access",

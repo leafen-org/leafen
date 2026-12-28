@@ -63,12 +63,16 @@ func canonicalDatabasePropertyConfig(propertyType string, config map[string]any)
 }
 
 // normalizeGraphPropertyConfig keeps a property's settings a change writes
-// in their documented keys, and checks the app editor it names.
+// in their documented keys, without what a read of them told its reader, and
+// checks the app editor it names.
 func normalizeGraphPropertyConfig(property *graphProperty) error {
 	config := map[string]any{}
 	decoder := json.NewDecoder(bytes.NewReader(property.Config))
 	decoder.UseNumber()
-	if decoder.Decode(&config) == nil && canonicalDatabasePropertyConfig(property.Type, config) {
+	decoded := decoder.Decode(&config) == nil
+	_, told := config[formulaClosedReadsKey]
+	delete(config, formulaClosedReadsKey)
+	if decoded && (canonicalDatabasePropertyConfig(property.Type, config) || told) {
 		encoded, err := json.Marshal(config)
 		if err != nil {
 			return graphInputError(errorCodeGraphInvalid, "Check the content structure.")

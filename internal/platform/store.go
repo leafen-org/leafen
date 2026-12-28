@@ -43,6 +43,8 @@ func (service *Service) DataFile() datafiles.File {
 		Open:  service.open,
 		Close: service.close,
 		Names: appFileNames,
+		// Those installed, and those removed whose data is kept.
+		Holds: []datafiles.Counted{{One: "app", Many: "apps", Rows: `SELECT slug FROM apps UNION SELECT slug FROM removed_apps`}},
 		// Its screens' secret is made with the file and stays its own.
 		Made:  datafiles.QueryMade(`SELECT hex(value), EXISTS (SELECT 1 FROM apps) OR EXISTS (SELECT 1 FROM removed_apps) FROM secrets WHERE name = 'screens'`),
 		Stays: managersStay,
@@ -86,7 +88,7 @@ func (service *Service) open(ctx context.Context, path string) error {
 	}
 	service.mu.Lock()
 	service.db, service.folder = db, filepath.Dir(path)
-	service.openings.Begin()
+	service.openings.Begin(ctx)
 	service.emptying.Clear()
 	service.mu.Unlock()
 	dropBodiesBeside(filepath.Dir(path))
@@ -94,6 +96,9 @@ func (service *Service) open(ctx context.Context, path string) error {
 		return err
 	}
 	if err := service.loadApps(ctx); err != nil {
+		return err
+	}
+	if err := service.fillToldOut(ctx); err != nil {
 		return err
 	}
 	if err := service.restoreRooms(ctx); err != nil {
@@ -248,6 +253,8 @@ func registerAppFile(slug string) {
 		Open: func(context.Context, string) error { return nil },
 		// The packed documents of its rooms (rooms_kept_files.go).
 		Stored: storedRoomKeys,
+		// What an app keeps is counted as the app it is of, by the platform's file; held against a copy, by its rows.
+		Holds: []datafiles.Counted{}, Whole: appRows,
 	})
 	registerRoomFiles(slug)
 }
@@ -313,11 +320,11 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	if err != nil {
 		return err
 	}
-	versioned := service.watchVersion(ctx, pack.Manifest.ID)
+	versioned, gives := service.watchVersion(ctx, pack.Manifest.ID), service.watchPeopleGive(ctx, pack.Manifest.ID)
 	registerAppFile(slug)
 	// One that comes by itself holds it back already, as it waited for the app to rest (self_update.go).
 	if held && said.over == "" {
-		defer service.holdBehind(ctx, app)()
+		defer service.holdBehind(ctx, app, pack.Manifest)()
 	}
 	data, kept := (*appData)(nil), false
 	if held && app.data != nil {
@@ -337,7 +344,12 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	}
 	// No one's run begins to change the data between the steps and the version they are of.
 	open, err := app.shutOut(said.over != "")
+	// What it keeps running begins anew once it may, as whichever version stands then (version_runs.go).
+	defer func() { service.keepLongRuns(service.openings.Now()) }()
 	defer open()
+	if err == nil {
+		err = service.renewBeforeSteps(ctx, app, data, pack.Manifest)
+	}
 	if err != nil {
 		return err
 	}
@@ -346,6 +358,9 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	if err := service.takeSteps(ctx, data, pack.Manifest); err != nil {
 		return err
 	}
+	// From here it goes to its end though whoever asked is gone: data left with
+	// the steps and the version before them would let that one change nothing.
+	ctx = context.WithoutCancel(ctx)
 	size := int64(0)
 	for _, content := range pack.Files {
 		size += int64(len(content))
@@ -364,7 +379,7 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 		}
 		next.opened = said.opens(pack.Manifest, now)
 		next.manifest = next.opened.lets(pack.Manifest)
-		return next, service.keepPackage(ctx, pack, next, by, said)
+		return next, service.keepPackage(ctx, pack, now, next, by, said)
 	})
 	open()
 	if err != nil {
@@ -379,11 +394,13 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 	}
 	service.linksChanged(context.WithoutCancel(ctx), before, called, app, by)
 	service.keptAnew(before, app)
+	service.renewLongRun(app.manifest.ID)
 	versioned(app, by)
 	service.doorsAnswered(context.WithoutCancel(ctx), app, by)
 	service.installedLater(context.WithoutCancel(ctx), app, before, again)
 	service.watchTables(slug) // The version's events are what it hears from now on (tables.go).
 	service.notedInstalled(ctx, by, before, app)
+	gives(app, by)
 	// A catalog's package of it kept for a question is behind what is installed now (catalog.go).
 	service.fetched.forget(pack.Manifest.ID)
 	return nil
@@ -391,9 +408,9 @@ func (service *Service) install(ctx context.Context, pack Package, by string, fr
 
 // keepPackage writes an app to platform.db as it stands once its package is
 // installed: the version, its files, who may use it, what it runs of other
-// apps and they of it, and whether it takes guests where the administrator
-// said so with it.
-func (service *Service) keepPackage(ctx context.Context, pack Package, app *installed, by string, said installAnswers) error {
+// apps and they of it, whether people may give it accounts of theirs, and
+// whether it takes guests where the administrator said so with it.
+func (service *Service) keepPackage(ctx context.Context, pack Package, before, app *installed, by string, said installAnswers) error {
 	slug := pack.Manifest.Slug
 	manifest, _ := json.Marshal(pack.Manifest)
 	tx, err := service.db.BeginTx(ctx, nil)
@@ -441,6 +458,11 @@ func (service *Service) keepPackage(ctx context.Context, pack Package, app *inst
 	}
 	if err := errors.Join(service.keepLinks(ctx, tx, pack, by, said), keepOpened(ctx, tx, pack.Manifest.ID, app.opened, by)); err != nil {
 		return err
+	}
+	if asksPeopleAnew(before, app) {
+		if err := letPeopleGive(ctx, tx, pack.Manifest.ID, said.credentials, by); err != nil {
+			return err
+		}
 	}
 	if err := tx.QueryRowContext(ctx, `SELECT rowid FROM apps WHERE slug = ?`, slug).Scan(&app.added); err != nil {
 		return err

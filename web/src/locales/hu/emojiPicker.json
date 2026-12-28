@@ -102,6 +102,8 @@
       "hint": "A hozzáadott emojit a munkaterület minden tagja használhatja",
       "upload": "Kép feltöltése",
       "name": "Emoji neve",
+      "nameForm": "Nagybetűk és szimbólumok nem használhatók, a - és _ kivételével.",
+      "nameTaken": "Egy másik emoji már ezt a nevet használja.",
       "namePlaceholder": "boldog-kis-levél",
       "cancel": "Mégse",
       "save": "Mentés",

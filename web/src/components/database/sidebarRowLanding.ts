@@ -45,7 +45,7 @@ export function sidebarRowLanding(body: HTMLElement, viewType: string, x: number
     ({ ...landing, rowId: rowIdOf(row), groupKey: groupOf(body, row), line: { rect: row.getBoundingClientRect(), mode } });
   // The group under the pointer: a board's column (the cell lowest down it, sub-grouped), a gallery's section,
   // or the rows under the group head above it.
-  const area = [...body.querySelectorAll<HTMLElement>(viewType === "board" ? "[data-card-group]:not([data-board-part='head'])" : "[data-gallery-group-key]")]
+  const area = [...body.querySelectorAll<HTMLElement>(viewType === "board" ? "[data-card-group]:not([data-board-part='head'], [data-board-part='folded'])" : "[data-gallery-group-key]")]
     .filter((candidate) => {
       const box = candidate.getBoundingClientRect();
       return viewType === "board" ? x >= box.left && x < box.right && y >= box.top : y >= box.top && y < box.bottom;

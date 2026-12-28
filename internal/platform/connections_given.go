@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"leafen.org/leafen/internal/account"
 	"leafen.org/leafen/internal/outbound"
@@ -42,13 +41,13 @@ func (service *Service) adminSetting(response http.ResponseWriter, request *http
 		return
 	}
 	setting := app.manifest.setting(asked.Key)
-	if setting.Key == "" {
-		refuse(response, http.StatusBadRequest, "setting_invalid", "The app declares no such setting.")
+	if setting.Key == "" || setting.Type == settingAddresses {
+		refuse(response, http.StatusBadRequest, "setting_invalid", "The app declares no such setting of one address.")
 		return
 	}
 	ctx, value := request.Context(), strings.TrimSpace(asked.Value)
 	if value != "" {
-		if problem := app.manifest.settingProblem(setting, value); problem != "" {
+		if problem := app.whole.settingProblem(setting, value); problem != "" {
 			code := "setting_invalid"
 			if setting.Type == settingURL {
 				code = "setting_url_invalid"
@@ -70,7 +69,12 @@ func (service *Service) adminSetting(response http.ResponseWriter, request *http
 		service.notedGiven(ctx, identity.UserID, account.AppSetting, app, calledIn(setting.Name, setting.Key), before[setting.Key] != "", value != "")
 		service.didWithHanded(ctx, managedAs(app), didAddress, identity.UserID, managedNote{Dropped: dropped})
 	}
-	service.answerConnections(response, ctx, app, identity, map[string]any{"dropped": dropped})
+	was := before[setting.Key]
+	uncertified := len(app.manifest.trusted(setting.Key, before)) > 0 && whereOf(setting, was) != whereOf(setting, value)
+	if uncertified {
+		endTrusted(app, hostOf(setting, was))
+	}
+	service.answerConnections(response, ctx, app, identity, map[string]any{"dropped": dropped, "certificateDropped": uncertified})
 }
 
 // adminCredentials lets people give an app their credentials or not —
@@ -107,9 +111,7 @@ func (service *Service) adminCredentials(response http.ResponseWriter, request *
 		}
 	} else {
 		line.To = onOff(*asked.Enabled)
-		_, err = service.db.ExecContext(ctx, `INSERT INTO app_credential_policy (app_id, enabled, set_by, set_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT (app_id) DO UPDATE SET enabled = excluded.enabled, set_by = excluded.set_by, set_at = excluded.set_at`,
-			app.manifest.ID, *asked.Enabled, identity.UserID, appNow().UTC().Format(time.RFC3339))
+		err = letPeopleGive(ctx, service.db, app.manifest.ID, asked.Enabled, identity.UserID)
 	}
 	if err != nil {
 		refuse(response, http.StatusInternalServerError, "credentials_unsaved", "It wasn't saved.")
@@ -131,6 +133,9 @@ type personCredential struct {
 		Secret bool   `json:"secret,omitempty"`
 	} `json:"fields"`
 	Given bool `json:"given"`
+	// Account is whose account the one given is, as its person typed it
+	// (givenAs): Leafen's window alone is told, and never the app.
+	Account string `json:"account,omitempty"`
 }
 
 // listCredentials answers what the app asks its person for, whether the
@@ -142,22 +147,7 @@ func (service *Service) listCredentials(response http.ResponseWriter, request *h
 	}
 	ctx := request.Context()
 	language := service.language(ctx, identity.UserID)
-	given := map[string]bool{}
-	if rows, err := service.db.QueryContext(ctx, `SELECT key FROM person_credentials WHERE app_id = ? AND user_id = ?`, app.manifest.ID, identity.UserID); err == nil {
-		for rows.Next() {
-			var key string
-			if rows.Scan(&key) == nil {
-				given[key] = true
-			}
-		}
-		rows.Close()
-	}
-	list := []personCredential{}
-	for _, credential := range app.manifest.given() {
-		view := credential.view(language)
-		view.Given = given[credential.Key]
-		list = append(list, view)
-	}
+	list := service.credentialsOf(ctx, app, identity.UserID, language)
 	on, _ := service.credentialsOn(ctx, app.manifest.ID)
 	answer(response, map[string]any{"credentials": list, "enabled": on})
 }
@@ -170,8 +160,8 @@ func (service *Service) giveCredential(response http.ResponseWriter, request *ht
 		return
 	}
 	ctx := request.Context()
-	credential, declared := app.manifest.asksPerson(request.PathValue("key"))
-	if !declared {
+	credential, declared := app.manifest.credentialNamed(request.PathValue("key"))
+	if !declared || credential.Owner == ownerApp {
 		refuse(response, http.StatusNotFound, "credential_not_found", "The app asks for no such credential.")
 		return
 	}
@@ -184,6 +174,10 @@ func (service *Service) giveCredential(response http.ResponseWriter, request *ht
 	}{}
 	if err := readJSON(request, &given); err != nil {
 		refuse(response, http.StatusBadRequest, "credential_invalid", `This takes {"values": {"<field>": "…"}}.`)
+		return
+	}
+	if refused := service.anotherCredential(ctx, app, credential, identity.UserID); refused != nil {
+		refuseAs(response, refused)
 		return
 	}
 	if refused := service.keepCredential(ctx, app, identity.UserID, credential, given.Values); refused != nil {
@@ -230,9 +224,13 @@ func credentialRefusal(credential credentialPart, values map[string]string) map[
 }
 
 // dropConnections forgets what was set and given for an app as it is
-// removed: a later install asks for them again.
+// removed: a later install asks for them again. The last number each list of
+// addresses gave stays with the app's data, which may hold it (keepLine).
 func dropConnections(ctx context.Context, tx *sql.Tx, appID string) error {
-	for _, table := range []string{"app_settings", "app_credential_policy", "person_credentials"} {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM app_settings WHERE app_id = ? AND substr(key, -1) <> '`+listAt+`'`, appID); err != nil {
+		return err
+	}
+	for _, table := range []string{"app_credential_policy", "person_credentials", "hook_addresses", "hook_policy"} {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE app_id = ?`, appID); err != nil {
 			return err
 		}
@@ -244,7 +242,8 @@ func dropConnections(ctx context.Context, tx *sql.Tx, appID string) error {
 // relay ends in, for the administrator's record: one that opened is
 // "connected" however it closed, one refused before it opened "denied" (or
 // "unset", an address the administrator hasn't set), one whose server turned
-// the account away "login", one that broke "failed".
+// the account away "login", one whose certificate isn't one to trust
+// "certificate", one that broke "failed".
 func socketOutcome(outcome string) string {
 	switch {
 	case outcome == "not approved":
@@ -253,6 +252,8 @@ func socketOutcome(outcome string) string {
 		return "unset"
 	case outcome == "login refused":
 		return "login"
+	case outcome == outbound.OutcomeCertificate:
+		return outbound.OutcomeCertificate
 	case strings.HasPrefix(outcome, "closed"):
 		return "connected"
 	}

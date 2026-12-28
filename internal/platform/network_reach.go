@@ -1,7 +1,9 @@
 package platform
 
 import (
+	"context"
 	"net"
+	"slices"
 	"strconv"
 
 	"leafen.org/leafen/internal/outbound"
@@ -99,4 +101,22 @@ func (manifest Manifest) CatalogReaches() map[string]any {
 		return nil
 	}
 	return reaches
+}
+
+// connectsElsewhere says whether an app, as its administrator lets it now,
+// connects anywhere besides the addresses still to be entered: one its manifest
+// names, one entered before, or the web. The window that asks for those tells
+// the administrator it goes there alone only where it does.
+func (service *Service) connectsElsewhere(ctx context.Context, app *installed) bool {
+	settings, err := service.settingValues(ctx, app.manifest.ID)
+	network := partOf(app.manifest.Network)
+	if err != nil || network.Web || len(network.Direct) > 0 || len(network.OAuth) > 0 || !network.Outside.IsZero() || len(network.Hooks) > 0 {
+		return true
+	}
+	known := func(address string) bool {
+		key, named := outbound.SettingName(address)
+		return !named || app.manifest.setting(key).Type != settingAddresses && settings[key] != "" || len(listLines(key, settings)) > 0
+	}
+	return slices.ContainsFunc(network.Relay, func(entry relayEntry) bool { return known(entry.URL) }) ||
+		slices.ContainsFunc(network.Sockets, func(socket socketEntry) bool { return known(socket.Host) })
 }

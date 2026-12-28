@@ -23,6 +23,7 @@
     "pickDate": "选择日期",
     "untilAction": "验证至该日期",
     "verified": "已验证",
+    "expired": "验证已过期",
     "someone": "某人",
     "verifiedUntil": "有效至 {{date}}",
     "verifiedIndefinitelyTip": "由 <name>{{name}}</name> 验证，无结束日期",

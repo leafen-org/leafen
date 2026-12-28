@@ -1,16 +1,16 @@
 // The tab a page outside Leafen opens in, opened by the press itself, before
 // the server has said whether it may and where it goes. It opens at an address
 // of the app's that waits for this page's request and then redirects there
-// (internal/platform/pressed_tabs.go), so nothing stands behind the page
+// (internal/pressedtabs), so nothing stands behind the page
 // outside: opened empty and sent on, on an iPhone the way back from it led to
 // a blank page.
 import { framedInAppWindow, inAppWindow } from "@leafen/shared-web/appWindow";
-import { bytesHex, randomBytes } from "@leafen/shared-web/browserCrypto";
 import { framedByPackagedClient, isPackagedClient } from "@leafen/shared-web/packagedOrigins";
+import { markTab } from "@leafen/shared-web/tabAhead";
 import { mayBePressedInApp, takesYes } from "./appPress";
 
 export interface PressedTab {
-  /** What the request that says where it goes names it by. */
+  /** What the request that says where it goes names it by; "" for one no server sends on. */
   key: string;
   /** Goes to the address the server answered, which it has sent the tab to already where `sent`. */
   goes(address: string, sent: unknown): void;
@@ -25,7 +25,7 @@ export interface PressedTab {
 const opensAtOnceAlone = () => /AppleWebKit/u.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/u.test(navigator.userAgent);
 
 /** Whether this page is seen in the Leafen app, by itself or as a place in a page there. */
-const inLeafenApp = () => isPackagedClient() || inAppWindow() || framedByPackagedClient() || framedInAppWindow();
+export const inLeafenApp = () => isPackagedClient() || inAppWindow() || framedByPackagedClient() || framedInAppWindow();
 
 /** Whether the Leafen app this page is seen in draws it by WebView2, as on Windows. */
 const byWebView2 = () => /Edg\//u.test(navigator.userAgent);
@@ -60,6 +60,13 @@ export function goOutside(address: string): boolean {
   }
 }
 
+/** Opens a page outside from a press on Leafen's own page: in a tab beside it, which has no hold on it, or by the Leafen app. */
+export function openBeside(address: string): void {
+  if (!/^https:\/\//u.test(address)) return;
+  if (inLeafenApp()) goOutside(address);
+  else window.open(address, "_blank", "noopener,noreferrer");
+}
+
 /**
  * Asks whether the person pressed for it, and opens the tab if so. Where it
  * can't be opened once that is known, it is opened first, by the browser's
@@ -91,8 +98,8 @@ export async function pressedTab(slug: string, pressed: (stood: boolean) => Prom
  */
 function openPressedTab(slug: string): PressedTab | null | "none" {
   if (inLeafenApp()) return null;
-  const key = bytesHex(randomBytes(16));
-  const opened = window.open(`/a/${encodeURIComponent(slug)}/_/outside/${key}`, "_blank");
+  const key = markTab();
+  const opened = window.open(key ? `/a/${encodeURIComponent(slug)}/_/outside/${key}` : "about:blank", "_blank");
   if (!opened) return "none";
   // The page outside gets no hold on Leafen's.
   opened.opener = null;

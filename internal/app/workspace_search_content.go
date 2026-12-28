@@ -50,23 +50,10 @@ func loadWorkspaceSearchContentStates(
 			states[id] = archived
 		case workspaceSearchContentVerified:
 			metadata, isWikiPage := verified[id]
-			states[id] = !archived && isWikiPage && wikiVerificationCurrent(metadata, now)
+			states[id] = !archived && isWikiPage && verificationCurrent(metadata.VerifiedAt, metadata.VerificationExpiresAt, now)
 		default:
 			states[id] = !archived
 		}
 	}
 	return states, nil
-}
-
-// wikiVerificationCurrent reports whether a wiki page is verified and its
-// verification has not run out.
-func wikiVerificationCurrent(metadata wikiPageMetadata, now time.Time) bool {
-	if metadata.VerifiedAt == "" {
-		return false
-	}
-	if metadata.VerificationExpiresAt == "" {
-		return true
-	}
-	expires, err := time.Parse(time.RFC3339Nano, metadata.VerificationExpiresAt)
-	return err == nil && expires.After(now)
 }

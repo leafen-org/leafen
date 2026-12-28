@@ -21,10 +21,11 @@ import { ShareRowTip, useShareRoleTip } from "./ShareRowTip";
 import { SharePersonMark } from "./SharePersonMark";
 import { SharePhoneInvite, SharePhonePerson, SharePhonePersonText, SharePhoneSearch, sharePhoneStyles as phoneCss } from "./TopBarSharePhone";
 import { PhoneSheetGroup, PhoneSheetRow } from "@/components/shell/PhoneSheet";
-import { shareIsYou, shareParentHref, shareParentTitle, namedShare, sharePrincipalNote, shareUnlinkDefaultsHref, type SelectedPrincipal } from "./topBarShareModel";
+import { invitationWaits, shareIsYou, shareParentHref, shareParentTitle, namedShare, sharePrincipalNote, sharesByPerson, shareTeamspaceName, shareUnlinkDefaultsHref, type SelectedPrincipal } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import { serverUrl } from "@/lib/serverOrigin";
 import { inviteMail, inviteMailTime } from "@/lib/inviteMail";
+import { isClosedName } from "@/lib/closedMentions";
 import access from "./TopBarShareAccess.module.css";
 import headCss from "./TopBarShareHead.module.css";
 import inherited from "./TopBarShareInherited.module.css";
@@ -48,7 +49,9 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   message, onMessage, onGeneralAccess, writeNote, onWorkspaceRole, onHideFromSearch, onWebRole, expiresAt, onExpiry, advanced, onAdvanced, loadApps,
   database, onAgentGrantScope, pageRules, propertyRules, onCopy, editRequest, pageTitle, subjectTitle, privateTop, onPrivateOwnerRole,
   onInheritedChange, onParentDefaults, onRelink, onTeamspaceRole, pageIcon, addressHint,
-  loadInheritedPeople, policyRefused = false, loading = false, inTrash = false, pageRowsFixed = false }: {
+  loadInheritedPeople, policyRefused = false, loading = false, inTrash = false, pageRowsFixed = false, held = "" }: {
+  /** What holds the page for now, closing its sharing to its owner too; empty if nothing. */
+  held?: string;
   /** A database's own window: its page's people, teamspace and owner are the page's, changed in the page's window only. */
   pageRowsFixed?: boolean;
   /** The page's sharing is still being read: the rows it will show keep their place (2026-11-06: on a slow network they came in later and pushed "고급" and the copy link down under the pointer). */
@@ -158,7 +161,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // (2026-12-02: a new owner read "full access" and "can edit" for themselves), and with no one holding the page by
   // their role — a teamspace's page its workspace's owner can't open — there is no such row (publicMutationFullAccessHolder).
   const holderShown = Boolean(state && !ownLineOnly && owner?.principalId);
-  const people = (state?.permissions ?? []).map(item => namedShare(item, t)).filter(item => !holderShown
+  const people = sharesByPerson(state?.permissions ?? []).map(item => namedShare(item, t)).filter(item => !holderShown
     || (item.principalUserId || (item.principalType === "user" ? item.principalId : "")) !== owner?.principalId);
   // Their own line first.
   const ownFirst = { mine: people.filter(item => shareIsYou(item, currentUser)), others: people.filter(item => !shareIsYou(item, currentUser)) };
@@ -188,8 +191,10 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const pageAccess = <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: subjectTitle || pageTitle }} components={{ b: <strong /> }} />;
   const ownerAccess = <Trans t={t} i18nKey="topBar:ownerAccessVia" values={{ name: state?.workspaceName ?? "" }} components={{ b: <strong /> }} />;
   // A group's: everyone at the workspace, a teamspace, or a page above, in "via …" words for each.
-  const groupAccess = (other: PublicMutationOtherAccess) => other.source === "page"
-    ? <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: shareParentTitle({ title: other.label, database: other.database }) }} components={{ b: <strong /> }} />
+  // One closed to the reader is said as such, a teamspace as a teamspace.
+  const groupAccess = (other: PublicMutationOtherAccess) => other.source === "page" || (other.source === "teamspace" && isClosedName(other.label))
+    ? <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: other.source === "page" ? shareParentTitle({ title: other.label, database: other.database })
+      : shareTeamspaceName(other.label) }} components={{ b: <strong /> }} />
     : <Trans t={t} i18nKey={other.source === "workspace" ? "topBar:everyoneAccessVia" : "topBar:teamspaceAccessVia"} values={{ name: other.label }}
       components={{ b: <strong /> }} />;
   // A share's menu names the group the person has the page by where it gives as much as the share does; else the page's own share. The role it heads with is what they have.
@@ -230,16 +235,16 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       : <span className={`${phoneCss.avatar} ${styles.shareAvatar}`}>{nameInitial(name)}</span>;
     const ownerText = <SharePhonePersonText name={owner?.label ?? ""} you={Boolean(owner?.isCurrent)} role={sharePermissionLabel(holderRole, t)} />;
     const phonePermission = (permission: PublicMutationPermission) => {
-        const ruled = Boolean(permission.rule || permission.ruleCreator);
+        const ruled = pageRuleSaid(permission, t);
         const you = shareIsYou(permission, currentUser);
         const guest = <SharePersonMark guest={permission.guest} restricted={permission.restricted} />;
         const text = <SharePhonePersonText name={permission.principalLabel} you={you} guest={guest}
-          role={ruled ? t("viaPageRule", { property: permission.rule || t("ruleCreator") }) : sharePermissionLabel(permission.role, t)} />;
+          role={ruled || sharePermissionLabel(permission.role, t)} />;
         return <SharePhonePerson key={permission.id} face={face(permission.principalUserId || permission.principalId, permission.principalLabel, permission.principalUserId ? "user" : permission.principalType)}
           data={{ "data-share-permission-row": permission.principalType }}>
           {text}
           {/* A page-level rule's share changes with its rule. */}
-          <TopBarSharePermissionPicker more value={permission.role} disabled={disabled || ruled} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
+          <TopBarSharePermissionPicker more value={permission.role} disabled={disabled || Boolean(ruled)} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
             minimumRole={keptRole(permission)}
             person={<>{face(permission.principalUserId || permission.principalId, permission.principalLabel, permission.principalUserId ? "user" : permission.principalType)}{text}</>}
             onChange={next => { if (next !== "none") onPermission(permission, next); }} onRemove={ruled ? undefined : () => onRemove(permission)}
@@ -305,7 +310,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     </div>;
   }
   // A page-level rule's share changes with its rule.
-  const permissionPicker = (permission: PublicMutationPermission) => permission.rule || permission.ruleCreator
+  const permissionPicker = (permission: PublicMutationPermission) => pageRuleSaid(permission, t)
     ? <span className={styles.sharePermission} data-share-rule-role>{sharePermissionLabel(permission.role, t)}</span>
     : <TopBarSharePermissionPicker value={permission.role} disabled={disabled} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
       minimumRole={keptRole(permission)}
@@ -316,14 +321,14 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     const permission = state?.permissions.find(item => item.id === row.key);
     return permission ? permissionPicker(permission) : null;
   };
-  const permissionRow = (permission: PublicMutationPermission) => { const note = permission.rule || permission.ruleCreator
-        ? t("viaPageRule", { property: permission.rule || t("ruleCreator") })
+  const permissionRow = (permission: PublicMutationPermission) => { const invited = Boolean(permission.signupToken) && invitationWaits(permission);
+    const rule = pageRuleSaid(permission, t), note = rule ? rule
         // Mail not sent — none from this server, its turn still to come, held back by the limits or failed — or sent from a
         // server with no public address and so without its link: the link is here (lib/inviteMail.ts).
-        : permission.signupToken && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "waiting"
+        : invited && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "waiting"
           ? t("emailLater", { ...inviteMailTime(permission.mailWaitsUntil ?? 0) })
-        : permission.signupToken && ["notSent", "limited", "failed"].includes(inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "")) ? t("emailNotSent")
-        : permission.signupToken && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "sentWithoutLink" ? t("emailNoLink")
+        : invited && ["notSent", "limited", "failed"].includes(inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "")) ? t("emailNotSent")
+        : invited && inviteMail(Boolean(state?.emailSends), permission.inviteMail ?? "") === "sentWithoutLink" ? t("emailNoLink")
         : sharePrincipalNote({ principalType: permission.principalType, label: permission.principalLabel, email: permission.principalEmail, principalId: permission.principalId }, t);
       const said = writeNote?.at === `permission:${permission.id}` ? writeNote.text : "";
       return <Fragment key={permission.id}><div className={styles.shareRow} data-share-row
@@ -332,7 +337,8 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
         {permission.principalType === "user" || permission.principalUserId
           ? <PersonAvatar className={styles.shareAvatar} userId={permission.principalUserId || permission.principalId} name={permission.principalLabel} size={32} />
           : <span className={styles.shareAvatar}>{nameInitial(permission.principalLabel)}</span>}
-        <ShareRowTip className={styles.shareText} text={roleTip(permission.principalLabel, permission.role)}>
+        {/* An invitation nobody has come in by opens to no one yet, an account that says the address is its own neither. */}
+        <ShareRowTip className={styles.shareText} text={invited ? t("invitationWaits", { address: permission.principalLabel }) : roleTip(permission.principalLabel, permission.role)}>
           <span className={inherited.name}><span {...ownWords()} data-own-tip="">{permission.principalLabel}{shareIsYou(permission, currentUser)
             ? <SelfMark className={styles.shareYou} text={t("youMark")} /> : null}</span>
             <SharePersonMark guest={permission.guest} restricted={permission.restricted} /></span>
@@ -351,13 +357,13 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     </div> : <MenuPartTitle name="people" className={headCss.partTitle} />}
     {/* One who can edit but not share, a member who may only read or comment (the band asking for edit
         access under it), and a restricted member see the field greyed, its tip saying sharing takes full
-        access and to ask for it, the window's way to more access (lockedReason). */}
-    {manages || state?.viewerRole === publicMutationRoles.edit || restrictedReader || memberReader ?
+        access and to ask for it, the window's way to more access (lockedReason); its owner sees it so too while the page is held, its tip what holds it. */}
+    {manages || (held && state?.viewerRole === publicMutationRoles.fullAccess) || state?.viewerRole === publicMutationRoles.edit || restrictedReader || memberReader ?
       <TopBarShareInviteField inputRef={inputRef} dialogRef={dialogRef} query={draft} onQuery={onDraft} chips={chips}
         onRemoveChip={onRemoveChip}
       candidates={candidates} onToggle={onToggle} addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} alreadySharedRole={alreadySharedRole} inviting={inviting}
       disabled={disabled || !shares} visible={visible} focusRequest={focusRequest} role={role} roles={ownRoles} onRole={onRole} onSubmit={onInvite} onOpen={onOpenInvite}
-      message={message} onMessage={onMessage} lockedReason={manages ? undefined : t("inviteNeedsFullAccess")}
+      message={message} onMessage={onMessage} lockedReason={manages ? undefined : held || t("inviteNeedsFullAccess")}
       peopleSearch={peopleSearch}
       onGuestLink={searchingPeople ? undefined : guestLink} /> : null}
     {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
@@ -415,6 +421,12 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       </div>
     </> : null}
   </div>;
+}
+
+/** The line under a share a page-level rule gave: by which property, or by one its reader doesn't see. */
+function pageRuleSaid(permission: PublicMutationPermission, t: ReturnType<typeof useTranslation>["t"]): string {
+  if (!permission.rule && !permission.ruleCreator && !permission.ruleClosed) return "";
+  return t("topBar:viaPageRule", { property: permission.rule || t(permission.ruleClosed ? "topBar:ruleClosed" : "topBar:ruleCreator") });
 }
 
 /**

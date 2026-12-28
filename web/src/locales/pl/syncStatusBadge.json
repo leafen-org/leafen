@@ -113,8 +113,9 @@
     "workspaceMoved": "Przestrzeń robocza tej strony została przeniesiona na inny serwer, więc nie można jej tutaj edytować.",
     "workspaceSending": "Przestrzeń robocza tej strony jest przenoszona na inny serwer, więc nie można jej tutaj edytować.",
     "workspaceMoving": "Ta strona jest przenoszona do innej przestrzeni roboczej, więc przez chwilę nie można jej otworzyć. Otworzy się ponownie, gdy już tam będzie.",
-    "movingBack": "Tę stronę można na razie tylko czytać, ponieważ bloki przenoszone między nią a inną stroną utknęły przy cofaniu. Nic nie przepadło. Gdy wrócą, będzie można ją znów edytować; jeśli nie wrócą przez około dobę, administrator serwera może zwolnić stronę w sekcji Administracja serwera → Kopie zapasowe.",
-    "workspaceMovingBack": "Tę stronę można na razie tylko czytać, ponieważ utknęła podczas powrotu z innej przestrzeni roboczej. Nic nie przepadło. Gdy wróci, będzie można ją znów edytować; jeśli nie wróci przez około dobę, administrator serwera może ją zwolnić w sekcji Administracja serwera → Kopie zapasowe."
+    "movingBack": "Na razie można to tylko czytać, ponieważ bloki lub baza danych przenoszone na inną stronę utknęły przy cofaniu. Nic nie przepadło. Gdy wrócą, będzie można znów edytować; jeśli nie wrócą przez około dobę, administrator serwera może je zwolnić w sekcji Administracja serwera → Kopie zapasowe.",
+    "workspaceMovingBack": "Tę stronę można na razie tylko czytać, ponieważ utknęła podczas powrotu z innej przestrzeni roboczej. Nic nie przepadło. Gdy wróci, będzie można ją znów edytować; jeśli nie wróci przez około dobę, administrator serwera może ją zwolnić w sekcji Administracja serwera → Kopie zapasowe.",
+    "databaseMovingBack": "Przenoszona baza danych utknęła przy cofaniu, więc na razie nie można jej zmieniać, a tej strony nie można w całości przenieść, zduplikować, udostępnić ani usunąć. Nic nie przepadło, a tekst i inne bazy danych nadal możesz edytować. Jeśli nie wróci przez około dobę, administrator serwera może ją zwolnić w sekcji Administracja serwera → Kopie zapasowe."
   },
   "offlinePill": {
     "label": "Offline",
@@ -127,6 +128,13 @@
     "retryHint": "Kliknij, aby spróbować połączyć się teraz",
     "heldLabel": "Nie zapisano",
     "heldHint": "Kliknij, aby ponownie zobaczyć komunikat"
+  },
+  "liveLost": {
+    "label": "Brak połączenia na żywo",
+    "tip": "Masz połączenie z serwerem, ale połączenia na żywo się nie otwierają. To, co wpiszesz na tej stronie, jest przechowywane na tym urządzeniu i zostanie wysłane, gdy takie połączenie się otworzy. Twoja sieć lub proxy przed serwerem mogą je blokować.",
+    "tipReadOnly": "Masz połączenie z serwerem, ale połączenia na żywo się nie otwierają, więc zmiany innych osób nie pojawiają się od razu. Twoja sieć lub proxy przed serwerem mogą je blokować.",
+    "notice": "Brak połączenia na żywo · To, co wpiszesz na tej stronie, jest przechowywane na tym urządzeniu i zostanie wysłane, gdy takie połączenie powstanie",
+    "noticeReadOnly": "Brak połączenia na żywo · Zmiany innych osób nie pojawiają się od razu"
   },
   "unsavedMark": {
     "saving": "Zapisywanie…",

@@ -11,6 +11,7 @@ import { effectiveFilterGroup } from "@/shared/database/queryFilterGroups";
 import type { QueryProperty, QueryViewConfig } from "@/shared/database/queryTypes";
 import { lookupById, lookupOver } from "@/lib/keptLookup";
 import { rowTypedOn } from "@/lib/rowTypedIn";
+import { peopleNamesRead, usePeopleNamesRead } from "./viewPeopleNames";
 import { nativeDatabaseFilterSnapshot, type DatabaseFilterGraph, type DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import { itemsReplacedFrom, moveItems, placesById, replaceItems, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 
@@ -86,7 +87,8 @@ export function projectRows({
   // in place again, not every row, and the same rows again as they were
   // while what it reads of the view and its properties stays.
   const inputs = !subitems && readsRowsAlone(view, properties)
-    ? [queryKey(view), rowOrderKey(view), propertiesKey(properties), currentUserId, pageId, workspaceId, new Date().toDateString()] : null;
+    ? [queryKey(view), rowOrderKey(view), propertiesKey(properties), currentUserId, pageId, workspaceId, new Date().toDateString(),
+      peopleNamesRead(...propertiesRead(view, properties))] : null;
   const kept = inputs && placedRowsKept.get(rows);
   if (kept && placedStill(kept) && kept.inputs.length === inputs.length && kept.inputs.every((input, index) => input === inputs[index])) return kept.placed as GraphRow[];
   const pageOf = (row: GraphRow, index: number) => presentedRow(row, titleProperty, workspaceId, index);
@@ -123,7 +125,7 @@ export function projectRows({
   return scoped.rows;
 }
 
-type Placing<Related> = { rows: readonly GraphRow[]; view: GraphView; related?: Related; sprints?: number };
+type Placing<Related> = { rows: readonly GraphRow[]; view: GraphView; related?: Related; sprints?: number; names?: number };
 
 /**
  * The rows and the view a view's order is worked out from, with what else
@@ -137,20 +139,22 @@ type Placing<Related> = { rows: readonly GraphRow[]; view: GraphView; related?: 
  * reads only the placing, so a letter typed in a cell of a table of 10,000
  * rows doesn't place every row again before it shows.
  */
-export function useDeferredPlacing<Related = undefined>(rows: readonly GraphRow[], view: GraphView, related?: Related): Placing<Related> {
+export function useDeferredPlacing<Related = undefined>(rows: readonly GraphRow[], view: GraphView, properties: readonly GraphProperty[], related?: Related): Placing<Related> {
   // The sprints a filter's "현재" stands for are read after the rows: the
   // rows are placed again at once as they come or are found on their way
   // (useRelativeSprintsVersion), none shown by sprints not known.
   const sprints = useRelativeSprintsVersion();
-  const now = useMemo<Placing<Related>>(() => ({ rows, view, related, sprints }), [rows, view, related, sprints]);
+  // So are the names of the people it groups or orders them by (viewPeopleNames.ts).
+  const names = usePeopleNamesRead(...useMemo(() => propertiesRead(view, properties, true), [view, properties]));
+  const now = useMemo<Placing<Related>>(() => ({ rows, view, related, sprints, names }), [rows, view, related, sprints, names]);
   const placed = useDeferredValue(now);
   return useMemo(() => {
-    if (placed === now || placed.sprints !== sprints) return now;
+    if (placed === now || placed.sprints !== sprints || placed.names !== names) return now;
     const before = placed.view, config = before.config as { rowOrder?: unknown }, order = (view.config as { rowOrder?: unknown }).rowOrder;
     if (before.id !== view.id || before.dataSourceId !== view.dataSourceId || before.type !== view.type || !sameIds(config.rowOrder, order)) return now;
     if (placed.rows === rows || sameRowIds(placed.rows, rows)) return placed;
-    return before === view ? now : { rows, view: before, related };
-  }, [now, placed, related, rows, sprints, view]);
+    return before === view ? now : { rows, view: before, related, sprints, names };
+  }, [names, now, placed, related, rows, sprints, view]);
 }
 
 function sameIds(left: unknown, right: unknown) {
@@ -261,23 +265,25 @@ function rowOrderKey(view: GraphView) {
   return key;
 }
 
-function readsRowsAlone(view: GraphView, properties: readonly GraphProperty[]) {
-  const config = view.config as { search?: unknown; sorts?: readonly { propertyId?: unknown }[]; rowOrder?: unknown } & Record<string, unknown>;
-  const types = new Map(properties.map((property) => [property.id, property.type]));
-  if (String(config.search ?? "").trim() && properties.some((property) => readByOthers.has(property.type))) return false;
-  const read: unknown[] = [...(config.sorts ?? []).map((sort) => sort.propertyId)];
+// The properties a view's filters and sorts read, all of them for its search; with `groups`, those it groups by too.
+function propertiesRead(view: GraphView, properties: readonly GraphProperty[], groups = false) {
+  const config = view.config as { search?: unknown; sorts?: readonly { propertyId?: unknown }[]; subGroup?: { propertyId?: unknown } } & Record<string, unknown>;
+  if (String(config.search ?? "").trim()) return properties;
+  const read = new Set<unknown>([...(config.sorts ?? []).map((sort) => sort.propertyId), ...groups ? [config.groupBy, config.subGroup?.propertyId] : []]);
   const walk = (term: unknown) => {
     if (Array.isArray(term)) term.forEach(walk);
     else if (term && typeof term === "object") {
       const { propertyId, filters, groups } = term as { propertyId?: unknown; filters?: unknown; groups?: unknown };
-      if (propertyId !== undefined) read.push(propertyId);
+      if (propertyId !== undefined) read.add(propertyId);
       walk(filters);
       walk(groups);
     }
   };
   walk([config.filterGroup, config.filters, config.quickFilters]);
-  return read.every((id) => !readByOthers.has(types.get(String(id)) ?? ""));
+  return properties.filter((property) => read.has(property.id));
 }
+
+const readsRowsAlone = (view: GraphView, properties: readonly GraphProperty[]) => !propertiesRead(view, properties).some((property) => readByOthers.has(property.type));
 
 function placedAgain(
   rows: readonly GraphRow[],

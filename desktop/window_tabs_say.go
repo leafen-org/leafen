@@ -2,6 +2,8 @@
 
 package main
 
+import "encoding/json"
+
 // What the row of tabs and the window say to each other (window_tabs.go), as
 // the row's page reads and writes it (web/src/lib/windowTabs/windowSide.ts).
 
@@ -91,12 +93,78 @@ type TabSays struct {
 	// Ground is the color the page has along its top, its red, green and blue,
 	// which the tab goes on into it (web/src/lib/windowTabs/grounds.ts).
 	Ground *string `json:"ground,omitempty"`
-	// User is the account one of the app's own pages shows now; no other page says whose its tab is.
-	User *string `json:"user,omitempty"`
+	// User is the account one of the app's own pages shows now, and Profile its server where the person went to another in
+	// it; no other page says whose its tab is.
+	User    *string `json:"user,omitempty"`
+	Profile *string `json:"profile,omitempty"`
 	// Gone: the page's process ended by itself; it opens again as it is shown.
 	Gone bool `json:"gone,omitempty"`
 	// Saved: what it was opened for is a file, which downloads; it closes.
 	Saved bool `json:"saved,omitempty"`
+}
+
+// ownPageShows is whose a tab is now, where its page is one of the app's own
+// that says so in its state: the account, and the server, the person went to in
+// it are the tab's from then on, its place on that server.
+func (t *windowTabs) ownPageShows(id, state string) (whose TabSays) {
+	shows := struct{ User, Server, Workspace string }{}
+	if json.Unmarshal([]byte(state), &shows) != nil || shows.User == "" {
+		return whose
+	}
+	origin := menuBarOrigin(shows.Server)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	tab := t.open[id]
+	if tab == nil || !tab.place.Own {
+		return whose
+	}
+	if said := shows.User + " " + shows.Server + " " + shows.Workspace; tab.whose != said {
+		tab.whose = said
+		quickSearch.personMayHaveGone()
+	}
+	tab.place.User, whose.User = shows.User, &shows.User
+	if origin != "" && shows.Server != tab.place.Profile {
+		tab.place.Profile, tab.origin = shows.Server, origin
+		whose.Profile = &shows.Server
+		if address := tabPlaceShown(tab, tab.at); address != "" {
+			whose.Address = &address
+		}
+	}
+	return whose
+}
+
+// unreadSaid hears how much a tab's page says is unread: as that changes — something came, or was read there —, the menu
+// bar asks for the count its icon shows without waiting for its turn.
+func (t *windowTabs) unreadSaid(id, state string) {
+	says := struct {
+		Unread int `json:"unread"`
+	}{}
+	if json.Unmarshal([]byte(state), &says) != nil {
+		return
+	}
+	t.mu.Lock()
+	tab := t.open[id]
+	changed := tab != nil && tab.unread != says.Unread
+	if changed {
+		tab.unread = says.Unread
+	}
+	t.mu.Unlock()
+	if changed {
+		menuBarSignIns.askSoon()
+	}
+}
+
+// nowOf takes from `whose` what it names of the tab's account, server and place (ownPageShows).
+func (says *TabSays) nowOf(whose TabSays) {
+	if whose.User != nil {
+		says.User = whose.User
+	}
+	if whose.Profile != nil {
+		says.Profile = whose.Profile
+	}
+	if whose.Address != nil {
+		says.Address = whose.Address
+	}
 }
 
 // TabOpen is an address to open, and who asks: "app" — a notice, the command

@@ -102,6 +102,8 @@
       "hint": "Semua orang dalam ruang kerja boleh menggunakan emoji yang anda tambah",
       "upload": "Muat naik imej",
       "name": "Nama emoji",
+      "nameForm": "Huruf besar dan simbol tidak boleh digunakan, kecuali - dan _.",
+      "nameTaken": "Emoji lain sudah menggunakan nama ini.",
       "namePlaceholder": "daun-kecil-gembira",
       "cancel": "Batal",
       "save": "Simpan",

@@ -39,6 +39,7 @@
     "ownAway": "Serwer na tym komputerze nie odpowiada",
     "server": "Połączono z {{server}}",
     "serverAway": "{{server}} nie odpowiada. Gdy zacznie odpowiadać, będzie można go otworzyć.",
+    "serverAwayFiles": "{{server}} nie odpowiada. W Dysku i Office pliki na tym urządzeniu nadal się otwierają.",
     "thisComputer": "Ten komputer",
     "addServer": "Dodaj kolejny serwer",
     "openOwnSpace": "Otwórz moją przestrzeń na tym komputerze",
@@ -62,9 +63,7 @@
     "updates_other": "{{count}} aktualizacji",
     "more": "Więcej",
     "addApp": "Dodaj aplikację",
-    "featuredInstall": "Zainstaluj",
-    "featuredAbout": "Po zainstalowaniu pojawi się na ekranie startowym wszystkich osób na tym serwerze. Widzą to tylko administratorzy.",
-    "setAside": "Odrzuć",
+    "offeredAbout": "Nadal wyłączone. Widzą to tylko administratorzy.",
     "praise": {
       "title": "Zostaw dobre słowo",
       "about": "To dla nas wiele znaczy",
@@ -96,6 +95,7 @@
     "about": "Szczegóły i uprawnienia aplikacji",
     "update": "Aktualizuj",
     "hide": "Ukryj na moim ekranie",
+    "turnOn": "Włącz…",
     "show": "Pokaż ponownie",
     "turnOff": "Wyłącz na tym serwerze…",
     "removeApp": "Usuń z tego serwera…",
@@ -119,6 +119,29 @@
       "apps": "Te aplikacje nie będą mogły korzystać ze swoich plików, dopóki go znów nie włączysz: {{names}}",
       "restarts": "Serwer zostanie na chwilę ponownie uruchomiony.",
       "manual": "Zostanie zastosowane po ponownym uruchomieniu serwera."
+    },
+    "on": {
+      "title": {
+        "messenger": "Włączyć Komunikator?",
+        "drive": "Włączyć Dysk?",
+        "office": "Włączyć Office?"
+      },
+      "messenger": "Rozmawiaj na kanałach i w wiadomościach bezpośrednich oraz udostępniaj pliki.",
+      "drive": "Trzymaj pliki i foldery w jednym miejscu i udostępniaj je.",
+      "office": "Twórz i edytuj dokumenty, arkusze kalkulacyjne i slajdy w przeglądarce.",
+      "withDrive": "Dysk jest też włączony.",
+      "turning": "Włączanie…",
+      "slow": "Dane są aktualizowane do tej wersji, co trochę trwa. Trwa to dalej, nawet jeśli zamkniesz to okno.",
+      "failed": {
+        "staysOff": "Nie udało się włączyć. Jest wyłączone, tak jak wcześniej.",
+        "noRoom": "Na dysku serwera brakuje miejsca.",
+        "noWrite": "Serwer nie może zapisywać w swoim folderze danych.",
+        "noCopy": "Nie udało się zachować kopii danych sprzed aktualizacji.",
+        "newer": "Nowsza wersja Leafen zaktualizowała dane. Najpierw zaktualizuj ten serwer.",
+        "step": "Nie udało się zaktualizować danych do tej wersji.",
+        "accounts": "Nie udało się wczytać kont, które zmieniły się w czasie wyłączenia.",
+        "stopping": "Serwer się zatrzymuje lub restartuje. Włącz ponownie za chwilę."
+      }
     },
     "remove": {
       "title": "Usunąć {{name}}?",
@@ -147,6 +170,7 @@
     "installedApp": "Zainstalowana aplikacja",
     "on": "Włączona",
     "off": "Wyłączona",
+    "neverOn": "Nigdy nie włączono",
     "alwaysOn": "Zawsze włączona",
     "everyone": "Wszyscy",
     "everyoneAndGuests": "Wszyscy, także goście",
@@ -157,7 +181,7 @@
     "remove": "Usuń",
     "update": "Aktualizuj",
     "bySettings": "Wyłączona przez ustawienia serwera",
-    "needsDrive": "Dostępna po włączeniu Dysku",
+    "withDrive": "Dysk jest też włączony",
     "keptMessenger": "rozmowy pozostają",
     "keptDrive": "pliki pozostają",
     "keptOffice": "dokumenty pozostają na Dysku",

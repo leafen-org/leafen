@@ -133,6 +133,7 @@
     "partial": {
       "length": "Hanya bahagian awal boleh dicari — selebihnya melebihi had panjang carian",
       "size": "Kandungan tidak boleh dicari — fail ini lebih besar daripada 64 MB",
+      "letters": "Sesetengah perkataan tidak boleh dicari — fonnya tidak menyatakan huruf yang membentuknya",
       "unread": "Kandungan tidak boleh dicari — fail tidak dapat dibaca"
     },
     "table": "Dokumen",

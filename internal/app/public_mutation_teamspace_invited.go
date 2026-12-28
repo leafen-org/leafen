@@ -156,10 +156,12 @@ func setPageTeamspacePersonRole(app core.App, authorization pageAuthorization, i
 	if input.Role == "" {
 		change = `DELETE FROM {{leafen_page_permissions}}`
 	}
-	_, err = app.DB().NewQuery(change + `
+	if _, err = app.DB().NewQuery(change + `
 		WHERE [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId} AND [[principal_type]]={:type} AND [[principal_id]]={:id}
 	`).Bind(dbx.Params{
 		"workspaceId": workspaceID, "pageId": pageID, "type": input.PrincipalType, "id": input.PrincipalID, "role": input.Role, "now": now.UnixMilli(),
-	}).Execute()
-	return err
+	}).Execute(); err != nil {
+		return err
+	}
+	return settlePersonShares(app, pageShareHolder, workspaceID, pageID, authorization.Workspace.PrincipalID, input.PrincipalType, input.PrincipalID, input.Role, now)
 }

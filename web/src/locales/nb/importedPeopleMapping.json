@@ -13,7 +13,7 @@
   "usageValues_other": "{{count}} verdier",
   "usageMentions_one": "{{count}} omtale",
   "usageMentions_other": "{{count}} omtaler",
-  "usageRecords": "på sider, kommentarer eller reaksjoner fra vedkommende",
+  "usageRecords": "har laget sider, kommentarer eller reaksjoner",
   "place": "på siden «{{title}}»",
   "apply": "Bruk tilordning",
   "applying": "Tilordner …",

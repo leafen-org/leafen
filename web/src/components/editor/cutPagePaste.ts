@@ -6,6 +6,7 @@ import type { Session } from "@/types";
 import type { ContentGraph, GraphBlock, GraphRow } from "@/contentGraph";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { holdRowsGone, rowsDrawn } from "@/lib/rowsShownAtPress";
+import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import { blocksDrawn, showBlocksBack, showBlocksGone } from "./blockMoveHistory";
 import { editorBlockChildren } from "./editorBlockIndex";
 import type { EditorBlockSpot, EditorGraphSync, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -31,23 +32,33 @@ export async function moveCutPage(deps: {
   signal?: AbortSignal; canWrite(): boolean; serverBlock(make: () => Promise<string | null>): Promise<string | null>;
 }, pageId: string) {
   const { session, sync } = deps;
-  if (!session || !sync || !deps.canWrite() || !await sync.flush()) return null;
-  return deps.serverBlock(async () => {
-    const page = await api.readPage(session, pageId, deps.signal);
-    if (!page.inTrash) return null;
-    if (!page.databaseRow) {
-      await commitNativePageMetadata(session, page, { inTrash: false, parentId: deps.pageId }, deps.signal);
-      return pageId;
+  if (!session || !sync || !deps.canWrite() || !await sync.flush()) throw new Error("The page's changes could not be saved.");
+  let sent = false, row: CutRow | null = null;
+  const came = () => {
+    if (row) {
+      // Its step takes it back into its database and out again itself (cutRowsPasted), no block of the paste's own.
+      keepBlocksOutOfNativeEditorHistory(`${deps.workspaceId}/${deps.pageId}/${session.user.id}`, [pageId]);
+      broughtOut.set(pageId, row);
     }
-    const { row } = await readDatabaseRowPage(session, pageId, { limit: 1, signal: deps.signal });
-    await moveDatabaseRowPage(session, pageId, {
-      requestId: newId(), expectedAuthorityRevision: row.authorityRevision, targetPageId: deps.pageId, leaveDatabase: true, fromTrash: true,
-    }, deps.signal);
-    // Its step takes it back into its database and out again itself (cutRowsPasted), no block of the paste's own.
-    keepBlocksOutOfNativeEditorHistory(`${deps.workspaceId}/${deps.pageId}/${session.user.id}`, [pageId]);
-    broughtOut.set(pageId, { rowId: pageId, dataSourceId: row.dataSourceId, position: row.position, spot: null });
     return pageId;
-  });
+  };
+  // Asked again till the server answers: one that came though its answer was lost is here by then.
+  return deps.serverBlock(() => sentUntilAnswered(async () => {
+    const page = await api.readPage(session, pageId, deps.signal);
+    if (!page.inTrash) return sent && page.parentId === deps.pageId ? came() : null;
+    if (!page.databaseRow) {
+      sent = true;
+      await commitNativePageMetadata(session, page, { inTrash: false, parentId: deps.pageId }, deps.signal);
+      return came();
+    }
+    const { row: item } = await readDatabaseRowPage(session, pageId, { limit: 1, signal: deps.signal });
+    sent = true;
+    row = { rowId: pageId, dataSourceId: item.dataSourceId, position: item.position, spot: null };
+    await moveDatabaseRowPage(session, pageId, {
+      requestId: newId(), expectedAuthorityRevision: item.authorityRevision, targetPageId: deps.pageId, leaveDatabase: true, fromTrash: true,
+    }, deps.signal);
+    return came();
+  }, deps.signal));
 }
 
 type CutRow = { rowId: string; dataSourceId: string; position: string; spot: EditorBlockSpot | null };

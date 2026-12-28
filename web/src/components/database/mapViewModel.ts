@@ -118,35 +118,55 @@ export function zoomCamera(
   });
 }
 
-export type MapTile = { key: string; z: number; x: number; y: number; left: number; top: number; size: number };
+type MapSpot = { left: number; top: number };
 
-const MAP_TILE_LIMIT = 64;
+/**
+ * Two fingers moved on the map from `from` to `to`: larger or smaller by as
+ * much as the distance between them grew or shrank, what was in their middle
+ * carried to where their middle is now.
+ */
+export function pinchCamera(
+  camera: MapCamera,
+  from: readonly [MapSpot, MapSpot],
+  to: readonly [MapSpot, MapSpot],
+  viewport: MapViewport,
+): MapCamera {
+  const apart = ([a, b]: readonly [MapSpot, MapSpot]) => Math.max(1, Math.hypot(a.left - b.left, a.top - b.top));
+  const middle = ([a, b]: readonly [MapSpot, MapSpot]) => ({ left: (a.left + b.left) / 2, top: (a.top + b.top) / 2 });
+  const start = middle(from), end = middle(to);
+  return panCamera(zoomCamera(camera, Math.log2(apart(to) / apart(from)), start, viewport), end.left - start.left, end.top - start.top);
+}
+
+export type MapTile = { key: string; z: number; x: number; y: number; left: number; top: number; width: number; height: number };
+
+// More than any screen's map takes at its smallest tiles, 181px: 5120 by 800 is 30 by 6.
+const MAP_TILE_LIMIT = 256;
 
 /**
  * The tiles that cover the viewport at the zoom level nearest the camera,
  * scaled to the camera's fractional zoom. Nothing outside the viewport is
- * requested.
+ * requested. Each ends on the whole pixel the next one begins on, across and
+ * down, so that no line of the ground shows between two and none lies on
+ * another.
  */
 export function visibleTiles(camera: MapCamera, viewport: MapViewport, maxZoom = 19): MapTile[] {
   const z = clamp(Math.round(camera.zoom), 0, maxZoom);
   const count = 2 ** z;
-  const scale = worldSize(camera.zoom) / count;
   const topLeft = screenToWorld(0, 0, camera, viewport);
   const bottomRight = screenToWorld(viewport.width, viewport.height, camera, viewport);
   const minX = clamp(Math.floor(topLeft.x * count), 0, count - 1);
   const maxX = clamp(Math.floor(bottomRight.x * count), 0, count - 1);
   const minY = clamp(Math.floor(topLeft.y * count), 0, count - 1);
   const maxY = clamp(Math.floor(bottomRight.y * count), 0, count - 1);
+  const edge = (x: number, y: number) => {
+    const { left, top } = projectToScreen({ x: x / count, y: y / count }, camera, viewport);
+    return { left: Math.round(left), top: Math.round(top) };
+  };
   const tiles: MapTile[] = [];
   for (let y = minY; y <= maxY; y += 1) {
     for (let x = minX; x <= maxX && tiles.length < MAP_TILE_LIMIT; x += 1) {
-      const origin = projectToScreen({ x: x / count, y: y / count }, camera, viewport);
-      const left = Math.round(origin.left);
-      const top = Math.round(origin.top);
-      tiles.push({
-        key: `${z}/${x}/${y}`, z, x, y, left, top,
-        size: Math.round(origin.left + scale) - left,
-      });
+      const start = edge(x, y), end = edge(x + 1, y + 1);
+      tiles.push({ key: `${z}/${x}/${y}`, z, x, y, ...start, width: end.left - start.left, height: end.top - start.top });
     }
   }
   return tiles;

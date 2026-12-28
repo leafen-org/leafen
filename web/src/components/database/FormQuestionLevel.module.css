@@ -1,0 +1,27 @@
+/* A question of the builder and the condition groups under it, 24 apart as
+   the questions are. */
+.question {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+/* Its card, for the drag alone. */
+.card { display: contents; }
+.question[data-native-drag-source] > .card > section { cursor: grab; }
+/* A part of it that drags nothing (PICKS_LETTERS) has no open hand; its own cursor, a name's, stands. */
+:where(.question[data-native-drag-source] > .card [data-picks-letters]) { cursor: auto; }
+.question[data-dragging] { opacity: 0.3; }
+/* Where the dragged one would land: a 4px line as wide as the cards, in the
+   middle of the gap. */
+.question[data-drop-side]::before {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: 4px;
+  background: rgba(35, 131, 226, 0.43);
+  content: "";
+  pointer-events: none;
+}
+.question[data-drop-side="before"]::before { top: -14px; }
+.question[data-drop-side="after"]::before { bottom: -14px; }

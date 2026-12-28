@@ -43,7 +43,7 @@ const (
 // 403 "You can't add pages here."). Databases being copied into a row page
 // refuse no one, so they don't count.
 func pageCreationParentRefusal(app core.App, principalID, parentID string) pageCreationAdmissionStatus {
-	if pageBusyForMemberOf(app, principalID, parentID, false) != "" {
+	if busy := pageBusyForMemberOf(app, principalID, parentID, false); busy != "" && !heldBackFromOthers(app, principalID, parentID, busy) {
 		return pageCreationParentConflict
 	}
 	return pageCreationParentDenied

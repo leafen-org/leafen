@@ -1,0 +1,93 @@
+/* A list of addresses the administrator keeps for an app (PlatformAppAddresses.tsx), a row for each. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.told {
+  padding-block-end: 8px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-default);
+}
+
+.address {
+  text-align: start;
+}
+
+.last {
+  grid-column: 3;
+}
+
+.under,
+.line > .form {
+  grid-column: 1 / -1;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.form > label input {
+  height: 28px;
+  min-width: 0;
+  padding: 1px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--name-field-bg);
+  box-shadow: var(--name-field-ring);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13px;
+}
+
+.may {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}
+
+.may legend {
+  padding: 0 0 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.may label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.add {
+  align-self: flex-start;
+  margin-top: 4px;
+}

@@ -107,7 +107,9 @@ func (directory *Directory) DataFile() datafiles.File {
 		Version: func(ctx context.Context, db *sql.DB) (int, error) { return store.ReadVersion(ctx, db) },
 		Open:    directory.open,
 		Close:   directory.close,
-		Made:    datafiles.QueryMade(`SELECT applied_time, EXISTS (SELECT 1 FROM people) FROM directory_migrations ORDER BY version LIMIT 1`),
+		// Who is in the organization and its settings: nothing people count.
+		Holds: []datafiles.Counted{},
+		Made:  datafiles.QueryMade(`SELECT applied_time, EXISTS (SELECT 1 FROM people) FROM directory_migrations ORDER BY version LIMIT 1`),
 	}
 }
 

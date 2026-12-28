@@ -28,7 +28,7 @@ function publicRowPageSnapshot(
       tableOfContentsDisplay: style?.tableOfContentsDisplay ?? "default",
       favorite: false, locked: false, unlockedForMe: false,
       archivedAt: row.archivedAt ?? "", archivedBy: row.archivedBy ?? "",
-      trashedAt: "", trashedBy: "", createdAt: row.createdAt ?? "", createdBy: row.createdBy ?? "",
+      trashedAt: "", trashedBy: "", createdAt: row.madeAt ?? row.createdAt ?? "", createdBy: row.createdBy ?? "",
       updatedAt: row.updatedAt ?? "", lastEditedBy: row.lastEditedBy ?? "", authorityRevision: 0,
     },
     body: [],

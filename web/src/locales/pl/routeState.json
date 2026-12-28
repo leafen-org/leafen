@@ -15,6 +15,7 @@
   "noAccessPlatformBody": "Ta przestrzeń robocza jest zarządzana przez aplikację. Tę stronę widzą osoby, które mogą korzystać z aplikacji, a wybiera je właściciel organizacji lub administrator IT.",
   "noAccessOpenApp": "Otwórz wtyczkę",
   "noAccessOpenPlatform": "Otwórz aplikację",
+  "noAccessUnproven": "Nie potwierdzono jeszcze, że adres <name>{{account}}</name> należy do Ciebie, więc zaproszenie wysłane na ten adres nie otwiera Ci stron. Wejdź przez otrzymany link zaproszenia albo poproś osobę, która udostępniła stronę, o udostępnienie jej imiennie Tobie.",
   "noAccessAccount": "Zalogowano jako <name>{{account}}</name>",
   "noAccessAddAccount": "Dodaj inne konto",
   "requestAccess": "Poproś o dostęp",

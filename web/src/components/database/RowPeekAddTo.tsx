@@ -13,6 +13,9 @@ import { pageMoveKey } from "@/lib/productWindows";
 import { ADD_TO_PEEK_PARAM } from "@/lib/pagePeek";
 import { useSearchParams } from "@/lib/router";
 import { readUntilServerAnswers } from "@/lib/serverReach";
+import { dimmedButtonTip, useMoveDimmedTip } from "@/lib/dimmedRowTips";
+import { usePageAccessHold, usePageFullAccess } from "@/lib/pageActionAccessContext";
+import { movesFromPage } from "@/lib/pageReaderChrome";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import type { Page, Session } from "@/types";
 import { dataSourceDisplayTitle } from "../editor/databaseTitles";
@@ -95,7 +98,9 @@ export function PageMoveKey({ move, locked = false }: { move: (anchor: MovePopov
  * none), its move list hanging under it when pressed; and in any peek,
  * Cmd/Ctrl+Shift+P with no block selected moves the peek's row, not the page
  * behind. On the row's own page (`onPage`) the key moves the row as its "⋯ ›
- * 옮기기" does, the list hanging right under the "⋯".
+ * 옮기기" does, the list hanging right under the "⋯". Without the row's full
+ * access, which its "옮기기" takes (movesFromPage), the key opens nothing and
+ * the button is dim with why.
  */
 export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, moving = false, onPage = false }: {
   /**
@@ -129,6 +134,12 @@ export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, 
   }, [dataSourceId, session, workspaceId]);
   useMoveKey(onPage, () => setAnchor(movePopoverAnchorOf(buttonRef.current ?? document.querySelector<HTMLElement>("[data-row-page-actions]"))),
     snapshot.row.locked && !snapshot.row.unlockedForMe);
+  // Until its access is answered the row's own read says whether it is theirs in full — one made here is its maker's; an
+  // answer still out is waited for as a menu waits for it, and one refused is let go of.
+  const rowId = snapshot.row.id, asked = anchor !== undefined, held = usePageAccessHold(asked ? rowId : undefined);
+  const full = usePageFullAccess(rowId, snapshot.accessRole === "full_access" || snapshot.snapshotIdentity === `made-here:${rowId}`);
+  const moveTip = useMoveDimmedTip(rowId), stays = !movesFromPage(full);
+  useEffect(() => { if (asked && stays) setAnchor(undefined); }, [asked, stays]);
   // A wiki's page under another of its pages names that page; one at its
   // top names the wiki by its database.
   const pages = useProductPages()?.pages;
@@ -140,7 +151,7 @@ export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, 
   const naming = source ? pages?.find((page) => page.id === source.pageId)?.sourceTitles?.length ?? 1 : 1;
   const name = wikiPage ? wikiPage.title || untitledPageDisplayTitle(wikiPage)
     : source?.id === dataSourceId ? dataSourceDisplayTitle(source, naming) : titleWithClosedMentions(containerTitle ?? "").trim();
-  const popover = anchor !== undefined ? (
+  const popover = anchor !== undefined && !held && !stays ? (
     <DatabaseRowMovePopover subject={databaseRowMoveSubject(snapshot, title)} anchor={anchor} addTo={addTo} anchorGap={onPage ? 0 : undefined}
       onMoved={addTo ? () => keepFreshPage(snapshot.row.id) : undefined} onClose={() => setAnchor(undefined)} />
   ) : null;
@@ -149,7 +160,8 @@ export function RowPeekAddTo({ snapshot, title, containerTitle, session, addTo, 
     <span className={styles.addTo}>
       {/* Pressed, it leaves the focus where it was, as a page's "추가 대상" (PagePeekAddTo). */}
       <button ref={buttonRef} type="button" className={styles.addToButton} data-row-peek-add-to data-press-keeps-focus
-        aria-haspopup="dialog" aria-expanded={anchor !== undefined} onClick={() => setAnchor(movePopoverAnchorOf(buttonRef.current))}>
+        aria-haspopup="dialog" aria-expanded={asked} aria-disabled={stays || undefined} {...dimmedButtonTip(stays ? moveTip : undefined)}
+        onClick={() => { if (!stays) setAnchor(movePopoverAnchorOf(buttonRef.current)); }}>
         <span className={styles.addToLabel}>{t(moving || !madeHere ? "sidebar:addWindow.moveTo" : "sidebar:addWindow.addTo")}</span>
         {/* The database's own icon; none, the database mark. */}
         {wikiPage ? <span aria-hidden="true" className={styles.addToIcon}><PageIconGlyph page={wikiPage} size={16} emojiBox={16} /></span>

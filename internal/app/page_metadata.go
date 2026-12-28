@@ -105,6 +105,12 @@ func updatePageMetadataWithRooms(
 	}
 	// The page's title as its writer reads it (page_name_mentions.go).
 	pageResponseAsRead(event.App, user.Id, &response.Page)
+	// In the trash now, it says what it refuses them there, as their list of pages does (page_trash_restore_access.go).
+	if response.Page.InTrash {
+		if err := markTrashedPageClosed(withAccessMemo(event.App), user.Id, &response.Page); err != nil {
+			return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageMetadataUpdateFailed, "Couldn't save the page details.", err)
+		}
+	}
 	return event.JSON(http.StatusOK, response)
 }
 
@@ -182,6 +188,10 @@ func applyPageMetadataTransactionWithLock(
 		}
 	}
 	authorization, err := subject.authorizePage(checks, pageID, permissionWorkspaceWrite)
+	if err != nil && pageMetadataBesideHeldDatabase(app, err, pageID, input) {
+		checks = withAccessMemo(app)
+		authorization, err = subject.authorizePage(checks, pageID, permissionWorkspaceWrite)
+	}
 	if isPermissionDenied(err) {
 		return pageMetadataResponse{}, pageMetadataPageMissing, nil
 	}

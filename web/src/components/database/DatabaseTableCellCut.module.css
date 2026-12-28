@@ -3,9 +3,9 @@
    formula's or rollup's, an email's, a phone number's; a title still ends in
    "…", chips, people and pages keep their own. The box a value stands in
    reaches over the cell's 2px room to its lines, its words where they were; a
-   timeline's table cell is cut the same way. */
-.cell > .cellEditor,
-.timelineTableCell[data-table-cell] > .cellEditor {
+   timeline's table cell is cut the same way, and neither says it louder than
+   a name with a count after it is kept to its words (DatabaseTableRows.module.css). */
+:is(.cell, .timelineTableCell) > .cellEditor {
   width: calc(100% + 4px);
   margin-inline: -2px;
   padding-inline: 2px;

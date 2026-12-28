@@ -1,6 +1,10 @@
 package app
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/benbjohnson/litestream"
+)
 
 // replicationErrorCode names why a replica's place didn't answer, for the
 // primary that writes it and the standby that follows it alike: another
@@ -12,6 +16,9 @@ import "errors"
 // "백업하지 못했습니다").
 func replicationErrorCode(err error) string {
 	switch {
+	case errors.Is(err, errReplicaStaysBehind) && errors.Is(err, litestream.ErrDiskFull):
+		// The place is all right: this server has no room to ready what goes.
+		return errorCodeReplicaServerDiskFull
 	case errors.Is(err, errReplicaStaysBehind):
 		// Nothing failed: the screen says changes aren't reaching it.
 		return ""

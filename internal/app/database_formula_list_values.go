@@ -247,6 +247,10 @@ func databaseFormulaNumberFunction(name string, values []any) (any, bool, error)
 		result, err := databaseFormulaSubtract(number(0), number(1))
 		return result, true, err
 	case "divide":
+		// Nothing divided is nothing, where prop("A") / 2 of an empty A is 0.
+		if databaseFormulaArgument(values, 0) == nil {
+			return nil, true, nil
+		}
 		result, err := databaseFormulaDivide(number(0), number(1))
 		return result, true, err
 	case "mod":

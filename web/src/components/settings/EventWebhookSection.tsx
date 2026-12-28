@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
@@ -18,6 +18,7 @@ import { newId } from "@/lib/ids";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { activeDateLocale } from "@/lib/i18n";
 import { settingsErrorMessage, writeUncertainMark } from "@/lib/settingsErrors";
+import { useShownOnce } from "@/lib/shownOnce";
 import { useSendAgainWhenAnswered } from "@/lib/uncertainWrites";
 import { serverComputerContext } from "@/lib/serverComputer";
 import type { Session, Workspace } from "@/types";
@@ -31,38 +32,6 @@ import { displayDateTime } from "@/lib/displayDate";
 function webhookPath(path: string, workspaceId: string, webhookId = "", deliveryId = "") {
   return path.replace("{workspaceId}", encodeURIComponent(workspaceId))
     .replace("{webhookId}", encodeURIComponent(webhookId)).replace("{deliveryId}", encodeURIComponent(deliveryId));
-}
-
-// The secret a webhook made here showed, kept beside the section while one
-// is open: the settings are drawn anew once the server answers after a write
-// whose outcome wasn't known, and a secret shown once must outlive that
-// (2026-11-06: a webhook sent again landed with the secret never seen). It
-// goes once no section is open.
-type ShownSecret = { secret: string; webhookId: string };
-const shownSecrets = new Map<string, ShownSecret>();
-const shownSecretListeners = new Set<() => void>();
-const sectionsOpen = new Map<string, number>();
-
-function setShownSecret(workspaceId: string, value: ShownSecret | null) {
-  if (value && !sectionsOpen.get(workspaceId)) return;
-  if (value) shownSecrets.set(workspaceId, value);
-  else shownSecrets.delete(workspaceId);
-  shownSecretListeners.forEach((listener) => listener());
-}
-
-function useShownSecret(workspaceId: string) {
-  useEffect(() => {
-    sectionsOpen.set(workspaceId, (sectionsOpen.get(workspaceId) ?? 0) + 1);
-    return () => {
-      sectionsOpen.set(workspaceId, (sectionsOpen.get(workspaceId) ?? 1) - 1);
-      // Drawn anew, the next section is open again by now.
-      window.setTimeout(() => { if (!sectionsOpen.get(workspaceId)) shownSecrets.delete(workspaceId); }, 0);
-    };
-  }, [workspaceId]);
-  return useSyncExternalStore((listener) => {
-    shownSecretListeners.add(listener);
-    return () => { shownSecretListeners.delete(listener); };
-  }, () => shownSecrets.get(workspaceId) ?? null);
 }
 
 /**
@@ -88,7 +57,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
   const [url, setUrl] = useState("");
   const [types, setTypes] = useState<EventWebhookType[]>(newWebhookTypes);
   // The secret shown once, and which webhook it signs, so it leaves with that webhook.
-  const shown = useShownSecret(workspace.id);
+  const [shown, setShown] = useShownOnce<{ secret: string; webhookId: string }>(`webhook-secret:${session.user.id}:${workspace.id}`);
   const secret = shown?.secret ?? "", secretFor = shown?.webhookId ?? "";
   const [open, setOpen] = useState("");
   const [deliveries, setDeliveries] = useState<EventWebhookDelivery[]>([]);
@@ -150,7 +119,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
       throw failure;
     }
     making.current = null;
-    setShownSecret(workspace.id, { secret: created.secret, webhookId: created.webhook.id });
+    setShown({ secret: created.secret, webhookId: created.webhook.id });
     setUrl("");
     setAdding(false);
     await load();
@@ -218,7 +187,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
       ) : (
         <div className={styles.webhookFormActions}>
           <button type="button" className={settingsStyles.secondaryButton} data-webhook-add onClick={() => {
-            setShownSecret(workspace.id, null);
+            setShown(null);
             setUrl("");
             setTypes(newWebhookTypes());
             setAddressError("");
@@ -277,7 +246,7 @@ export function EventWebhookSection({ session, workspace }: { session: Session; 
                         confirmLabel: t("webhookRemove"), danger: true })
                         .then((confirmed) => {
                           if (!confirmed) return;
-                          if (secretFor === webhook.id) setShownSecret(workspace.id, null);
+                          if (secretFor === webhook.id) setShown(null);
                           void act(eventWebhookOperations.remove, webhook);
                         }) },
                   ]} />

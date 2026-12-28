@@ -1,9 +1,22 @@
+import { clipboardEvent } from "../../../../shared-web/src/clipboardEvent";
 import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 
 // The cells taking a paste now, each until it lets the focus go.
 const taking = new WeakSet<HTMLElement>();
 // A paste being handed to its cell, which the listeners let by.
 let handing = false;
+
+/**
+ * Whether the cell's paste is the table's: the cell holds the focus itself,
+ * or a link in its value does that a press opened elsewhere — an address, a
+ * mail address, a phone number — the focus left on it as the person comes
+ * back to paste.
+ */
+function takesPaste(cell: HTMLElement) {
+  const holder = document.activeElement;
+  if (holder === cell) return !rowHoldsCellFocus(cell);
+  return Boolean(holder && cell.contains(holder) && holder.matches('[data-cell-editor] :is(a[target="_blank"], a[href^="mailto:"], a[href^="tel:"])'));
+}
 
 /**
  * A chosen cell, holding the focus itself, takes a paste as the table's paste
@@ -22,23 +35,25 @@ let handing = false;
  * cell). So the paste is stopped where it starts and handed to the cell, as
  * Chrome sends it to a chosen cell whose value was not written: already
  * prevented, the editors round the cell and the page leave it, and the
- * table's paste still reads it. A cell holding the focus for its row (a title
+ * table's paste still reads it. One whose link holds the focus is chosen
+ * first. A cell holding the focus for its row (a title
  * cell its row's menu gave it back to) and a phone's, which opens a sheet
  * instead, are left as they are.
  */
 export function chosenCellTakesPaste(cell: HTMLElement) {
-  if (cell.closest('[data-phone="true"]') || taking.has(cell)) return;
+  if (cell.closest('[data-phone="true"]') || taking.has(cell) || (document.activeElement !== cell && !takesPaste(cell))) return;
   taking.add(cell);
   const paste = (event: ClipboardEvent) => {
-    if (handing || document.activeElement !== cell || rowHoldsCellFocus(cell)) return;
+    if (handing || !takesPaste(cell)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!event.clipboardData) return;
+    cell.focus({ preventScroll: true });
     handing = true;
     const prevent = (handed: Event) => handed.preventDefault();
     cell.addEventListener("paste", prevent, { capture: true, once: true });
     try {
-      cell.dispatchEvent(new ClipboardEvent("paste", { clipboardData: event.clipboardData, bubbles: true, cancelable: true, composed: true }));
+      cell.dispatchEvent(clipboardEvent("paste", event.clipboardData, { composed: true }));
     } finally {
       cell.removeEventListener("paste", prevent, { capture: true });
       handing = false;
@@ -47,9 +62,9 @@ export function chosenCellTakesPaste(cell: HTMLElement) {
   const left = () => {
     taking.delete(cell);
     window.removeEventListener("paste", paste, true);
-    cell.removeEventListener("blur", left);
+    cell.removeEventListener("focusout", left);
   };
   // On the window, before the page's own and the document's listeners.
   window.addEventListener("paste", paste, true);
-  cell.addEventListener("blur", left);
+  cell.addEventListener("focusout", left);
 }

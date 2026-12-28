@@ -59,7 +59,7 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		if err != nil {
 			return err
 		}
-		if !found && payload.UnmentionedSwept {
+		if !found && payload.UnmentionedSwept && payload.CopySwept {
 			payload.Phase = notionImportPhaseApply
 			return r.commitNotionDiscovery(job, payload, nil)
 		}
@@ -73,7 +73,11 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		}
 		client := r.notionProviderClient(payload.ConnectionID, token)
 		if !found {
-			// Once all is staged, the pages hanging on its blocks unmentioned.
+			// Once all is staged, the pages hanging on its blocks unmentioned,
+			// then the copies whose original it has nothing of.
+			if payload.UnmentionedSwept {
+				return r.sweepNotionImportCopies(ctx, job, payload, client)
+			}
 			return r.sweepNotionImportUnmentionedPages(ctx, job, payload, client)
 		}
 		return r.discoverNotionPageChunk(ctx, job, payload, client, discovery)
@@ -207,6 +211,9 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 		return err
 	}
 	payload.noteUnmentionedParents(runPlan.keep(results), false)
+	if sources, err = keepNotionImportMovedLinks(r.app, job.ID, payload.MigrationID, sources); err != nil {
+		return err
+	}
 	if err := nameNotionImportOutsideLinks(ctx, r.app, client, job.ID, sources); err != nil {
 		return err
 	}
@@ -225,6 +232,15 @@ func (r *durableJobRunner) discoverNotionImportChunk(ctx context.Context, job st
 			return err
 		}
 		sources = append(sources, fieldPages...)
+		// What its list left out is looked for once the rest is staged
+		// (notion_import_not_given_search.go).
+		waits, err := notionImportNotGivenWaits(ctx, r.app, client, job, payload, rootID, "page", false, true)
+		if err == nil {
+			err = waitNotionImportRootNotGiven(r.app, job.ID, rootID, waits)
+		}
+		if err != nil {
+			return err
+		}
 	}
 	payload.PendingDatabaseIDs = append(payload.PendingDatabaseIDs, databaseIDs...)
 	payload.PendingFileIDs = append(payload.PendingFileIDs, fileIDs...)
@@ -327,6 +343,14 @@ func stageNotionPageChild(
 	}
 	sources := []stagedNotionSource{}
 	databaseIDs, fileIDs := []string(nil), []string(nil)
+	if notionImportNotGivenLinkTarget(child) {
+		// A link to a page the connection isn't on (notion_import_not_given.go).
+		sources = append(sources, notionImportIssueSource(parentSourceID, parentKind, position, child, notionImportIssueLinkNotGiven))
+		if !blueprint {
+			sources = append(sources, notionImportNotGivenPlace(parentSourceID, parentKind, position, child.ID, notionImportIssueLinkNotGiven))
+		}
+		return sources, databaseIDs, fileIDs, nil
+	}
 	switch child.Type {
 	case "template":
 		text, err := notionProviderRichTextSourceText(child.Template.RichText, true)

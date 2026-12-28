@@ -45,6 +45,8 @@
   "logOutNoEmailTitle": "Đăng xuất khỏi thiết bị này?",
   "logOutNoEmailBody": "Trình duyệt này là cách duy nhất để vào tài khoản này: muốn vào lại, bạn cần một thiết bị khác đã đăng nhập hoặc mã từ quản trị viên. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong Cài đặt → Tài khoản.",
   "logOutNoEmailBodyApp": "Ứng dụng này là cách duy nhất để đăng nhập vào tài khoản này: để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong Cài đặt → Tài khoản.",
+  "logOutNoEmailBodyService": "Trình duyệt này là cách duy nhất để vào tài khoản này: để vào lại, bạn cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong cài đặt tài khoản, mở từ menu tài khoản.",
+  "logOutNoEmailBodyServiceApp": "Ứng dụng này là cách duy nhất để vào tài khoản này: để vào lại, bạn cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong cài đặt tài khoản, mở từ menu tài khoản.",
   "logOutWayBackUnreadBody": "Không thể kết nối đến máy chủ để kiểm tra xem tài khoản này có cách nào khác để đăng nhập ngoài trình duyệt này không. Nếu không có, để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp.",
   "logOutWayBackUnreadBodyApp": "Không thể kết nối đến máy chủ để kiểm tra xem tài khoản này có cách nào khác để đăng nhập ngoài ứng dụng này không. Nếu không có, để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp.",
   "remoteSignOutUnresolved": "Bạn đã đăng xuất trên thiết bị này, nhưng phiên trên máy chủ vẫn còn mở. Hãy thử lại hoặc liên hệ quản trị viên.",

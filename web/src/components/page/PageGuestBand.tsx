@@ -37,7 +37,7 @@ export function PageGuestBand({ session, workspaceId, peek = false }: { session:
       <div className={styles.band} data-page-guest-band data-phone={phone ? "true" : undefined}>
         <p className={styles.words}>{phone || !workspace ? t("membershipAskBand") : t("membershipAskBandNamed", { workspace })}</p>
         <button type="button" className={styles.ask} aria-haspopup="dialog" onClick={ask.open}>
-          {t(phone ? "membershipAskSend" : "membershipAskBandSend")}
+          {t("membershipAskBandSend")}
         </button>
         <button type="button" className={styles.close} aria-label={t("common:actions.close")}
           onClick={() => { storePersonValue(AWAY, "1", place); setPutAway((count) => count + 1); }}>
