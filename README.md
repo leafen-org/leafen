@@ -3,8 +3,7 @@
 <h1 align="center">Leafen Pages</h1>
 
 <p align="center"><b>The open-source Notion alternative.</b><br>
-Made to let you bring what you have in Notion and keep using it the way you do now.<br>
-Every feature free.</p>
+Made to let you bring what you have in Notion and keep using it the way you do now.</p>
 
 <p align="center">
   <a href="https://leafen.org"><b>Download</b></a> ·
@@ -15,25 +14,25 @@ Every feature free.</p>
 
 <p align="center"><img src="assets/readme/pages/hero.webp" alt="A Notion workspace is brought in, and its page opens with its database. Then Leafen in use: a team home page with a to-do list; the same projects as a table, a board, a calendar, a timeline, a chart and a gallery; a page two people write at the same time, with the / menu; then search and dark mode" width="800"></p>
 
-The pages, blocks, databases and views you already know, down to relations, rollups and formulas. What is different is where it lives: on a server of your own, with every feature in it and no plans to choose from.
+## Why Leafen Pages?
 
-## What is Leafen?
+📝 **You already know how to use it.**<br>
+Pages, blocks, databases and views, down to relations, rollups and formulas.
 
-<p align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/whole-short-dark.webp">
-  <img src="assets/readme/whole-short-light.webp" alt="Leafen at the top, and its apps below it: Pages, Messenger, Drive, Office, File Collection, Team Quiz, Approvals and Daily Briefing, then rows of games, fading out toward the bottom" width="760">
-</picture></p>
+🔓 **No paid plan.**<br>
+Every feature is free and open source, enterprise ones like SSO included.
 
-Every kind of app, in one place you run yourself: notes, chat, files, documents, and a dozen games. One account opens them all, for you alone or for a whole company. Your AI agents work in them too, and every feature is free.
+🚚 **What you have comes with you.**<br>
+Your Notion workspace moves in with its databases, views and comments, and nothing in Notion changes while you try. [What comes over](#move-in-from-notion)
 
-<p align="center">
-  <b>Pages</b> ·
-  <a href="https://github.com/leafen-org/leafen-messenger">Messenger</a> ·
-  <a href="https://github.com/leafen-org/leafen-drive">Drive</a> ·
-  <a href="https://github.com/leafen-org/leafen-office">Office</a> ·
-  <a href="https://github.com/leafen-org/apps"><b>All the apps</b></a><br>
-  <sub>A new server starts with Pages. Turn on the others from its start screen.</sub>
-</p>
+⚡ **Fast, even when it gets big.**<br>
+Typing in a table of 50,000 rows is as quick as in one of 100 ([measured](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md#how-much-one-server-holds)).
+
+🤖 **Your own AI, if you want one.**<br>
+None is built in. Connect Claude, ChatGPT, Codex or any agent that speaks MCP, and it works as you, within your rights.
+
+🏠 **Your records stay in your hands.**<br>
+Everything is in one folder, on a computer or a server of your own.
 
 ## Get started
 
@@ -57,11 +56,29 @@ Read https://github.com/leafen-org/leafen/blob/main/docs/install.md, install Lea
 
 [Install guide](https://github.com/leafen-org/leafen/blob/main/docs/install.md) · [Self-hosting guide](https://github.com/leafen-org/leafen/blob/main/docs/self-hosting.md)
 
+## What is Leafen?
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/whole-work-dark.webp">
+  <img src="assets/readme/whole-work-light.webp" alt="Leafen at the top, and its apps below it: Pages, Messenger, Drive, Office, File Collection, Team Quiz, Approvals and Daily Briefing. Under them, faint, five being made: Calendar, Booking, Monitoring, Web Alerts and Signage" width="760">
+</picture></p>
+
+Every kind of app, in one place you run yourself: notes, chat, files and documents. One account opens them all, for you alone or for a whole company. Your AI agents work in them too, and every feature is free.
+
+<p align="center">
+  <b>Pages</b> ·
+  <a href="https://github.com/leafen-org/leafen-messenger">Messenger</a> ·
+  <a href="https://github.com/leafen-org/leafen-drive">Drive</a> ·
+  <a href="https://github.com/leafen-org/leafen-office">Office</a> ·
+  <a href="https://github.com/leafen-org/apps"><b>All the apps</b></a><br>
+  <sub>A new server starts with Pages. Turn on the others from its start screen. The faint ones are being made.</sub>
+</p>
+
 ## See it in use
 
 ### Move in from Notion
 
-Leafen only reads Notion, so nothing there changes while you try. A small workspace moves in a few minutes, and importing again later brings just what changed since.
+Leafen only reads Notion, so nothing there changes while you try. Importing again later brings just what changed since.
 
 <p align="center"><img src="assets/readme/pages/move.webp" alt="The import from Notion runs to its end, and the page it brought opens with its comments, a board and the same plan as a table" width="800"></p>
 
@@ -71,9 +88,17 @@ Leafen only reads Notion, so nothing there changes while you try. A small worksp
 | Databases, with relations, rollups and formulas | Version history |
 | Views, with their filters and sorts | Automations, and what a button does |
 | Comments, files and database templates | Comments already resolved |
-| People, by name, to match with accounts here | A few looks Notion doesn't give out, such as full width |
+| People, by name, to match with accounts here | |
+| Full width, fonts, column colors and the like, when your AI agent does the move | |
 
-A report on what came names whatever didn't come whole, and the page it is on. [Moving from Notion](https://github.com/leafen-org/leafen/blob/main/docs/guide/moving-from-notion.md)
+There are two ways to do it, and both end in the same place:
+
+- **Hand it to your AI agent.** It has Leafen read your Notion, asks you one question, and Leafen moves it once you say yes.
+- **Do it yourself.** Paste a Notion token into Leafen and pick what to move.
+
+Either way, Leafen reads Notion through a connection made there. On Notion's Free and Plus plans, only a workspace owner can make one.
+
+A small workspace moves in a few minutes. A large one can take an hour or more, and you don't have to watch it. A report on what came names whatever didn't come whole, and the page it is on. [Moving from Notion](https://github.com/leafen-org/leafen/blob/main/docs/guide/moving-from-notion.md)
 
 ### The same data, the way you need it
 
@@ -220,18 +245,6 @@ their file names in UTF-8, marked as such in the ZIP.
 
 </details>
 
-## I need your help
-
-Thank you for reading this far. I'm June, and I make Leafen.
-
-I didn't make it alone. The people who use Leafen made it with me: they told me what got in their way, helped me find out why, and shared better ways to do things. I'm thankful for that, and truly honored. There is still more to do, but when I see how far Leafen has come, I'm really happy with it.
-
-Open source gets better as more people use it and share what they think. Hearing from people also gives me the strength to work harder. So I'd love for Leafen to reach more of the people who need it. Honestly, though, I don't know how to make that happen, and I've been struggling with it.
-
-So I'd like to ask, if I may. If you've enjoyed Leafen and the chance comes up, would you tell people who might need it? Just say what you felt. That is more than enough.
-
-I'll keep making it, and I hope the Leafen we love will be with us for a long, long time. Thank you, always.
-
 ## Feedback and contributing
 
 Bug reports go in issues, through the bug form. We strongly encourage writing
@@ -291,6 +304,18 @@ Made a video about Leafen? Tell us at hello@leafen.org and we'll add it here.
 ## License
 
 Using Leafen as it is, at home or inside a company and for any number of people, is free and asks nothing of you. It is [AGPL-3.0-only](https://github.com/leafen-org/leafen/blob/main/LICENSE): the duties start only when you change it and let others use it, or pass it on. What you build on it with, the app SDK and the connection contracts among them, is Apache-2.0. A company that wants other terms can get a commercial license, which unlocks nothing: every feature is already here. [NOTICE](https://github.com/leafen-org/leafen/blob/main/NOTICE) lists what Leafen leaves out and why.
+
+## I need your help
+
+Thank you for reading this far. I'm June, and I make Leafen.
+
+I didn't make it alone. The people who use Leafen made it with me: they told me what got in their way, helped me find out why, and shared better ways to do things. I'm thankful for that, and truly honored. There is still more to do, but when I see how far Leafen has come, I'm really happy with it.
+
+Open source gets better as more people use it and share what they think. Hearing from people also gives me the strength to work harder. So I'd love for Leafen to reach more of the people who need it. Honestly, though, I don't know how to make that happen, and I've been struggling with it.
+
+So I'd like to ask, if I may. If you've enjoyed Leafen and the chance comes up, would you tell people who might need it? Just say what you felt. That is more than enough.
+
+I'll keep making it, and I hope the Leafen we love will be with us for a long, long time. Thank you, always. 🙏
 
 ---
 
