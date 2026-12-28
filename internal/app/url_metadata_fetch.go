@@ -1,11 +1,9 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"mime"
 	"net"
 	"net/http"
@@ -96,8 +94,20 @@ func (fetcher *urlMetadataFetcher) Fetch(ctx context.Context, rawURL string) (ur
 		ctx, time.Duration(urlMetadataRequestTimeoutMilliseconds)*time.Millisecond,
 	)
 	defer cancel()
+	// The page's own reads end by themselves where it is read past its first
+	// part for too long; what is asked after it goes on in the request's time.
+	pageContext, endPage := context.WithCancel(requestContext)
+	defer endPage()
+	began := time.Now()
+	goesOn := func() bool {
+		left := urlMetadataPastFirstPartFor - time.Since(began)
+		if left > 0 {
+			time.AfterFunc(left, endPage)
+		}
+		return left > 0
+	}
 	for redirects := 0; ; redirects++ {
-		request, requestErr := http.NewRequestWithContext(requestContext, http.MethodGet, current, nil)
+		request, requestErr := http.NewRequestWithContext(pageContext, http.MethodGet, current, nil)
 		if requestErr != nil {
 			return urlMetadata{}, fmt.Errorf("%w: %v", errURLMetadataInvalidURL, requestErr)
 		}
@@ -123,7 +133,7 @@ func (fetcher *urlMetadataFetcher) Fetch(ctx context.Context, rawURL string) (ur
 			current = next
 			continue
 		}
-		metadata, oEmbed, readErr := readURLMetadataResponse(response, current)
+		metadata, oEmbed, readErr := readURLMetadataResponse(response, current, goesOn)
 		closeErr := response.Body.Close()
 		if readErr != nil {
 			return urlMetadata{}, readErr
@@ -209,7 +219,9 @@ func resolveURLMetadataRedirect(current, location string) (string, error) {
 	return next, nil
 }
 
-func readURLMetadataResponse(response *http.Response, finalURL string) (urlMetadata, string, error) {
+// readURLMetadataResponse is an answer's card; `goesOn` is asked before the page
+// is read past its first part (urlMetadataPage).
+func readURLMetadataResponse(response *http.Response, finalURL string, goesOn func() bool) (urlMetadata, string, error) {
 	if response.StatusCode == http.StatusNotFound || response.StatusCode == http.StatusGone {
 		return urlMetadata{}, "", errURLMetadataNotFound
 	}
@@ -218,42 +230,28 @@ func readURLMetadataResponse(response *http.Response, finalURL string) (urlMetad
 	}
 	contentType := strings.TrimSpace(response.Header.Get("Content-Type"))
 	if !urlMetadataContentTypeAdmitted(contentType) {
-		metadata, oEmbed, err := parseURLMetadataPage(strings.NewReader(""), finalURL)
+		metadata, oEmbed, err := parseURLMetadataPage(&urlMetadataPage{source: strings.NewReader("")}, finalURL)
 		metadata.ContentType = urlMetadataMediaType(contentType)
 		return metadata, oEmbed, err
 	}
-	// A page's card comes from its head, so a long page is read as far as the
-	// limit and described from that (github.com's 525 KB home page has its
-	// title, words and picture there, where Leafen refused the page and showed
-	// its address before).
-	raw, err := readURLMetadataPrefix(response.Body, urlMetadataMaxDecodedBodyBytes)
-	if err != nil {
-		return urlMetadata{}, "", err
+	// A page's card comes from its head, so a long page is read as far as that
+	// takes (urlMetadataPage), as it comes: github.com's home page is half a
+	// megabyte and says it all in its first 26 KB. Text that isn't a page of
+	// HTML has no title to be read on for.
+	page := &urlMetadataPage{source: response.Body}
+	if strings.Contains(urlMetadataMediaType(contentType), "html") {
+		page.goesOn = goesOn
 	}
-	decoded := io.Reader(bytes.NewReader(raw))
 	if contentType != "" {
-		decoded, err = charset.NewReader(bytes.NewReader(raw), contentType)
+		decoded, err := charset.NewReader(response.Body, contentType)
 		if err != nil {
 			return urlMetadata{}, "", fmt.Errorf("%w: %v", errURLMetadataFetchFailed, err)
 		}
+		page.source = decoded
 	}
-	converted, err := readURLMetadataPrefix(decoded, urlMetadataMaxDecodedBodyBytes)
-	if err != nil {
-		return urlMetadata{}, "", err
-	}
-	metadata, oEmbed, err := parseURLMetadataPage(bytes.NewReader(converted), finalURL)
+	metadata, oEmbed, err := parseURLMetadataPage(page, finalURL)
 	metadata.ContentType = urlMetadataMediaType(contentType)
 	return metadata, oEmbed, err
-}
-
-// readURLMetadataPrefix reads a page as far as the limit; what lies past it
-// is not read.
-func readURLMetadataPrefix(reader io.Reader, limit int) ([]byte, error) {
-	value, err := io.ReadAll(io.LimitReader(reader, int64(limit)))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", errURLMetadataFetchFailed, err)
-	}
-	return value, nil
 }
 
 // urlMetadataMediaType is what a link answers it is, without its parameters

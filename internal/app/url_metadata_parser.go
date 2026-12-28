@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"html"
 	"io"
@@ -12,23 +13,28 @@ import (
 	nethtml "golang.org/x/net/html"
 )
 
+// parseURLMetadata is the card of a whole page given at once.
 func parseURLMetadata(input io.Reader, finalURL string) (urlMetadata, error) {
-	metadata, _, err := parseURLMetadataPage(input, finalURL)
+	bounded, err := io.ReadAll(io.LimitReader(input, urlMetadataMaxDecodedBodyBytes+1))
+	if err != nil {
+		return urlMetadata{}, fmt.Errorf("%w: %v", errURLMetadataParserLimit, err)
+	}
+	if len(bounded) > urlMetadataMaxDecodedBodyBytes {
+		return urlMetadata{}, errURLMetadataParserLimit
+	}
+	metadata, _, err := parseURLMetadataPage(&urlMetadataPage{
+		source: bytes.NewReader(bounded), goesOn: func() bool { return true },
+	}, finalURL)
 	return metadata, err
 }
 
 // parseURLMetadataPage also gives the page's oEmbed address, where a video
-// site says how big its player is.
-func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string, error) {
-	bounded, err := io.ReadAll(io.LimitReader(input, urlMetadataMaxDecodedBodyBytes+1))
-	if err != nil {
-		return urlMetadata{}, "", fmt.Errorf("%w: %v", errURLMetadataParserLimit, err)
-	}
-	if len(bounded) > urlMetadataMaxDecodedBodyBytes {
-		return urlMetadata{}, "", errURLMetadataParserLimit
-	}
-	tokenizer := nethtml.NewTokenizer(strings.NewReader(string(bounded)))
-	tokenizer.SetMaxBuf(urlMetadataMaxDecodedBodyBytes)
+// site says how big its player is. The page is read as it is parsed, no further
+// than its card needs (urlMetadataPage).
+func parseURLMetadataPage(page *urlMetadataPage, finalURL string) (urlMetadata, string, error) {
+	tokenizer := nethtml.NewTokenizer(page)
+	tokenizer.SetMaxBuf(urlMetadataFirstPartBytes)
+	page.goingOn = func() { tokenizer.SetMaxBuf(urlMetadataMaxDecodedBodyBytes) }
 	values := map[string]string{}
 	icons := []urlMetadataIconLink{}
 	oEmbed := ""
@@ -37,19 +43,22 @@ func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string
 	insideTitle, titleDone := 0, false
 	var title strings.Builder
 	// A page without a description tag is described by its first paragraph
-	// (example.com's, say).
+	// (example.com's, say), looked for in the page's first part alone.
 	paragraph := urlMetadataParagraph{}
 	for {
 		tokenType := tokenizer.Next()
 		switch tokenType {
 		case nethtml.ErrorToken:
+			if page.failed != nil {
+				return urlMetadata{}, "", fmt.Errorf("%w: %v", errURLMetadataFetchFailed, page.failed)
+			}
 			if tokenErr := tokenizer.Err(); tokenErr != nil && tokenErr != io.EOF {
 				return urlMetadata{}, "", fmt.Errorf("%w: %v", errURLMetadataParserLimit, tokenErr)
 			}
 			return buildURLMetadata(values, icons, title.String(), paragraph.text(), finalURL), oEmbed, nil
 		case nethtml.StartTagToken, nethtml.SelfClosingTagToken:
 			token := tokenizer.Token()
-			if tokenType == nethtml.StartTagToken || token.Data == "br" {
+			if !page.past && (tokenType == nethtml.StartTagToken || token.Data == "br") {
 				paragraph.start(token.Data)
 			}
 			switch token.Data {
@@ -57,8 +66,15 @@ func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string
 				if tokenType == nethtml.StartTagToken {
 					insideTitle++
 				}
+			case "body":
+				if urlMetadataHeadSays(values, icons) {
+					return buildURLMetadata(values, icons, title.String(), "", finalURL), oEmbed, nil
+				}
 			case "meta":
 				captureURLMetadataMeta(values, token)
+				if firstNonempty(values["og:title"], values["twitter:title"]) != "" {
+					page.named()
+				}
 			case "link":
 				if candidate, rank := urlMetadataIconCandidate(token); candidate != "" {
 					icons = placeURLMetadataIcon(icons, candidate, rank)
@@ -69,17 +85,27 @@ func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string
 			}
 		case nethtml.EndTagToken:
 			name := tokenizer.Token().Data
-			paragraph.end(name)
+			if !page.past {
+				paragraph.end(name)
+			}
 			if name == "title" && insideTitle > 0 {
 				insideTitle--
 				titleDone = titleDone || strings.TrimSpace(title.String()) != ""
+				if titleDone {
+					page.named()
+				}
+			}
+			if name == "head" && urlMetadataHeadSays(values, icons) {
+				return buildURLMetadata(values, icons, title.String(), "", finalURL), oEmbed, nil
 			}
 		case nethtml.TextToken:
 			text := tokenizer.Token().Data
 			if insideTitle > 0 && !titleDone {
 				title.WriteString(text)
 			}
-			paragraph.write(text)
+			if !page.past {
+				paragraph.write(text)
+			}
 		}
 	}
 }

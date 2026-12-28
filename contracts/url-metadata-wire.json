@@ -19,7 +19,7 @@
     { "goName": "urlMetadataMaxURLChars", "tsName": "maxUrlChars", "value": 2048 },
     { "goName": "urlMetadataMaxRequestBodyBytes", "tsName": "maxRequestBodyBytes", "value": 4096 },
     { "goName": "urlMetadataMaxRedirects", "tsName": "maxRedirects", "value": 5 },
-    { "goName": "urlMetadataMaxDecodedBodyBytes", "tsName": "maxDecodedBodyBytes", "value": 524288 },
+    { "goName": "urlMetadataMaxDecodedBodyBytes", "tsName": "maxDecodedBodyBytes", "value": 4194304 },
     { "goName": "urlMetadataMaxResponseHeaderBytes", "tsName": "maxResponseHeaderBytes", "value": 10485760 },
     { "goName": "urlMetadataRequestTimeoutMilliseconds", "tsName": "requestTimeoutMs", "value": 7000 },
     { "goName": "urlMetadataPhaseTimeoutMilliseconds", "tsName": "phaseTimeoutMs", "value": 7000 },
