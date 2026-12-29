@@ -287,6 +287,26 @@ Sharing apps or integrations you build on Leafen in Discussions is welcome too
   images and whole pages from the web to your Leafen, with a link to where each
   came from.
 
+## Thank you for the kind words
+
+<details>
+<summary>What people who use Leafen have told us (7)</summary>
+<br>
+
+People who use Leafen have taken the time to tell us how it's going. It means more than we can say. Thank you, every one of you.
+
+- "[A fantastic application that offers all the features I used in Notion, with the added advantage of being incomparably faster.](https://github.com/leafen-org/leafen/discussions/23#discussioncomment-20442997)" (on Windows)
+- "[I was able to use a ChatGPT agent to successfully pull all my info in from Notion and voila, even my templates and overall appearance was pulled in correctly.](https://www.reddit.com/r/Notion/s/CbvQ59cqRh)" (on Reddit)
+- "[I absolutely love Leafen and thank you for creating such a powerful and amazing application!](https://github.com/leafen-org/leafen/issues/27#issuecomment-7829607863)" (on a Synology NAS)
+- "[Having both in one place is a real improvement … That made the decision to switch easy.](https://github.com/leafen-org/leafen/discussions/44#discussioncomment-20659777)" (a team, for its wiki and tasks)
+- "[I just installed this app yesterday and I love it.](https://github.com/leafen-org/leafen/issues/6)" (on a Mac)
+- "[The project is really cool and extremely capable considering Notion as comparison.](https://github.com/leafen-org/leafen/discussions/21)"
+- "[The installation went great, and it handles like Notion. All on my UGREEN NAS.](https://www.youtube.com/watch?v=GtYrnFph4D4)" (a comment under the first video below, translated from German)
+
+Using Leafen too? [Tell us how it's going](https://github.com/leafen-org/leafen/discussions/44). A single line is plenty, in any language.
+
+</details>
+
 ## Videos
 
 <details>
