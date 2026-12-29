@@ -633,7 +633,7 @@ updates. Linux gets a `.deb` and an AppImage
 ([Linux packages](#linux-packages)), which the update list doesn't name. The
 package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `1.0.0-dev`) instead, which starts without the
+development build (version `1.0.1-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -850,14 +850,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:1.0.0 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v1.0.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:1.0.1 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v1.0.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:1.0.0` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:1.0.1` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:1.0.0
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:1.0.1
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -904,5 +904,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:1.0.0-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:1.0.1-dev docker compose up -d
 ```

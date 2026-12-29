@@ -52,6 +52,13 @@ export function focusOpenedField(target: () => HTMLElement | null | undefined,
   };
 }
 
+/**
+ * A key goes on from one field to another drawn already: it takes the caret at its end in this same step, the page left
+ * where it is, as the browser's own Tab gives it. Asked for a frame on, with what is typed held meanwhile, a word and
+ * the key after it could come first on a busy computer, and nothing said yet whose they were.
+ */
+export function goOnToField(field: HTMLElement) { landInField(caretOnceAnswered(), field, false, false); }
+
 // A field takes the caret asked for: an editor's through the caret's own
 // place (placeCaret), a plain input focused here, the held keys going in as
 // it takes the focus; the page left where it is without `scroll`. A control

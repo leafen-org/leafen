@@ -73,7 +73,7 @@ computer has it.
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
 update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
-(version `1.0.0-dev`), which does none of these by itself:
+(version `1.0.1-dev`), which does none of these by itself:
 
 ```sh
 sh scripts/apps.sh

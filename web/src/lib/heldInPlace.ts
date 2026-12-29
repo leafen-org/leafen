@@ -69,6 +69,13 @@ type Over = { title: HTMLElement; ground: string };
 const empty = (title: HTMLElement | null) => title !== null && (title instanceof HTMLInputElement ? !title.value
   : (title.isContentEditable || title.getAttribute("role") === "textbox") && !title.textContent?.trim());
 
+/**
+ * Whether a field is no name but a value or a comment, which takes the caret as it opens. Tab goes on from one value to
+ * the next, and a window's key is pressed over a reply: held on in their place, what was typed for the one went into the
+ * next value, the window's own field or nowhere — Korean, Japanese, Chinese, digits and marks alone, what is dictated.
+ */
+const takesItsTyping = (title: HTMLElement | null) => Boolean(title?.closest("[data-row-property-value], [data-comment-field]"));
+
 /** Draws the field over the title, as the title draws its own words; out of sight while there is no title to be over. */
 function drawOver(field: HTMLTextAreaElement, title: HTMLElement | null, over: Over | null): Over | null {
   const at = title?.getBoundingClientRect();
@@ -117,7 +124,7 @@ function drawOver(field: HTMLTextAreaElement, title: HTMLElement | null, over: O
  */
 export function waitForHeldToRest(title: () => HTMLElement | null, then: () => void, namesGiven?: Names): boolean {
   const own = heldTyping(), field = own?.field;
-  if (!own || !field || given === own.hold || document.activeElement !== field || !empty(title())) return waitForHeldComposition(then);
+  if (!own || !field || given === own.hold || document.activeElement !== field || !empty(title()) || takesItsTyping(title())) return waitForHeldComposition(then);
   stopKeeping?.();
   const owner = owners.get(title()!), names = owner?.names ?? namesGiven;
   let last = performance.now(), frame = 0, gone = 0, shown = false, over: Over | null = null;

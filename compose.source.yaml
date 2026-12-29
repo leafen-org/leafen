@@ -1,5 +1,5 @@
 # Builds Leafen's image from this source tree instead of pulling the
-# published one (compose.yaml), as a development build (version 1.0.0-dev).
+# published one (compose.yaml), as a development build (version 1.0.1-dev).
 # The first command brings in the messenger, the drive and the office, which
 # are repositories of their own:
 #

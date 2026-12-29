@@ -28,7 +28,7 @@
 # The version defaults to web/package.json's, without a pre-release.
 # --development builds this checkout as it is, with the messenger, the drive
 # and the office as they are in it, without the release tag, as a
-# development build whose version names "dev" (1.0.0-dev unless given): to try
+# development build whose version names "dev" (1.0.1-dev unless given): to try
 # the procedure on a local registry. Its provenance names no repository or
 # commit. --print shows the build command without running it.
 set -eu

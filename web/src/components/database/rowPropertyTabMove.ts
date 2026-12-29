@@ -1,7 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { isTextField } from "@/lib/menuKeyboard";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
-import { focusOpenedField } from "@/components/editor/openedFieldCaret";
+import { holdsNothingYet } from "@/lib/pageTitleFocus";
+import { touchScreen } from "@/lib/screenKind";
+import { focusOpenedField, goOnToField } from "@/components/editor/openedFieldCaret";
 
 // Tab and Shift+Tab in a database page's property value being written — its
 // own field, or the search of the picker it opened — close that edit and open
@@ -33,6 +35,8 @@ export function useRowPropertyTabMove(listRef: RefObject<HTMLElement | null>, ty
       if (event.key !== "Tab" || imeComposing(event) || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
       const list = listRef.current, active = document.activeElement;
       if (!list || !(active instanceof HTMLElement) || !(isTextField(active) || active.isContentEditable)) return;
+      // Words typed for a value still opening go in first, and the Tab after them in its turn (heldKey).
+      if (active.dataset.newPageTypingHold && !holdsNothingYet(active)) return;
       const inList = list.contains(active);
       // Off the list the edit goes on only in a picker it opened, a layer outside the row's page: the page's own title or
       // body keeps its Tab.
@@ -44,7 +48,14 @@ export function useRowPropertyTabMove(listRef: RefObject<HTMLElement | null>, ty
       if (at < 0 || lines.length < 2) return;
       event.preventDefault();
       event.stopPropagation();
-      const next = lines[(at + (event.shiftKey ? lines.length - 1 : 1)) % lines.length];
+      const next = lines[(at + (event.shiftKey ? lines.length - 1 : 1)) % lines.length], field = opener(next);
+      // From a value's own field to the next one's, both drawn, the caret goes as with any Tab: the edit closes as the
+      // focus leaves it, its value kept.
+      if (inList && field && !touchScreen() && (field.isContentEditable || isTextField(field))) {
+        editing = next.dataset.rowPropertyId ?? null;
+        goOnToField(field);
+        return;
+      }
       // The edit closes as Escape or leaving the field closes it, its value kept.
       if (inList) active.blur();
       else active.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
