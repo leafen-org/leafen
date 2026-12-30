@@ -1,67 +1,47 @@
 import { FORMULA_NAME, FORMULA_NAME_PART, FORMULA_NAME_START, formulaCommentEnd, tokenizeFormula, type FormulaToken } from "./formulaSyntax";
 
-function callArguments(tokens: FormulaToken[], openIndex: number): FormulaToken[][] {
-  const args: FormulaToken[][] = [];
-  let current: FormulaToken[] = [];
-  let parenDepth = 0;
-  let bracketDepth = 0;
-  for (let index = openIndex + 1; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    if (token.type === "paren" && token.value === "(") {
-      parenDepth += 1;
-      current.push(token);
-      continue;
-    }
-    if (token.type === "paren" && token.value === ")") {
-      if (parenDepth === 0 && bracketDepth === 0) {
-        if (current.length > 0 || args.length > 0) args.push(current);
-        return args;
-      }
-      parenDepth -= 1;
-      current.push(token);
-      continue;
-    }
-    if (token.type === "bracket" && token.value === "[") bracketDepth += 1;
-    if (token.type === "bracket" && token.value === "]") bracketDepth -= 1;
-    if (token.type === "comma" && parenDepth === 0 && bracketDepth === 0) {
-      args.push(current);
-      current = [];
-      continue;
-    }
-    current.push(token);
-  }
-  return args;
-}
-
-function variableNameFromArg(tokens: FormulaToken[]) {
-  if (tokens.length !== 1) return "";
-  const token = tokens[0];
-  if (token.type !== "identifier" && token.type !== "string") return "";
-  return FORMULA_NAME.test(token.value) ? token.value : "";
-}
-
 // The functions whose last value runs for each item with current and index.
 const EACH_ITEM_CALLS = new Set(["map", "filter", "find", "findIndex", "some", "every", "count", "sort"]);
 
 /**
- * The names a formula gives: each let or lets name with a value after it
- * (let(x) works out x, which nothing names, while let(x, 1) and lets(a, 1)
- * name theirs), and current and index where it runs a function for each item
- * — elsewhere they name nothing.
+ * Where a formula's names are ones it gives, by where each is written: a let
+ * or lets name with a value after it, written or looked for (let(x) works out
+ * x, which nothing names, while let(x, 1) and lets(a, name theirs), that name
+ * in all the call holds after its value, and current and index in what a
+ * function runs for each item. The same letters anywhere else name nothing:
+ * before the name is given, in its own value, or past the call.
  */
-export function formulaVariableNames(tokens: FormulaToken[]) {
-  const variables = new Set<string>();
+export function formulaNamesGiven(tokens: readonly FormulaToken[]) {
+  const given = new Set<number>();
+  // A call, list or parenthesis being read: which of its values it is at, the name that value is so far (null where it
+  // is anything else), the name its value is being read for, and those it has given.
+  type Open = { gives: boolean; itemAt: number; at: number; alone?: FormulaToken | null; waiting?: FormulaToken; names: string[] };
+  const open: Open[] = [];
   tokens.forEach((token, index) => {
-    if (token.type !== "identifier" || tokens[index + 1]?.type !== "paren" || tokens[index + 1]?.value !== "(") return;
-    if (EACH_ITEM_CALLS.has(token.value)) variables.add("current").add("index");
-    if (token.value !== "let" && token.value !== "lets") return;
-    const args = callArguments(tokens, index + 1);
-    for (let argIndex = 0; argIndex + 1 < args.length && (token.value === "lets" || argIndex === 0); argIndex += 2) {
-      const variable = variableNameFromArg(args[argIndex] ?? []);
-      if (variable) variables.add(variable);
+    const call = open.at(-1);
+    if (token.type === "comma") {
+      if (!call) return;
+      if (call.waiting) call.names.push(call.waiting.value);
+      call.waiting = call.gives && call.at % 2 === 0 && call.alone && FORMULA_NAME.test(call.alone.value) ? call.alone : undefined;
+      if (call.waiting) given.add(call.waiting.start ?? 0);
+      call.at += 1;
+      call.alone = undefined;
+      return;
     }
+    const opens = (token.type === "paren" && token.value === "(") || (token.type === "bracket" && token.value === "[");
+    if (!opens && (token.type === "paren" || token.type === "bracket")) {
+      open.pop();
+      return;
+    }
+    if (call) call.alone = call.alone === undefined && token.type === "identifier" ? token : null;
+    if (opens) {
+      const name = token.value === "(" && tokens[index - 1]?.type === "identifier" ? tokens[index - 1].value : "";
+      const itemAt = !EACH_ITEM_CALLS.has(name) ? -1 : tokens[index - 2]?.type === "dot" ? 0 : 1;
+      open.push({ gives: name === "let" || name === "lets", itemAt, at: 0, names: [] });
+    } else if (token.type === "identifier" && open.some((outer) => outer.names.includes(token.value)
+      || (outer.at === outer.itemAt && (token.value === "current" || token.value === "index")))) given.add(token.start ?? 0);
   });
-  return variables;
+  return given;
 }
 
 /**

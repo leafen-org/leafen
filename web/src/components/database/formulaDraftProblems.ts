@@ -30,8 +30,9 @@ export function formulaNameProblems(
 /**
  * The problems in the order the editor names them: those of the names and
  * types it reads, by where its check comes to them, then what keeps it from
- * being read, then what its value can't take (`result`); a formula too long
- * or too deep to read is named alone.
+ * being read, then what its value can't take (`result`), and a call that fails
+ * where nothing else is wrong; a formula too long or too deep to read is named
+ * alone.
  */
 export function formulaNamedProblems({ reading, names, types, result, draft, props, propsByDb }: {
   reading: FormulaReading; names: readonly FormulaProblem[]; types: readonly FormulaProblem[]; result?: FormulaProblem | null;
@@ -39,7 +40,11 @@ export function formulaNamedProblems({ reading, names, types, result, draft, pro
 }): FormulaProblem[] {
   if (reading.alone) return reading.problems;
   const kept = formulaWarningsKept(names, draft, props, propsByDb);
-  return [...formulaProblemsInOrder(kept, types), ...reading.problems, ...(result ? [result] : [])];
+  const named = [...formulaProblemsInOrder(kept, types), ...reading.problems, ...(result ? [result] : [])];
+  // A call that fails as it runs is named in a formula that would run otherwise, the last of them: "let(x, 1, y, " wants
+  // a value and no more.
+  const written = named.filter((problem) => problem.key !== "callFailed");
+  return written.length ? written : named.slice(-1);
 }
 
 /** A formula's problems as written, before it runs on any page, with the names it runs with: what the editor names in red for it. */

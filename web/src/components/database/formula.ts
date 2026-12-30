@@ -7,7 +7,7 @@ import {
   evaluateFormulaExpressionResult,
   formulaPropertyReferences,
   formulaPropWarning,
-  formulaVariableNames,
+  formulaNamesGiven,
   formatFormulaValue as formatFormulaCoreValue,
   formulaPageField,
   formulaPageFieldProperty,
@@ -462,7 +462,7 @@ export function formulaWarnings(
   const names = new Set(props.map((property) => property.name.toLowerCase()));
   const ids = new Set(props.map((property) => property.id));
   const tokens = tokenizeFormula(sourceExpression);
-  const variables = formulaVariableNames(tokens);
+  const given = formulaNamesGiven(tokens);
   const seenWarnings = new Set<string>();
   const pushWarning = (warning: FormulaWarning) => {
     const key = `${warning.code}\u0000${warning.name ?? ""}\u0000${warning.message ?? ""}`;
@@ -483,7 +483,7 @@ export function formulaWarnings(
       }
       const propWarning = token.value === "prop" && tokens[index - 1]?.type !== "dot" ? formulaPropWarning(tokens, index, props, names, ids) : null;
       if (propWarning) pushWarning(propWarning);
-    } else if (tokens[index - 1]?.type !== "dot" && !FORMULA_LITERALS.has(token.value) && !variables.has(token.value) && !known.has(token.value)) {
+    } else if (tokens[index - 1]?.type !== "dot" && !FORMULA_LITERALS.has(token.value) && !given.has(token.start ?? 0) && !known.has(token.value)) {
       pushWarning({ code: FORMULA_FUNCTIONS.has(token.value) ? "notCalled" : "unknownIdentifier", name: token.value, start: token.start, end: token.end });
     }
   });

@@ -353,9 +353,9 @@ const EACH_ITEM = new Set(["map", "filter", "find", "findIndex", "some", "every"
 /**
  * The names a value may use where the caret is, the last given first, as
  * the helper lists them under "변수": the names of the let and lets it is
- * in, each with its value before the caret's place ("let(x, 1, " x, "lets(a,
- * 1, b, 2, " b and a, in a call in their last value too), and current and
- * index right in a function that runs for each item ("[1].map(" and
+ * in, each from where its own value is written on ("let(x, 1, " x, "lets(a,
+ * 1, b, " b and a, in a call in their last value too), and current and index
+ * right in a function that runs for each item ("[1].map(" and
  * "[1].map(current + ", but not "[1].map(abs(").
  */
 export function formulaVariablesAt(before: string): string[] {
@@ -383,7 +383,7 @@ export function formulaVariablesAt(before: string): string[] {
   for (const call of open) {
     if (call.name !== "let" && call.name !== "lets") continue;
     const at = call.args.length - 1;
-    for (let index = 0; index + 1 < at; index += 2) {
+    for (let index = 0; index < at; index += 2) {
       const [name, ...rest] = call.args[index];
       if (name?.type === "identifier" && !rest.length) names.unshift(name.value);
     }

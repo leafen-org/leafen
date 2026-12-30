@@ -121,7 +121,7 @@ export const FORMULA_FUNCTIONS = new Set([
   "filter", "some", "every", "map", "flat", "splice", "count",
 ]);
 
-// current and index are names only where a function runs for each item (formulaReferences.ts formulaVariableNames).
+// current and index are names only where a function runs for each item (formulaReferences.ts formulaNamesGiven).
 export const FORMULA_LITERALS = new Set(["true", "false", "null", "and", "or", "not"]);
 
 /**

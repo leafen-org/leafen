@@ -190,7 +190,7 @@ export class Parser {
       }
       return index < args.length ? this.evaluate(args[index], scope) : "";
     };
-    if (!hasReceiver && (name === "let" || name === "lets")) return this.let(args, name === "lets", scope);
+    if (!hasReceiver && (name === "let" || name === "lets")) return this.let(args, scope);
     if (name === "if") return toBoolean(argument(0)) ? argument(1) : argument(2);
     if (name === "ifs") {
       for (let index = 0; index + 1 < count; index += 2) {
@@ -224,18 +224,19 @@ export class Parser {
     return result ? wellFormedValue(result.value) : "";
   }
 
-  private let(args: FormulaNode[], multiple: boolean, scope: Scope): FormulaValue {
-    if (args.length < 3 || (multiple && args.length % 2 === 0)) return "";
-    const pairs = multiple ? (args.length - 1) / 2 : 1;
+  // let and lets read alike: names and values in turn, each name holding its value in all that follows it, then
+  // what they give.
+  private let(args: FormulaNode[], scope: Scope): FormulaValue {
+    if (args.length < 3 || args.length % 2 === 0) return "";
     let bound = scope;
-    for (let index = 0; index < pairs; index += 1) {
-      const nameNode = args[index * 2];
+    for (let index = 0; index + 1 < args.length; index += 2) {
+      const nameNode = args[index];
       const name = nameNode.kind === "identifier" ? nameNode.name : nameNode.kind === "string" ? nameNode.value : "";
       if (!FORMULA_NAME.test(name)) return "";
-      const value = this.evaluate(args[index * 2 + 1], bound);
+      const value = this.evaluate(args[index + 1], bound);
       bound = new Map(bound).set(name, value);
     }
-    return this.evaluate(multiple ? args[args.length - 1] : args[2], bound);
+    return this.evaluate(args[args.length - 1], bound);
   }
 
   private eachItem(name: string, value: FormulaValue, expression: FormulaNode, scope: Scope): FormulaValue {

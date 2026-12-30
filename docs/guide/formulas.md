@@ -139,8 +139,9 @@ order whatever their case, an upper case before its lower ("a", "B", "b",
 "C"), numbers inside text by their value ("x2", "X3", "x10"), and empty
 values last.
 
-`let(name, value, expression)` names a value for use in the expression;
-`lets()` names several.
+`let(name, value, expression)` names a value for use in the expression. It
+takes several names, each followed by its value, and a value may use the
+names before it: `let(x, 2, y, x + 1, x * y)` is 6. `lets()` does the same.
 
 ### Empty values
 

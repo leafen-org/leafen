@@ -361,7 +361,7 @@ func (environment *databaseFormulaEnvironment) call(
 		return environment.evaluate(arguments[index], scope)
 	}
 	if !hasReceiver && (name == "let" || name == "lets") {
-		return environment.let(arguments, name == "lets", scope)
+		return environment.let(arguments, scope)
 	}
 	switch name {
 	case "if":
@@ -468,30 +468,24 @@ func databaseFormulaArgument(values []any, index int) any {
 	return nil
 }
 
-func (environment *databaseFormulaEnvironment) let(
-	arguments []*databaseFormulaNode, multiple bool, scope databaseFormulaScope,
-) (any, error) {
-	if len(arguments) < 3 || (multiple && len(arguments)%2 == 0) {
+// let works out let() and lets(), which read alike: names and values in turn,
+// each name holding its value in all that follows it, then what they give. The
+// editor reads them the same way (formulaParser.ts let).
+func (environment *databaseFormulaEnvironment) let(arguments []*databaseFormulaNode, scope databaseFormulaScope) (any, error) {
+	if len(arguments) < 3 || len(arguments)%2 == 0 {
 		return "", nil
 	}
-	pairs := 1
-	if multiple {
-		pairs = (len(arguments) - 1) / 2
-	}
-	for index := 0; index < pairs; index++ {
-		name := databaseFormulaBindingName(arguments[index*2])
+	last := len(arguments) - 1
+	for index := 0; index < last; index += 2 {
+		name := databaseFormulaBindingName(arguments[index])
 		if name == "" {
 			return "", nil
 		}
-		value, err := environment.evaluate(arguments[index*2+1], scope)
+		value, err := environment.evaluate(arguments[index+1], scope)
 		if err != nil {
 			return nil, err
 		}
 		scope = scope.with(name, value)
 	}
-	body := arguments[len(arguments)-1]
-	if !multiple {
-		body = arguments[2]
-	}
-	return environment.evaluate(body, scope)
+	return environment.evaluate(arguments[last], scope)
 }

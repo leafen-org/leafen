@@ -1,6 +1,6 @@
 import type { DbProperty } from "@/lib/types";
 import { parseFormulaTokens, parseFormulaTokensRecovering, type FormulaNode } from "./formulaAst";
-import { formulaPageField, formulaVariableNames, resolveFormulaPropertyReference } from "./formulaReferences";
+import { formulaNamesGiven, formulaPageField, resolveFormulaPropertyReference } from "./formulaReferences";
 import { FORMULA_FUNCTIONS, FORMULA_LITERALS, tokenizeFormula } from "./formulaSyntax";
 
 // The formula editor in debug mode warns, in amber under the result, of
@@ -80,7 +80,7 @@ function propertyValueType(type: string | undefined): Type {
 class UnknownCalls {
   readonly calls: FormulaUnknownCall[] = [];
 
-  constructor(private readonly property: (name: string) => Type, private readonly named: (name: string) => boolean) {}
+  constructor(private readonly property: (name: string) => Type, private readonly named: (name: string, at: number | undefined) => boolean) {}
 
   type(node: FormulaNode, names: ReadonlyMap<string, Type>): Type {
     switch (node.kind) {
@@ -88,7 +88,7 @@ class UnknownCalls {
       case "string": return known("text");
       case "identifier":
         return node.name === "true" || node.name === "false" ? known("boolean")
-          : names.get(node.name) ?? (this.named(node.name) ? "any" : "unknown");
+          : names.get(node.name) ?? (this.named(node.name, node.start) ? "any" : "unknown");
       case "list": return known("array", joined(node.items.map((item) => this.type(item, names))));
       case "unary":
         this.type(node.operand, names);
@@ -191,23 +191,26 @@ export function formulaUnknownTypeCalls(expression: string, properties: readonly
   const tree = formulaTree(expression, true);
   if (!tree) return [];
   // A name it knows as formulaWarnings does: one it names no problem of.
-  const variables = formulaVariableNames(tokenizeFormula(expression));
-  const named = (name: string) => FORMULA_LITERALS.has(name) || variables.has(name) || scope.has(name);
+  const namedIn = (text: string) => {
+    const given = formulaNamesGiven(tokenizeFormula(text));
+    return (name: string, at: number | undefined) => FORMULA_LITERALS.has(name) || (at !== undefined && given.has(at)) || scope.has(name);
+  };
   const reading = new Set<string>();
   const property = (name: string): Type => {
     const found = resolveFormulaPropertyReference(properties, name);
     if (!found) return formulaPageField(properties, name) ? "any" : "unknown";
     if (found.type !== "formula") return propertyValueType(found.type);
-    const formula = reading.has(found.id) ? null : formulaTree(String((found.config as { formula?: unknown } | undefined)?.formula ?? ""));
+    const text = String((found.config as { formula?: unknown } | undefined)?.formula ?? "");
+    const formula = reading.has(found.id) ? null : formulaTree(text);
     if (!formula) return "any";
     reading.add(found.id);
     try {
-      return new UnknownCalls(property, named).type(formula, new Map());
+      return new UnknownCalls(property, namedIn(text)).type(formula, new Map());
     } finally {
       reading.delete(found.id);
     }
   };
-  const found = new UnknownCalls(property, named);
+  const found = new UnknownCalls(property, namedIn(expression));
   found.type(tree, new Map());
   return found.calls;
 }
