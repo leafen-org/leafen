@@ -110,7 +110,7 @@
     "couldntArchivePage": "페이지를 보관하지 못했습니다",
     "couldntUnarchivePage": "페이지 보관을 취소하지 못했습니다",
     "couldntUpdateNotifications": "알림 설정을 바꾸지 못했습니다",
-    "deletedPageForever": "영구 삭제했습니다",
+    "deletedPageForever": "영구 삭제했습니다. 30일 동안 보관된 뒤 완전히 지워집니다.",
     "legalHoldKeepsPage": "활성 법적 보존이 이 페이지를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "couldntDeletePageForever": "페이지를 삭제하지 못했습니다",
     "pageGoneMeanwhile": "이 페이지는 그사이 다른 곳에서 영구 삭제되었거나 더 이상 열 수 없습니다.",

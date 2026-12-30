@@ -18,11 +18,12 @@
     "legalHoldError": "활성 법적 보존이 이 페이지를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "legalHoldErrorDatabase": "활성 법적 보존이 이 데이터베이스를 보호하고 있어 삭제할 수 없습니다. 보존이 해제되면 삭제할 수 있습니다.",
     "deletePage": "이 페이지를 완전히 삭제할까요?",
+    "deletePageDetail": "30일 동안 보관된 뒤 완전히 지워지고, 그때까지 파일도 저장 공간을 차지합니다. 설정 → 보안 → 데이터 보존에서 복원하거나 바로 지울 수 있습니다.",
     "restoreToPrivate": "페이지를 복원할까요?",
     "restoreToPrivateDetail": "상위 페이지가 삭제되었으므로 이 페이지는 개인 페이지로 가고, 원래 있던 권한은 사라집니다."
   },
   "toast": {
-    "deletedForever": "영구 삭제됨",
+    "deletedForever": "영구 삭제했습니다. 30일 동안 보관된 뒤 완전히 지워집니다.",
     "couldntDelete": "페이지를 삭제하지 못했습니다",
     "couldntRestore": "페이지를 복원하지 못했습니다",
     "deletingAlready": "이 페이지를 이미 영구 삭제하는 중입니다. 끝나면 휴지통에서 사라집니다.",

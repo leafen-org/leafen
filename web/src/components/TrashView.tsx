@@ -242,7 +242,7 @@ export function TrashView({
   async function deleteForever(run: () => Promise<void>) {
     if (actionBusy) return;
     const confirmed = await confirmAction({
-      message: t("trashView:confirm.deletePage"), confirmLabel: t("trashView:rowBanner.deleteForever"), danger: true,
+      message: t("trashView:confirm.deletePage"), detail: t("trashView:confirm.deletePageDetail"), confirmLabel: t("trashView:rowBanner.deleteForever"), danger: true,
     });
     if (!confirmed) return;
     setActionBusy(true);

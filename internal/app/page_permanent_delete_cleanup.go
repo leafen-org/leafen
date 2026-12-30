@@ -256,6 +256,11 @@ func cleanPagePermanentDeleteItem(
 			if err := admitPagePermanentDeleteGoneRows(app, job, item.PageID); err != nil {
 				return err
 			}
+			if err := letGoOfPagesFiles(app, job.WorkspaceID, `SELECT [[id]] FROM {{leafen_database_rows}}
+				WHERE [[page_id]] = {:goingPage} ORDER BY [[rowid]] LIMIT {:goingLimit}`,
+				dbx.Params{"goingPage": item.PageID, "goingLimit": maxPagePermanentDeleteItemsPerRequest}); err != nil {
+				return err
+			}
 		}
 		more, err := cleanPagePermanentDeleteResidueLane(app, item.PageID, item.CleanupLane)
 		if err != nil {
@@ -299,10 +304,13 @@ func cleanPagePermanentDeleteItem(
 		} else if err := forgetDatabaseRowPageValues(app, page.Id); err != nil {
 			return err
 		}
+		if err := letGoOfPagesFiles(app, job.WorkspaceID, `SELECT {:goingPage} AS [[id]]`, dbx.Params{"goingPage": page.Id}); err != nil {
+			return err
+		}
 		if err := app.Delete(page); err != nil {
 			return err
 		}
-		// What its versions held waits for its cleanup now.
+		// What it and its versions held waits for its cleanup now.
 		notifyProductFileReferenceCleanupAfterCommit(app)
 	}
 	if _, err := app.DB().NewQuery(`

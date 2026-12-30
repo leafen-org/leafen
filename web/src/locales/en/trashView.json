@@ -18,11 +18,12 @@
     "legalHoldError": "An active legal hold protects this page, so it can’t be deleted. It can be deleted once the hold is released.",
     "legalHoldErrorDatabase": "An active legal hold protects this database, so it can’t be deleted. It can be deleted once the hold is released.",
     "deletePage": "Delete this page forever?",
+    "deletePageDetail": "It’s kept for 30 days, then it’s gone for good. Until then its files still take up storage. You can restore it or delete it right away in Settings → Security → Data retention.",
     "restoreToPrivate": "Restore this page?",
     "restoreToPrivateDetail": "Its parent was deleted, so the page goes to your private pages and its old permissions are dropped."
   },
   "toast": {
-    "deletedForever": "Deleted forever",
+    "deletedForever": "Deleted forever. It’s kept for 30 days, then it’s gone for good.",
     "couldntDelete": "Couldn’t delete page",
     "couldntRestore": "Couldn’t restore page",
     "deletingAlready": "This page is already being deleted forever. It leaves Trash when it is done.",

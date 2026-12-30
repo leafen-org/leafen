@@ -118,6 +118,13 @@ func executeProductFileUsageReport(
 	if err != nil {
 		return productFileUsageReportAPIError(event, err, "advance")
 	}
+	if !turn.Response.Partial {
+		gone, err := loadReportedFilesOfGonePages(event.Request.Context(), event.App, turn.Response.FileUsageReportJob)
+		if err != nil {
+			return productFileUsageReportAPIError(event, err, "gone-pages")
+		}
+		turn.Response.GoneFiles, turn.Response.GoneBytes = gone.Files, gone.Bytes
+	}
 	return event.JSON(http.StatusOK, turn.Response)
 }
 

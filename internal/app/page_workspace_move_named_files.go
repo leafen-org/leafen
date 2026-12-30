@@ -66,7 +66,7 @@ func takePageWorkspaceMoveNamedFiles(app core.App, params dbx.Params) error {
 // is among the move's (in "IN") or not ("NOT IN").
 func pageWorkspaceMoveNamedFileIDs(app core.App, params dbx.Params, in string) ([]string, error) {
 	named := []string{}
-	for _, records := range productFileNamingRecords {
+	for _, records := range productFileNamingPageRecords() {
 		texts := []string{}
 		if err := app.DB().NewQuery(records.selectSQL(records.text, "{:workspaceId}") + ` AND [[naming]].[[page_id]] ` + in + ` ` +
 			pageWorkspaceMoveInBundle(pageWorkspaceMoveItemPage)).Bind(params).Column(&texts); err != nil {

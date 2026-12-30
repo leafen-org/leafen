@@ -591,8 +591,10 @@ they are, read only — but for another member's own private pages, which stay
 theirs, and a page's body only where the owner opens the page themselves —
 and its files, largest first and by person. They may put a page in the trash
 or delete it from there, take over a private page whose person left the
-workspace, and delete a file no page uses; a legal hold still keeps what it
-holds. What they open or change there is kept in the organization's audit
+workspace, and delete a file no page uses. A file whose pages are in the trash
+or deleted forever is marked so, with the day it goes: 30 days after the page
+is deleted forever, or as an owner deletes it at once in Settings → Security →
+Data retention. A legal hold still keeps what it holds. What they open or change there is kept in the organization's audit
 log. An organization's owner and admins list its workspaces, with each one's
 owner, members, pages, files and storage, in Settings → Organization →
 Workspaces. What server administrators opened or changed in a workspace

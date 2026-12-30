@@ -250,6 +250,8 @@
         { "goName": "FileUsageReportJob", "jsonName": "fileUsageReportJob", "goType": "fileUsageReportJob", "tsType": "FileUsageReportJob" },
         { "goName": "Totals", "jsonName": "totals", "goType": "fileUsageReportTotals", "tsType": "FileUsageReportTotals" },
         { "goName": "Pending", "jsonName": "pending", "goType": "fileUsageReportPending", "tsType": "FileUsageReportPending" },
+        { "goName": "GoneFiles", "jsonName": "goneFiles", "goType": "int", "tsType": "number", "optional": true },
+        { "goName": "GoneBytes", "jsonName": "goneBytes", "goType": "int64", "tsType": "number", "optional": true },
         { "goName": "ByStatus", "jsonName": "byStatus", "goType": "[]fileUsageReportBucket", "tsType": "FileUsageReportBucket[]" },
         { "goName": "ByScope", "jsonName": "byScope", "goType": "[]fileUsageReportBucket", "tsType": "FileUsageReportBucket[]" },
         { "goName": "ByContentType", "jsonName": "byContentType", "goType": "[]fileUsageReportBucket", "tsType": "FileUsageReportBucket[]" },

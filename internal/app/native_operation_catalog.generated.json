@@ -12746,6 +12746,14 @@
       "type": "FileUsageReportPending"
      },
      {
+      "name": "goneFiles",
+      "type": "number"
+     },
+     {
+      "name": "goneBytes",
+      "type": "number"
+     },
+     {
       "name": "byStatus",
       "type": "FileUsageReportBucket[]"
      },

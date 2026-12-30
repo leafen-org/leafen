@@ -18,6 +18,7 @@ type productFileReferenceCleanupRunner struct {
 	app     core.App
 	clock   durableJobClock
 	cleanup productFileReferenceCleanupFunc
+	look    productFilesLook
 }
 
 func newProductFileReferenceCleanupRunnerWithClock(app core.App, clock durableJobClock, cleanup productFileReferenceCleanupFunc) *productFileReferenceCleanupRunner {
@@ -98,7 +99,11 @@ func (runner *productFileReferenceCleanupRunner) runSlice(ctx context.Context, s
 			return result, backfillErr
 		}
 		result.Processed += backfill.Processed
-		result.HasMore = backfill.HasMore
+		more, err := runner.look.turn(ctx, runner.app, scheduledAt)
+		if err != nil {
+			return result, err
+		}
+		result.HasMore = backfill.HasMore || more
 	}
 	var dueHasMore bool
 	dueHasMore, result.NextDue, err = productFileReferenceCleanupFrontier(ctx, runner.app, now)
@@ -114,6 +119,9 @@ func (runner *productFileReferenceCleanupRunner) runSlice(ctx context.Context, s
 	result.HasMore = result.HasMore || receipts.HasMore
 	if result.NextDue == 0 || (receipts.NextDue > 0 && receipts.NextDue < result.NextDue) {
 		result.NextDue = receipts.NextDue
+	}
+	if next := runner.look.next.UnixMilli(); !runner.look.next.IsZero() && (result.NextDue == 0 || next < result.NextDue) {
+		result.NextDue = next
 	}
 	return result, nil
 }

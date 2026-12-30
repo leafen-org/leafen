@@ -55,9 +55,22 @@ var productFileNamingRecords = []productFileNamingRecord{
 			ON [[naming]].[[page_id]] = [[naming_page]].[[id]] AND [[naming]].[[type]] = '` + graphBlockTypeButton + `'`,
 		workspace: `[[naming_page]].[[workspace]]`, text: `[[naming]].[[content]]`},
 	{from: `{{leafen_block_trash_tombstones}} AS [[naming]]`, text: `[[naming]].[[snapshot_json]]`},
+	// What an import has brought before a page holds it, till it is done or
+	// canceled: one takes days, and one that failed may be gone on with.
+	{from: `{{leafen_jobs}} AS [[naming_job]] JOIN {{leafen_notion_import_file_tasks}} AS [[naming]] ON [[naming]].[[job_id]] = [[naming_job]].[[id]]`,
+		workspace: `[[naming_job]].[[workspace_id]]`, text: `[[naming]].[[file_id]]`,
+		narrow: ` AND [[naming_job]].[[status]] NOT IN ('` + durableJobStatusCompleted + `', '` + durableJobStatusCanceled + `') AND [[naming]].[[file_id]] <> ''`, ofNoPage: true},
+	{from: `{{leafen_jobs}} AS [[naming_job]] JOIN {{leafen_workspace_import_batch_items}} AS [[naming]] ON [[naming]].[[job_id]] = [[naming_job]].[[id]]`,
+		workspace: `[[naming_job]].[[workspace_id]]`, text: `[[naming]].[[file_id]]`,
+		narrow: ` AND [[naming_job]].[[status]] NOT IN ('` + durableJobStatusCompleted + `', '` + durableJobStatusCanceled + `') AND [[naming]].[[file_id]] <> ''`, ofNoPage: true},
 }
 
-type productFileNamingRecord struct{ from, workspace, text, narrow string }
+// productFileNamingRecord is one of them; ofNoPage says it is no page's, so
+// that naming a file opens it to nobody and no page takes it along.
+type productFileNamingRecord struct {
+	from, workspace, text, narrow string
+	ofNoPage                      bool
+}
 
 // selectSQL reads what (SQL on [[naming]]) of the workspace's records.
 func (records productFileNamingRecord) selectSQL(what, workspaceID string) string {
@@ -65,28 +78,33 @@ func (records productFileNamingRecord) selectSQL(what, workspaceID string) strin
 		cmp.Or(records.workspace, `[[naming]].[[workspace_id]]`) + ` = ` + workspaceID + records.narrow
 }
 
-// productFileNamingSQL is the records of the workspace naming the file, each
+// productFileNamingSQL is those of the records, in the workspace, naming the file, each
 // read as what (SQL on [[naming]]) and joined by between. fileID and
 // workspaceID are SQL naming them.
-func productFileNamingSQL(what, between, fileID, workspaceID string, whole func(string) string) string {
-	queries := make([]string, len(productFileNamingRecords))
-	for index, records := range productFileNamingRecords {
-		queries[index] = whole(records.selectSQL(what, workspaceID) + ` AND instr(` + records.text + `, ` + fileID + `) > 0`)
+func productFileNamingSQL(records []productFileNamingRecord, what, between, fileID, workspaceID string, whole func(string) string) string {
+	queries := make([]string, len(records))
+	for index, naming := range records {
+		queries[index] = whole(naming.selectSQL(what, workspaceID) + ` AND instr(` + naming.text + `, ` + fileID + `) > 0`)
 	}
 	return strings.Join(queries, between)
+}
+
+// productFileNamingPageRecords are those of the records that are a page's.
+func productFileNamingPageRecords() []productFileNamingRecord {
+	return slices.DeleteFunc(slices.Clone(productFileNamingRecords), func(records productFileNamingRecord) bool { return records.ofNoPage })
 }
 
 // productFileNamedInRecordsSQL is SQL saying a record of the workspace names
 // the file in its text.
 func productFileNamedInRecordsSQL(fileID, workspaceID string) string {
-	return `(` + productFileNamingSQL(`1`, `
+	return `(` + productFileNamingSQL(productFileNamingRecords, `1`, `
 		OR `, fileID, workspaceID, func(query string) string { return `EXISTS (` + query + `)` }) + `)`
 }
 
 // productFileNamingPages are the pages whose records name the file.
 func productFileNamingPages(app core.App, workspaceID, fileID string) ([]string, error) {
 	pageIDs := []string{}
-	err := app.DB().NewQuery(productFileNamingSQL(`[[naming]].[[page_id]]`, `
+	err := app.DB().NewQuery(productFileNamingSQL(productFileNamingPageRecords(), `[[naming]].[[page_id]]`, `
 		UNION `, `{:file}`, `{:workspace}`, func(query string) string { return query })).
 		Bind(dbx.Params{"workspace": workspaceID, "file": fileID}).Column(&pageIDs)
 	return pageIDs, err

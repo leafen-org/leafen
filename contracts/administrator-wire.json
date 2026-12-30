@@ -930,7 +930,9 @@
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
         { "goName": "Referenced", "jsonName": "referenced", "goType": "bool", "tsType": "boolean" },
         { "goName": "Held", "jsonName": "held", "goType": "bool", "tsType": "boolean" },
-        { "goName": "HistoryOnly", "jsonName": "historyOnly", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "HistoryOnly", "jsonName": "historyOnly", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "PageGone", "jsonName": "pageGone", "goType": "string", "tsType": "\"trash\" | \"deleted\"", "optional": true },
+        { "goName": "GoesAt", "jsonName": "goesAt", "goType": "int64", "tsType": "number", "optional": true }
       ]
     },
     {

@@ -14,7 +14,9 @@ import (
 // A workspace's files as its owner sees them in its usage (administrator_
 // workspace_content.go): the largest first and by who put them there, each
 // to download, and one no page uses to delete. A file a page uses goes with
-// the page; one shown on another member's own private page stays theirs.
+// the page, and one whose pages are in the trash or deleted for good says
+// when (product_files_of_gone_pages.go); one shown on another member's own
+// private page stays theirs.
 
 const (
 	administratorContentFileLimit = 100
@@ -104,6 +106,14 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 		next := "o:" + strconv.Itoa(offset+administratorContentFileLimit)
 		list.NextCursor = &next
 	}
+	listed := make([]string, len(rows))
+	for index, row := range rows {
+		listed[index] = row.ID
+	}
+	gone, err := goneFilesAmong(event.App, workspace.ID, listed)
+	if err != nil {
+		return administratorContentError(event, err, "file-gone-pages")
+	}
 	for _, row := range rows {
 		referenced, err := findLiveProductFileReference(event.App, row.ID)
 		if err != nil {
@@ -121,11 +131,18 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 		if err != nil {
 			return administratorContentError(event, err, "file-hold")
 		}
+		pageGone, goesAt := "", int64(0)
+		if file, ok := gone[row.ID]; ok && referenced {
+			if pageGone, goesAt = "trash", 0; file.Deleted {
+				pageGone, goesAt = "deleted", file.GoesAt
+			}
+		}
 		list.Items = append(list.Items, administratorWorkspaceFile{
 			ID: row.ID, Name: row.Name, ContentType: row.ContentType, Size: row.Size,
 			CreatedByID: row.CreatedByID, CreatedByName: row.CreatedBy, PageID: row.PageID,
 			PageTitle: workspace.titleAsRead(event.App, row.PageID, row.PageTitle),
 			CreatedAt: row.CreatedAt, Referenced: referenced, Held: held, HistoryOnly: historyOnly,
+			PageGone: pageGone, GoesAt: goesAt,
 		})
 	}
 	// Each page's title with its spans, for a plain title to say its mentions (page_title_spans.go).

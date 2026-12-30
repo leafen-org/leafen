@@ -3143,6 +3143,14 @@
   {
    "name": "historyOnly",
    "type": "bool"
+  },
+  {
+   "name": "pageGone",
+   "type": "string"
+  },
+  {
+   "name": "goesAt",
+   "type": "int64"
   }
  ],
  "AdministratorWorkspaceFileList": [
@@ -9585,6 +9593,14 @@
   {
    "name": "pending",
    "type": "FileUsageReportPending"
+  },
+  {
+   "name": "goneFiles",
+   "type": "int"
+  },
+  {
+   "name": "goneBytes",
+   "type": "int64"
   },
   {
    "name": "byStatus",

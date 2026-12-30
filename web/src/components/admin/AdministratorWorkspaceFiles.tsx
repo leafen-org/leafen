@@ -136,6 +136,12 @@ export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }:
                   {t("workspaceContent.files.download")}
                 </button>
                 {file.held ? <span className={own.tag}>{t("workspaceContent.files.held")}</span>
+                  // Its pages are in the trash or deleted for good: it goes with them, and says when.
+                  : file.pageGone === "deleted" ? <span className={own.tag} title={t("workspaceContent.files.onDeletedPageHint")} data-admin-file-gone="deleted">
+                    {file.goesAt ? t("workspaceContent.files.onDeletedPageGoes", { date: displayDate(new Date(file.goesAt).toISOString()) })
+                      : t("workspaceContent.files.onDeletedPage")}</span>
+                  : file.pageGone ? <span className={own.tag} title={t("workspaceContent.files.onTrashedPageHint")} data-admin-file-gone="trash">
+                    {t("workspaceContent.files.onTrashedPage")}</span>
                   : file.referenced ? <span className={own.tag} title={t("workspaceContent.files.inUseHint")}>{t("workspaceContent.files.inUse")}</span>
                   : (<>
                     {/* Kept only by pages' version history: it may go, and says so. */}

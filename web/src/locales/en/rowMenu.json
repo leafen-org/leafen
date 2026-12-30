@@ -112,7 +112,7 @@
     "couldntArchivePage": "Couldn’t archive page",
     "couldntUnarchivePage": "Couldn’t unarchive page",
     "couldntUpdateNotifications": "Couldn’t update notifications",
-    "deletedPageForever": "Deleted forever",
+    "deletedPageForever": "Deleted forever. It’s kept for 30 days, then it’s gone for good.",
     "legalHoldKeepsPage": "An active legal hold protects this page, so it can’t be deleted. It can be deleted once the hold is released.",
     "couldntDeletePageForever": "Couldn’t delete page",
     "pageGoneMeanwhile": "This page was deleted forever elsewhere in the meantime, or you can no longer open it.",

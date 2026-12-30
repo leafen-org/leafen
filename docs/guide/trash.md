@@ -69,7 +69,7 @@ are lost.
 
 Only the workspace's owner can delete a page forever: others see **Delete
 forever** and **Permanently delete** unavailable and can restore. Leafen asks
-"Delete this page forever?" first.
+"Delete this page forever?" first, and says it is kept for 30 days more.
 
 It takes what putting the page in the trash does: its full access, and edit
 access to the page it is in, or to the teamspace whose top it is at. An owner
@@ -89,12 +89,20 @@ deleted it and when and the day it is gone for good, and can **Restore** it
 or **Delete now**. A page under an active legal hold is kept until the hold
 is released.
 
+Its files stay on the server as long as it does, and count toward storage:
+in the trash, and in these 30 days. They go within minutes of the page being
+gone for good, at the end of the 30 days or by **Delete now**; one another
+page uses stays. Settings → **Usage** says how much of the storage is
+**Files of deleted pages**, and the owner's list of files there says of each
+whose page is in the trash or deleted forever, and on what day it goes.
+
 ## Names, limits and defaults
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
 | Retention for pages in Trash | 30 days | Then the page is deleted for good. |
 | Deleted page retention | 30 days | Only the workspace's owner can restore it in this time. |
+| A deleted page's files | Go with the page | Within minutes of the page being gone for good. |
 | Who can delete forever | The workspace's owner | |
 | Trash filter **Last edited by** | You | |
 

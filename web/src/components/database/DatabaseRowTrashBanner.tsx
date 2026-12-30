@@ -139,7 +139,9 @@ export function DatabaseRowTrashBanner({
     void action().then((done) => { if (!done) setLeftAt(""); }, () => setLeftAt(""));
   };
   const deleteForever = async (action: () => Promise<boolean>) => {
-    if (!await confirmAction({ message: t("confirm.deletePage"), confirmLabel: t("rowBanner.deleteForever"), danger: true })) return;
+    if (!await confirmAction({
+      message: t("confirm.deletePage"), detail: t("confirm.deletePageDetail"), confirmLabel: t("rowBanner.deleteForever"), danger: true,
+    })) return;
     setBusy(true);
     void action().finally(() => setBusy(false));
   };

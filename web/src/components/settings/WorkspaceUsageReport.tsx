@@ -1,7 +1,7 @@
 import { FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTypedOver } from "../../../../shared-web/src/typedOver";
-import type { FileUsageReportMaintenanceRun } from "@/fileUsageReportWire.generated";
+import type { FileUsageReportMaintenanceRun, FileUsageReportResponse } from "@/fileUsageReportWire.generated";
 import { countText } from "@/lib/i18n";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session, Workspace } from "@/types";
@@ -147,6 +147,7 @@ export function WorkspaceUsageReport({
                   : t("storageLimitNear", { remaining: formatBytes(organizationStorageState.remaining) })}
               </p>
             ) : null} />
+          <GoneFilesRow report={organizationReport} />
           <UsageRow label={t("filesTile")} value={String(organizationReport.totals.files)} />
           <UsageRow label={t("workspacesTile")} value={String(organizationReport.workspaceCount)} />
           {canManageOrganizationBilling ? (
@@ -191,6 +192,7 @@ export function WorkspaceUsageReport({
         <section className={styles.section} aria-label={t("workspaceUsageTitle")} data-usage-workspace>
           <div className={styles.sectionTitle}>{t("workspaceUsageTitle")}</div>
           <UsageRow label={t("usageStorage")} value={formatBytes(report.totals.activeStorageBytes)} />
+          <GoneFilesRow report={report} where />
           <UsageRow label={t("filesTile")} value={String(report.totals.files)} />
           <UsageRow label={t("pendingTile")} value={String(report.pending.active)} description={t("usagePendingDescription")} />
           <div className={styles.securityRow} data-usage-cleanup>
@@ -241,6 +243,20 @@ export function WorkspaceUsageReport({
  * under its words, in the row, so the next row keeps the rows' 24px from it
  * (2026-12-09: a note between two rows took the next row's gap away).
  */
+/** What of the storage is files of pages in the trash or deleted for good, which it counts; none, nothing. */
+function GoneFilesRow({ report, where }: { report: FileUsageReportResponse; where?: boolean }) {
+  const { t } = useTranslation("workspaceSettingsDialog");
+  if (!report.goneFiles) return null;
+  const bytes = report.goneBytes ?? 0;
+  return (
+    <UsageRow label={t("usageGoneFiles")} value={formatBytes(bytes)}
+      description={joinSentences([
+        t("usageGoneFilesDescription", { count: report.goneFiles, rest: formatBytes(report.totals.activeStorageBytes - bytes) }),
+        ...(where ? [t("usageGoneFilesWhere")] : []),
+      ])} />
+  );
+}
+
 function UsageRow({ label, value, description, note }: { label: string; value: string; description?: string; note?: ReactNode }) {
   return (
     <div className={styles.securityRow}>
