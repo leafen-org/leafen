@@ -7,6 +7,7 @@ import { optionKeyName } from "@/lib/keyboardShortcuts";
 import styles from "./databaseSheet";
 import layerStyles from "./TableRowHandleLayer.module.css";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
+import { cutAtStartLine, followShownBoxes, leaveStartLine, lineBesideCut, noteStartLine } from "./tableStartLine";
 
 /**
  * A table row's "+" and handle before its first column, in its row or in the
@@ -50,7 +51,8 @@ type Pointed = { id: string; index: number };
  * under the pointer, and drag their row from there: this layer beside the
  * scroll box draws them there, its reach over the cut strip finding the row
  * level with the pointer, as the row's own margin does before the table
- * scrolls.
+ * scrolls. In a block with a line at its start the table is cut at that line
+ * instead (tableStartLine.ts), its rows' boxes over it.
  */
 export function TableRowHandleLayer({ scrollRef, listRef, keep, handles }: {
   scrollRef: RefObject<HTMLElement | null>;
@@ -89,37 +91,56 @@ export function TableRowHandleLayer({ scrollRef, listRef, keep, handles }: {
       Object.assign(strip.style, { top: `${row.getBoundingClientRect().top - at.top}px`, insetInlineStart: `${start}px`, width: `${gutter}px` });
     }
   };
-  useLayoutEffect(() => { if (cut) place.current(); });
+  useLayoutEffect(() => {
+    if (!cut) return;
+    place.current();
+    if (scrollRef.current) cutAtStartLine(scrollRef.current);
+  });
 
   // Cut only once scrolled sideways, and only where it keeps to its box.
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return undefined;
-    const check = () => {
+    const check = (sized: boolean) => {
       const next = scroller.scrollLeft !== 0 && scroller.dataset.pageWide !== "true" && scroller.dataset.rowGutter === "true";
+      // The room for a line round it, measured as the box is sized, not at each step of a scroll.
+      if (sized) noteStartLine(scroller);
       setCut(next);
       if (next) place.current();
+      // Cut as it starts to scroll; where is the same at every step.
+      if (sized || next !== Boolean(scroller.style.clipPath)) cutAtStartLine(scroller);
     };
     // First where the page is laid out already, as the box's observer first
     // answers: drawn by a press (a page unlocked), the layer lays out nothing
     // in the press's frame.
-    const resized = new ResizeObserver(check);
+    const resized = new ResizeObserver(() => check(true)), scrolled = () => check(false);
     resized.observe(scroller);
-    scroller.addEventListener("scroll", check, { passive: true });
-    return () => { resized.disconnect(); scroller.removeEventListener("scroll", check); };
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    return () => { resized.disconnect(); scroller.removeEventListener("scroll", scrolled); leaveStartLine(scroller); };
   }, [scrollRef]);
 
   useEffect(() => {
     if (!cut) return undefined;
+    const cutBox = scrollRef.current;
+    let beside: HTMLElement | null = null;
+    const point = (line: HTMLElement | null) => {
+      if (line === beside) return;
+      if (beside) delete beside.dataset.pointedBeside;
+      if (line) line.dataset.pointedBeside = "true";
+      beside = line;
+    };
     const move = (event: PointerEvent) => {
       // A press held (a drag from the handle about to start) keeps the row it began on.
       if (event.pointerType === "touch" || event.buttons !== 0) return;
       const scroller = scrollRef.current, list = listRef.current;
       const target = event.target instanceof Element ? event.target : null;
+      const line = scroller && lineBesideCut(scroller, target, event);
+      point(line);
       if (!scroller || !list || (target && stripRef.current?.contains(target))) return;
       let row: HTMLElement | null = null;
       if (target && target === reachRef.current) row = rowAt(list, event.clientY);
       else if (target && scroller.contains(target)) row = target.closest<HTMLElement>("[data-table-row-id]");
+      else if (line?.dataset.tableRowId) row = line;
       const next = row && row.parentElement === list ? pointedOf(row) : null;
       setPointed((current) => {
         if (!next) return current && latest.current.keep(current.id) ? current : null;
@@ -127,7 +148,8 @@ export function TableRowHandleLayer({ scrollRef, listRef, keep, handles }: {
       });
     };
     document.addEventListener("pointermove", move, { passive: true });
-    return () => document.removeEventListener("pointermove", move);
+    const unfollow = cutBox && followShownBoxes(cutBox, () => cutAtStartLine(cutBox));
+    return () => { point(null); unfollow?.(); document.removeEventListener("pointermove", move); };
   }, [cut, listRef, scrollRef]);
 
   const shown = cut && pointed && listRef.current && rowElement(listRef.current, pointed) ? pointed : null;

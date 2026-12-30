@@ -8,6 +8,8 @@
   padding: 16px;
   border: 1px solid var(--border-default);
   border-radius: 16px;
+  /* Its line ends here from its start, for a table in it (tableStartLine.ts). */
+  --start-line-end: 1px;
 }
 .tabBlock {
   width: 100%;

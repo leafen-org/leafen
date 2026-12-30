@@ -43,6 +43,13 @@
   inherits: false;
   initial-value: 0px;
 }
+/* Where the line a block draws at its start ends, from the block's start: its
+   own, none of what it holds (tableStartLine.ts). */
+@property --start-line-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 /* How wide a reader's lines run in a table across the page, which has no
    "+ ⋯" to hold them out (usePageWideTable). */
 @property --table-lines {
@@ -59,6 +66,9 @@
   /* A row's box keeps its 36px at the edge of a table scrolled sideways, no
      wider than the row controls' margin. */
   --table-row-box: min(36px, var(--table-gutter-width));
+  /* How far of it the table's ground is filled: up to the line of the block
+     it stands in, where that is nearer (tableStartLine.ts). */
+  --table-row-fill: min(var(--table-row-box), var(--table-line-room, 36px));
   /* Where that box ends and frozen columns stick, from the scroll box's edge
      (its own padding comes off where they stick). This box holds the whole
      controls' margin, so they stick that much further in. */
@@ -251,7 +261,7 @@
 }
 .rowGutterHead,
 .rowGutterCell {
-  background: linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--table-row-ground) var(--table-row-box), transparent 0);
+  background: linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--table-row-ground) var(--table-row-fill), transparent 0);
 }
 .table:not([data-frozen-columns]) .rowGutterHead:not(:hover, [data-some-selected="true"]) {
   background: none;

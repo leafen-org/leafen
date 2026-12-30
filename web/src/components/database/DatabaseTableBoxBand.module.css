@@ -25,8 +25,8 @@
 }
 .tableScroll[data-scrolled-under="true"] > .table:not([data-frozen-columns]) .tableRow[data-row-selected] > .rowGutterCell {
   background:
-    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--bg-block-selected) var(--table-row-box), transparent 0),
-    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--table-row-ground) var(--table-row-box), transparent 0);
+    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--bg-block-selected) var(--table-row-fill), transparent 0),
+    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--table-row-ground) var(--table-row-fill), transparent 0);
 }
 /* A chosen row away from the pointer shows its box alone, its "+" and handle
    only under the pointer; the margin takes the state its controls read
@@ -48,4 +48,14 @@
 :global([data-view-type][data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowGutterButton,
 :global([data-view-type][data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowDragHandle {
   opacity: 0;
+}
+/* In a block with a line at its start a table scrolled sideways is cut at that
+   line, over its rows' boxes. A row or a head level with a pointer past it
+   shows its box as if pointed at, its box there to go to (tableStartLine.ts). */
+:global([data-view-type]:not([data-pointer-still])) .tableScroll:not([data-keys-pressed="true"]) .tableRow[data-pointed-beside] > .rowGutterCell {
+  --row-gutter-shown: 1;
+  opacity: var(--row-gutter-opacity, 1);
+}
+.tableHead[data-pointed-beside] > .rowGutterHead {
+  --head-box-pointed: 1;
 }

@@ -150,6 +150,10 @@
 /* A quote's line runs down its text and its children, 8px in from the
    block's top and bottom, where its own line stood (24px beside one line,
    64 with a line inside, 104 with two). */
+.blockGroup[data-block-type="quote"] {
+  /* Where the line ends, for a table in it (tableStartLine.ts). */
+  --start-line-end: 11px;
+}
 .blockGroup[data-block-type="quote"]::before {
   content: "";
   position: absolute;
@@ -175,6 +179,10 @@
 :root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"])::before {
   inset-inline-start: auto;
   inset-inline-end: 8px;
+}
+:root:not([dir="rtl"]) .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="rtl"]),
+:root[dir="rtl"] .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText) > [data-reads="ltr"]) {
+  --start-line-end: 0px;
 }
 /* Its text keeps no room under it: those 3px go under the block, after the
    lines inside it, which stand right under its text (a line inside 24px
