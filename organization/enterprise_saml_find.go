@@ -66,15 +66,21 @@ func findSAMLConnection(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, answer)
 }
 
-// companySignInAvailable says whether any SSO connection signs in by a
-// verified domain, for the core's runtime settings.
-func companySignInAvailable(app core.App) bool {
-	var found int
-	err := app.DB().NewQuery(`
-		SELECT EXISTS (SELECT 1 FROM {{leafen_server_domains}} [[domain]]
+// companySignInOffered says whether any SSO connection signs in by a
+// verified domain, for the core's runtime settings, and whether one of them
+// takes single sign-on only, which puts the company sign-in first on the
+// sign-in screen. One with a button of its own there is first by that button
+// (internal/app/sso_oidc_providers.go) and doesn't count; one with no
+// verified domain, which the screen leads nobody to, is told of nowhere.
+func companySignInOffered(app core.App) (offered, ssoOnly bool) {
+	const byDomain = `SELECT 1 FROM {{leafen_server_domains}} [[domain]]
 			JOIN (` + connectionLoginsSQL + `) [[login]] ON [[login]].[[connection_id]] = [[domain]].[[connection_id]]
-			WHERE [[domain]].[[status]] = 'verified')
-	`).Row(&found)
+			WHERE [[domain]].[[status]] = 'verified'`
+	err := app.DB().NewQuery(`
+		SELECT EXISTS (`+byDomain+`), EXISTS (`+byDomain+` AND [[login]].[[enforcement]] != 'optional'
+			AND NOT EXISTS (SELECT 1 FROM {{leafen_oidc_providers}} [[button]]
+				WHERE [[login]].[[method]] = 'oidc' AND [[button]].[[id]] = [[login]].[[id]] AND [[button]].[[people]] = {:anyone}))
+	`).Bind(dbx.Params{"anyone": leafen.OIDCPeopleAnyone}).Row(&offered, &ssoOnly)
 	// dropped read: an offer on the sign-in screen only; unread, company sign-in isn't offered this time
-	return err == nil && found == 1
+	return err == nil && offered, err == nil && ssoOnly
 }

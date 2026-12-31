@@ -929,7 +929,8 @@
       "tsName": "AuthProviderSummary",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
-        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "SSOOnly", "jsonName": "ssoOnly", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

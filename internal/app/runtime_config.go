@@ -39,6 +39,10 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		}
 		emailRecovery = settings.SMTPEnabled && settings.SMTPHost != "" && settings.SenderAddress != ""
 	}
+	companySignIn, companySSOOnly := false, false
+	if CompanySignInOffered != nil {
+		companySignIn, companySSOOnly = CompanySignInOffered(event.App)
+	}
 	event.Response.Header().Set("Cache-Control", "no-store")
 	// A standby says whose; it takes the primary's data when it takes over.
 	standbyOf := ""
@@ -78,7 +82,8 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		TailscaleAddress:       tailscaleAddressServed(event.App),
 		EarlierAddresses:       earlierServerAddresses(),
 		LinkedAddresses:        linkedServerAddresses(event.App), // others a link may name it by (server_own_origins.go)
-		CompanySignIn:          CompanySignInAvailable != nil && CompanySignInAvailable(event.App),
+		CompanySignIn:          companySignIn,
+		CompanySSOOnly:         companySSOOnly,
 		TriesApps:              tryapps.Here() != nil, // started to try apps on (try_apps.go), which its windows say
 		ServerMoved:            moved != nil,
 		MovedTo:                movedTo,
@@ -137,7 +142,8 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-// CompanySignInAvailable says whether an organization signs in with SAML by
-// a verified domain, for the sign-in screen's company sign-in; the
-// organization module sets it, and without it there is none.
-var CompanySignInAvailable func(app core.App) bool
+// CompanySignInOffered says whether a company signs in by a verified domain,
+// for the sign-in screen's company sign-in, and whether one it leads to
+// takes single sign-on only, which puts it first there; the organization
+// module sets it, and without it there is none.
+var CompanySignInOffered func(app core.App) (offered, ssoOnly bool)

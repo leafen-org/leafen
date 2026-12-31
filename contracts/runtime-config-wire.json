@@ -173,6 +173,13 @@
           "optional": true
         },
         {
+          "goName": "CompanySSOOnly",
+          "jsonName": "companySSOOnly",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "TriesApps",
           "jsonName": "triesApps",
           "goType": "bool",

@@ -1725,7 +1725,8 @@ request sent from an invite link is approved while that link is on, whatever
 those membership request settings say.
 
 Login rules come before device registration. Where an SSO connection
-requires single sign-on, by SAML or OIDC, its people log in only through it: a
+requires single sign-on, by SAML or OIDC, the login page shows its button first
+and the rest behind **Other ways to log in**, and its people log in only through it: a
 device code is refused, when made and when used, with that reason, and
 requiring it ends their logins, AI connections, personal access tokens, app
 passwords and codes not used yet, none of which went through it; they log in through it

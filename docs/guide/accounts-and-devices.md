@@ -63,6 +63,14 @@ The login screen offers its ways in this order:
    Google), and **Log in with your company account** when the server logs a
    company's people in with its own identity provider.
 
+On a server with an SSO connection that allows only single sign-on, that
+connection's button comes first instead, as the main one: **Continue with …**
+and its name, or **Log in with your company account** for one the screen
+doesn't name. The ways above and **Create account** are then behind
+**Other ways to log in**, a small link under it, for the server's
+administrators, people without a login at that provider, and the day the
+provider doesn't answer.
+
 **Create account** is at the bottom, and opens at the server's address followed
 by `/signup` too, so that step can be bookmarked or sent as a link. A server
 set up now lets in only invited people, people from a workspace's allowed

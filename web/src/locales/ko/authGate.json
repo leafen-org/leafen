@@ -265,6 +265,7 @@
   "administratorCodeAgent": "또는 서버를 다루는 에이전트에게 “리펜 관리자 로그인 코드 알려줘”라고 하세요.",
   "serverLogCodeEnter": "그 코드를 10분 안에 위의 “코드로 로그인”에 넣으세요.",
   "signInWithCompany": "회사 계정으로 로그인",
+  "otherWays": "다른 방법으로 로그인",
   "companyHint": "회사 이메일을 넣으면 회사 로그인으로 넘어갑니다.",
   "companyEmailLabel": "이메일",
   "companyNotFound": "이 주소의 회사 로그인이 이 서버에 없습니다.",

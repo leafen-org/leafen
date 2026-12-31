@@ -37,7 +37,7 @@ import { holdSignInPassword } from "@/lib/signInPasswordHandoff";
 import { administratorErrorCodes } from "@/administratorWire.generated";
 import { BrowserQrScanner } from "./BrowserQrScanner";
 import { useDeviceCodeScan } from "./useDeviceCodeScan";
-import { useCompanySignIn } from "./CompanySignIn";
+import { type CompanySignInOffer, useCompanySignIn } from "./CompanySignIn";
 import { authEntryCredential, forgetSetupLinkCode, spendAuthEntry } from "./initialAuthEntry";
 import { type AuthGateControllerStep, startAuthGate } from "./authGateStart";
 import { tellSetUp } from "@/lib/agentStartRequest";
@@ -87,7 +87,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   const [setupCodeNeeded, setSetupCodeNeeded] = useState(false);
   const [passkeyCapability, setPasskeyCapability] = useState<PasskeyCapability | null>(null);
   const [providers, setProviders] = useState<AuthProviderOption[]>([]);
-  const [companySignIn, setCompanySignIn] = useState(false);
+  const [companySignIn, setCompanySignIn] = useState<CompanySignInOffer>("");
   const [emailRecoveryAvailable, setEmailRecoveryAvailable] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState<AuthMFAChallenge | null>(null);
   const [mfaCode, setMfaCode] = useState("");

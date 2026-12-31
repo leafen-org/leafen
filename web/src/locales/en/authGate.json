@@ -275,6 +275,7 @@
   "administratorCodeAgent": "Or ask an agent that runs the server: “Get me a Leafen administrator login code.”",
   "serverLogCodeEnter": "Enter it under “Log in with a code”, above, within ten minutes.",
   "signInWithCompany": "Log in with your company account",
+  "otherWays": "Other ways to log in",
   "companyHint": "Enter your work email, and your company’s login opens.",
   "companyEmailLabel": "Email",
   "companyNotFound": "There’s no company login for this address on this server.",

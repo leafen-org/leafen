@@ -73,7 +73,7 @@ func attach(pb *pocketbase.PocketBase) {
 	// when the server's address changes (enterprise_saml_address.go).
 	leafen.FollowAddressChange(followSAMLAddressChange)
 	// The sign-in screen offers company sign-in where one is (enterprise_saml_find.go).
-	leafen.CompanySignInAvailable = companySignInAvailable
+	leafen.CompanySignInOffered = companySignInOffered
 	pb.OnServe().BindFunc(func(event *core.ServeEvent) error {
 		jobs, _ := pb.Store().Get(leafen.DurableJobRunnerStoreKey).(*leafen.DurableJobRunner)
 		registerEnterpriseAuditRetentionRoutes(event)

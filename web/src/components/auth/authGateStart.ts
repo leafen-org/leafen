@@ -18,7 +18,7 @@ import { tabSuggestedName } from "@/lib/suggestedNames";
 import { i18next, returnToDeviceLanguage } from "@/i18n";
 import type { Session } from "@/types";
 import type { AuthGateStep } from "./AuthGateScreen";
-import { companySignInThroughApp } from "./CompanySignIn";
+import { type CompanySignInOffer, companySignInOffer, companySignInThroughApp } from "./CompanySignIn";
 import { spendAuthEntry, unusedAuthEntry } from "./initialAuthEntry";
 import { noteSignedInByLink } from "../../../../shared-web/src/signedInByLink";
 import { invitationDetailsOf } from "./invitationLead";
@@ -73,7 +73,7 @@ export type AuthGateStart = {
   setProviders: Set<AuthProviderOption[]>;
   setPasskeyCapability: Set<PasskeyCapability | null>;
   setEmailRecoveryAvailable: Set<boolean>;
-  setCompanySignIn: Set<boolean>;
+  setCompanySignIn: Set<CompanySignInOffer>;
   setSignupPolicy: Set<{ closed: boolean; contact: string; mail: boolean }>;
   /** The name the setup or invitation step suggests, sent when the person types none (AuthGateScreen.tsx). */
   setSuggestedName: Set<string>;
@@ -302,7 +302,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
       setProviders(providerOptions);
       setPasskeyCapability(passkeyOptions);
       setEmailRecoveryAvailable(runtime.config.emailRecoveryAvailable);
-      setCompanySignIn(runtime.config.companySignIn ?? false);
+      setCompanySignIn(companySignInOffer(runtime.config));
       setSignupPolicy({ closed: runtime.config.signupClosed, contact: runtime.config.signupContact, mail: runtime.config.emailRecoveryAvailable });
       if (entry.failure?.code === authErrorCodes.signupRestricted) {
         setError(authLine((t) => signupClosedNotice(t, runtime.config.signupContact, runtime.config.emailRecoveryAvailable)));

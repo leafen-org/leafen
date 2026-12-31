@@ -8,7 +8,7 @@ import styles from "../AuthGate.module.css";
 import { authBounds } from "@/authWire.generated";
 import { QrCodeIcon } from "@/icons/leafen/deviceIcons";
 import type { DeviceOwnerSignInState } from "./useDeviceOwnerSignIn";
-import { CompanySignInStep } from "./CompanySignIn";
+import { type CompanySignInOffer, CompanySignInStep } from "./CompanySignIn";
 import { SetupBackupsOff, SetupRestore } from "./SetupRestore";
 import restoreStyles from "./SetupRestore.module.css";
 import { SetupCodeField, SetupOutsideGuide, useSetupStart } from "./SetupOutsideGuide";
@@ -63,8 +63,8 @@ export type AuthGateScreenProps = {
   sessionCapacityOffered: boolean;
   emailRecoveryAvailable: boolean;
   providers: AuthProviderOption[];
-  /** An organization here signs in with SAML: "회사 계정으로 로그인" is offered. */
-  companySignIn: boolean;
+  /** A company here signs in by its work email's domain: "회사 계정으로 로그인" is offered. */
+  companySignIn: CompanySignInOffer;
   company: { email: string; setEmail(value: string): void; submit: FormEventHandler<HTMLFormElement>; reason: string; setReason(value: string): void };
   /** Adding an account: its window's title in place of the brand. */
   inWindow?: boolean;
@@ -156,6 +156,9 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
   // the page); the first one is left as the page opens it.
   const panelRef = useRef<HTMLElement>(null);
   const [restoring, setRestoring] = useState(false);
+  // The ways behind "다른 방법으로 로그인" (SignInWays), kept from step to step, so "뒤로" comes back to the way pressed. Open from the
+  // start where a provider's choice waits on a sign-in to an account here, which another way gives.
+  const [otherWaysOpen, setOtherWaysOpen] = useState(Boolean(props.providerChoiceWaiting));
   // From outside, without the setup link, where to open it instead of a code field — but on a server given a code at its start, or once "설정 코드 넣기" was pressed there, the code field.
   const [codeChosen, setCodeChosen] = useState(false), codeTyped = (useSetupStart().codeGiven || codeChosen) && props.setupCodeNeeded;
   const outsideGuide = props.setupCodeNeeded && !props.setupCode && !codeTyped;
@@ -416,7 +419,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : step === "agent" ? (
           <AgentSignInStep busy={busy} onSession={props.acceptAgentSignIn} back={() => props.switchStep("signin")} />
         ) : step === "signin" ? (
-          <SignInWays {...props} />
+          <SignInWays {...props} otherWaysOpen={otherWaysOpen} setOtherWaysOpen={setOtherWaysOpen} />
         ) : step === "signup" && props.signupFormClosed ? (
           // Typing a name, an address and a password that can only be refused
           // is lost work: the reason and the way back only.

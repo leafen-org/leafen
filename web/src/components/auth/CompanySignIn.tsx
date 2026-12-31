@@ -16,6 +16,14 @@ import styles from "../AuthGate.module.css";
 /** A company's sign-in: its SSO connection, and its OIDC login's id when it signs in with OpenID Connect rather than SAML. */
 export type CompanyLogin = { connectionId: string; provider?: string };
 
+/** Whether the sign-in screen has "회사 계정으로 로그인", and whether a connection it leads to takes single sign-on only, which puts it first. */
+export type CompanySignInOffer = "" | "offered" | "ssoOnly";
+
+export function companySignInOffer(config: { companySignIn?: boolean; companySSOOnly?: boolean }): CompanySignInOffer {
+  if (!config.companySignIn) return "";
+  return config.companySSOOnly ? "ssoOnly" : "offered";
+}
+
 /**
  * An organization's SSO in the packaged app, on its own server as on another:
  * the app's page is no page of the server's to come back to, so the sign-in

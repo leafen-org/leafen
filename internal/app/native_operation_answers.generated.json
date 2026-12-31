@@ -6167,6 +6167,10 @@
   {
    "name": "name",
    "type": "string"
+  },
+  {
+   "name": "ssoOnly",
+   "type": "bool"
   }
  ],
  "AuthSession": [
@@ -17806,6 +17810,10 @@
   },
   {
    "name": "companySignIn",
+   "type": "bool"
+  },
+  {
+   "name": "companySSOOnly",
    "type": "bool"
   },
   {

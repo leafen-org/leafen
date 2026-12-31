@@ -121,6 +121,8 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     emailRecoveryAvailable: runtimeEmailRecoveryAvailable(record),
     // An organization signs in with SAML by a verified domain (CompanySignIn.tsx).
     companySignIn: record.companySignIn === true,
+    // One that takes nothing else has no button of its own but that one, which then comes first (SignInWays.tsx).
+    companySSOOnly: record.companySSOOnly === true,
     appHostname: typeof record.appHostname === "string"
       ? record.appHostname.trim().toLowerCase()
       : "",

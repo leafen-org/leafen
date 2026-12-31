@@ -4,6 +4,8 @@ import type { AuthMFAChallenge, AuthProviderChoice, AuthProviderList, Session } 
 export interface AuthProviderOption {
   provider: string;
   label: string;
+  /** Its connection takes single sign-on only: the sign-in screen puts it first (SignInWays.tsx). */
+  ssoOnly?: boolean;
 }
 
 interface AuthProviderTransport {
@@ -18,10 +20,10 @@ export function createAuthProviderService(transport: AuthProviderTransport) {
   return {
     async listOptions(): Promise<AuthProviderOption[]> {
       const result = await transport.list();
-      return result.providers.flatMap(({ id, name }) => {
+      return result.providers.flatMap(({ id, name, ssoOnly }) => {
         const provider = id.trim();
         if (!providerID.test(provider)) return [];
-        return [{ provider, label: name.trim() || provider }];
+        return [{ provider, label: name.trim() || provider, ...(ssoOnly === true ? { ssoOnly } : {}) }];
       });
     },
     /**

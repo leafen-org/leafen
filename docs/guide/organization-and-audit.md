@@ -132,7 +132,13 @@ them in its own way.
    provider's side can be set up first and its values entered under **Edit
    SAML SSO configuration** after. With either, you choose whether people must use SSO or
    may use any method; the server's administrators and the connection's
-   administrators can always log in with a password. **Automatic account
+   administrators can always log in with a password. Once people must use SSO,
+   the login screen puts the connection's button first and every other way
+   behind **Other ways to log in**, for everyone who opens the server; there
+   is nothing more to turn on. It does so where the screen has a button that
+   leads to the connection: one of its own for an OpenID Connect login open to
+   anyone the provider vouches for, else **Log in with your company account**,
+   which needs a verified domain. **Automatic account
    creation** makes a Leafen account for a new person who logs in through SSO.
    An account the connection's login or directory made confirms it's its person
    through this login too. Leafen asks your provider to have them log in

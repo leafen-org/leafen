@@ -100,13 +100,17 @@ func oidcProvidersSigningIn(app core.App) ([]storedOIDCProvider, error) {
 // oidcLoginButtons are the logins the login screen shows a button for: those
 // that sign in whoever their provider vouches for. One for a connection's
 // domains alone is found by a work email instead, as SAML is, so the screen
-// doesn't name the companies a server keeps.
+// doesn't name the companies a server keeps. One that takes single sign-on
+// only says so, and no more of its rule: its button then comes first
+// (web/src/components/auth/SignInWays.tsx).
 func oidcLoginButtons(app core.App) ([]authProviderSummary, error) {
 	providers, err := oidcProvidersSigningIn(app)
 	buttons := []authProviderSummary{}
 	for _, provider := range providers {
 		if provider.People == oidcPeopleAnyone {
-			buttons = append(buttons, authProviderSummary{ID: provider.ID, Name: provider.Name})
+			buttons = append(buttons, authProviderSummary{
+				ID: provider.ID, Name: provider.Name, SSOOnly: provider.Enforcement != samlEnforcementOptional,
+			})
 		}
 	}
 	return buttons, err
