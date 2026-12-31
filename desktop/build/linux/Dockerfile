@@ -9,7 +9,7 @@ FROM ubuntu:24.04
 ARG LEAFEN_ARCH=amd64
 RUN apt-get update -q && apt-get install -y -q --no-install-recommends \
       binutils ca-certificates curl dpkg-dev gcc gcc-x86-64-linux-gnu gcc-aarch64-linux-gnu git \
-      libglib2.0-bin patchelf pkg-config squashfs-tools ubuntu-keyring \
+      libglib2.0-bin patchelf pkg-config squashfs-tools ubuntu-keyring zsync \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=go /usr/local/go /usr/local/go
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

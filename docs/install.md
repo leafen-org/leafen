@@ -492,8 +492,33 @@ The AppImage doesn't play some MP4 videos that the `.deb` plays.
 
 **Updating.** The app says when a newer version is out and opens its download
 page. Install the new `.deb` over the old one with the same command, or put
-the new AppImage in the old one's place, then start Leafen again. Leafen
+the new AppImage in the old one's place, then quit Leafen (**Quit Leafen** in
+its tray icon's menu, or log out of your desktop) and open it again. Leafen
 doesn't update itself on Linux.
+
+A program that manages AppImages can put the new AppImage in place for you, and
+downloads only the parts that changed. This works from version 1.0.2 on: an
+older AppImage doesn't say where newer versions are, so replace that one by
+hand once.
+
+- **[AppManager](https://github.com/kem-a/AppManager)**: open Leafen's AppImage
+  with it once. It moves the file to the `Applications` folder in your home
+  folder, and finds and installs newer versions from then on.
+- **[AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)**: in
+  the folder that holds the AppImage, let its command-line tool run
+  (`chmod +x`), and run it:
+
+  ```sh
+  ./appimageupdatetool-x86_64.AppImage -O leafen-desktop-<version>-linux-amd64.AppImage
+  ```
+
+  `-O` keeps the file under its name, so your app list still opens it. The
+  older version stays beside it, its name ending in `.zs-old`: delete it once
+  the new one opens. The tool says `AppImage not signed`, as Leafen's AppImage
+  carries no signature, and updates it all the same.
+
+Leafen may stay open while the file is replaced. It is the older version until
+you quit it and open it again.
 
 **Your data** is in `~/.local/share/Leafen`. Removing the app
 (`sudo apt remove leafen`, or deleting the AppImage) leaves it there.

@@ -629,7 +629,7 @@ macOS gets two: the zipped app (`app-zip`), which the app updates itself from,
 and the disk image people download (`dmg`). Windows gets the program folder
 zipped (`app-zip` too), which people download and the zip updates itself
 from; `--msix` adds the Microsoft Store's package (`msix`), which the store
-updates. Linux gets a `.deb` and an AppImage
+updates. Linux gets a `.deb`, and an AppImage with its `.zsync`
 ([Linux packages](#linux-packages)), which the update list doesn't name. The
 package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
@@ -709,8 +709,9 @@ warns when a downloaded copy opens.
 node scripts/package-desktop.mjs --target linux-amd64
 ```
 
-writes `leafen-desktop-<version>-linux-amd64.deb` and
-`leafen-desktop-<version>-linux-amd64.AppImage`. On a Mac or Windows computer
+writes `leafen-desktop-<version>-linux-amd64.deb`,
+`leafen-desktop-<version>-linux-amd64.AppImage` and
+`leafen-desktop-linux-amd64.AppImage.zsync`. On a Mac or Windows computer
 it needs Docker: it makes a builder image once
 (`desktop/build/linux/Dockerfile`, Ubuntu 24.04 with the x86-64 compiler and
 Ubuntu's own GTK 4 and WebKitGTK files for x86-64) and builds in it, with the
@@ -736,11 +737,27 @@ LEAFEN_LINUX_SYSROOT=/opt/leafen-sysroot-amd64 node scripts/package-desktop.mjs 
   the programs Leafen starts never see them. The computer's own themes and
   desktop settings come before the ones it carries. Its first part is the
   AppImage project's runtime, pinned by its SHA-256 in the script.
+- The AppImage says where its newer versions are, for the programs that manage
+  AppImages, such as AppImageUpdate and AppManager
+  (`scripts/appimage-updates.mjs`): its update information names the `.zsync`
+  of GitHub's latest release, and the desktop entry inside it has
+  `X-AppImage-` lines with its name, version, architecture and addresses. The
+  `.zsync` lists the new file's blocks, so that a program fetches only those
+  the older file doesn't have. A version with a pre-release, such as
+  `--development`'s, has no update information and gets no `.zsync`: the
+  latest release may be older than it. `./<file> --appimage-updateinformation`
+  prints what an AppImage says.
+- The `.zsync` has no version in its name and names
+  `leafen-desktop-linux-amd64.AppImage`, the name without a version that a
+  release carries the same file under. Upload all three: the AppImage under
+  both names and the `.zsync`. An AppImage changed after it was packaged needs
+  a new one. The script reads each part back and stops when one doesn't match
+  the AppImage.
 - The app opens no web page without WebKitGTK's sandbox, which the AppImage
   lets read the folder it runs from and nothing more. Where it can't be
   made, as by the AppImage on Ubuntu, it opens a plain window that says why
   and what to do (`desktop/sandbox_linux.go`).
-- Neither file is signed. `SHA256SUMS` lists both ([Checksums](#checksums)).
+- None of the files is signed. `SHA256SUMS` lists them ([Checksums](#checksums)).
 
 ### Microsoft Store package
 

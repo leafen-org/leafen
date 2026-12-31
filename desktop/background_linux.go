@@ -50,9 +50,36 @@ func setLoginItem(on bool) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	entry := "[Desktop Entry]\nType=Application\nName=Leafen\nIcon=" + linuxApplicationID() + "\nExec=" + desktopEntryWord(program) +
-		" --background\nX-GNOME-Autostart-enabled=true\n"
+	entry := "[Desktop Entry]\nType=Application\nName=Leafen\nIcon=" + linuxApplicationID() + "\n" + loginItemExec(program) +
+		"\nX-GNOME-Autostart-enabled=true\n"
 	return os.WriteFile(path, []byte(entry), 0o600)
+}
+
+// loginItemExec is the login item's line that opens the program.
+func loginItemExec(program string) string {
+	return "Exec=" + desktopEntryWord(program) + " --background"
+}
+
+// keepLoginItem has the login item, where it is on, open the AppImage where it
+// is now. A program that manages AppImages moves the file to a folder of its
+// own, and the item would open nothing with its switch still on. Only the line
+// Leafen wrote is changed.
+func keepLoginItem(image string) {
+	path, err := autostartFile()
+	if err != nil {
+		return
+	}
+	item, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	lines := strings.Split(string(item), "\n")
+	for index, line := range lines {
+		if strings.HasPrefix(line, "Exec=") && strings.HasSuffix(line, " --background") {
+			lines[index] = loginItemExec(image)
+		}
+	}
+	keepFile(path, []byte(strings.Join(lines, "\n")))
 }
 
 // onBatteryPower says whether no power adapter feeds the computer, as the

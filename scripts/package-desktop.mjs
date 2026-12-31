@@ -5,9 +5,10 @@
 // zipped, or the Windows program folder zipped — both `app-zip`, which the
 // desktop update list names and the apps fetch to update themselves (the
 // Microsoft Store's app is the store's to update) — or the Linux app's `.deb`
-// and AppImage (scripts/package-desktop-linux.mjs), which the list doesn't
-// name: the Linux app only says a newer version is out. On a computer that
-// isn't Linux those are built in Docker. `--store` builds the edition for an app
+// and AppImage, with the `.zsync` an AppImage manager updates that by
+// (scripts/package-desktop-linux.mjs), which the list doesn't name: the Linux
+// app only says a newer version is out. On a computer that isn't Linux those
+// are built in Docker. `--store` builds the edition for an app
 // store's sandbox, which carries no app platform on its own server
 // (desktop/store_appstore.go, leafen_noapps).
 // It needs the messenger, the drive and the office in their folders
@@ -247,7 +248,7 @@ const name = `leafen-desktop-${version}-${goos}-${goarch}${store ? '-store' : ''
 let artifact = ''
 let kind = ''
 // Files beside the update list's one, as [kind, file]: the macOS disk image,
-// the Microsoft Store's package.
+// the Microsoft Store's package, the AppImage and its .zsync.
 let extra = []
 if (goos === 'darwin') {
   const app = join(work, 'Leafen.app')

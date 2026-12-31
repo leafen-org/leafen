@@ -111,7 +111,8 @@ func setWindowEnvironment(name, value string) {
 // keepAppImageLauncher has the desktop know an AppImage as it knows an
 // installed app — its icon, its name in the launcher, and leafen: links
 // opening in it — by a launcher of the person's own, which follows the file
-// where it is moved. A package brings its own.
+// where it is moved, as opening at login does. A package brings its own, and
+// so does a program that manages AppImages.
 func keepAppImageLauncher() {
 	image := appImageFile()
 	if image == "" || dataDigest() != "" {
@@ -121,8 +122,13 @@ func keepAppImageLauncher() {
 	if _, err := os.Stat(filepath.Join("/usr/share/applications", id+".desktop")); err == nil {
 		return
 	}
+	keepLoginItem(image)
 	data, err := userDataFolder()
 	if err != nil {
+		return
+	}
+	place := filepath.Join(data, "applications", id+".desktop")
+	if launcherOfAnother(place, image) {
 		return
 	}
 	carried := filepath.Join(os.Getenv("APPDIR"), "usr", "share")
@@ -137,7 +143,7 @@ func keepAppImageLauncher() {
 		}
 	}
 	lines = append(lines[:len(lines)-1], "TryExec="+image, "")
-	changed := keepFile(filepath.Join(data, "applications", id+".desktop"), []byte(strings.Join(lines, "\n")))
+	changed := keepFile(place, []byte(strings.Join(lines, "\n")))
 	icon := filepath.Join("icons", "hicolor", "256x256", "apps", id+".png")
 	if picture, err := os.ReadFile(filepath.Join(carried, icon)); err == nil {
 		keepFile(filepath.Join(data, icon), picture)
@@ -147,6 +153,27 @@ func keepAppImageLauncher() {
 			_ = exec.Command(program, filepath.Join(data, "applications")).Run()
 		}
 	}
+}
+
+// launcherOfAnother says whether a launcher that opens this AppImage was made
+// by a program that manages AppImages. It is under the same name, and holds
+// what the person chose there and the way to remove the app, so it stays as
+// it is. Leafen's own has a TryExec line, which such a program leaves out.
+func launcherOfAnother(path, image string) bool {
+	launcher, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	opens := false
+	for _, line := range strings.Split(string(launcher), "\n") {
+		if strings.HasPrefix(line, "TryExec=") {
+			return false
+		}
+		if strings.HasPrefix(line, "Exec=") && (strings.Contains(line+" ", image+" ") || strings.Contains(line, image+`"`)) {
+			opens = true
+		}
+	}
+	return opens
 }
 
 // keepFile writes a file where it holds something else, and says whether it

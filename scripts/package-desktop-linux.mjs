@@ -1,14 +1,15 @@
 // The Linux desktop app's packages (scripts/package-desktop.mjs --target
 // linux-amd64): the program built against Ubuntu 24.04's GTK 4 and WebKitGTK
 // 6.0, a `.deb` that has apt bring those, and an AppImage that carries them
-// for the other distributions.
+// for the other distributions, with the `.zsync` file its newer versions are
+// fetched by (scripts/appimage-updates.mjs).
 //
 // Both are built on Linux from a folder of Ubuntu's files for the target
 // (LEAFEN_LINUX_SYSROOT, desktop/build/linux/sysroot.sh), so either
 // architecture builds on either. It needs Go, Node, the target's gcc
 // (gcc-x86-64-linux-gnu or gcc-aarch64-linux-gnu, or the computer's own),
-// binutils, dpkg-dev, libglib2.0-bin, patchelf, pkg-config and
-// squashfs-tools. On another system the same runs in Docker, in the builder
+// binutils, dpkg-dev, libglib2.0-bin, patchelf, pkg-config, squashfs-tools
+// and zsync. On another system the same runs in Docker, in the builder
 // desktop/build/linux/Dockerfile makes with all of it.
 
 import { spawnSync } from 'node:child_process'
@@ -16,6 +17,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
+import { appImageEntry, checkAppImage, checkEntry, checkZsync, latestAppImage, makeZsync, sayWhereUpdatesAre, updateInformation } from './appimage-updates.mjs'
 
 const appId = 'org.leafen.app'
 const triplets = { amd64: 'x86_64-linux-gnu', arm64: 'aarch64-linux-gnu' }
@@ -91,7 +93,7 @@ export function linuxPackagesInDocker(product, goarch, out, args) {
 // ---- Packages ----
 
 // linuxPackages lays out the installed app and makes the .deb and the
-// AppImage of it, as [kind, file].
+// AppImage of it, and the AppImage's .zsync, as [kind, file].
 export function linuxPackages({ product, program, notices, version, goarch, name, work, out, check }) {
   const source = join(product, 'desktop', 'build', 'linux')
   const layout = (root, place) => {
@@ -115,8 +117,15 @@ export function linuxPackages({ product, program, notices, version, goarch, name
   const deb = join(out, `${name}.deb`)
   const image = join(out, `${name}.AppImage`)
   debian({ source, layout, program, version, goarch, work, file: deb, check })
-  appImage({ layout, program, goarch, work, file: image, check })
-  return [['deb', deb], ['appimage', image]]
+  appImage({ layout, program, version, goarch, work, file: image, check })
+  if (!updateInformation(version, goarch)) return [['deb', deb], ['appimage', image]]
+  // Made last, of the file as it is published.
+  const zsync = join(out, `${latestAppImage(goarch)}.zsync`)
+  if (!check) {
+    makeZsync(image, zsync, goarch)
+    checkZsync(zsync, image, goarch)
+  }
+  return [['deb', deb], ['appimage', image], ['zsync', zsync]]
 }
 
 // The program's libraries as Debian's and Ubuntu's packages name them, by the
@@ -180,14 +189,18 @@ const isProgram = (file) => readFileSync(file, { flag: 'r' }).subarray(0, 4).equ
 // load as they run, and WebKit's own programs, each finding the others beside
 // itself, so nothing is said in the environment that the programs the app
 // starts would hear (desktop/launch_linux.go).
-function appImage({ layout, program, goarch, work, file, check }) {
+function appImage({ layout, program, version, goarch, work, file, check }) {
   const root = join(work, 'AppDir')
   const bin = layout(root, join('usr', 'bin'))
+  const says = { version, goarch, architecture: runtimes[goarch].label }
+  const entry = join('usr', 'share', 'applications', `${appId}.desktop`)
+  writeFileSync(join(root, entry), appImageEntry(readFileSync(join(root, entry), 'utf8'), says))
+  checkEntry(readFileSync(join(root, entry), 'utf8'), says)
   const libraries = join(root, 'usr', 'lib')
   const share = join(root, 'usr', 'share')
   mkdirSync(libraries, { recursive: true })
   symlinkSync(`usr/bin/${basename(program)}`, join(root, 'AppRun'))
-  symlinkSync(`usr/share/applications/${appId}.desktop`, join(root, `${appId}.desktop`))
+  symlinkSync(entry, join(root, `${appId}.desktop`))
   symlinkSync(`usr/share/icons/hicolor/256x256/apps/${appId}.png`, join(root, `${appId}.png`))
   symlinkSync(`${appId}.png`, join(root, '.DirIcon'))
   if (check) return
@@ -233,9 +246,12 @@ function appImage({ layout, program, goarch, work, file, check }) {
   openToAll(root)
   const files = join(work, 'app.squashfs')
   run('mksquashfs', [root, files, '-noappend', '-root-owned', '-comp', 'zstd', '-Xcompression-level', '19', '-b', '1M', '-mkfs-time', '0', '-no-xattrs', '-quiet', '-no-progress'])
-  copyFileSync(appImageRuntime(goarch), file)
+  const runtime = appImageRuntime(goarch)
+  copyFileSync(runtime, file)
   appendFileSync(file, readFileSync(files))
+  sayWhereUpdatesAre(file, says)
   chmodSync(file, 0o755)
+  checkAppImage(file, { runtime, entry, ...says })
 }
 
 function programsIn(folder) {
